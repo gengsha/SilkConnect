@@ -39,6 +39,7 @@ internal sealed class DebugMotionTrace
     private readonly string contains;
     private readonly bool framesOnly;
     private readonly List<double> frameTimes = new(2048);
+    private readonly List<(int Frame, int Collections, CombatTiming.FramePhases Phases)> framePhases = new(2048);
     private readonly int initialCollections = GC.CollectionCount(0);
     private readonly CombatTiming.Window timingWindow = CombatTiming.BeginWindow();
     internal DebugMotionTrace(JObject options)
@@ -54,6 +55,7 @@ internal sealed class DebugMotionTrace
         if (framesOnly)
         {
             frameTimes.Add(Time.realtimeSinceStartupAsDouble);
+            framePhases.Add((Time.frameCount, GC.CollectionCount(0) - initialCollections, timingWindow.TakeFramePhases()));
             return;
         }
         if (Time.unscaledTime >= nextScan)
@@ -79,7 +81,13 @@ internal sealed class DebugMotionTrace
             ["seconds"] = Time.unscaledTime - started, ["entities"] = new JArray(entities.Values), ["rows"] = new JArray(rows.Select(row => row.Json())), ["timing"] = CombatTiming.Inventory(), ["windowTiming"] = timingWindow.Inventory() };
         if (framesOnly)
         {
+            static double Ms(long ticks) => Math.Round(ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency, 3);
             report["frameTimes"] = new JArray(frameTimes);
+            report["framePhaseColumns"] = new JArray("unityFrame", "gcGen0Cumulative", "authoritySampleMs", "encodeMs",
+                "receiveApplyMs", "worldQueuedApplyMs", "sendMs", "appliedWorldPoses", "worldPoseMaxQueueWaitMs");
+            report["framePhases"] = new JArray(framePhases.Select(row => new JArray(row.Frame, row.Collections,
+                Ms(row.Phases.Sampling), Ms(row.Phases.Encoding), Ms(row.Phases.Receive), Ms(row.Phases.ApplyQueued),
+                Ms(row.Phases.Send), row.Phases.PoseQueueCount, Ms(row.Phases.PoseQueueMaxWait))));
             report["collections"] = GC.CollectionCount(0) - initialCollections;
             report["targetFrameRate"] = Application.targetFrameRate;
         }

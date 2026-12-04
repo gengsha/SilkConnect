@@ -846,6 +846,7 @@ internal sealed class WorldCombat
             actor.Lifecycle != packet.Lifecycle || actor.Life != EnemyLife.Alive) return;
         if (queue.TryGetValue(packet.Entity, out var prior) && (prior.Lifecycle > packet.Lifecycle ||
             prior.Lifecycle == packet.Lifecycle && prior.Revision >= packet.Revision)) return;
+        if (packet.Kind == CombatKind.WorldPose && CombatTiming.IsWindowOpen) packet.PoseQueuedAt = Stopwatch.GetTimestamp();
         queue[packet.Entity] = packet;
     }
 
@@ -942,6 +943,7 @@ internal sealed class WorldCombat
                     ApplyVisual(actor, packet.Presentation);
                     break;
                 case CombatKind.WorldPose when packet.Revision > actor.Pose:
+                    CombatTiming.ObservePoseWait(packet.PoseQueuedAt);
                     actor.Pose = packet.Revision;
                     Pose(actor, packet);
                     break;
@@ -980,6 +982,7 @@ internal sealed class WorldCombat
         if (entryHits.Count != 0) DrainEntryHits();
         if (deferredHits.Count != 0) DrainDeferredHits();
         if (!ready || !owns || !room.IsConnected || sampling.Count == 0) return;
+        using var measure = CombatTiming.MeasureWindow("WorldCombat.AuthoritySample");
         float now = Time.unscaledTime;
         Actor? checkpoint = null;
         Actor? visual = null;

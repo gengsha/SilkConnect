@@ -419,6 +419,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     internal void SendCombat(CombatPacket packet)
     {
         if (!IsConnected || sender == null) return;
+        using var measurement = CombatTiming.MeasureWindow("RoomClient.SendCombat");
         packet.Session = session;
         if (packet.RequiresChunk)
             DispatchSend("send:CombatChunk", packet, () => sender.SendChunkData(packet.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, packet));

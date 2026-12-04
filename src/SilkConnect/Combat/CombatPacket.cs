@@ -15,6 +15,7 @@ internal sealed class CombatPacket : IPacketData
     internal bool Authority;
     internal ulong Entity;
     internal uint Revision;
+    internal long PoseQueuedAt; // Local diagnostics only.
     internal ulong PresentationPublisher;
     internal int Hp;
     internal EnemyLife Life;

@@ -106,12 +106,14 @@ internal static class CombatTiming
     private static Counters counters = new();
     private static int visit;
     private static long started;
-    private static Window? activeWindow;
+    private static volatile Window? activeWindow;
     internal sealed class Window
     {
         private readonly Counters counters = new();
         private readonly long started = Stopwatch.GetTimestamp();
         private readonly int visit = CombatTiming.visit;
+        private readonly int mainThread = Environment.CurrentManagedThreadId;
+        private FramePhases phases;
         private long ended;
         private string reason = "running";
         internal void Stop(string reason = "saved")
@@ -129,12 +131,50 @@ internal static class CombatTiming
             return result;
         }
         internal void Packet(string kind, int bytes, int native, int presentation) { if (ended == 0) counters.Packet(kind, bytes, native, presentation); }
-        internal void Record(string name, long elapsed) { if (ended == 0) counters.Record(name, elapsed); }
+        internal void Record(string name, long elapsed)
+        {
+            if (ended != 0) return;
+            counters.Record(name, elapsed);
+            if (Environment.CurrentManagedThreadId == mainThread) phases.Record(name, elapsed);
+        }
+        internal FramePhases TakeFramePhases()
+        {
+            var result = phases;
+            phases = default;
+            return result;
+        }
+        internal void RecordPoseWait(long elapsed)
+        {
+            phases.PoseQueueCount++;
+            phases.PoseQueueMaxWait = Math.Max(phases.PoseQueueMaxWait, elapsed);
+            counters.Record("WorldCombat.PoseQueueWait", elapsed);
+        }
         internal void RecordFrame(int frame, long elapsed) { if (ended == 0) counters.RecordFrame(frame, elapsed); }
         internal void ObserveBacklog(string name, int count, double ageMs)
         {
             if (ended == 0) counters.ObserveBacklog(name, count, ageMs);
         }
+    }
+    internal struct FramePhases
+    {
+        internal long Sampling, Encoding, Receive, ApplyQueued, Send, PoseQueueMaxWait;
+        internal int PoseQueueCount;
+        internal void Record(string name, long elapsed)
+        {
+            switch (name)
+            {
+                case "WorldCombat.AuthoritySample": Sampling += elapsed; break;
+                case "PresentationCodec.Encode": Encoding += elapsed; break;
+                case "RoomClient.ReceiveCombat": Receive += elapsed; break;
+                case "WorldCombat.ApplyQueued": ApplyQueued += elapsed; break;
+                case "RoomClient.SendCombat": Send += elapsed; break;
+            }
+        }
+    }
+    internal static void ObservePoseWait(long enqueued)
+    {
+        if (enqueued != 0 && activeWindow is { } window)
+            window.RecordPoseWait(Stopwatch.GetTimestamp() - enqueued);
     }
     internal static bool IsWindowOpen => activeWindow != null;
     internal static void RecordCosmeticItem(string name, long elapsed) => activeWindow?.Record(name, elapsed);
