@@ -25,6 +25,19 @@ for (int i = 0; i < args.Length; i++)
 
 var groups = new List<(string Name, Action<Action<bool, string>> Body)>
 {
+    ("WorldPoseCadence", Expect =>
+    {
+        var idle = (10f, 20f, 0f, 0f, 1f);
+        var noisy = (10.01f, 20.01f, -.02f, .04f, 1f);
+        Expect(!WorldPoseCadence.ShouldSend(noisy, idle, false, false), "quiet native jitter stays under the deadband");
+        Expect(WorldPoseCadence.ShouldSend(noisy, idle, false, true), "periodic repair survives quiet suppression");
+        Expect(WorldPoseCadence.ShouldSend(noisy, idle, true, false), "first sample bypasses the deadband");
+        Expect(WorldPoseCadence.ShouldSend((10.04f, 20f, 0f, 0f, 1f), idle, false, false), "accumulated movement is measured from the last sent pose");
+        var moving = (10.01f, 20f, 1f, 0f, 1f);
+        Expect(WorldPoseCadence.ShouldSend(moving, idle, false, false) && WorldPoseCadence.ShouldSend(idle, moving, false, false),
+            "movement and stopping are sent immediately");
+        Expect(WorldPoseCadence.ShouldSend((10f, 20f, 0f, 0f, -1f), idle, false, false), "facing changes bypass the deadband");
+    }),
     ("RankingPush", Expect =>
     {
         var ranking = new DamageRanking();

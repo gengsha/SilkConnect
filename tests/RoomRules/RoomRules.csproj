@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/SilkConnect/Combat/PresentationCadence.cs" Link="PresentationCadence.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/WorldPoseCadence.cs" Link="WorldPoseCadence.cs" />
     <Compile Include="../../src/SilkConnect/Combat/BoneRecoveryState.cs" Link="BoneRecoveryState.cs" />
     <Compile Include="../../src/SilkConnect/Combat/BoneVisualState.cs" Link="BoneVisualState.cs" />
     <Compile Include="../../src/SilkConnect/Combat/PlayerAnimationState.cs" Link="PlayerAnimationState.cs" />

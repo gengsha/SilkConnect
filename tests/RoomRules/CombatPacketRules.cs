@@ -79,6 +79,7 @@ namespace SilkConnect.Tests
             expect(latest.ShouldRelay(presence, .1), "health changes bypass the relay interval");
             expect(presence.Session.Length == 0 && latest.Session == "recipient", "recipient copy preserves the cached presence sample");
             var compact = Source(CombatKind.WorldPose); compact.NativeState = "";
+            compact.PoseQueuedAt = 123;
             var original = Source(CombatKind.WorldSnapshot); original.NativeState = "";
             var small = new LengthCountingPacket(); compact.WriteData(small);
             var full = new LengthCountingPacket(); original.WriteData(full);
@@ -86,6 +87,8 @@ namespace SilkConnect.Tests
             expect(small.Length == 137 && full.Length == 232, "pinned SSMP representative wire sizes remain 137 versus 232 bytes");
             var frame = Packet(); compact.WriteData(frame);
             expect(Bytes(frame).Length == small.Length, "length counter matches real SSMP wire bytes");
+            var wirePose = new CombatPacket(); wirePose.ReadData(Packet(Bytes(frame)));
+            expect(wirePose.PoseQueuedAt == 0, "local queue timestamps never cross the wire");
             var bad = Packet(); bad.Write((byte)CombatKind.PlayerPresentation); bad.Write("session"); bad.Write(1);
             bad.Write((ushort)1); bad.Write(1UL); bad.Write(1); bad.Write(1u); bad.Write(PresentationCodec.MaximumCompressedBytes + 1);
             bool refused = false;

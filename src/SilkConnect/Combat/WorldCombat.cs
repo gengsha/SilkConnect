@@ -45,6 +45,7 @@ internal sealed class WorldCombat
     private readonly Dictionary<ulong, Queue<CombatPacket>> presentationWork = new();
     private const int SamplesPerFrame = 16, SnapshotsPerFrame = 6, UpdatesPerFrame = 16;
     private const float SampleInterval = .05f;
+    private static readonly long PoseApplyBudgetTicks = Math.Max(1, Stopwatch.Frequency / 1000);
     private static readonly long AudioLifetime = Stopwatch.Frequency / 4;
     private readonly Dictionary<string, GameObject?> replicaPrefabs = new(StringComparer.Ordinal);
     private GameObject[] prefabCandidates = Array.Empty<GameObject>();
@@ -600,9 +601,8 @@ internal sealed class WorldCombat
                 if (!pending.ContainsKey(packet.Entity)) snapshotWork.Enqueue(packet.Entity);
                 pending[packet.Entity] = packet;
                 visualWork.Remove(packet.Entity);
-                foreach (var work in new[] { poseWork, checkpointWork })
-                    if (work.TryGetValue(packet.Entity, out var update) &&
-                        (update.Lifecycle != packet.Lifecycle || packet.Life != EnemyLife.Alive)) work.Remove(packet.Entity);
+                DiscardInvalidUpdate(poseWork, packet);
+                DiscardInvalidUpdate(checkpointWork, packet);
                 break;
             case CombatKind.WorldImpact or CombatKind.WorldDeathEffect when !owns && ready && settlement.AcceptPresentation(packet):
                 if (actors.TryGetValue(packet.Entity, out var currentActor) && currentActor.Revision != 0 &&
@@ -834,6 +834,12 @@ internal sealed class WorldCombat
         else ReplicaPresentation.For(actor.Object.transform).SuppressContact(unconfirmed);
     }
 
+    private static void DiscardInvalidUpdate(Dictionary<ulong, CombatPacket> queue, CombatPacket baseline)
+    {
+        if (queue.TryGetValue(baseline.Entity, out var update) &&
+            (update.Lifecycle != baseline.Lifecycle || baseline.Life != EnemyLife.Alive)) queue.Remove(baseline.Entity);
+    }
+
     private void KeepLatest(Dictionary<ulong, CombatPacket> queue, CombatPacket packet)
     {
         // Reliable creation comes first. A compact pose that crosses that barrier
@@ -857,7 +863,7 @@ internal sealed class WorldCombat
         pending.Clear(); authoredTombstones.Clear(); snapshotWork.Clear(); poseWork.Clear(); visualWork.Clear(); checkpointWork.Clear(); audioWork.Clear(); presentationWork.Clear();
     }
 
-    private void ApplyQueued(ref int snapshots, ref int updates)
+    private void ApplyQueued(ref int snapshots, ref int updates, ref long poseTicks)
     {
         if (scopeId != 0 && (!scopeBaseline || encounters.StateFor(scopeId)?.Entered != true)) return;
         using var measure = CombatTiming.Measure("WorldCombat.ApplyQueued");
@@ -873,7 +879,7 @@ internal sealed class WorldCombat
         if (!owns && ready)
         {
             ApplyUpdates(visualWork, ref updates);
-            ApplyUpdates(poseWork, ref updates);
+            ApplyUpdates(poseWork, ref updates, ref poseTicks);
         }
         if (pendingReady && pending.Count == 0 && checkpointWork.Count == 0 && PrepareNativePromotion())
         {
@@ -909,6 +915,12 @@ internal sealed class WorldCombat
 
     private void ApplyUpdates(Dictionary<ulong, CombatPacket> queue, ref int updates)
     {
+        long unused = 0;
+        ApplyUpdates(queue, ref updates, ref unused);
+    }
+
+    private void ApplyUpdates(Dictionary<ulong, CombatPacket> queue, ref int updates, ref long poseTicks)
+    {
         if (updates == 0 || queue.Count == 0) return;
         // Entities with unfinished baselines must not starve unrelated updates.
         eligibleUpdates.Clear();
@@ -923,6 +935,8 @@ internal sealed class WorldCombat
             var packet = queue[entity];
             var actor = actors[entity];
             if (actor.Lifecycle < packet.Lifecycle) continue;
+            // Only lossy pose work yields. Baselines and native checkpoints keep their existing order and limits.
+            if (packet.Kind == CombatKind.WorldPose && poseTicks >= PoseApplyBudgetTicks) break;
             queue.Remove(entity);
             if (actor.Lifecycle != packet.Lifecycle || actor.Life != EnemyLife.Alive || actor.LocalAftermath) continue;
             updates--;
@@ -943,9 +957,11 @@ internal sealed class WorldCombat
                     ApplyVisual(actor, packet.Presentation);
                     break;
                 case CombatKind.WorldPose when packet.Revision > actor.Pose:
+                    long started = Stopwatch.GetTimestamp();
                     CombatTiming.ObservePoseWait(packet.PoseQueuedAt);
                     actor.Pose = packet.Revision;
                     Pose(actor, packet);
+                    poseTicks += Stopwatch.GetTimestamp() - started;
                     break;
             }
         }
@@ -960,8 +976,9 @@ internal sealed class WorldCombat
             TickNativeObservations();
         }
         int samples = SamplesPerFrame, snapshots = SnapshotsPerFrame, updates = UpdatesPerFrame;
-        foreach (var scope in scopes.Values) scope.Tick(ref samples, ref snapshots, ref updates);
-        Tick(ref samples, ref snapshots, ref updates);
+        long poseTicks = 0;
+        foreach (var scope in scopes.Values) scope.Tick(ref samples, ref snapshots, ref updates, ref poseTicks);
+        Tick(ref samples, ref snapshots, ref updates, ref poseTicks);
         if (audioWork.Count == 0 && !scopes.Values.Any(scope => scope.audioWork.Count > 0)) return;
         var audioScopes = activeAudioScopes;
         audioScopes.Clear();
@@ -975,10 +992,10 @@ internal sealed class WorldCombat
         audioScopes.Clear();
     }
 
-    private void Tick(ref int samples, ref int snapshots, ref int updates)
+    private void Tick(ref int samples, ref int snapshots, ref int updates, ref long poseTicks)
     {
         SynchronizeScope();
-        ApplyQueued(ref snapshots, ref updates);
+        ApplyQueued(ref snapshots, ref updates, ref poseTicks);
         if (entryHits.Count != 0) DrainEntryHits();
         if (deferredHits.Count != 0) DrainDeferredHits();
         if (!ready || !owns || !room.IsConnected || sampling.Count == 0) return;
@@ -1041,7 +1058,15 @@ internal sealed class WorldCombat
                 actor.HadSceneAudience = hasAudience;
                 if (hasAudience && visual == null && (actor.ResumePresentation || now >= actor.NextVisualSample))
                     visual = actor;
-                if (actor.Pose == 0 || pose != actor.SentPose || now >= actor.PoseRepairAt)
+                if (actor.Health != null && !actor.Spawned)
+                {
+                    if (WorldPoseCadence.ShouldSend(pose, actor.SentPose, actor.Pose == 0, now >= actor.PoseRepairAt))
+                    {
+                        float repair = WorldPoseCadence.IsQuiet(pose) ? WorldPoseCadence.QuietRepairSeconds : WorldPoseCadence.MovingRepairSeconds;
+                        SendPose(actor, pose, now + repair);
+                    }
+                }
+                else if (actor.Pose == 0 || pose != actor.SentPose || now >= actor.PoseRepairAt)
                     SendPose(actor, pose, now + .2f);
             }
             else
