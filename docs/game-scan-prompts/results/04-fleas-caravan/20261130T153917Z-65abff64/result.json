@@ -1,0 +1,2690 @@
+{
+  "schema_version": 1,
+  "job_id": "04-fleas-caravan",
+  "run_id": "20261130T153917Z-65abff64",
+  "started_utc": "2026-11-30T15:39:00Z",
+  "finished_utc": "2026-11-30T16:05:00Z",
+  "scan_mode": "static",
+  "runtime_status": "not_run",
+  "target": {
+    "game_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "game_version": "1.0.30000",
+    "steam_build": "22479045",
+    "unity_version": "6000.0.50f1-uum-100966-branch1",
+    "assembly_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+    "assembly_sha256": "70713bb2b1f1b0c4c6b7007fa6a8446cf79818cb5e308c48c094c4d1de7114bb",
+    "assembly_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+    "baseline_file": "scripts/game-target.json",
+    "baseline_match": true,
+    "version_evidence_ids": [
+      "e-version"
+    ]
+  },
+  "repository_inputs": [
+    {
+      "path": "src/SilkConnect/Progress/ProgressCatalog.cs",
+      "sha256": "1d4e09b580a76e213ba71a5e0af840ede513a4d2b051b7d45e8ef3114dbe4d33",
+      "symbol": "FleaSource / ProgressCatalog.Fleas",
+      "line": 343
+    },
+    {
+      "path": "src/SilkConnect/Progress/FleaProgress.cs",
+      "sha256": "3b7c810cc5552998f5636f78488ba315c3efb82f7f050e28c58bb076367cf617",
+      "symbol": "FleaProgress.TryGrant",
+      "line": 20
+    },
+    {
+      "path": "docs/TODO.md",
+      "sha256": "a344b56d6c4a5d5ea442515734bd17f143aac7372d18bad411104179f8ac7207",
+      "symbol": "跳蚤商队迁营",
+      "line": 105
+    }
+  ],
+  "input_manifest": [
+    {
+      "path": "AGENTS.md",
+      "kind": "policy",
+      "sha256": "cc2c5242dc3e438b617819e1395b4625d8c06c5154b6696f0b20c58f32e11031",
+      "bytes": 1602
+    },
+    {
+      "path": "docs/TODO.md",
+      "kind": "policy",
+      "sha256": "a344b56d6c4a5d5ea442515734bd17f143aac7372d18bad411104179f8ac7207",
+      "bytes": 40024
+    },
+    {
+      "path": "docs/DEVELOPMENT.md",
+      "kind": "policy",
+      "sha256": "c79d23b10431024043c5d5b713f870015e518135d948fb37a22b0cbd10f1c980",
+      "bytes": 22111
+    },
+    {
+      "path": "docs/QUEST-INVENTORY.md",
+      "kind": "reference",
+      "sha256": "6fa5d4fc7f8527380897459c161502cd76d24c5b6b2bfa00f4fe651ba99e0398",
+      "bytes": 9914
+    },
+    {
+      "path": "scripts/game-target.json",
+      "kind": "baseline",
+      "sha256": "e84025ae87c606eeb868a3481a0c416f72ac846dbd7bb2111c1fca9057fe0569",
+      "bytes": 1434
+    },
+    {
+      "path": "scripts/Read-GameIL.ps1",
+      "kind": "tool",
+      "sha256": "31bed0f32e71cb207d51368d0a8524ab92d1b93a676f0e40fd3d936b083c4785",
+      "bytes": 8339
+    },
+    {
+      "path": "scripts/Find-Source.ps1",
+      "kind": "tool",
+      "sha256": "1f6b3a91dc028164aeca77a0d7dc280e8b4b46b3c7f8df3c407ae1abd50328de",
+      "bytes": 4568
+    },
+    {
+      "path": "scripts/silksong_assets.py",
+      "kind": "tool",
+      "sha256": "5149ba649582edca66a08f12d6697fbce08d012c4b0efa05aeed37868ed1b3ea",
+      "bytes": 22823
+    },
+    {
+      "path": "scripts/silksong_quests.py",
+      "kind": "tool",
+      "sha256": "39bcef6ff5c3ec771d51ed043f8dff62d6f5a8af5dacdab3fc9f14212c59aeaa",
+      "bytes": 6890
+    },
+    {
+      "path": "src/SilkConnect/Progress/ProgressCatalog.cs",
+      "kind": "repository-implementation",
+      "sha256": "1d4e09b580a76e213ba71a5e0af840ede513a4d2b051b7d45e8ef3114dbe4d33",
+      "bytes": 38744
+    },
+    {
+      "path": "src/SilkConnect/Progress/FleaProgress.cs",
+      "kind": "repository-implementation",
+      "sha256": "3b7c810cc5552998f5636f78488ba315c3efb82f7f050e28c58bb076367cf617",
+      "bytes": 1768
+    },
+    {
+      "path": "scripts/Test-FleaRescue.ps1",
+      "kind": "repository-test",
+      "sha256": "1239261f9d416a43d143d51613ce6afa91a16a4771575a903ac652fe331963b1",
+      "bytes": 6129
+    },
+    {
+      "path": "scripts/Test-FleaRoomCase.ps1",
+      "kind": "repository-test",
+      "sha256": "34ce71ba7e1846de49f4ae8865a827c55286f72f0e0146009e552a4e0ac91f3e",
+      "bytes": 4647
+    }
+  ],
+  "raw_manifest": [
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/bone06-findflag-saved.json",
+      "sha256": "7b57e19aa320ef92f974375d6735ca36fab2a6e8b1516238f9a1127701cf14e5",
+      "bytes": 425
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/bone06-findfsm-flea.json",
+      "sha256": "f63bfba2be97e7af44f9514ab1f52584bca8244e0ebc70e3c383835a8c29cd6e",
+      "bytes": 5842
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/bone06-findname-flea.json",
+      "sha256": "6824dab39080d2ee83ee62ba6a1dcd1c08e8695c88c03215b4e81a0730e7ae1c",
+      "bytes": 384
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/Build-Results.py",
+      "sha256": "f8e29e8322f4ba9aa48aeda52af08a09f470467bc24c32ed7b6ee32d64d094ee",
+      "bytes": 41813
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/Decode-Fsm.py",
+      "sha256": "f5594ab95c15a660e9207e14e56f759bda4e5e62a8927f633da8f32faade1ba2",
+      "bytes": 6641
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/Dump-Constants.ps1",
+      "sha256": "4d8ee231bafa79d026be3ee94808bf7c8ab9fc8291eafa9eb0a50bf319c682b5",
+      "bytes": 999
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/enum-caravan-locations.txt",
+      "sha256": "a25e6d981f117e70da446bbcb3c1be7804c2e21c3dcb1df2e0732df74436acb3",
+      "bytes": 169
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/Enum-GameTypes.ps1",
+      "sha256": "2fb95e9c38b6618f9db1bfba1a06eead14c26638bca29aa5497be47d679786b6",
+      "bytes": 1384
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-CaravanLechSaved.json",
+      "sha256": "e300d477010047b04f7f2f7c3ebc18c616e07fad2b1ac27fa032535718e46574",
+      "bytes": 414
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-caravanlocation.json",
+      "sha256": "7c8dbc65254afac8957eed28fa0bd2684e05ed7134c9b396df5033c7bc3c22b9",
+      "bytes": 2100
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-FleasCollectedTargetOrder.json",
+      "sha256": "bc5161381f0dc542d6802ce71b07f47618cba671631274e0e2e345f8e95a9c2b",
+      "bytes": 126
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-FreedCaravanSpider.json",
+      "sha256": "3e9eeb989d7e33b42e8520d05b7d1a96317a6f914eac89cd86cf2bd426b24ea6",
+      "bytes": 119
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-hunter.json",
+      "sha256": "521e1a8fb40ae95e65e594bcb8dbaef8ab54eb9c43611502cdffe50a352ec793",
+      "bytes": 120
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-SavedFlea.json",
+      "sha256": "6b5a90c933473512a270dc0805f6684652920ddf09a21d06ff560dd657bf9a81",
+      "bytes": 1210
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-savedfleafields.json",
+      "sha256": "c2bbf65c5eb2d9c840d9089bfb7147181996332c2fed440ffa49dab135d0a0b7",
+      "bytes": 772
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-SethJoinedFleatopia.json",
+      "sha256": "5445ecb80770d640d28f6227f461af2ecd28a44de4ed674b077efea60320eddc",
+      "bytes": 406
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-tamedGiantFlea.json",
+      "sha256": "4ac51201cfb198d8800a3c9fd061f02ec5586471a4bcf852485fe9c425194d9d",
+      "bytes": 270
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fieldrefs-uncagedGiantFlea.json",
+      "sha256": "cd7cd230f66a37593c1175e10818d573c40c083d1b4afb6cfbad331d5eb6f543",
+      "bytes": 117
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fields-questtargetpdbools.txt",
+      "sha256": "0a2df557a0889e709a88d2089b9a84163332d5ba03c30c3687670d693d2521bf",
+      "bytes": 513
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fields-saveditemgetv2.txt",
+      "sha256": "74909867f348a04c9b969f3c4d3db28cd81b0a797395245ded99cc23b29f9ed2",
+      "bytes": 450
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "bytes": 57173
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-aqueduct05c-2031-2085.txt",
+      "sha256": "b0fb3aaeed8944423356c8f8ef156289e4d98af7029ed871560d2f00d7331111",
+      "bytes": 7834
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-aqueduct05c-visited.txt",
+      "sha256": "9164c45ebfaa40df3b41af23f7cba4a0bad315fc523a63851ba1465e3e5b0997",
+      "bytes": 1582
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Aqueduct_05-location.txt",
+      "sha256": "18686fc685b5a9982b76ef3c9e950d91612c90bd50ba1222b96d1c97e8dcdec7",
+      "bytes": 5069
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Aqueduct_05_caravan-location.txt",
+      "sha256": "fa9c4aff931ce8a6b22d2c0c8f1a914a35b5a989770e850b41fc22241c86bf13",
+      "bytes": 8277
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-arborium08-giantflea.txt",
+      "sha256": "3d2bc4cf4a2f7bdd5d0b7a0edb9ad6c4bc24a0a278c12b8abecd5adcd11f3b3f",
+      "bytes": 27320
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bellway-aqueduct-4565.txt",
+      "sha256": "4d6fa0e0e3ffb3eb7da022e00da62277f1e7e901c9a9b422f9d57ab38fd061b2",
+      "bytes": 12978
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bone10-8796.txt",
+      "sha256": "9a6b165a97d8060c01d1dc96a735a270e40ea8dceadea7dd6c23aebba273b969",
+      "bytes": 11616
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bone10-9264.txt",
+      "sha256": "0c9f286cebc558e5c9ff0de511972f65355a0bc668cd0b6082c6de6334461d98",
+      "bytes": 7682
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bone10-travelprompt.txt",
+      "sha256": "034264f553845a47e2a1ed1e3b4d6f5739c72fb422376c43d3ca8a6abdba41a7",
+      "bytes": 913
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Bone_10-location.txt",
+      "sha256": "bd2d27c0a49e302db0541ba329b45075f8232738d8fcf4cd6ad3e5977597aaae",
+      "bytes": 5722
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Coral_Judge_Arena-location.txt",
+      "sha256": "7dccc4e5acae614f1bd8f03d9c2dcc02bc05e30c112d07e34a8a2654555689fd",
+      "bytes": 40780
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-coraljudge-5216.txt",
+      "sha256": "6b9c677743daf06a7d16aebbf48d0c561c93d98f4e35a98ecacef0738488c2be",
+      "bytes": 11959
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-fleacaravan-templates.txt",
+      "sha256": "4b4013f5461230ad022ff5ea1da44d84f2197e42c30f2158b860d3a66bee3b60",
+      "bytes": 210
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-greymoor08c-1533.txt",
+      "sha256": "4418ac132dba503520f3b147ba12e749f378377768da550d49c50cea31b6b4b9",
+      "bytes": 9909
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-greymoor24-750.txt",
+      "sha256": "ed349ab044f7ef105fd258d02c2b7f4a94fdae8b9c986bdefc23fef6f4dbc235",
+      "bytes": 62
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-greymoor24-lech.txt",
+      "sha256": "aca42ec2aa9fd8b6b20c4ec1cefc2f1b8e980e515b916c676efd9f987aa865a7",
+      "bytes": 34448
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Greymoor_08_caravan-location.txt",
+      "sha256": "8647e9c57fcf6ebd4958010ffbb2e68a78b03f25de389d4dbafa0e1b1741354c",
+      "bytes": 13695
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-travel-prompt-template.txt",
+      "sha256": "348fd273071f21b419b2aed2a81170d919f649a930e64303795614863398b8a8",
+      "bytes": 220
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-caravanlocationscenes.txt",
+      "sha256": "a925a6374a52fbba999bc7e65e17b5da5ebeed5d48b0f5d8e9ed109cea31fcf9",
+      "bytes": 1908
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-checkquestpdscenebool.txt",
+      "sha256": "cb583f6f290a8de2b7da247e6c4720f7d485c2ba68b6a8e4c1e2396132a8bd87",
+      "bytes": 1593
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-gamemanager-basescene.txt",
+      "sha256": "ab913d7c3a182b5d88d349cbd215f2208b97b308746a793f993bf9309fb4ec76",
+      "bytes": 2754
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-gamemanager-scenenamestring.txt",
+      "sha256": "ec5c0ef99f8b812320ea1e2ccad8e2c28a50e96f1dc3c5353a9ab3a8b6533022",
+      "bytes": 882
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-gamemanager-timepasses.txt",
+      "sha256": "f495de4b8c3063920c1bafea263f549158e070563107e41d0295f1107003d7c3",
+      "bytes": 123065
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-playerdata-flea-members.txt",
+      "sha256": "b03f78e105e70416c73e78898b2eaf6543486add865f99bb7b5a89d57a017c47",
+      "bytes": 3190
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-playerdata-flea-predicate.txt",
+      "sha256": "6f1e4ffdb38d870334d03d2e89848319a5196cd9d678e70101177d51365ce773",
+      "bytes": 675
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-questtargetpdbools.txt",
+      "sha256": "8da67c1c7c29ea4d83bddb5d07098686a3ba783a37fb00a977b0aa53f4ecedc0",
+      "bytes": 13574
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-savedfleaactivator.txt",
+      "sha256": "1137e348aa70aec573afdecc7fe09264c8c63bd0e6969289f01feb926930b781",
+      "bytes": 4301
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-saveditem.txt",
+      "sha256": "361e2ee44a8cdfad5c10251e1c0ff3337eb9a80ebb268f4c3f573fda2377e110",
+      "bytes": 2361
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-saveditemgetv2.txt",
+      "sha256": "b166ad4057e6f7875004bea4efef72e7354eb219bba8fa6e748eee98dc35e656",
+      "bytes": 2001
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-worldinfo-cctor.txt",
+      "sha256": "4810f04a642f06496bf922fefcb5a07f7d88748ad38ceed7b19fde9e82193f6a",
+      "bytes": 3768
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/ildstr-Flea.txt",
+      "sha256": "c92c7fb92e1bbbf41027e506f7ffa508b7773baa84b99391927830181c600739",
+      "bytes": 524
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/methods-saveditem.txt",
+      "sha256": "aefe609fb9d9f3a7c4941315ff68f38f00400572950c7fec1da4d66e3e6fc965",
+      "bytes": 1741
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/playerdata-fields.txt",
+      "sha256": "c21f220f5e7dee83be94d618dc3c9a4150a425fc5c811fbb141b2956b1a56ef6",
+      "bytes": 66987
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/quests.json",
+      "sha256": "d58188de5b99f987d39500945c8369d04a88e3aa7b0f539073f5f7ac6b0fcafc",
+      "bytes": 132966
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/questtarget-asset.txt",
+      "sha256": "8d779fc3f5ede389716f06ce9c8e4cd0efb76af5ac86f8f94f1f135c745725ef",
+      "bytes": 778
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/scan-events.log",
+      "sha256": "9d97d0faa56b5630ef3ed840fac4b5589e5eeb7b9a09aaa1ac3defe54b499c90",
+      "bytes": 178
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/Scan-FleaStrings.py",
+      "sha256": "197ead66176327e2fe8224c3ded27ea6cededfb7bd1ff1535c6461a05108d7cf",
+      "bytes": 4039
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/scan-objects.log",
+      "sha256": "cb4892249a21456425e805b54afbe0576c0b086af911fde403b5a05d9907be84",
+      "bytes": 185
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/Scan-SceneStrings.py",
+      "sha256": "a1bd55a72498c337f8815f165aab7a165d7422f2fe91cddf786fb897212a1d71",
+      "bytes": 4282
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/scene-caravan-events.jsonl",
+      "sha256": "64b9c2652f071045486ebbf4d87fe2b53a784101a74200e519feb484d0de6ac3",
+      "bytes": 12686
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/scene-flea-caravan-objects.jsonl",
+      "sha256": "945578758f933d9ba16d94b1130134b843a40ddb0a07b66708977feb1a0eac49",
+      "bytes": 344101
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/scene-hunter.jsonl",
+      "sha256": "e4420e8ca95e93bf6026eb1a86d839dec37ea90ccca00a6bf383480628f2dcbd",
+      "bytes": 1571
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/scene-spider.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/Search-ILStrings.ps1",
+      "sha256": "3dcc32ff375980f96bafe5b405a10da5b16fc1f910f6c403abad485355223371",
+      "bytes": 1720
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/Summarize-FleaRescue.py",
+      "sha256": "11dd27b183b1f3897ae5f54397ad3699e6c7aeee01f19b9bd242fedb7b429afc",
+      "bytes": 3868
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/test-objects.jsonl",
+      "sha256": "7c1827fd4a29c8f9b78334060d1dc836c89017890db64908bbf0ae6ef12764e5",
+      "bytes": 84168
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/test-subset.jsonl",
+      "sha256": "6fd1a546a794398a74eb6dc6b470b454e187ee49865916550a0b586025824dd1",
+      "bytes": 6879
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/tt-bone10-9264.json",
+      "sha256": "549cbe425f3c803589bb0564d2a34a9fcf501805e7c8fe3fb3e4407d9cd4e55f",
+      "bytes": 57556
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/tt-coraljudge-5348.json",
+      "sha256": "c3bc4c4db9a7252aa79471f98efe01cd47e74d049a7b915fc37c95e1e82d6242",
+      "bytes": 57566
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/tt-greymoor08-8025.json",
+      "sha256": "4f86802a10834b1706918b0be865988556860737bb45a98c38724fbd06f6a20a",
+      "bytes": 679
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/types-flea-caravan.txt",
+      "sha256": "d2eacb1b9583d68d07586aa03ad4debe1053f9f286598b3edad576a19ea56ae7",
+      "bytes": 4719
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/types-fsm-pd-actions.txt",
+      "sha256": "69a63144b2120f3830de98fd42e0ced7eac5ad0c05fb277c2e3e7b0a31a77178",
+      "bytes": 2607
+    },
+    {
+      "path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/types-saveditem-questtarget.txt",
+      "sha256": "c1581b41e6d9260cea215d1ac6e5c4f735b37cb6cbed85b7fb626d7b2b4bddaf",
+      "bytes": 4973
+    }
+  ],
+  "commands": [
+    {
+      "utc": "2026-11-30T15:39:30Z",
+      "executable": "pwsh",
+      "arguments": [
+        ".\\scripts\\Read-GameIL.ps1",
+        "-Type",
+        "PlayerData",
+        "-Fields",
+        "-SignaturesOnly"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "playerdata-fields.txt"
+    },
+    {
+      "utc": "2026-11-30T15:40:07Z",
+      "executable": "pwsh",
+      "arguments": [
+        "Enum-GameTypes.ps1",
+        "-Pattern",
+        "Flea|Caravan",
+        "-Methods"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "types-flea-caravan.txt"
+    },
+    {
+      "utc": "2026-11-30T15:40:59Z",
+      "executable": "pwsh",
+      "arguments": [
+        "Dump-Constants.ps1",
+        "-Type",
+        "GlobalEnums.CaravanTroupeLocations"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "enum-caravan-locations.txt"
+    },
+    {
+      "utc": "2026-11-30T15:41:06Z",
+      "executable": "pwsh",
+      "arguments": [
+        ".\\scripts\\Read-GameIL.ps1",
+        "-Type",
+        "CaravanLocationScenes",
+        "-Method",
+        "*"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "il-caravanlocationscenes.txt"
+    },
+    {
+      "utc": "2026-11-30T15:42:09Z",
+      "executable": "pwsh",
+      "arguments": [
+        ".\\scripts\\Read-GameIL.ps1",
+        "-FieldRefs",
+        "SavedFlea|CaravanLechSaved|tamedGiantFlea|SethJoinedFleatopia"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "fieldrefs-SavedFlea.json"
+    },
+    {
+      "utc": "2026-11-30T15:42:51Z",
+      "executable": "pwsh",
+      "arguments": [
+        ".\\scripts\\Read-GameIL.ps1",
+        "-Type",
+        "GameManager",
+        "-Method",
+        "TimePasses"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "il-gamemanager-timepasses.txt"
+    },
+    {
+      "utc": "2026-11-30T15:40:43Z",
+      "executable": "python",
+      "arguments": [
+        "scripts\\silksong_quests.py",
+        "--format",
+        "json"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "quests.json"
+    },
+    {
+      "utc": "2026-11-30T15:46:37Z",
+      "executable": "python",
+      "arguments": [
+        "Scan-SceneStrings.py",
+        "--workers",
+        "2",
+        "--pattern",
+        "(?i)\\bflea",
+        "--pattern",
+        "(?i)caravan"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "scene-flea-caravan-objects.jsonl"
+    },
+    {
+      "utc": "2026-11-30T15:50:11Z",
+      "executable": "python",
+      "arguments": [
+        "Scan-SceneStrings.py",
+        "--workers",
+        "2",
+        "--pattern",
+        "QUEST END (TRAVEL|NOTRAVEL)",
+        "--pattern",
+        "(?i)\\b(tame|uncage)d?GiantFlea",
+        "--pattern",
+        "(?i)\\blech\\b",
+        "--pattern",
+        "FleaQuestOffered",
+        "--pattern",
+        "(?i)fleatopia",
+        "--pattern",
+        "SavedFleasCount",
+        "--pattern",
+        "CARAVAN TRAVEL",
+        "--pattern",
+        "Flea Festival"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "scene-caravan-events.jsonl"
+    },
+    {
+      "utc": "2026-11-30T15:54:24Z",
+      "executable": "python",
+      "arguments": [
+        "Scan-SceneStrings.py",
+        "--workers",
+        "2",
+        "--pattern",
+        "MetTroupeHunterWild"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "scene-hunter.jsonl"
+    },
+    {
+      "utc": "2026-11-30T15:57:37Z",
+      "executable": "python",
+      "arguments": [
+        "Scan-SceneStrings.py",
+        "--workers",
+        "2",
+        "--pattern",
+        "FreedCaravanSpider",
+        "--pattern",
+        "CaravanSpiderTargetScene",
+        "--pattern",
+        "OpenedCoralCaravanSpider",
+        "--pattern",
+        "SeenCaravanSpider",
+        "--pattern",
+        "CaravanSpiderPaidExtraBellhart"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "scene-spider.jsonl"
+    },
+    {
+      "utc": "2026-11-30T15:55:55Z",
+      "executable": "python",
+      "arguments": [
+        "Summarize-FleaRescue.py",
+        "--scene",
+        "<27 scenes>"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "flea-rescues-summary.txt"
+    },
+    {
+      "utc": "2026-11-30T15:53:01Z",
+      "executable": "python",
+      "arguments": [
+        "fsmtemplates_assets_areabone.bundle decode 995141146848073321"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "fsm-travel-prompt-template.txt"
+    }
+  ],
+  "coverage": {
+    "scope": "跳蚤个体与计数来源（27 场景 + 3 特殊）+ 商队位置/迁营（5）+ 非计数商队成员（2）",
+    "enumeration_method": "590 个场景包逐对象原始字节扫描（flea/caravan），再用 typetree/FSM 逐一核对；计数资产来自 questsystem/proxies.bundle",
+    "candidates_discovered": 37,
+    "processed": 35,
+    "failed": 0,
+    "deferred": 2,
+    "records_emitted": 37,
+    "complete": false,
+    "failures": [],
+    "limits": [
+      "Peak_05c 未见 CheckQuestPdSceneBool 守卫，重复进入行为未证实",
+      "各站迁营阈值中 Bone 只由 CanEndQuest(目标 5) 推导，没有显式整数比较",
+      "Next Location 变量的赋值点未定位，仅见模板实例初值 1/2/3",
+      "非计数成员 Seth 与商队蜘蛛 2 项 deferred，交 01/03 任务；未生成 item。"
+    ],
+    "excluded_scopes": [
+      "运行时救援与迁营实机",
+      "CaravanSpider 交通/收费（03）",
+      "任务全流程回调（01）"
+    ],
+    "scopes": [
+      {
+        "scope": "普通场景跳蚤",
+        "candidates": 27,
+        "processed": 27,
+        "failed": 0,
+        "deferred": 0,
+        "complete": true
+      },
+      {
+        "scope": "特殊个体（计入计数）",
+        "candidates": 3,
+        "processed": 3,
+        "failed": 0,
+        "deferred": 0,
+        "complete": true
+      },
+      {
+        "scope": "商队位置与迁营",
+        "candidates": 5,
+        "processed": 5,
+        "failed": 0,
+        "deferred": 0,
+        "complete": false
+      },
+      {
+        "scope": "非计数商队成员（Seth/蜘蛛）",
+        "candidates": 2,
+        "processed": 0,
+        "failed": 0,
+        "deferred": 2,
+        "complete": false
+      }
+    ],
+    "record_count_note": "items/CSV 37 = 27 普通跳蚤 + 3 特殊 + 5 商队位置 + 1 计数结构 + 1 对照摘要；2 个非计数成员（Seth/商队蜘蛛）deferred，未生成 item。"
+  },
+  "items": [
+    {
+      "stable_id": "flea:Ant_03",
+      "title": "Ant_03 · 场景跳蚤（SavedFlea_Ant_03）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Ant_03",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Ant_03",
+        "rescue_family": "cage",
+        "rescue_objects": "Flea Rescue Cage",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaAnt_03",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-01",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Belltown_04",
+      "title": "Belltown_04 · 场景跳蚤（SavedFlea_Belltown_04）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Belltown_04",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Belltown_04",
+        "rescue_family": "generic",
+        "rescue_objects": "Flea Rescue Generic / Bell Wall Flea",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaBelltown_04",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-02",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Bone_06",
+      "title": "Bone_06 · 场景跳蚤（SavedFlea_Bone_06）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Bone_06",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Bone_06",
+        "rescue_family": "branches",
+        "rescue_objects": "Flea Rescue Branches",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaBone_06",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-03",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Bone_East_05",
+      "title": "Bone_East_05 · 场景跳蚤（SavedFlea_Bone_East_05）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Bone_East_05",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Bone_East_05",
+        "rescue_family": "barrel",
+        "rescue_objects": "Flea Rescue Barrel",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaBone_East_05",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-04",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Bone_East_10_Church",
+      "title": "Bone_East_10_Church · 场景跳蚤（SavedFlea_Bone_East_10_Church）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Bone_East_10_Church",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Bone_East_10_Church",
+        "rescue_family": "blacksilk+sleeping",
+        "rescue_objects": "Flea Rescue BlackSilk / Flea Rescue Sleeping",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaBone_East_10_Church",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-05",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Bone_East_17b",
+      "title": "Bone_East_17b · 场景跳蚤（SavedFlea_Bone_East_17b）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Bone_East_17b",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Bone_East_17b",
+        "rescue_family": "cage",
+        "rescue_objects": "Flea Rescue Cage / Flea Scene",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaBone_East_17b",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-06",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Coral_24",
+      "title": "Coral_24 · 场景跳蚤（SavedFlea_Coral_24）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Coral_24",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Coral_24",
+        "rescue_family": "generic",
+        "rescue_objects": "Flea Rescue Generic",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaCoral_24",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-07",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Coral_35",
+      "title": "Coral_35 · 场景跳蚤（SavedFlea_Coral_35）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Coral_35",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Coral_35",
+        "rescue_family": "sleeping",
+        "rescue_objects": "Flea Rescue Sleeping",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaCoral_35",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-08",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Crawl_06",
+      "title": "Crawl_06 · 场景跳蚤（SavedFlea_Crawl_06）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Crawl_06",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Crawl_06",
+        "rescue_family": "generic",
+        "rescue_objects": "Flea / Flea Rescue",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaCrawl_06",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-09",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Dock_03d",
+      "title": "Dock_03d · 场景跳蚤（SavedFlea_Dock_03d）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Dock_03d",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Dock_03d",
+        "rescue_family": "sleeping",
+        "rescue_objects": "Flea Rescue Sleeping",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaDock_03d",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-10",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Dock_16",
+      "title": "Dock_16 · 场景跳蚤（SavedFlea_Dock_16）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Dock_16",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Dock_16",
+        "rescue_family": "blacksilk+sleeping",
+        "rescue_objects": "Flea Rescue BlackSilk / Flea Rescue Sleeping",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaDock_16",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-11",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Dust_09",
+      "title": "Dust_09 · 场景跳蚤（SavedFlea_Dust_09）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Dust_09",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Dust_09",
+        "rescue_family": "branches",
+        "rescue_objects": "Flea Rescue Branches",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaDust_09",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-12",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Dust_12",
+      "title": "Dust_12 · 场景跳蚤（SavedFlea_Dust_12）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Dust_12",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Dust_12",
+        "rescue_family": "sleeping",
+        "rescue_objects": "Flea Rescue Sleeping / break cage flea",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaDust_12",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-13",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Greymoor_06",
+      "title": "Greymoor_06 · 场景跳蚤（SavedFlea_Greymoor_06）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Greymoor_06",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Greymoor_06",
+        "rescue_family": "sleeping",
+        "rescue_objects": "Flea Rescue Sleeping",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaGreymoor_06",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-14",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Greymoor_15b",
+      "title": "Greymoor_15b · 场景跳蚤（SavedFlea_Greymoor_15b）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Greymoor_15b",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Greymoor_15b",
+        "rescue_family": "barrel",
+        "rescue_objects": "Flea Rescue Barrel",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaGreymoor_15b",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-15",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Library_01",
+      "title": "Library_01 · 场景跳蚤（SavedFlea_Library_01）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Library_01",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Library_01",
+        "rescue_family": "citadel-cage",
+        "rescue_objects": "Flea Rescue CitadelCage",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaLibrary_01",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-16",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Library_09",
+      "title": "Library_09 · 场景跳蚤（SavedFlea_Library_09）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Library_09",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Library_09",
+        "rescue_family": "sleeping",
+        "rescue_objects": "Flea Rescue Sleeping",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaLibrary_09",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-17",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Peak_05c",
+      "title": "Peak_05c · 场景跳蚤（SavedFlea_Peak_05c）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Peak_05c",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Peak_05c",
+        "rescue_family": "dummy",
+        "rescue_objects": "Flea Dummy / Flea Rescue Activation",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaPeak_05c",
+        "unknown_ids": [
+          "u-peak-guard"
+        ]
+      },
+      "evidence_ids": [
+        "e-fl-18",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": [
+        "u-peak-guard"
+      ]
+    },
+    {
+      "stable_id": "flea:Shadow_10",
+      "title": "Shadow_10 · 场景跳蚤（SavedFlea_Shadow_10）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Shadow_10",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Shadow_10",
+        "rescue_family": "branches",
+        "rescue_objects": "Flea Rescue Branches",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaShadow_10",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-19",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Shadow_28",
+      "title": "Shadow_28 · 场景跳蚤（SavedFlea_Shadow_28）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Shadow_28",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Shadow_28",
+        "rescue_family": "scared",
+        "rescue_objects": "Flea Rescue Scene / Flea Rescue Scared",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaShadow_28",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-20",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Shellwood_03",
+      "title": "Shellwood_03 · 场景跳蚤（SavedFlea_Shellwood_03）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Shellwood_03",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Shellwood_03",
+        "rescue_family": "branches",
+        "rescue_objects": "Flea Rescue Branches",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaShellwood_03",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-21",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Slab_06",
+      "title": "Slab_06 · 场景跳蚤（SavedFlea_Slab_06）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Slab_06",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Slab_06",
+        "rescue_family": "sleeping",
+        "rescue_objects": "Flea Rescue Sleeping",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaSlab_06",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-22",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Slab_Cell",
+      "title": "Slab_Cell · 场景跳蚤（SavedFlea_Slab_Cell）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Slab_Cell",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Slab_Cell",
+        "rescue_family": "slab-cage",
+        "rescue_objects": "Flea Slab Cage",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaSlab_Cell",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-23",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Song_11",
+      "title": "Song_11 · 场景跳蚤（SavedFlea_Song_11）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Song_11",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Song_11",
+        "rescue_family": "sleeping",
+        "rescue_objects": "Flea Rescue Sleeping",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaSong_11",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-24",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Song_14",
+      "title": "Song_14 · 场景跳蚤（SavedFlea_Song_14）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Song_14",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Song_14",
+        "rescue_family": "citadel-cage",
+        "rescue_objects": "Flea Rescue CitadelCage",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaSong_14",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-25",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Under_21",
+      "title": "Under_21 · 场景跳蚤（SavedFlea_Under_21）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Under_21",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Under_21",
+        "rescue_family": "barrel",
+        "rescue_objects": "Flea Rescue Barrel",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaUnder_21",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-26",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea:Under_23",
+      "title": "Under_23 · 场景跳蚤（SavedFlea_Under_23）",
+      "status": "observed",
+      "facts": {
+        "class": "regular-scene-flea",
+        "scene": "Under_23",
+        "scene_variants_share_flag": true,
+        "native_field": "SavedFlea_Under_23",
+        "rescue_family": "barrel",
+        "rescue_objects": "Flea Rescue Barrel",
+        "rescue_entry": "场景内 'Flea Rescue*' 控制 FSM；Init 用 CheckQuestPdSceneBool(ExpectedValue=1) 判是否已救；救援组在 Rescue 1/End 调用 SavedItemGetV2(Item=任务计数器资产, Amount=1)",
+        "counter_write": "QuestTargetPlayerDataBools.Get(): SetVariable(\"SavedFlea_\"+BaseScene, true) → CheckAchievements() → RecordOrder()",
+        "save_timing": "写入后由原生存档流程持久化；救援动画期间的 ShowPopup 只在 End 状态为 1",
+        "dynamic_condition": "未发现按人数/剧情动态生成的额外实例；同一场景只有一组救援对象",
+        "alias": "带 _pre/_caravan/_festival/_boss 等后缀的子场景共享同一 BaseScene，因此同源",
+        "quest_link": "Save the Fleas（FleasCollected Target，需要 5）",
+        "progress_id": "ProgressId.FleaUnder_23",
+        "unknown_ids": []
+      },
+      "evidence_ids": [
+        "e-fl-27",
+        "e-cnt-04",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea-special:CaravanLechSaved",
+      "title": "Lech · 特殊个体 CaravanLechSaved",
+      "status": "observed",
+      "facts": {
+        "class": "special-individual",
+        "scene": "Greymoor_24",
+        "objects": "Caravan Lech Strung Up",
+        "native_field": "CaravanLechSaved",
+        "counted_by_counter": true,
+        "rescue_entry": "吊挂的 Lech：Cut Down 后落地，对话 Meet 时 SetPlayerDataBool(CaravanLechSaved)=1，同时写 CaravanLechAct3Convo",
+        "counter_write": "直接布尔字段，经 FleasCollected Target 的 pdBools 计入同一计数（不写 SavedFlea_*）",
+        "quest_link": "Save the Fleas / Flea Games 与 Fleatopia 人数"
+      },
+      "evidence_ids": [
+        "e-sp-lech",
+        "e-cnt-06"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea-special:MetTroupeHunterWild",
+      "title": "Troupe Hunter Wild · 特殊个体 MetTroupeHunterWild",
+      "status": "observed",
+      "facts": {
+        "class": "special-individual",
+        "scene": "Bellway_Aqueduct",
+        "objects": "Caravan Troupe Hunter Wild",
+        "native_field": "MetTroupeHunterWild",
+        "counted_by_counter": true,
+        "rescue_entry": "水渠钟道旁休息的商队猎手：对话 TROUPE_HUNTER_WILD_MEET 写 MetTroupeHunterWild=1，并置静态变量 JustMetTroupeHunterWild",
+        "counter_write": "直接布尔字段，经 FleasCollected Target 的 pdBools 计入同一计数（不写 SavedFlea_*）",
+        "quest_link": "Save the Fleas / Flea Games 与 Fleatopia 人数"
+      },
+      "evidence_ids": [
+        "e-sp-hunter",
+        "e-cnt-06"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "flea-special:tamedGiantFlea",
+      "title": "Giant Flea · 特殊个体 tamedGiantFlea",
+      "status": "observed",
+      "facts": {
+        "class": "special-individual",
+        "scene": "Arborium_08",
+        "objects": "Giant Flea / Giant Flea Cage",
+        "native_field": "tamedGiantFlea",
+        "counted_by_counter": true,
+        "rescue_entry": "打破笼子写 uncagedGiantFlea=1 → 击昏后在 Stun 状态写 tamedGiantFlea=1；不写 SavedFlea_* 场景标记",
+        "counter_write": "直接布尔字段，经 FleasCollected Target 的 pdBools 计入同一计数（不写 SavedFlea_*）",
+        "quest_link": "Save the Fleas / Flea Games 与 Fleatopia 人数"
+      },
+      "evidence_ids": [
+        "e-sp-giantflea",
+        "e-cnt-06"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "caravan:T0",
+      "title": "商队迁营 T0 — → Bone (0)",
+      "status": "observed",
+      "facts": {
+        "step": "T0",
+        "from_loc": "—",
+        "to_loc": "Bone (0)",
+        "scene": "Bone_10",
+        "writer": "obj 9778 场景加载器",
+        "gate": "playerDataTest CaravanTroupeLocation == 0（NumType 0/int）",
+        "threshold": "—",
+        "detail": "进入骨底时按位置加载 Caravan 子场景 Bone_10 的商队物件",
+        "evidence": "e-car-02"
+      },
+      "evidence_ids": [
+        "e-car-02",
+        "e-car-01",
+        "e-car-02"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "caravan:T1",
+      "title": "商队迁营 T1 Bone (0) → Greymoor (1)",
+      "status": "observed",
+      "facts": {
+        "step": "T1",
+        "from_loc": "Bone (0)",
+        "to_loc": "Greymoor (1)",
+        "scene": "Bone_10",
+        "writer": "obj 8567 FSM 'Quest End Sequence'（模板 caravan_troupe_travel_handler）",
+        "gate": "首领对话 Travel Prompt 选是 → QUEST END TRAVEL；前置 CanEndQuest('Save the Fleas') 通过（目标 5）",
+        "threshold": "5（任务目标计数，非显式整数比较）",
+        "detail": "SetPlayerDataVariable CaravanTroupeLocation = Next Location(1)，随后转场 Room_Caravan_Interior_Travel",
+        "evidence": "e-car-05"
+      },
+      "evidence_ids": [
+        "e-car-05",
+        "e-car-01",
+        "e-car-02"
+      ],
+      "unknown_ids": [
+        "u-next-location"
+      ]
+    },
+    {
+      "stable_id": "caravan:T2",
+      "title": "商队迁营 T2 Greymoor (1) → Coral Judge (2)",
+      "status": "observed",
+      "facts": {
+        "step": "T2",
+        "from_loc": "Greymoor (1)",
+        "to_loc": "Coral Judge (2)",
+        "scene": "Greymoor_08_caravan",
+        "writer": "obj 1505 FSM 'Quest End Sequence'",
+        "gate": "IntCompareToBool(Fleas Saved,12, lessThan→Need More Fleas) + MetCaravanTroupeLeaderGreymoor + CaravanTroupeLeaderCanLeaveGreymoor + SeenLastJudgeGateOpen",
+        "threshold": "≥12",
+        "detail": "Next Location=2；对话分支含 HAUNTED BELLHART 与 21 只以上全收集短版",
+        "evidence": "e-car-06"
+      },
+      "evidence_ids": [
+        "e-car-06",
+        "e-car-01",
+        "e-car-02"
+      ],
+      "unknown_ids": [
+        "u-next-location"
+      ]
+    },
+    {
+      "stable_id": "caravan:T3",
+      "title": "商队迁营 T3 Coral Judge (2) → Aqueduct (3)",
+      "status": "observed",
+      "facts": {
+        "step": "T3",
+        "from_loc": "Coral Judge (2)",
+        "to_loc": "Aqueduct (3)",
+        "scene": "Coral_Judge_Arena",
+        "writer": "obj 4427 FSM 'Quest End Sequence'",
+        "gate": "IntCompareToBool(Fleas Saved,22, lessThan→Need More Fleas) + MetCaravanTroupeLeaderJudge + CaravanTroupeLeaderCanLeaveJudge（+SeenFleatopiaEmpty 决定提示支线）",
+        "threshold": "≥22",
+        "detail": "Next Location=3；该站首领对话另发线轴碎片",
+        "evidence": "e-car-07"
+      },
+      "evidence_ids": [
+        "e-car-07",
+        "e-car-01",
+        "e-car-02"
+      ],
+      "unknown_ids": [
+        "u-next-location"
+      ]
+    },
+    {
+      "stable_id": "caravan:T4",
+      "title": "商队迁营 T4 Aqueduct (3) → Fleatopia（终态，无迁营）",
+      "status": "observed",
+      "facts": {
+        "step": "T4",
+        "from_loc": "Aqueduct (3)",
+        "to_loc": "Fleatopia（终态，无迁营）",
+        "scene": "Aqueduct_05 / Aqueduct_05_caravan",
+        "writer": "obj 8181 FSM 'Conditions'；区域标题 obj 1821/1822 写 visitedFleatopia",
+        "gate": "PlayerDataVariableTest CaravanTroupeLocation == 3",
+        "threshold": "—",
+        "detail": "位置为 3 时加载 Fleatopia 组，否则显示 Pre_Fleatopia；FleaGamesStarted/CanStart 决定庆典分支",
+        "evidence": "e-car-08"
+      },
+      "evidence_ids": [
+        "e-car-08",
+        "e-car-01",
+        "e-car-02"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "counter:total",
+      "title": "跳蚤计数总量与任务目标",
+      "status": "observed",
+      "facts": {
+        "scene_flags": 27,
+        "extra_pdBools": [
+          "CaravanLechSaved",
+          "MetTroupeHunterWild",
+          "tamedGiantFlea"
+        ],
+        "max_count": 30,
+        "quest_target": 5,
+        "achievement_half": 15,
+        "order_list": "FleasCollectedTargetOrder（场景来源记 -1）"
+      },
+      "evidence_ids": [
+        "e-cnt-01",
+        "e-cnt-02",
+        "e-cnt-06",
+        "e-cnt-05"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "compare:repo-implementation",
+      "title": "现有 FleaProgress 与原生写入路径差异",
+      "status": "derived",
+      "facts": {
+        "repo_sources": 27,
+        "native_sources": 30,
+        "missing_sources": [
+          "CaravanLechSaved",
+          "MetTroupeHunterWild",
+          "tamedGiantFlea"
+        ],
+        "repo_write": "player.SetBool(\"SavedFlea_\"+Scene,true) + counter.CheckAchievements()",
+        "native_write": "QuestTargetPlayerDataBools.Get(): 模板+场景名 SetVariable → MaybeShowQuestUpdated → CheckAchievements (含 RecordOrder/成就)",
+        "repo_guard": "当前场景内不写，等本档原生救援或离开场景",
+        "native_guard": "无此限制；Get 只要变量存在就写，重复写入幂等",
+        "counter_semantics": "写入即计数，与是否完成愿望、是否领取 Flea Brew 无关"
+      },
+      "evidence_ids": [
+        "e-cnt-04",
+        "e-cnt-05",
+        "e-cnt-06",
+        "e-var-01"
+      ],
+      "unknown_ids": [
+        "u-popup-dup",
+        "u-order-semantics"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "e-cnt-01",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/playerdata-fields.txt",
+      "input_sha256": "c21f220f5e7dee83be94d618dc3c9a4150a425fc5c811fbb141b2956b1a56ef6",
+      "location": {
+        "type": "PlayerData",
+        "field": "SavedFlea_* (27 bool fields) + FleasCollectedTargetOrder"
+      },
+      "observation": "程序集 d16b7df8-836a-4f56-9471-1c32983a4eee 的 PlayerData 恰有 27 个 SavedFlea_ 前缀布尔字段，以及 List<int> FleasCollectedTargetOrder。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/playerdata-fields.txt"
+    },
+    {
+      "evidence_id": "e-cnt-02",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-playerdata-flea-predicate.txt",
+      "input_sha256": "6f1e4ffdb38d870334d03d2e89848319a5196cd9d678e70101177d51365ce773",
+      "location": {
+        "type": "PlayerData/<>c",
+        "method": "<CacheSavedFleas>b__394_0",
+        "il_offset": "IL_001D"
+      },
+      "observation": "CacheSavedFleas 用反射筛选 FieldType==bool 且 Name.StartsWith(\"SavedFlea_\") 的字段；SavedFleasCount 只统计这 27 个字段。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-playerdata-flea-predicate.txt"
+    },
+    {
+      "evidence_id": "e-cnt-03",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-playerdata-flea-members.txt",
+      "input_sha256": "b03f78e105e70416c73e78898b2eaf6543486add865f99bb7b5a89d57a017c47",
+      "location": {
+        "type": "PlayerData",
+        "method": "CacheSavedFleas / get_SavedFleasCount / get_IsFleaPinMapKeyVisible"
+      },
+      "observation": "SavedFleasCount = _savedFleaFields 中为真的数量；IsFleaPinMapKeyVisible 在 CaravanLechSaved 与 tamedGiantFlea 均完成且 27 个场景标记全为真时返回 false。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-playerdata-flea-members.txt"
+    },
+    {
+      "evidence_id": "e-cnt-04",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-questtargetpdbools.txt",
+      "input_sha256": "8da67c1c7c29ea4d83bddb5d07098686a3ba783a37fb00a977b0aa53f4ecedc0",
+      "location": {
+        "type": "QuestTargetPlayerDataBools",
+        "method": "Get(bool)",
+        "il_offset": "IL_0010-IL_0068"
+      },
+      "observation": "原生写入路径：pdFieldTemplate + GameManager.GetSceneNameString() 拼出字段名，VariableExists 后 SetVariable(true)，再 MaybeShowQuestUpdated(若 showPopup) 与 CheckAchievements()。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-questtargetpdbools.txt"
+    },
+    {
+      "evidence_id": "e-cnt-05",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-questtargetpdbools.txt",
+      "input_sha256": "8da67c1c7c29ea4d83bddb5d07098686a3ba783a37fb00a977b0aa53f4ecedc0",
+      "location": {
+        "type": "QuestTargetPlayerDataBools",
+        "method": "GetCounts / CheckAchievements / RecordOrder"
+      },
+      "observation": "GetCounts = 模板匹配到的布尔总量 + pdBools 逐项计数；linkedAchievementHalf=round(total*0.5)；RecordOrder 只用 pdBools 索引填写 FleasCollectedTargetOrder（场景布尔记为 -1 占位）。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-questtargetpdbools.txt"
+    },
+    {
+      "evidence_id": "e-cnt-06",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/questtarget-asset.txt",
+      "input_sha256": "8d779fc3f5ede389716f06ce9c8e4cd0efb76af5ac86f8f94f1f135c745725ef",
+      "location": {
+        "bundle": "dataassets/dataassets/questsystem/proxies.bundle",
+        "path_id": "-8213901960135131587",
+        "object_path": "FleasCollected Target"
+      },
+      "observation": "资产字段：pdFieldTemplate=\"SavedFlea_\"、getAppendsSceneName=1、orderListPd=\"FleasCollectedTargetOrder\"、linkedAchievementHalf=FLEAS_HALF；pdBools 为 CaravanLechSaved / MetTroupeHunterWild / tamedGiantFlea 三项。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/questtarget-asset.txt"
+    },
+    {
+      "evidence_id": "e-var-01",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-worldinfo-cctor.txt",
+      "input_sha256": "4810f04a642f06496bf922fefcb5a07f7d88748ad38ceed7b19fde9e82193f6a",
+      "location": {
+        "type": "WorldInfo",
+        "field": "SubSceneNameSuffixes",
+        "il_offset": "IL_00E3-IL_0144"
+      },
+      "observation": "后缀表含 _boss/_pre/_caravan/_festival/_mapper 等；GameManager.GetBaseSceneName 去掉后缀，因此 *变体场景与主场景共用同一个 SavedFlea_ 字段（同源别名）。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-worldinfo-cctor.txt"
+    },
+    {
+      "evidence_id": "e-cnt-07",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/types-fsm-pd-actions.txt",
+      "input_sha256": "69a63144b2120f3830de98fd42e0ced7eac5ad0c05fb277c2e3e7b0a31a77178",
+      "location": {
+        "type": "HutongGames.PlayMaker.Actions",
+        "field": "SetPlayerDataBool / SetPlayerDataVariable / GetPlayerDataVariable"
+      },
+      "observation": "场景侧通过 PlayMaker 动作按字符串读写 PlayerData；因此 CIL FieldRefs 查不到 CaravanTroupeLocation 的写入者，必须结合场景 FSM。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/types-fsm-pd-actions.txt"
+    },
+    {
+      "evidence_id": "e-scan-01",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/scene-flea-caravan-objects.jsonl",
+      "input_sha256": "945578758f933d9ba16d94b1130134b843a40ddb0a07b66708977feb1a0eac49",
+      "location": {
+        "scan": "590 scene bundles, patterns (?i)\\bflea|(?i)caravan",
+        "errors": 0
+      },
+      "observation": "全量 590 个场景包按对象原始字节扫描：74 个场景命中，2905 个对象；27 个 SavedFlea_ 字段各自对应一个含 \"Flea Rescue*\" 对象的场景，无第二个场景共用同一字段。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/scene-flea-caravan-objects.jsonl"
+    },
+    {
+      "evidence_id": "e-asset-bone06",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/bone06-findfsm-flea.json",
+      "input_sha256": "f63bfba2be97e7af44f9514ab1f52584bca8244e0ebc70e3c383835a8c29cd6e",
+      "location": {
+        "scene": "Bone_06",
+        "path_id": "8034/8492/8524",
+        "fsm": "Control"
+      },
+      "observation": "示例救援结构：'Flea Rescue Branches' Control 的 Init 用 CheckQuestPdSceneBool 判已救；'Flea Rescue Activation' Control 在 Rescue 1/End 调用 SavedItemGetV2。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/bone06-findfsm-flea.json"
+    },
+    {
+      "evidence_id": "e-fl-01",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/ant_03.bundle",
+        "object_path": "Flea Rescue Cage",
+        "path_id": "5235",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Ant_03：裂网笼中的跳蚤，破坏笼子后进入救援动画。写入动作对象 pathId=5235，已救守卫对象 pathId=4834。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-02",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/belltown_04.bundle",
+        "object_path": "Flea Rescue Generic / Bell Wall Flea",
+        "path_id": "10357,10450",
+        "fsm": "Call Out,Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Belltown_04：钟墙缝隙里的跳蚤，笼体另有 6 个 PD Bool 记录的破坏阶段。写入动作对象 pathId=10357,pathId=10450，已救守卫对象 pathId=10357。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-03",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/bone_06.bundle",
+        "object_path": "Flea Rescue Branches",
+        "path_id": "8492",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Bone_06：枝条后的跳蚤，Idle→Cut→Activate 触发救援。写入动作对象 pathId=8492，已救守卫对象 pathId=8034。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-04",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/bone_east_05.bundle",
+        "object_path": "Flea Rescue Barrel",
+        "path_id": "10104",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Bone_East_05：木桶中的跳蚤。写入动作对象 pathId=10104，已救守卫对象 pathId=10046。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-05",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/bone_east_10_church.bundle",
+        "object_path": "Flea Rescue BlackSilk / Flea Rescue Sleeping",
+        "path_id": "3689,3917",
+        "fsm": "Call Out,Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Bone_East_10_Church：黑丝覆盖与沉睡两种触发同场。写入动作对象 pathId=3689,pathId=3917，已救守卫对象 pathId=3676,pathId=3689。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-06",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/bone_east_17b.bundle",
+        "object_path": "Flea Rescue Cage / Flea Scene",
+        "path_id": "6743",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Bone_East_17b：牢笼与场景标记同场。写入动作对象 pathId=6743，已救守卫对象 pathId=6374。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-07",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/coral_24.bundle",
+        "object_path": "Flea Rescue Generic",
+        "path_id": "18231,18542",
+        "fsm": "Call Out,Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Coral_24：通用救援组。写入动作对象 pathId=18231,pathId=18542，已救守卫对象 pathId=18231。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-08",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/coral_35.bundle",
+        "object_path": "Flea Rescue Sleeping",
+        "path_id": "4365",
+        "fsm": "Call Out",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Coral_35：沉睡跳蚤，仅保留 Sleeping 组。写入动作对象 pathId=4365，已救守卫对象 pathId=4365。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-09",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/crawl_06.bundle",
+        "object_path": "Flea / Flea Rescue",
+        "path_id": "3453",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Crawl_06：简短命名的救援组。写入动作对象 pathId=3453，已救守卫对象 pathId=3537,pathId=3538。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-10",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/dock_03d.bundle",
+        "object_path": "Flea Rescue Sleeping",
+        "path_id": "3596",
+        "fsm": "Call Out",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Dock_03d：沉睡跳蚤，仅保留 Sleeping 组。写入动作对象 pathId=3596，已救守卫对象 pathId=3596。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-11",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/dock_16.bundle",
+        "object_path": "Flea Rescue BlackSilk / Flea Rescue Sleeping",
+        "path_id": "3895,4180",
+        "fsm": "Call Out,Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Dock_16：黑丝与沉睡同场。写入动作对象 pathId=3895,pathId=4180，已救守卫对象 pathId=3886,pathId=3895。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-12",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/dust_09.bundle",
+        "object_path": "Flea Rescue Branches",
+        "path_id": "9698",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Dust_09：枝条后的跳蚤。写入动作对象 pathId=9698，已救守卫对象 pathId=9512。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-13",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/dust_12.bundle",
+        "object_path": "Flea Rescue Sleeping / break cage flea",
+        "path_id": "2934",
+        "fsm": "Call Out",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Dust_12：两只可破坏笼体对应同一只跳蚤。写入动作对象 pathId=2934，已救守卫对象 pathId=2934。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-14",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/greymoor_06.bundle",
+        "object_path": "Flea Rescue Sleeping",
+        "path_id": "11103",
+        "fsm": "Call Out",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Greymoor_06：沉睡跳蚤。写入动作对象 pathId=11103，已救守卫对象 pathId=11103。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-15",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/greymoor_15b.bundle",
+        "object_path": "Flea Rescue Barrel",
+        "path_id": "31213",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Greymoor_15b：木桶中的跳蚤，同场另有 21 个 PD Bool 动作对象。写入动作对象 pathId=31213，已救守卫对象 pathId=31107。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-16",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/library_01.bundle",
+        "object_path": "Flea Rescue CitadelCage",
+        "path_id": "12413",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Library_01：圣堡式笼子。写入动作对象 pathId=12413，已救守卫对象 pathId=11524。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-17",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/library_09.bundle",
+        "object_path": "Flea Rescue Sleeping",
+        "path_id": "12171",
+        "fsm": "Call Out",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Library_09：沉睡跳蚤，同场另有 30 个 PD Bool 动作对象。写入动作对象 pathId=12171，已救守卫对象 pathId=12171。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-18",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/peak_05c.bundle",
+        "object_path": "Flea Dummy / Flea Rescue Activation",
+        "path_id": "6895",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Peak_05c：雪块中的跳蚤；本场未见 CheckQuestPdSceneBool 守卫。写入动作对象 pathId=6895，已救守卫对象 未检出。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-19",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/shadow_10.bundle",
+        "object_path": "Flea Rescue Branches",
+        "path_id": "12053",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Shadow_10：枝条后的跳蚤。写入动作对象 pathId=12053，已救守卫对象 pathId=11766。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-20",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/shadow_28.bundle",
+        "object_path": "Flea Rescue Scene / Flea Rescue Scared",
+        "path_id": "2600",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Shadow_28：受惊跳蚤；救出后由 TimePasses 置 thievesReturnedToShadow28。写入动作对象 pathId=2600，已救守卫对象 pathId=2600。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-21",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/shellwood_03.bundle",
+        "object_path": "Flea Rescue Branches",
+        "path_id": "9640",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Shellwood_03：枝条后的跳蚤。写入动作对象 pathId=9640，已救守卫对象 pathId=9236。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-22",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/slab_06.bundle",
+        "object_path": "Flea Rescue Sleeping",
+        "path_id": "5172",
+        "fsm": "Call Out",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Slab_06：牢狱沉睡跳蚤。写入动作对象 pathId=5172，已救守卫对象 pathId=5172。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-23",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/slab_cell.bundle",
+        "object_path": "Flea Slab Cage",
+        "path_id": "1232",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Slab_Cell：牢狱单间笼子。写入动作对象 pathId=1232，已救守卫对象 pathId=1161。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-24",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/song_11.bundle",
+        "object_path": "Flea Rescue Sleeping",
+        "path_id": "12277",
+        "fsm": "Call Out",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Song_11：沉睡跳蚤，同场另有 14 个 PD Bool 动作对象。写入动作对象 pathId=12277，已救守卫对象 pathId=12277。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-25",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/song_14.bundle",
+        "object_path": "Flea Rescue CitadelCage",
+        "path_id": "3256",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Song_14：圣堡式笼子。写入动作对象 pathId=3256，已救守卫对象 pathId=3078。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-26",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/under_21.bundle",
+        "object_path": "Flea Rescue Barrel",
+        "path_id": "3053",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Under_21：木桶中的跳蚤。写入动作对象 pathId=3053，已救守卫对象 pathId=3050。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-fl-27",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt",
+      "input_sha256": "2e7075e8790b16cfc4cd3ca62ecc3ee6d04bd75baa0c5746407d64d9163896d2",
+      "location": {
+        "bundle": "scenes_scenes_scenes/under_23.bundle",
+        "object_path": "Flea Rescue Barrel",
+        "path_id": "8832",
+        "fsm": "Control",
+        "state": "Rescue 1 / End（SavedItemGetV2）",
+        "action_index": 0
+      },
+      "observation": "Under_23：木桶中的跳蚤。写入动作对象 pathId=8832，已救守卫对象 pathId=8827。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/flea-rescues-summary.txt"
+    },
+    {
+      "evidence_id": "e-sp-lech",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-greymoor24-lech.txt",
+      "input_sha256": "aca42ec2aa9fd8b6b20c4ec1cefc2f1b8e980e515b916c676efd9f987aa865a7",
+      "location": {
+        "scene": "Greymoor_24",
+        "path_id": "3726",
+        "fsm": "Custom Dialogue - Act3 Rescue",
+        "state": "Meet",
+        "action_index": 1
+      },
+      "observation": "Greymoor_24：Convo Check 读 CaravanLechSaved；Meet 状态 SetPlayerDataBool(CaravanLechSaved)=1 与 CaravanLechAct3Convo=1；Cut Down 过程另有 In Air/Land 等物理状态。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-greymoor24-lech.txt"
+    },
+    {
+      "evidence_id": "e-sp-hunter",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bellway-aqueduct-4565.txt",
+      "input_sha256": "4d6fa0e0e3ffb3eb7da022e00da62277f1e7e901c9a9b422f9d57ab38fd061b2",
+      "location": {
+        "scene": "Bellway_Aqueduct",
+        "path_id": "4565",
+        "fsm": "Control",
+        "state": "Meet / Meet N",
+        "action_index": 0
+      },
+      "observation": "Bellway_Aqueduct：Start Interact 依 Met Caravan? 分 MEET/MEET_NOCARAVAN 两段对话，均 SetPlayerDataVariable(MetTroupeHunterWild)=1，并 SetStaticVariable(JustMetTroupeHunterWild)。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bellway-aqueduct-4565.txt"
+    },
+    {
+      "evidence_id": "e-sp-giantflea",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-arborium08-giantflea.txt",
+      "input_sha256": "3d2bc4cf4a2f7bdd5d0b7a0edb9ad6c4bc24a0a278c12b8abecd5adcd11f3b3f",
+      "location": {
+        "scene": "Arborium_08",
+        "path_id": "5067",
+        "fsm": "Control",
+        "state": "Break Out / Stun",
+        "action_index": 2
+      },
+      "observation": "Arborium_08：BREAK→Break Out 写 uncagedGiantFlea=1 并开始战斗；Stun 状态第 13 个动作写 tamedGiantFlea=1。Flea Control(4992) 依两者切 Idle/Activated/Tamed。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-arborium08-giantflea.txt"
+    },
+    {
+      "evidence_id": "e-car-01",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/enum-caravan-locations.txt",
+      "input_sha256": "a25e6d981f117e70da446bbcb3c1be7804c2e21c3dcb1df2e0732df74436acb3",
+      "location": {
+        "type": "GlobalEnums.CaravanTroupeLocations",
+        "field": "Bone/Greymoor/CoralJudge/Aqueduct"
+      },
+      "observation": "枚举值 Bone=0、Greymoor=1、CoralJudge=2、Aqueduct=3。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/enum-caravan-locations.txt"
+    },
+    {
+      "evidence_id": "e-car-02",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-caravanlocationscenes.txt",
+      "input_sha256": "a925a6374a52fbba999bc7e65e17b5da5ebeed5d48b0f5d8e9ed109cea31fcf9",
+      "location": {
+        "type": "CaravanLocationScenes",
+        "method": ".cctor/GetSceneName",
+        "il_offset": "IL_0006-IL_0030"
+      },
+      "observation": "位置→场景：Bone→Bone_10、Greymoor→Greymoor_08、CoralJudge→Coral_Judge_Arena、Aqueduct→Aqueduct_05。Bone_10 obj 9778 的 playerDataTest 为 CaravanTroupeLocation==0，Greymoor_08 obj 8025 为 ==1。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-caravanlocationscenes.txt"
+    },
+    {
+      "evidence_id": "e-car-03",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/tt-greymoor08-8025.json",
+      "input_sha256": "4f86802a10834b1706918b0be865988556860737bb45a98c38724fbd06f6a20a",
+      "location": {
+        "scene": "Greymoor_08",
+        "path_id": "8025",
+        "field": "tests.TestGroups[0].Tests[0]"
+      },
+      "observation": "场景加载器字段 sceneNameToLoad=\"Greymoor_08_caravan\"，测试 CaravanTroupeLocation==1（Type=3，IntValue=1），setPdBoolOnLoad 为空。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/tt-greymoor08-8025.json"
+    },
+    {
+      "evidence_id": "e-car-04",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-gamemanager-timepasses.txt",
+      "input_sha256": "f495de4b8c3063920c1bafea263f549158e070563107e41d0295f1107003d7c3",
+      "location": {
+        "type": "GameManager",
+        "method": "TimePasses",
+        "il_offset": "IL_17D1-IL_1985 / IL_2324-IL_242D"
+      },
+      "observation": "TimePasses 在离开商队场景且已见首领时置 CaravanTroupeLeaderCanLeaveGreymoor / CanLeaveJudge；CaravanLechSaved 且不在四个商队场景时置 CaravanLechReturnedToCaravan；SavedFlea_Shadow_28→thievesReturnedToShadow28；SethJoinedFleatopia 与 FleaGamesCanStart 也在此推进。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/il-gamemanager-timepasses.txt"
+    },
+    {
+      "evidence_id": "e-car-05",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bone10-8796.txt",
+      "input_sha256": "9a6b165a97d8060c01d1dc96a735a270e40ea8dceadea7dd6c23aebba273b969",
+      "location": {
+        "scene": "Bone_10",
+        "path_id": "8796",
+        "fsm": "Control（商队首领对话）",
+        "state": "First Offer / Start Quest / End Quest / Travel Prompt"
+      },
+      "observation": "首领首次对话 CanEndQuest(Save the Fleas) 后 BeginQuest(3824512085445262789)，并 EndQuest(Save the Fleas Pre)；Travel Prompt 通过 RunFSM 调用模板 995141146848073321（areabone 中的 caravan_troupe_leader_travel_prompt）。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bone10-8796.txt"
+    },
+    {
+      "evidence_id": "e-car-06",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-greymoor08c-1533.txt",
+      "input_sha256": "4418ac132dba503520f3b147ba12e749f378377768da550d49c50cea31b6b4b9",
+      "location": {
+        "scene": "Greymoor_08_caravan",
+        "path_id": "1533",
+        "fsm": "Control（商队首领对话）",
+        "state": "Convo Choice / Can Leave / Travel"
+      },
+      "observation": "CAN LEAVE 需 IntCompareToBool(Fleas Saved,12) 不成立 + CaravanTroupeLeaderCanLeaveGreymoor + SeenLastJudgeGateOpen；21 只以上走 SKIP 短版；Travel 发 QUEST END TRAVEL，Decline 发 QUEST END NOTRAVEL。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-greymoor08c-1533.txt"
+    },
+    {
+      "evidence_id": "e-car-07",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-coraljudge-5216.txt",
+      "input_sha256": "6b9c677743daf06a7d16aebbf48d0c561c93d98f4e35a98ecacef0738488c2be",
+      "location": {
+        "scene": "Coral_Judge_Arena",
+        "path_id": "5216",
+        "fsm": "Control（商队首领对话）",
+        "state": "Met? / Ready To Leave / Travel"
+      },
+      "observation": "告示阈值 IntCompareToBool(Fleas Saved,22)；Can Leave 需 CaravanTroupeLeaderCanLeaveJudge；SeenFleatopiaEmpty 决定提示分支；Meet 后 Reward Dlg→Award Spool Piece 发线轴碎片。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-coraljudge-5216.txt"
+    },
+    {
+      "evidence_id": "e-car-08",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Aqueduct_05-location.txt",
+      "input_sha256": "18686fc685b5a9982b76ef3c9e950d91612c90bd50ba1222b96d1c97e8dcdec7",
+      "location": {
+        "scene": "Aqueduct_05",
+        "path_id": "8181",
+        "fsm": "Conditions",
+        "state": "Check Location / Check State"
+      },
+      "observation": "位置==3 时进 Fleatopia 组，否则 Pre_Fleatopia；FleaGamesStarted/CanStart 分出 Festival 与 Festival Intro；Aqueduct_05_caravan obj 1821/1822 的区域标题写 visitedFleatopia。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Aqueduct_05-location.txt"
+    },
+    {
+      "evidence_id": "e-car-09",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Greymoor_08_caravan-location.txt",
+      "input_sha256": "8647e9c57fcf6ebd4958010ffbb2e68a78b03f25de389d4dbafa0e1b1741354c",
+      "location": {
+        "scene": "Greymoor_08_caravan",
+        "path_id": "1505",
+        "fsm": "Quest End Sequence（模板 caravan_troupe_travel_handler）",
+        "state": "Set Location / Change Scene"
+      },
+      "observation": "Set Location 用 SetValue 变量 \"Next Location\" 写到 CaravanTroupeLocation；随后 BeginSceneTransition 到 Room_Caravan_Interior_Travel，并在转场期间置 disableSaveQuit/disableInventory。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-Greymoor_08_caravan-location.txt"
+    },
+    {
+      "evidence_id": "e-car-10",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-travel-prompt-template.txt",
+      "input_sha256": "348fd273071f21b419b2aed2a81170d919f649a930e64303795614863398b8a8",
+      "location": {
+        "bundle": "fsmtemplates_assets_areabone.bundle",
+        "path_id": "995141146848073321",
+        "fsm": "caravan_troupe_leader_travel_prompt",
+        "state": "Travel Prompt"
+      },
+      "observation": "模板只有 TROUPE_TRAVEL_PROMPT 的是/否对话与 QUEST END TRAVEL/NOTRAVEL 发送，没有跳蚤数量比较；数量门槛在各地首领 FSM 内计算。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-travel-prompt-template.txt"
+    },
+    {
+      "evidence_id": "e-car-11",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bone10-9264.txt",
+      "input_sha256": "0c9f286cebc558e5c9ff0de511972f65355a0bc668cd0b6082c6de6334461d98",
+      "location": {
+        "scene": "Bone_10",
+        "path_id": "9264",
+        "fsm": "Control",
+        "state": "Init"
+      },
+      "observation": "GetPlayerDataVariable(\"SavedFleasCount\") → IntSwitch 0/1/2/multiple，用于决定商队旁显示几只小跳蚤；不是迁营阈值。",
+      "raw_path": "artifacts/game-scans/04-fleas-caravan/20261130T153917Z-65abff64/raw/fsm-bone10-9264.txt"
+    },
+    {
+      "evidence_id": "e-version",
+      "status": "observed",
+      "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\globalgamemanagers",
+      "input_sha256": "6B68A9CAFD0856EFC8357AF92F939E80564C361F77FB2C61AB067BB59356DA49",
+      "location": {
+        "game_file": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\globalgamemanagers",
+        "version_string": "1.0.30000",
+        "byte_offset": 1828,
+        "unity_version": "6000.0.50f1-uum-100966-branch1"
+      },
+      "observation": "实测读取 Hollow Knight Silksong_Data/globalgamemanagers（SHA-256 6B68A9CAFD0856EFC8357AF92F939E80564C361F77FB2C61AB067BB59356DA49），在偏移 1828 处找到版本字符串 \"1.0.30000\"；同文件读取 Unity 版本 6000.0.50f1-uum-100966-branch1。",
+      "raw_path": null
+    }
+  ],
+  "unknowns": [
+    {
+      "unknown_id": "u-peak-guard",
+      "question": "Peak_05c 的已救守卫为何不使用 CheckQuestPdSceneBool",
+      "reason": "该场景只匹配到 SavedItemGetV2，未见 CheckQuestPdSceneBool；可能用 PersistentBoolItem 或 Flea Dummy 自身状态",
+      "evidence_ids": [
+        "e-fl-18"
+      ],
+      "next_probe": "解码 Peak_05c 的 Flea Dummy/Rescue Activation FSM 全状态，并在实机重复进入观察是否重复救援"
+    },
+    {
+      "unknown_id": "u-next-location",
+      "question": "各站 Next Location 变量由哪个动作赋值",
+      "reason": "只观察到模板实例的 SetValue 引用变量 Next Location；实例初值 1/2/3 与当前位置增量一致，但赋值点未定位",
+      "evidence_ids": [
+        "e-car-09"
+      ],
+      "next_probe": "在 FSM 变量表中读取 enumVariables 的 useVariable/初值，或追踪模板 override"
+    },
+    {
+      "unknown_id": "u-popup-dup",
+      "question": "异地写入 SavedFlea_* 是否会触发原生 '愿望更新/获得' 提示或重复提示",
+      "reason": "原生 Get() 在 showPopup 时调用 MaybeShowQuestUpdated；写入路径与提示时序需要实机确认",
+      "evidence_ids": [
+        "e-cnt-04"
+      ],
+      "next_probe": "隔离双端：一方在 Tut_02 收到异地救援回执，观察提示次数与顺序"
+    },
+    {
+      "unknown_id": "u-order-semantics",
+      "question": "FleasCollectedTargetOrder 对场景来源只记 -1 的含义与用途",
+      "reason": "RecordOrder 只按 pdBools 索引填写，场景布尔统一 -1；用途（UI 顺序？）未见消费方",
+      "evidence_ids": [
+        "e-cnt-05"
+      ],
+      "next_probe": "查找该 List<int> 的读取者（含 UI/Flea Pin）"
+    },
+    {
+      "unknown_id": "u-spider",
+      "question": "FreedCaravanSpider/CaravanSpiderTargetScene 等字段由谁读写",
+      "reason": "CIL FieldRefs 与 590 场景字符串扫描均为 0 命中；可能运行时拼接或本构建未使用",
+      "evidence_ids": [
+        "e-scan-01"
+      ],
+      "next_probe": "对 CaravanSpider 类做方法级 IL 审阅；把交通部分留给 03 任务"
+    },
+    {
+      "unknown_id": "u-dynamic-activator",
+      "question": "SavedFleaActivator 按顺序把已救跳蚤分配到哪个父节点",
+      "reason": "只确认它用 pdBoolTemplate 计数并随机激活子节点；具体映射取决于场景子物体顺序",
+      "evidence_ids": [
+        "e-cnt-03"
+      ],
+      "next_probe": "解码各商队场景 SavedFleaActivator 的 fleaParents 与子物体顺序"
+    }
+  ],
+  "policy_questions": [
+    {
+      "question_id": "q-special-sources",
+      "question": "Lech、商队猎手与巨型跳蚤是否作为独立来源 ID 纳入跳蚤同步？",
+      "options": [
+        "按 30 来源同步（含 3 个特殊布尔）",
+        "先只同步 27 个场景来源，特殊个体随商队本地推进",
+        "特殊个体单独一类事件同步"
+      ],
+      "evidence_ids": [
+        "e-cnt-06",
+        "e-sp-lech",
+        "e-sp-hunter",
+        "e-sp-giantflea"
+      ]
+    },
+    {
+      "question_id": "q-local-scene-write",
+      "question": "异地补发时，本档正站在该跳蚤所在场景的处理规则",
+      "options": [
+        "保持现状：等本档原生救援或离场后再写",
+        "按原生 Get() 立即写，接受可能出现重复提示"
+      ],
+      "evidence_ids": [
+        "e-cnt-04"
+      ]
+    },
+    {
+      "question_id": "q-caravan-location",
+      "question": "商队位置/迁营是否进入共享范围",
+      "options": [
+        "不共享，各档按本档跳蚤数与剧情自行迁营（当前建议）",
+        "共享位置但只广播到达，不推进剧情"
+      ],
+      "evidence_ids": [
+        "e-car-04",
+        "e-car-09"
+      ]
+    }
+  ],
+  "runtime_cases": [
+    {
+      "case_id": "r-flea-remote",
+      "preconditions": "双端隔离档；客机未救 Bone_06；房主在 Bone_06 原生救援",
+      "native_entry": "Bone_06 'Flea Rescue Branches' → BREAK",
+      "steps": [
+        "房主破坏枝条完成救援",
+        "客机在 Tut_02 收到来源回执并保存",
+        "客机重启读档"
+      ],
+      "observations": [
+        "SavedFlea_Bone_06 只写一次",
+        "愿望计数只 +1",
+        "提示至多一次"
+      ],
+      "evidence_ids": [
+        "e-fl-03",
+        "e-cnt-04"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "r-lech-rescue",
+      "preconditions": "第三幕档；Lech 仍吊挂于 Greymoor_24",
+      "native_entry": "Cut Down → Meet 对话",
+      "steps": [
+        "救下并对话",
+        "离开场景触发 TimePasses",
+        "进入商队/温泉",
+        "重连检查"
+      ],
+      "observations": [
+        "CaravanLechSaved=1",
+        "CaravanLechReturnedToCaravan 由离场推进",
+        "计数来源 +1"
+      ],
+      "evidence_ids": [
+        "e-sp-lech",
+        "e-car-04"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "r-giant-flea",
+      "preconditions": "Arborium_08 未开笼",
+      "native_entry": "Giant Flea Cage BREAK → 战斗 → Stun",
+      "steps": [
+        "破笼",
+        "击昏",
+        "检查商队 Giant Flea States 与计数"
+      ],
+      "observations": [
+        "uncagedGiantFlea=1 先于 tamedGiantFlea=1",
+        "只计 1 次"
+      ],
+      "evidence_ids": [
+        "e-sp-giantflea"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "r-caravan-travel",
+      "preconditions": "位置 1、跳蚤数 ≥12、已见首领并离场一次",
+      "native_entry": "Greymoor_08_caravan 首领对话",
+      "steps": [
+        "对话选出发",
+        "观察转场与位置写入",
+        "到达 Coral_Judge_Arena",
+        "读档重进"
+      ],
+      "observations": [
+        "位置变 2",
+        "转场期间禁存档/背包",
+        "重进加载对应子场景"
+      ],
+      "evidence_ids": [
+        "e-car-06",
+        "e-car-09"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "r-fleatopia-final",
+      "preconditions": "位置 3；第三幕",
+      "native_entry": "Aqueduct_05 Conditions",
+      "steps": [
+        "进入水渠观察 Pre→Fleatopia",
+        "触发区域标题",
+        "检查 Flea Games 解锁"
+      ],
+      "observations": [
+        "visitedFleatopia 写入",
+        "FleaGamesCanStart 由 TimePasses 置位",
+        "庆典分支"
+      ],
+      "evidence_ids": [
+        "e-car-08",
+        "e-car-04"
+      ],
+      "status": "not_run"
+    }
+  ]
+}

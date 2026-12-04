@@ -1,0 +1,4813 @@
+{
+  "sourceRun": "20261130T160429Z-3c2ed91d",
+  "sourceSha256": "128ad05d4ba390924eeb3d5dced64ac51d22486f1d9550131b36182aa63690d5",
+  "scope": "serialized BattleScene layouts, not full-game combat acceptance",
+  "controllers": [
+    {
+      "id": 100,
+      "scene": "Ant_02",
+      "controller": "Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 101,
+      "scene": "Ant_04_mid",
+      "controller": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]",
+      "waves": 3,
+      "enemies": 6,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 102,
+      "scene": "Ant_04_mid",
+      "controller": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+      "waves": 5,
+      "enemies": 9,
+      "completion": "ant04_battleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 103,
+      "scene": "Ant_05b",
+      "controller": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+      "waves": 4,
+      "enemies": 8,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 104,
+      "scene": "Ant_08",
+      "controller": "Battle Scene[0]",
+      "waves": 3,
+      "enemies": 18,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 105,
+      "scene": "Ant_21",
+      "controller": "Battle Scene Control[0]/Battle Scene Extra[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 106,
+      "scene": "Ant_21",
+      "controller": "Battle Scene Control[0]/Battle Scene Init[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "ant21_InitBattleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 107,
+      "scene": "Arborium_07",
+      "controller": "Battle Scene[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 108,
+      "scene": "Arborium_11",
+      "controller": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]",
+      "waves": 2,
+      "enemies": 7,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 109,
+      "scene": "Bone_01",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 6,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 110,
+      "scene": "Bone_18",
+      "controller": "Black Thread States[0]/Black Thread World[0]/Battle Scene[0]",
+      "waves": 3,
+      "enemies": 5,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 111,
+      "scene": "Bone_18",
+      "controller": "Quest Scene[0]/Final Encounter[0]/Battle Scene[0]",
+      "waves": 3,
+      "enemies": 5,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 112,
+      "scene": "Bone_East_25",
+      "controller": "Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 113,
+      "scene": "Bone_East_LavaChallenge",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 7,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 114,
+      "scene": "Bone_Steel_Servant",
+      "controller": "Steel Servant Scene[0]/Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 2,
+      "scene": "Chapel_Wanderer",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 10,
+      "completion": "",
+      "implementation": "dedicated-layout",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 115,
+      "scene": "Clover_04b",
+      "controller": "Battle Scene[0]",
+      "waves": 7,
+      "enemies": 7,
+      "completion": "aspid06_battleComplete",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 116,
+      "scene": "Cog_05",
+      "controller": "Battle Scene[0]",
+      "waves": 6,
+      "enemies": 13,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 117,
+      "scene": "Cog_07",
+      "controller": "Battle Scene Test[0]/Battle Scene[0]",
+      "waves": 2,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 118,
+      "scene": "Cog_10_Destroyed",
+      "controller": "Battle Scene[0]",
+      "waves": 2,
+      "enemies": 4,
+      "completion": "completedCog10_abyssBattle",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 119,
+      "scene": "Coral_27",
+      "controller": "Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "defeatedCoralDrillerSolo",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 120,
+      "scene": "Dock_03c",
+      "controller": "Battle Scene[0]",
+      "waves": 5,
+      "enemies": 9,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 121,
+      "scene": "Dock_08",
+      "controller": "Battle Scene[0]",
+      "waves": 7,
+      "enemies": 14,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 122,
+      "scene": "Dust_03",
+      "controller": "Battle Control[0]/Battle Scene[0]",
+      "waves": 7,
+      "enemies": 6,
+      "completion": "dust03_battleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 123,
+      "scene": "Dust_11",
+      "controller": "Steel Soul States[0]/Regular[0]/NPC Control[0]/Act 3 Thread Cores[0]/Battle Scene Act3[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "silkFarmAbyssCoresCleared",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 124,
+      "scene": "Dust_11",
+      "controller": "Steel Soul States[0]/Regular[0]/NPC Control[0]/Battle Scene 1[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "silkFarmBattle1_complete",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 125,
+      "scene": "Dust_Chef",
+      "controller": "Battle Parent[0]/Battle Scene[0]",
+      "waves": 2,
+      "enemies": 3,
+      "completion": "defeatedRoachkeeperChef",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 126,
+      "scene": "Greymoor_04",
+      "controller": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]",
+      "waves": 3,
+      "enemies": 6,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 127,
+      "scene": "Greymoor_04",
+      "controller": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+      "waves": 2,
+      "enemies": 3,
+      "completion": "greymoor_04_battleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 128,
+      "scene": "Greymoor_20c",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 6,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 129,
+      "scene": "Hang_04",
+      "controller": "Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 130,
+      "scene": "Hang_04_boss",
+      "controller": "Battle Scene[0]",
+      "waves": 14,
+      "enemies": 28,
+      "completion": "hang04Battle",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 4,
+      "scene": "Library_02",
+      "controller": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]",
+      "waves": 6,
+      "enemies": 10,
+      "completion": "completedLibraryAcolyteBattle",
+      "implementation": "dedicated-layout",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 3,
+      "scene": "Library_02",
+      "controller": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]",
+      "waves": 5,
+      "enemies": 14,
+      "completion": "completedLibraryEntryBattle",
+      "implementation": "dedicated-layout",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 131,
+      "scene": "Memory_Ant_Queen",
+      "controller": "Boss Scene[0]/Battle Scene[0]",
+      "waves": 4,
+      "enemies": 7,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 132,
+      "scene": "Memory_Coral_Tower",
+      "controller": "Battle Scenes[0]/Battle Scene Chamber 1[0]",
+      "waves": 8,
+      "enemies": 17,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 133,
+      "scene": "Memory_Coral_Tower",
+      "controller": "Battle Scenes[0]/Battle Scene Chamber 2[0]",
+      "waves": 14,
+      "enemies": 21,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 134,
+      "scene": "Memory_Coral_Tower",
+      "controller": "Battle Scenes[0]/Battle Scene Chamber 3[0]",
+      "waves": 23,
+      "enemies": 33,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 135,
+      "scene": "Memory_Coral_Tower",
+      "controller": "Battle Scenes[0]/Battle Scene Chamber 4[0]",
+      "waves": 11,
+      "enemies": 18,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 136,
+      "scene": "Room_CrowCourt",
+      "controller": "Battle Scene[0]",
+      "waves": 5,
+      "enemies": 11,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 137,
+      "scene": "Room_CrowCourt_02",
+      "controller": "Battle Scene[0]",
+      "waves": 6,
+      "enemies": 11,
+      "completion": "defeatedCrowCourt",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 138,
+      "scene": "Room_Forge",
+      "controller": "Battle Scene[0]",
+      "waves": 5,
+      "enemies": 9,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 139,
+      "scene": "Shadow_18",
+      "controller": "Battle Scene[0]",
+      "waves": 6,
+      "enemies": 13,
+      "completion": "DefeatedSwampShaman",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 140,
+      "scene": "Shadow_28",
+      "controller": "Rosary Thief Control[0]/Flea Rescue Scene[0]/Battle Scene[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 141,
+      "scene": "Shellgrave",
+      "controller": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]",
+      "waves": 3,
+      "enemies": 8,
+      "completion": "savedPlinney",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 142,
+      "scene": "Shellwood_01b",
+      "controller": "Battle Scene[0]",
+      "waves": 3,
+      "enemies": 7,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 143,
+      "scene": "Slab_16",
+      "controller": "Event Control[0]/Battle Cloaked Scene[0]",
+      "waves": 5,
+      "enemies": 10,
+      "completion": "slab_cloak_battle_completed",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 144,
+      "scene": "Slab_16",
+      "controller": "Event Control[0]/Battle Cloakless Scene[0]",
+      "waves": 6,
+      "enemies": 11,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 145,
+      "scene": "Slab_16b",
+      "controller": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]",
+      "waves": 4,
+      "enemies": 13,
+      "completion": "defeatedBroodMother",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 146,
+      "scene": "Slab_23",
+      "controller": "Battle Scene[0]",
+      "waves": 3,
+      "enemies": 9,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 1,
+      "scene": "Song_04",
+      "controller": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]",
+      "waves": 5,
+      "enemies": 10,
+      "completion": "song_04_battleCompleted",
+      "implementation": "dedicated-layout",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 147,
+      "scene": "Song_07",
+      "controller": "City Merchant Scene[0]/Scene[0]/Battle Scene[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": null,
+      "scene": "Tut_03",
+      "controller": "Black Thread States[0]/Normal World[0]/Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "",
+      "implementation": "dedicated-mossbone-mother",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 148,
+      "scene": "Under_07",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 4,
+      "completion": "under07_battleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": null,
+      "scene": "Under_07c",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 0,
+      "completion": "",
+      "implementation": "excluded-empty-authored-shell",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 149,
+      "scene": "Under_10",
+      "controller": "Battle Scene[0]",
+      "waves": 5,
+      "enemies": 10,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 150,
+      "scene": "Under_18",
+      "controller": "Battle Scene[0]",
+      "waves": 7,
+      "enemies": 10,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 151,
+      "scene": "Ward_09",
+      "controller": "Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]",
+      "waves": 3,
+      "enemies": 5,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 152,
+      "scene": "Weave_03",
+      "controller": "Boss Scene[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    }
+  ],
+  "enemySlots": [
+    {
+      "scene": "Ant_02",
+      "controllerId": 100,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Throw[0]",
+      "prefab": "Bone Hunter Throw",
+      "nativeHp": 150,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 101,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]/Wave 1[0]/Bone Hunter[0]",
+      "prefab": "Bone Hunter",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 101,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]/Wave 1[0]/Bone Hunter Child[0]",
+      "prefab": "Bone Hunter Child",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 101,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]/Wave 2[0]/Bone Hunter Fly (6)[0]",
+      "prefab": "Bone Hunter Fly (6)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 101,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]/Wave 2[0]/Bone Hunter Fly (1)[0]",
+      "prefab": "Bone Hunter Fly (1)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 101,
+      "wave": 3,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]/Wave 3[0]/Bone Hunter[0]",
+      "prefab": "Bone Hunter",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 101,
+      "wave": 3,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]/Wave 3[0]/Bone Hunter Fly (5)[0]",
+      "prefab": "Bone Hunter Fly (5)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 1[0]/Bone Hunter[0]",
+      "prefab": "Bone Hunter",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 2 - Call Ally[0]/Bone Hunter Buzzer (2)[0]",
+      "prefab": "Bone Hunter Buzzer (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 2 - Call Ally[0]/Bone Hunter Buzzer (3)[0]",
+      "prefab": "Bone Hunter Buzzer (3)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 3,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 3[0]/Bone Hunter Fly (3)[0]",
+      "prefab": "Bone Hunter Fly (3)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 3,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 3[0]/Bone Hunter Child[0]",
+      "prefab": "Bone Hunter Child",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 4,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 5[0]/Bone Hunter Child[0]",
+      "prefab": "Bone Hunter Child",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 4,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 5[0]/Bone Hunter Child (1)[0]",
+      "prefab": "Bone Hunter Child (1)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 5,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 6[0]/Bone Hunter[0]",
+      "prefab": "Bone Hunter",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_04_mid",
+      "controllerId": 102,
+      "wave": 5,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 6[0]/Bone Hunter Fly (2)[0]",
+      "prefab": "Bone Hunter Fly (2)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_05b",
+      "controllerId": 103,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 1[0]/Bone Hunter Child[0]",
+      "prefab": "Bone Hunter Child",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_05b",
+      "controllerId": 103,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 1[0]/Bone Hunter Child (1)[0]",
+      "prefab": "Bone Hunter Child (1)",
+      "nativeHp": 30000000,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_05b",
+      "controllerId": 103,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 2[0]/Bone Hunter Tiny[0]",
+      "prefab": "Bone Hunter Tiny",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_05b",
+      "controllerId": 103,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 2[0]/Bone Hunter Tiny (1)[0]",
+      "prefab": "Bone Hunter Tiny (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_05b",
+      "controllerId": 103,
+      "wave": 3,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 4[0]/Bone Hunter Buzzer (1)[0]",
+      "prefab": "Bone Hunter Buzzer (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_05b",
+      "controllerId": 103,
+      "wave": 3,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 4[0]/Bone Hunter Buzzer (2)[0]",
+      "prefab": "Bone Hunter Buzzer (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_05b",
+      "controllerId": 103,
+      "wave": 4,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 5[0]/Bone Hunter Child[0]",
+      "prefab": "Bone Hunter Child",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_05b",
+      "controllerId": 103,
+      "wave": 4,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 5[0]/Bone Hunter Buzzer (2)[0]",
+      "prefab": "Bone Hunter Buzzer (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter[0]",
+      "prefab": "Bone Hunter",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Tiny (1)[0]",
+      "prefab": "Bone Hunter Tiny (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Child (1)[0]",
+      "prefab": "Bone Hunter Child (1)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Fly[0]",
+      "prefab": "Bone Hunter Fly",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Buzzer[0]",
+      "prefab": "Bone Hunter Buzzer",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Tiny (3)[0]",
+      "prefab": "Bone Hunter Tiny (3)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Child (2)[0]",
+      "prefab": "Bone Hunter Child (2)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Buzzer (2)[0]",
+      "prefab": "Bone Hunter Buzzer (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Tiny (4)[0]",
+      "prefab": "Bone Hunter Tiny (4)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Tiny (5)[0]",
+      "prefab": "Bone Hunter Tiny (5)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter (1)[0]",
+      "prefab": "Bone Hunter (1)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Hunter (1)[0]",
+      "prefab": "Bone Hunter (1)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Hunter Fly (1)[0]",
+      "prefab": "Bone Hunter Fly (1)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Hunter Child (4)[0]",
+      "prefab": "Bone Hunter Child (4)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Hunter Buzzer (2)[0]",
+      "prefab": "Bone Hunter Buzzer (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Hunter Throw[0]",
+      "prefab": "Bone Hunter Throw",
+      "nativeHp": 150,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Hunter Tiny (1)[0]",
+      "prefab": "Bone Hunter Tiny (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_08",
+      "controllerId": 104,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Hunter Tiny (3)[0]",
+      "prefab": "Bone Hunter Tiny (3)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_21",
+      "controllerId": 105,
+      "wave": 1,
+      "path": "Battle Scene Control[0]/Battle Scene Extra[0]/Wave 1[0]/Bone Hunter Fly[0]",
+      "prefab": "Bone Hunter Fly",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_21",
+      "controllerId": 105,
+      "wave": 1,
+      "path": "Battle Scene Control[0]/Battle Scene Extra[0]/Wave 1[0]/Bone Hunter Fly (1)[0]",
+      "prefab": "Bone Hunter Fly (1)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_21",
+      "controllerId": 106,
+      "wave": 1,
+      "path": "Battle Scene Control[0]/Battle Scene Init[0]/Wave 1[0]/Bone Hunter Fly[0]",
+      "prefab": "Bone Hunter Fly",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ant_21",
+      "controllerId": 106,
+      "wave": 1,
+      "path": "Battle Scene Control[0]/Battle Scene Init[0]/Wave 1[0]/Bone Hunter Throw[0]",
+      "prefab": "Bone Hunter Throw",
+      "nativeHp": 150,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_07",
+      "controllerId": 107,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Arborium Keeper[0]",
+      "prefab": "Arborium Keeper",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_07",
+      "controllerId": 107,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Arborium Keeper (1)[0]",
+      "prefab": "Arborium Keeper (1)",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_11",
+      "controllerId": 108,
+      "wave": 1,
+      "path": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]/Wave 1[0]/Citadel Bat Large[0]",
+      "prefab": "Citadel Bat Large",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_11",
+      "controllerId": 108,
+      "wave": 1,
+      "path": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]/Wave 1[0]/Citadel Bat[0]",
+      "prefab": "Citadel Bat",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_11",
+      "controllerId": 108,
+      "wave": 1,
+      "path": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]/Wave 1[0]/Citadel Bat (1)[0]",
+      "prefab": "Citadel Bat (1)",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_11",
+      "controllerId": 108,
+      "wave": 2,
+      "path": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]/Wave 2[0]/Citadel Bat[0]",
+      "prefab": "Citadel Bat",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_11",
+      "controllerId": 108,
+      "wave": 2,
+      "path": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]/Wave 2[0]/Citadel Bat (1)[0]",
+      "prefab": "Citadel Bat (1)",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_11",
+      "controllerId": 108,
+      "wave": 2,
+      "path": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]/Wave 2[0]/Citadel Bat Large[0]",
+      "prefab": "Citadel Bat Large",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Arborium_11",
+      "controllerId": 108,
+      "wave": 2,
+      "path": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]/Wave 2[0]/Citadel Bat Large (1)[0]",
+      "prefab": "Citadel Bat Large (1)",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_01",
+      "controllerId": 109,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Flyer (1)[0]",
+      "prefab": "Bone Flyer (1)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_01",
+      "controllerId": 109,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Goomba[0]",
+      "prefab": "Bone Goomba",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_01",
+      "controllerId": 109,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Goomba (1)[0]",
+      "prefab": "Bone Goomba (1)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_01",
+      "controllerId": 109,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Bone Flyer (3)[0]",
+      "prefab": "Bone Flyer (3)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_01",
+      "controllerId": 109,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Bone Flyer (4)[0]",
+      "prefab": "Bone Flyer (4)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_01",
+      "controllerId": 109,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Bone Goomba Large (1)[0]",
+      "prefab": "Bone Goomba Large (1)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 110,
+      "wave": 1,
+      "path": "Black Thread States[0]/Black Thread World[0]/Battle Scene[0]/Wave 1[0]/Pilgrim 05[0]",
+      "prefab": "Pilgrim 05",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 110,
+      "wave": 2,
+      "path": "Black Thread States[0]/Black Thread World[0]/Battle Scene[0]/Wave 2[0]/Pilgrim Fly[0]",
+      "prefab": "Pilgrim Fly",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 110,
+      "wave": 2,
+      "path": "Black Thread States[0]/Black Thread World[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 03[0]",
+      "prefab": "Pilgrim 03",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 110,
+      "wave": 3,
+      "path": "Black Thread States[0]/Black Thread World[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 01[0]",
+      "prefab": "Pilgrim 01",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 110,
+      "wave": 3,
+      "path": "Black Thread States[0]/Black Thread World[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 03[0]",
+      "prefab": "Pilgrim 03",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 111,
+      "wave": 1,
+      "path": "Quest Scene[0]/Final Encounter[0]/Battle Scene[0]/Wave 1[0]/Pilgrim 05[0]",
+      "prefab": "Pilgrim 05",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 111,
+      "wave": 2,
+      "path": "Quest Scene[0]/Final Encounter[0]/Battle Scene[0]/Wave 2[0]/Pilgrim Fly[0]",
+      "prefab": "Pilgrim Fly",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 111,
+      "wave": 2,
+      "path": "Quest Scene[0]/Final Encounter[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 03[0]",
+      "prefab": "Pilgrim 03",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 111,
+      "wave": 3,
+      "path": "Quest Scene[0]/Final Encounter[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 01[0]",
+      "prefab": "Pilgrim 01",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_18",
+      "controllerId": 111,
+      "wave": 3,
+      "path": "Quest Scene[0]/Final Encounter[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 03[0]",
+      "prefab": "Pilgrim 03",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_East_25",
+      "controllerId": 112,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Hunter Throw[0]",
+      "prefab": "Bone Hunter Throw",
+      "nativeHp": 150,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_East_LavaChallenge",
+      "controllerId": 113,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Flyer (2)[0]",
+      "prefab": "Bone Flyer (2)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_East_LavaChallenge",
+      "controllerId": 113,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Bone Flyer (3)[0]",
+      "prefab": "Bone Flyer (3)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_East_LavaChallenge",
+      "controllerId": 113,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Spitter[0]",
+      "prefab": "Bone Spitter",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_East_LavaChallenge",
+      "controllerId": 113,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Bone Circler Vicious[0]",
+      "prefab": "Bone Circler Vicious",
+      "nativeHp": 27,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_East_LavaChallenge",
+      "controllerId": 113,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Bone Circler Vicious (1)[0]",
+      "prefab": "Bone Circler Vicious (1)",
+      "nativeHp": 27,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_East_LavaChallenge",
+      "controllerId": 113,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Bone Spitter[0]",
+      "prefab": "Bone Spitter",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_East_LavaChallenge",
+      "controllerId": 113,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Bone Spitter (1)[0]",
+      "prefab": "Bone Spitter (1)",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Bone_Steel_Servant",
+      "controllerId": 114,
+      "wave": 1,
+      "path": "Steel Servant Scene[0]/Battle Scene[0]/Wave 1[0]/Abyss Mass[0]",
+      "prefab": "Abyss Mass",
+      "nativeHp": 500,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Pilgrim Fly[0]",
+      "prefab": "Pilgrim Fly",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Pilgrim 01[0]",
+      "prefab": "Pilgrim 01",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Pilgrim 03[0]",
+      "prefab": "Pilgrim 03",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Pilgrim Fly[0]",
+      "prefab": "Pilgrim Fly",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Pilgrim 02[0]",
+      "prefab": "Pilgrim 02",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Pilgrim 04[0]",
+      "prefab": "Pilgrim 04",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Pilgrim StaffWielder[0]",
+      "prefab": "Pilgrim StaffWielder",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Pilgrim 02[0]",
+      "prefab": "Pilgrim 02",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Pilgrim 04[0]",
+      "prefab": "Pilgrim 04",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Chapel_Wanderer",
+      "controllerId": 2,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Pilgrim Fly[0]",
+      "prefab": "Pilgrim Fly",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Clover_04b",
+      "controllerId": 115,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Grasshopper Slasher (1)[0]",
+      "prefab": "Grasshopper Slasher (1)",
+      "nativeHp": 100,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Clover_04b",
+      "controllerId": 115,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Grasshopper Slasher (2)[0]",
+      "prefab": "Grasshopper Slasher (2)",
+      "nativeHp": 100,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Clover_04b",
+      "controllerId": 115,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Grasshopper Child (1)[0]",
+      "prefab": "Grasshopper Child (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Clover_04b",
+      "controllerId": 115,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Grasshopper Fly[0]",
+      "prefab": "Grasshopper Fly",
+      "nativeHp": 100,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Clover_04b",
+      "controllerId": 115,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Grasshopper Child[0]",
+      "prefab": "Grasshopper Child",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Clover_04b",
+      "controllerId": 115,
+      "wave": 6,
+      "path": "Battle Scene[0]/Wave 6[0]/Grasshopper Slasher (1)[0]",
+      "prefab": "Grasshopper Slasher (1)",
+      "nativeHp": 100,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Clover_04b",
+      "controllerId": 115,
+      "wave": 7,
+      "path": "Battle Scene[0]/Wave 7[0]/Grasshopper Fly[0]",
+      "prefab": "Grasshopper Fly",
+      "nativeHp": 100,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Song Automaton 01[0]",
+      "prefab": "Song Automaton 01",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Song Automaton 01 (1)[0]",
+      "prefab": "Song Automaton 01 (1)",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Song Automaton Fly Spike[0]",
+      "prefab": "Song Automaton Fly Spike",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Song Automaton Fly Spike (1)[0]",
+      "prefab": "Song Automaton Fly Spike (1)",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Song Automaton Fly Spike (2)[0]",
+      "prefab": "Song Automaton Fly Spike (2)",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Song Automaton 02[0]",
+      "prefab": "Song Automaton 02",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Song Automaton Fly[0]",
+      "prefab": "Song Automaton Fly",
+      "nativeHp": 28,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Song Automaton Fly (2)[0]",
+      "prefab": "Song Automaton Fly (2)",
+      "nativeHp": 28,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Song Automaton 01[0]",
+      "prefab": "Song Automaton 01",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Song Automaton Shield[0]",
+      "prefab": "Song Automaton Shield",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Song Automaton Fly[0]",
+      "prefab": "Song Automaton Fly",
+      "nativeHp": 28,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Song Automaton Fly (1)[0]",
+      "prefab": "Song Automaton Fly (1)",
+      "nativeHp": 28,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_05",
+      "controllerId": 116,
+      "wave": 6,
+      "path": "Battle Scene[0]/Wave 6[0]/Song Automaton Shield[0]",
+      "prefab": "Song Automaton Shield",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_07",
+      "controllerId": 117,
+      "wave": 1,
+      "path": "Battle Scene Test[0]/Battle Scene[0]/Wave 1[0]/Song Automaton Ball L[0]",
+      "prefab": "Song Automaton Ball L",
+      "nativeHp": 190,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_07",
+      "controllerId": 117,
+      "wave": 1,
+      "path": "Battle Scene Test[0]/Battle Scene[0]/Wave 1[0]/Song Automaton Ball R[0]",
+      "prefab": "Song Automaton Ball R",
+      "nativeHp": 190,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_10_Destroyed",
+      "controllerId": 118,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Understore Small[0]",
+      "prefab": "Understore Small",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_10_Destroyed",
+      "controllerId": 118,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Understore Poker[0]",
+      "prefab": "Understore Poker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_10_Destroyed",
+      "controllerId": 118,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Understore Heavy (1)[0]",
+      "prefab": "Understore Heavy (1)",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Cog_10_Destroyed",
+      "controllerId": 118,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Understore Thrower[0]",
+      "prefab": "Understore Thrower",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Coral_27",
+      "controllerId": 119,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Coral Conch Driller Giant Solo[0]",
+      "prefab": "Coral Conch Driller Giant Solo",
+      "nativeHp": 820,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Dock Worker[0]",
+      "prefab": "Dock Worker",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Shield Dockworker[0]",
+      "prefab": "Shield Dockworker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Dock Flyer[0]",
+      "prefab": "Dock Flyer",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Dock Bomber[0]",
+      "prefab": "Dock Bomber",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Shield Dockworker (1)[0]",
+      "prefab": "Shield Dockworker (1)",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Dock Charger[0]",
+      "prefab": "Dock Charger",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Dock Flyer[0]",
+      "prefab": "Dock Flyer",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Dock Bomber[0]",
+      "prefab": "Dock Bomber",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_03c",
+      "controllerId": 120,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Dock Bomber (1)[0]",
+      "prefab": "Dock Bomber (1)",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Dock Worker[0]",
+      "prefab": "Dock Worker",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Flyer[0]",
+      "prefab": "Bone Flyer",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Bone Flyer (1)[0]",
+      "prefab": "Bone Flyer (1)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Dock Flyer[0]",
+      "prefab": "Dock Flyer",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Pilgrim 02[0]",
+      "prefab": "Pilgrim 02",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Bone Flyer[0]",
+      "prefab": "Bone Flyer",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Bone Flyer (1)[0]",
+      "prefab": "Bone Flyer (1)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Dock Flyer (1)[0]",
+      "prefab": "Dock Flyer (1)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Shield Dockworker[0]",
+      "prefab": "Shield Dockworker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Bone Flyer[0]",
+      "prefab": "Bone Flyer",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 6,
+      "path": "Battle Scene[0]/Wave 6[0]/Bone Flyer[0]",
+      "prefab": "Bone Flyer",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 6,
+      "path": "Battle Scene[0]/Wave 6[0]/Bone Flyer (1)[0]",
+      "prefab": "Bone Flyer (1)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 7,
+      "path": "Battle Scene[0]/Wave 7[0]/Bone Flyer[0]",
+      "prefab": "Bone Flyer",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dock_08",
+      "controllerId": 121,
+      "wave": 7,
+      "path": "Battle Scene[0]/Wave 7[0]/Bone Flyer (1)[0]",
+      "prefab": "Bone Flyer (1)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_03",
+      "controllerId": 122,
+      "wave": 2,
+      "path": "Battle Control[0]/Battle Scene[0]/Wave 2[0]/Roachfeeder Short[0]",
+      "prefab": "Roachfeeder Short",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_03",
+      "controllerId": 122,
+      "wave": 3,
+      "path": "Battle Control[0]/Battle Scene[0]/Wave 3[0]/Dustroach[0]",
+      "prefab": "Dustroach",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_03",
+      "controllerId": 122,
+      "wave": 4,
+      "path": "Battle Control[0]/Battle Scene[0]/Wave 4[0]/Roachfeeder Short[0]",
+      "prefab": "Roachfeeder Short",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_03",
+      "controllerId": 122,
+      "wave": 5,
+      "path": "Battle Control[0]/Battle Scene[0]/Wave 5[0]/Dustroach[0]",
+      "prefab": "Dustroach",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_03",
+      "controllerId": 122,
+      "wave": 6,
+      "path": "Battle Control[0]/Battle Scene[0]/Wave 6[0]/Roachfeeder Short[0]",
+      "prefab": "Roachfeeder Short",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_03",
+      "controllerId": 122,
+      "wave": 7,
+      "path": "Battle Control[0]/Battle Scene[0]/Wave 7[0]/Dustroach[0]",
+      "prefab": "Dustroach",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_11",
+      "controllerId": 123,
+      "wave": 1,
+      "path": "Steel Soul States[0]/Regular[0]/NPC Control[0]/Act 3 Thread Cores[0]/Battle Scene Act3[0]/Wave 1[0]/Black_Thread_Core[0]",
+      "prefab": "Black_Thread_Core",
+      "nativeHp": 190,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_11",
+      "controllerId": 123,
+      "wave": 1,
+      "path": "Steel Soul States[0]/Regular[0]/NPC Control[0]/Act 3 Thread Cores[0]/Battle Scene Act3[0]/Wave 1[0]/Black_Thread_Core (1)[0]",
+      "prefab": "Black_Thread_Core (1)",
+      "nativeHp": 190,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_11",
+      "controllerId": 124,
+      "wave": 1,
+      "path": "Steel Soul States[0]/Regular[0]/NPC Control[0]/Battle Scene 1[0]/Wave 1[0]/Dustroach[0]",
+      "prefab": "Dustroach",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_11",
+      "controllerId": 124,
+      "wave": 1,
+      "path": "Steel Soul States[0]/Regular[0]/NPC Control[0]/Battle Scene 1[0]/Wave 1[0]/Dustroach (1)[0]",
+      "prefab": "Dustroach (1)",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_Chef",
+      "controllerId": 125,
+      "wave": 1,
+      "path": "Battle Parent[0]/Battle Scene[0]/Wave 1[0]/Roachkeeper Chef Tiny[0]",
+      "prefab": "Roachkeeper Chef Tiny",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_Chef",
+      "controllerId": 125,
+      "wave": 1,
+      "path": "Battle Parent[0]/Battle Scene[0]/Wave 1[0]/Roachkeeper Chef Tiny (1)[0]",
+      "prefab": "Roachkeeper Chef Tiny (1)",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Dust_Chef",
+      "controllerId": 125,
+      "wave": 2,
+      "path": "Battle Parent[0]/Battle Scene[0]/Wave 2[0]/Roachkeeper Chef (1)[0]",
+      "prefab": "Roachkeeper Chef (1)",
+      "nativeHp": 600,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 126,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]/Wave 1[0]/Farmer Catcher (1)[0]",
+      "prefab": "Farmer Catcher (1)",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 126,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]/Wave 1[0]/Farmer Catcher (2)[0]",
+      "prefab": "Farmer Catcher (2)",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 126,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]/Wave 2[0]/Roachfeeder Short[0]",
+      "prefab": "Roachfeeder Short",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 126,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]/Wave 2[0]/Farmer Catcher (3)[0]",
+      "prefab": "Farmer Catcher (3)",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 126,
+      "wave": 3,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]/Wave 3[0]/Farmer Centipede[0]",
+      "prefab": "Farmer Centipede",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 126,
+      "wave": 3,
+      "path": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]/Wave 3[0]/Farmer Centipede (1)[0]",
+      "prefab": "Farmer Centipede (1)",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 127,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 1[0]/Farmer Catcher (1)[0]",
+      "prefab": "Farmer Catcher (1)",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 127,
+      "wave": 1,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 1[0]/Farmer Catcher (2)[0]",
+      "prefab": "Farmer Catcher (2)",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_04",
+      "controllerId": 127,
+      "wave": 2,
+      "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Wave 2[0]/Farmer Centipede[0]",
+      "prefab": "Farmer Centipede",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_20c",
+      "controllerId": 128,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Farmer Scissors (1)[0]",
+      "prefab": "Farmer Scissors (1)",
+      "nativeHp": 29,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_20c",
+      "controllerId": 128,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Farmer Catcher[0]",
+      "prefab": "Farmer Catcher",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_20c",
+      "controllerId": 128,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Farmer Catcher (1)[0]",
+      "prefab": "Farmer Catcher (1)",
+      "nativeHp": 21,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_20c",
+      "controllerId": 128,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Farmer Centipede[0]",
+      "prefab": "Farmer Centipede",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_20c",
+      "controllerId": 128,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Farmer Scissors[0]",
+      "prefab": "Farmer Scissors",
+      "nativeHp": 29,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Greymoor_20c",
+      "controllerId": 128,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Farmer Scissors (1)[0]",
+      "prefab": "Farmer Scissors (1)",
+      "nativeHp": 29,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04",
+      "controllerId": 129,
+      "wave": 1,
+      "path": "Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]/Wave 1[0]/Song Heavy Sentry[0]",
+      "prefab": "Song Heavy Sentry",
+      "nativeHp": 230,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04",
+      "controllerId": 129,
+      "wave": 1,
+      "path": "Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]/Wave 1[0]/Song Administrator[0]",
+      "prefab": "Song Administrator",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Song Reed[0]",
+      "prefab": "Song Reed",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Song Pilgrim 01[0]",
+      "prefab": "Song Pilgrim 01",
+      "nativeHp": 38,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Song Pilgrim 03[0]",
+      "prefab": "Song Pilgrim 03",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2 - Call Ally[0]/Song Pilgrim 03 (2)[0]",
+      "prefab": "Song Pilgrim 03 (2)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2 - Call Ally[0]/Song Pilgrim 03 (3)[0]",
+      "prefab": "Song Pilgrim 03 (3)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Pilgrim 03 Song[0]",
+      "prefab": "Pilgrim 03 Song",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Song Reed (1)[0]",
+      "prefab": "Song Reed (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Song Handmaiden[0]",
+      "prefab": "Song Handmaiden",
+      "nativeHp": 48,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5 - Song Admins[0]/Song Administrator[0]",
+      "prefab": "Song Administrator",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5 - Song Admins[0]/Song Administrator (1)[0]",
+      "prefab": "Song Administrator (1)",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 6,
+      "path": "Battle Scene[0]/Wave 6[0]/Song Handmaiden[0]",
+      "prefab": "Song Handmaiden",
+      "nativeHp": 48,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 7,
+      "path": "Battle Scene[0]/Wave 7 - Maestro x 2[0]/Song Pilgrim Maestro[0]",
+      "prefab": "Song Pilgrim Maestro",
+      "nativeHp": 65,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 7,
+      "path": "Battle Scene[0]/Wave 7 - Maestro x 2[0]/Song Pilgrim Maestro (1)[0]",
+      "prefab": "Song Pilgrim Maestro (1)",
+      "nativeHp": 65,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 8,
+      "path": "Battle Scene[0]/Wave 8 - Heavy Sentry[0]/Song Heavy Sentry[0]",
+      "prefab": "Song Heavy Sentry",
+      "nativeHp": 230,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 9,
+      "path": "Battle Scene[0]/Wave 9[0]/Song Reed (2)[0]",
+      "prefab": "Song Reed (2)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 9,
+      "path": "Battle Scene[0]/Wave 9[0]/Song Reed (3)[0]",
+      "prefab": "Song Reed (3)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 9,
+      "path": "Battle Scene[0]/Wave 9[0]/Pilgrim 03 Song[0]",
+      "prefab": "Pilgrim 03 Song",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 10,
+      "path": "Battle Scene[0]/Wave 10[0]/Song Pilgrim 03 (2)[0]",
+      "prefab": "Song Pilgrim 03 (2)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 10,
+      "path": "Battle Scene[0]/Wave 10[0]/Pilgrim 03 Song[0]",
+      "prefab": "Pilgrim 03 Song",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 10,
+      "path": "Battle Scene[0]/Wave 10[0]/Pilgrim 03 Song (1)[0]",
+      "prefab": "Pilgrim 03 Song (1)",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 11,
+      "path": "Battle Scene[0]/Wave 11[0]/Song Handmaiden[0]",
+      "prefab": "Song Handmaiden",
+      "nativeHp": 48,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 12,
+      "path": "Battle Scene[0]/Wave 12[0]/Pilgrim 03 Song (1)[0]",
+      "prefab": "Pilgrim 03 Song (1)",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 12,
+      "path": "Battle Scene[0]/Wave 12[0]/Song Administrator[0]",
+      "prefab": "Song Administrator",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 12,
+      "path": "Battle Scene[0]/Wave 12[0]/Song Administrator (1)[0]",
+      "prefab": "Song Administrator (1)",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 13,
+      "path": "Battle Scene[0]/Wave 13 - Maestro[0]/Song Pilgrim Maestro[0]",
+      "prefab": "Song Pilgrim Maestro",
+      "nativeHp": 65,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 13,
+      "path": "Battle Scene[0]/Wave 13 - Maestro[0]/Song Reed[0]",
+      "prefab": "Song Reed",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 14,
+      "path": "Battle Scene[0]/Wave 14 - Finale[0]/Song Heavy Sentry (2)[0]",
+      "prefab": "Song Heavy Sentry (2)",
+      "nativeHp": 230,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Hang_04_boss",
+      "controllerId": 130,
+      "wave": 14,
+      "path": "Battle Scene[0]/Wave 14 - Finale[0]/Song Heavy Sentry (3)[0]",
+      "prefab": "Song Heavy Sentry (3)",
+      "nativeHp": 230,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 1,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 1[0]/Song Scholar Acolyte[0]",
+      "prefab": "Song Scholar Acolyte",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 1,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 1[0]/Song Scholar Acolyte (1)[0]",
+      "prefab": "Song Scholar Acolyte (1)",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 1,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 1[0]/Song Scholar Acolyte (2)[0]",
+      "prefab": "Song Scholar Acolyte (2)",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 1,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 1[0]/Song Scholar Acolyte (3)[0]",
+      "prefab": "Song Scholar Acolyte (3)",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 2,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 2[0]/Song Scholar Acolyte[0]",
+      "prefab": "Song Scholar Acolyte",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 3,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 3[0]/Song Scholar Acolyte[0]",
+      "prefab": "Song Scholar Acolyte",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 4,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 4[0]/Song Scholar Acolyte[0]",
+      "prefab": "Song Scholar Acolyte",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 5,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 5[0]/Song Scholar Acolyte[0]",
+      "prefab": "Song Scholar Acolyte",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 6,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 6[0]/Scholar[0]",
+      "prefab": "Scholar",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 4,
+      "wave": 6,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]/Wave 6[0]/Scholar (1)[0]",
+      "prefab": "Scholar (1)",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 1,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 1[0]/Song Pilgrim 03[0]",
+      "prefab": "Song Pilgrim 03",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 1,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 1[0]/Pilgrim 04 Song[0]",
+      "prefab": "Pilgrim 04 Song",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 1,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 1[0]/Pilgrim 02 Song[0]",
+      "prefab": "Pilgrim 02 Song",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 2,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 2[0]/Pilgrim Stomper Song (1)[0]",
+      "prefab": "Pilgrim Stomper Song (1)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 2,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 01 Song[0]",
+      "prefab": "Pilgrim 01 Song",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 2,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 02 Song[0]",
+      "prefab": "Pilgrim 02 Song",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 3,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 3[0]/Song Reed[0]",
+      "prefab": "Song Reed",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 3,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 03 Song[0]",
+      "prefab": "Pilgrim 03 Song",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 3,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 04 Song[0]",
+      "prefab": "Pilgrim 04 Song",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 4,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 4[0]/Song Pilgrim 03 (1)[0]",
+      "prefab": "Song Pilgrim 03 (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 4,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 4[0]/Pilgrim 01 Song[0]",
+      "prefab": "Pilgrim 01 Song",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 4,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 4[0]/Pilgrim 04 Song[0]",
+      "prefab": "Pilgrim 04 Song",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 4,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 4[0]/Pilgrim 03 Song[0]",
+      "prefab": "Pilgrim 03 Song",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Library_02",
+      "controllerId": 3,
+      "wave": 5,
+      "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 5[0]/Scholar[0]",
+      "prefab": "Scholar",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Ant_Queen",
+      "controllerId": 131,
+      "wave": 1,
+      "path": "Boss Scene[0]/Battle Scene[0]/Wave 1[0]/Bone Hunter[0]",
+      "prefab": "Bone Hunter",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Ant_Queen",
+      "controllerId": 131,
+      "wave": 1,
+      "path": "Boss Scene[0]/Battle Scene[0]/Wave 1[0]/Bone Hunter Child[0]",
+      "prefab": "Bone Hunter Child",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Ant_Queen",
+      "controllerId": 131,
+      "wave": 1,
+      "path": "Boss Scene[0]/Battle Scene[0]/Wave 1[0]/Bone Hunter Child (1)[0]",
+      "prefab": "Bone Hunter Child (1)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Ant_Queen",
+      "controllerId": 131,
+      "wave": 2,
+      "path": "Boss Scene[0]/Battle Scene[0]/Wave 2[0]/Bone Hunter Fly[0]",
+      "prefab": "Bone Hunter Fly",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Ant_Queen",
+      "controllerId": 131,
+      "wave": 3,
+      "path": "Boss Scene[0]/Battle Scene[0]/Wave 3[0]/Bone Hunter (1)[0]",
+      "prefab": "Bone Hunter (1)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Ant_Queen",
+      "controllerId": 131,
+      "wave": 4,
+      "path": "Boss Scene[0]/Battle Scene[0]/Wave 4[0]/Bone Hunter Fly Chief[0]",
+      "prefab": "Bone Hunter Fly Chief",
+      "nativeHp": 130,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Ant_Queen",
+      "controllerId": 131,
+      "wave": 4,
+      "path": "Boss Scene[0]/Battle Scene[0]/Wave 4[0]/Bone Hunter Fly Chief (1)[0]",
+      "prefab": "Bone Hunter Fly Chief (1)",
+      "nativeHp": 130,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 1[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 1[0]/Coral Warrior[0]",
+      "prefab": "Coral Warrior",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 3,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 1a[0]/Coral Flyer Throw[0]",
+      "prefab": "Coral Flyer Throw",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 3,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 1a[0]/Coral Warrior[0]",
+      "prefab": "Coral Warrior",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 4,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 2[0]/Coral Conch Driller[0]",
+      "prefab": "Coral Conch Driller",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 4,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 2[0]/Coral Conch Driller (1)[0]",
+      "prefab": "Coral Conch Driller (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 4,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 2[0]/Coral Conch Driller (2)[0]",
+      "prefab": "Coral Conch Driller (2)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 5,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 4 - fish[0]/Coral Swimmer Fat[0]",
+      "prefab": "Coral Swimmer Fat",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 5,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 4 - fish[0]/Coral Swimmer Fat (1)[0]",
+      "prefab": "Coral Swimmer Fat (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 5,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 4 - fish[0]/Coral Swimmer Fat (4)[0]",
+      "prefab": "Coral Swimmer Fat (4)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 5,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 4 - fish[0]/Coral Swimmer Fat (2)[0]",
+      "prefab": "Coral Swimmer Fat (2)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 5,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 4 - fish[0]/Coral Swimmer Fat (3)[0]",
+      "prefab": "Coral Swimmer Fat (3)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 6,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 5[0]/Coral Flyer[0]",
+      "prefab": "Coral Flyer",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 6,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 5[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 7,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 6[0]/Coral Flyer[0]",
+      "prefab": "Coral Flyer",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 8,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 7[0]/Coral Warrior[0]",
+      "prefab": "Coral Warrior",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 132,
+      "wave": 8,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 1[0]/Wave 7[0]/Coral Flyer Throw[0]",
+      "prefab": "Coral Flyer Throw",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 1[0]/Coral Hunter[0]",
+      "prefab": "Coral Hunter",
+      "nativeHp": 80,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 1[0]/Coral Hunter (1)[0]",
+      "prefab": "Coral Hunter (1)",
+      "nativeHp": 80,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 3,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 2[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 3,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 2[0]/Coral Warrior[0]",
+      "prefab": "Coral Warrior",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 4,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 3[0]/Coral Flyer[0]",
+      "prefab": "Coral Flyer",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 5,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 3a - Big Jellyfish[0]/Coral Big Jellyfish[0]",
+      "prefab": "Coral Big Jellyfish",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 7,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 4b[0]/Coral Conch Shooter Heavy[0]",
+      "prefab": "Coral Conch Shooter Heavy",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 7,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 4b[0]/Coral Conch Shooter Heavy (1)[0]",
+      "prefab": "Coral Conch Shooter Heavy (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 8,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 5[0]/Coral Flyer Throw[0]",
+      "prefab": "Coral Flyer Throw",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 8,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 5[0]/Coral Flyer[0]",
+      "prefab": "Coral Flyer",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 9,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 6 - First Brawler[0]/Coral Brawler[0]",
+      "prefab": "Coral Brawler",
+      "nativeHp": 140,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 7b - Fish[0]/Coral Swimmer Fat[0]",
+      "prefab": "Coral Swimmer Fat",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 7b - Fish[0]/Coral Swimmer Fat (1)[0]",
+      "prefab": "Coral Swimmer Fat (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 7b - Fish[0]/Coral Swimmer Fat (2)[0]",
+      "prefab": "Coral Swimmer Fat (2)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 7b - Fish[0]/Coral Spike Swimmer[0]",
+      "prefab": "Coral Spike Swimmer",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 7b - Fish[0]/Coral Spike Swimmer (1)[0]",
+      "prefab": "Coral Spike Swimmer (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 12,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 8[0]/Coral Flyer Throw (1)[0]",
+      "prefab": "Coral Flyer Throw (1)",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 13,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 9[0]/Coral Conch Driller[0]",
+      "prefab": "Coral Conch Driller",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 13,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 9[0]/Coral Conch Driller (1)[0]",
+      "prefab": "Coral Conch Driller (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 14,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 10[0]/Coral Brawler[0]",
+      "prefab": "Coral Brawler",
+      "nativeHp": 140,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 133,
+      "wave": 14,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 10[0]/Coral Brawler (1)[0]",
+      "prefab": "Coral Brawler (1)",
+      "nativeHp": 140,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 1[0]/Coral Hunter[0]",
+      "prefab": "Coral Hunter",
+      "nativeHp": 80,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 1[0]/Coral Warrior[0]",
+      "prefab": "Coral Warrior",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 1[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 4,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 2b[0]/Coral Flyer Throw[0]",
+      "prefab": "Coral Flyer Throw",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 5,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 2c[0]/Coral Flyer[0]",
+      "prefab": "Coral Flyer",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 6,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 3a[0]/Coral Conch Driller (1)[0]",
+      "prefab": "Coral Conch Driller (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 7,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 3b[0]/Coral Conch Driller[0]",
+      "prefab": "Coral Conch Driller",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 9,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 4b[0]/Coral Warrior[0]",
+      "prefab": "Coral Warrior",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 9,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 4b[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 10,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 4c - Big Jellyfish[0]/Coral Big Jellyfish[0]",
+      "prefab": "Coral Big Jellyfish",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 4d - bubbler intro[0]/Coral Bubble Brute[0]",
+      "prefab": "Coral Bubble Brute",
+      "nativeHp": 105,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 12,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 5 - fish1[0]/Coral Swimmer Fat[0]",
+      "prefab": "Coral Swimmer Fat",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 12,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 5 - fish1[0]/Coral Swimmer Fat (2)[0]",
+      "prefab": "Coral Swimmer Fat (2)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 12,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 5 - fish1[0]/Coral Swimmer Fat (1)[0]",
+      "prefab": "Coral Swimmer Fat (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 12,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 5 - fish1[0]/Coral Poke Swimmer[0]",
+      "prefab": "Coral Poke Swimmer",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 12,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 5 - fish1[0]/Coral Poke Swimmer (1)[0]",
+      "prefab": "Coral Poke Swimmer (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 13,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 7[0]/Coral Brawler[0]",
+      "prefab": "Coral Brawler",
+      "nativeHp": 140,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 14,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 8[0]/Coral Hunter[0]",
+      "prefab": "Coral Hunter",
+      "nativeHp": 80,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 16,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 9b - fish2[0]/Coral Swimmer Fat[0]",
+      "prefab": "Coral Swimmer Fat",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 16,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 9b - fish2[0]/Coral Swimmer Fat (2)[0]",
+      "prefab": "Coral Swimmer Fat (2)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 16,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 9b - fish2[0]/Coral Swimmer Fat (3)[0]",
+      "prefab": "Coral Swimmer Fat (3)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 16,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 9b - fish2[0]/Coral Swimmer Fat (1)[0]",
+      "prefab": "Coral Swimmer Fat (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 16,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 9b - fish2[0]/Coral Spike Swimmer[0]",
+      "prefab": "Coral Spike Swimmer",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 17,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 10[0]/Coral Flyer Throw[0]",
+      "prefab": "Coral Flyer Throw",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 18,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 11[0]/Coral Brawler[0]",
+      "prefab": "Coral Brawler",
+      "nativeHp": 140,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 19,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 12[0]/Coral Flyer[0]",
+      "prefab": "Coral Flyer",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 20,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 13[0]/Coral Bubble Brute[0]",
+      "prefab": "Coral Bubble Brute",
+      "nativeHp": 105,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 20,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 13[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 21,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 14[0]/Coral Hunter[0]",
+      "prefab": "Coral Hunter",
+      "nativeHp": 80,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 21,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 14[0]/Coral Hunter (1)[0]",
+      "prefab": "Coral Hunter (1)",
+      "nativeHp": 80,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 21,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 14[0]/Coral Warrior[0]",
+      "prefab": "Coral Warrior",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 23,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 15b - double jellyfish[0]/Coral Big Jellyfish[0]",
+      "prefab": "Coral Big Jellyfish",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 134,
+      "wave": 23,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 3[0]/Wave 15b - double jellyfish[0]/Coral Big Jellyfish (1)[0]",
+      "prefab": "Coral Big Jellyfish (1)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 1[0]/Coral Warrior[0]",
+      "prefab": "Coral Warrior",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 2,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 1[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 3,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 2[0]/Coral Flyer Throw[0]",
+      "prefab": "Coral Flyer Throw",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 4,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 3[0]/Coral Bubble Brute[0]",
+      "prefab": "Coral Bubble Brute",
+      "nativeHp": 105,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 5,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 4[0]/Coral Hunter[0]",
+      "prefab": "Coral Hunter",
+      "nativeHp": 80,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 6,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 6 - side plats and fish[0]/Coral Poke Swimmer[0]",
+      "prefab": "Coral Poke Swimmer",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 6,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 6 - side plats and fish[0]/Coral Poke Swimmer (1)[0]",
+      "prefab": "Coral Poke Swimmer (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 6,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 6 - side plats and fish[0]/Coral Spike Swimmer (1)[0]",
+      "prefab": "Coral Spike Swimmer (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 6,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 6 - side plats and fish[0]/Coral Swimmer Fat[0]",
+      "prefab": "Coral Swimmer Fat",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 6,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 6 - side plats and fish[0]/Coral Swimmer Fat (1)[0]",
+      "prefab": "Coral Swimmer Fat (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 7,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 7[0]/Coral Conch Shooter Heavy[0]",
+      "prefab": "Coral Conch Shooter Heavy",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 7,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 7[0]/Coral Conch Shooter Heavy (1)[0]",
+      "prefab": "Coral Conch Shooter Heavy (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 8,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 7a[0]/Coral Big Jellyfish[0]",
+      "prefab": "Coral Big Jellyfish",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 10,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 11a[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 10,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 11a[0]/Coral Hunter[0]",
+      "prefab": "Coral Hunter",
+      "nativeHp": 80,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 11b[0]/Coral Flyer[0]",
+      "prefab": "Coral Flyer",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 11b[0]/Coral Flyer Throw[0]",
+      "prefab": "Coral Flyer Throw",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Memory_Coral_Tower",
+      "controllerId": 135,
+      "wave": 11,
+      "path": "Battle Scenes[0]/Battle Scene Chamber 4[0]/Wave 11b[0]/Coral Warrior (1)[0]",
+      "prefab": "Coral Warrior (1)",
+      "nativeHp": 90,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Crowman Dagger[0]",
+      "prefab": "Crowman Dagger",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Crow (1)[0]",
+      "prefab": "Crow (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Crow (1)[0]",
+      "prefab": "Crow (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Crow (2)[0]",
+      "prefab": "Crow (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Crowman[0]",
+      "prefab": "Crowman",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Crow (1)[0]",
+      "prefab": "Crow (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Crow (1)[0]",
+      "prefab": "Crow (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Crow (2)[0]",
+      "prefab": "Crow (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Crow (3)[0]",
+      "prefab": "Crow (3)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 6[0]/Crowman (1)[0]",
+      "prefab": "Crowman (1)",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt",
+      "controllerId": 136,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 6[0]/Crowman Dagger (1)[0]",
+      "prefab": "Crowman Dagger (1)",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Crowman Juror[0]",
+      "prefab": "Crowman Juror",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Crowman Dagger Juror[0]",
+      "prefab": "Crowman Dagger Juror",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Crowman Juror Tiny[0]",
+      "prefab": "Crowman Juror Tiny",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Crowman Juror Tiny (1)[0]",
+      "prefab": "Crowman Juror Tiny (1)",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Crowman Dagger Juror[0]",
+      "prefab": "Crowman Dagger Juror",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Crowman Dagger Juror (1)[0]",
+      "prefab": "Crowman Dagger Juror (1)",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Crowman Juror Tiny[0]",
+      "prefab": "Crowman Juror Tiny",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Crowman Juror Tiny (1)[0]",
+      "prefab": "Crowman Juror Tiny (1)",
+      "nativeHp": 50,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Crowman Juror (1)[0]",
+      "prefab": "Crowman Juror (1)",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Crowman Juror (2)[0]",
+      "prefab": "Crowman Juror (2)",
+      "nativeHp": 60,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_CrowCourt_02",
+      "controllerId": 137,
+      "wave": 6,
+      "path": "Battle Scene[0]/Wave 6[0]/Crawfather[0]",
+      "prefab": "Crawfather",
+      "nativeHp": 1300,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Dock Flyer[0]",
+      "prefab": "Dock Flyer",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Dock Worker[0]",
+      "prefab": "Dock Worker",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Shield Dockworker[0]",
+      "prefab": "Shield Dockworker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Dock Flyer[0]",
+      "prefab": "Dock Flyer",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Dock Flyer (1)[0]",
+      "prefab": "Dock Flyer (1)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Dock Flyer[0]",
+      "prefab": "Dock Flyer",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Shield Dockworker[0]",
+      "prefab": "Shield Dockworker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Shield Dockworker[0]",
+      "prefab": "Shield Dockworker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Room_Forge",
+      "controllerId": 138,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5[0]/Dock Worker[0]",
+      "prefab": "Dock Worker",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1 - also activate bell camlock[0]/Swamp Muckman (1)[0]",
+      "prefab": "Swamp Muckman (1)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1 - also activate bell camlock[0]/Swamp Muckman (2)[0]",
+      "prefab": "Swamp Muckman (2)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Swamp Muckman Tall[0]",
+      "prefab": "Swamp Muckman Tall",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Swamp Muckman Tall (1)[0]",
+      "prefab": "Swamp Muckman Tall (1)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3 - Trap Swings[0]/Swamp Mosquito[0]",
+      "prefab": "Swamp Mosquito",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3 - Trap Swings[0]/Swamp Mosquito (1)[0]",
+      "prefab": "Swamp Mosquito (1)",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3 - Trap Swings[0]/Swamp Mosquito (2)[0]",
+      "prefab": "Swamp Mosquito (2)",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Swamp Muckman Tall[0]",
+      "prefab": "Swamp Muckman Tall",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Swamp Muckman (2)[0]",
+      "prefab": "Swamp Muckman (2)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5 - Trap Swingsx2[0]/Swamp Muckman Tall[0]",
+      "prefab": "Swamp Muckman Tall",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5 - Trap Swingsx2[0]/Swamp Mosquito[0]",
+      "prefab": "Swamp Mosquito",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 5 - Trap Swingsx2[0]/Swamp Mosquito (2)[0]",
+      "prefab": "Swamp Mosquito (2)",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_18",
+      "controllerId": 139,
+      "wave": 6,
+      "path": "Battle Scene[0]/Wave 6 - Boss[0]/Swamp Shaman[0]",
+      "prefab": "Swamp Shaman",
+      "nativeHp": 650,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_28",
+      "controllerId": 140,
+      "wave": 1,
+      "path": "Rosary Thief Control[0]/Flea Rescue Scene[0]/Battle Scene[0]/Wave 1[0]/Rosary Thief[0]",
+      "prefab": "Rosary Thief",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shadow_28",
+      "controllerId": 140,
+      "wave": 1,
+      "path": "Rosary Thief Control[0]/Flea Rescue Scene[0]/Battle Scene[0]/Wave 1[0]/Rosary Thief (2)[0]",
+      "prefab": "Rosary Thief (2)",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellgrave",
+      "controllerId": 141,
+      "wave": 1,
+      "path": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]/Wave 1[0]/Pilgrim 03 (1)[0]",
+      "prefab": "Pilgrim 03 (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellgrave",
+      "controllerId": 141,
+      "wave": 1,
+      "path": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]/Wave 1[0]/Pilgrim 01[0]",
+      "prefab": "Pilgrim 01",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellgrave",
+      "controllerId": 141,
+      "wave": 2,
+      "path": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 01[0]",
+      "prefab": "Pilgrim 01",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellgrave",
+      "controllerId": 141,
+      "wave": 2,
+      "path": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]/Wave 2[0]/Pilgrim BellThrower[0]",
+      "prefab": "Pilgrim BellThrower",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellgrave",
+      "controllerId": 141,
+      "wave": 2,
+      "path": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 02[0]",
+      "prefab": "Pilgrim 02",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellgrave",
+      "controllerId": 141,
+      "wave": 3,
+      "path": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 03[0]",
+      "prefab": "Pilgrim 03",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellgrave",
+      "controllerId": 141,
+      "wave": 3,
+      "path": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 02[0]",
+      "prefab": "Pilgrim 02",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellgrave",
+      "controllerId": 141,
+      "wave": 3,
+      "path": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]/Wave 3[0]/Pilgrim StaffWielder[0]",
+      "prefab": "Pilgrim StaffWielder",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellwood_01b",
+      "controllerId": 142,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Flower Drifter[0]",
+      "prefab": "Flower Drifter",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellwood_01b",
+      "controllerId": 142,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Flower Drifter (1)[0]",
+      "prefab": "Flower Drifter (1)",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellwood_01b",
+      "controllerId": 142,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Stick Insect[0]",
+      "prefab": "Stick Insect",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellwood_01b",
+      "controllerId": 142,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Stick Insect Charger[0]",
+      "prefab": "Stick Insect Charger",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellwood_01b",
+      "controllerId": 142,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Flower Drifter[0]",
+      "prefab": "Flower Drifter",
+      "nativeHp": 15,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellwood_01b",
+      "controllerId": 142,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Stick Insect[0]",
+      "prefab": "Stick Insect",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Shellwood_01b",
+      "controllerId": 142,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Stick Insect Charger[0]",
+      "prefab": "Stick Insect Charger",
+      "nativeHp": 25,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 1,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 1[0]/Slab Fly Mid (1)[0]",
+      "prefab": "Slab Fly Mid (1)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 1,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 1[0]/Slab Fly Large[0]",
+      "prefab": "Slab Fly Large",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 2,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 2[0]/Slab Fly Mid (2)[0]",
+      "prefab": "Slab Fly Mid (2)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 2,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 2[0]/Slab Fly Mid (1)[0]",
+      "prefab": "Slab Fly Mid (1)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 3,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 3[0]/Slab Fly Small (1)[0]",
+      "prefab": "Slab Fly Small (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 3,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 3[0]/Slab Fly Small (2)[0]",
+      "prefab": "Slab Fly Small (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 3,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 3[0]/Slab Fly Small (3)[0]",
+      "prefab": "Slab Fly Small (3)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 3,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 3[0]/Slab Fly Small (4)[0]",
+      "prefab": "Slab Fly Small (4)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 4,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 4[0]/Slab Fly Large (1)[0]",
+      "prefab": "Slab Fly Large (1)",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 143,
+      "wave": 4,
+      "path": "Event Control[0]/Battle Cloaked Scene[0]/Wave 4[0]/Slab Fly Large (2)[0]",
+      "prefab": "Slab Fly Large (2)",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 1,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 1[0]/Slab Fly Mid (1)[0]",
+      "prefab": "Slab Fly Mid (1)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 2,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 2[0]/Slab Fly Large[0]",
+      "prefab": "Slab Fly Large",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 3,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 4[0]/Slab Fly Small (1)[0]",
+      "prefab": "Slab Fly Small (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 3,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 4[0]/Slab Fly Mid (1)[0]",
+      "prefab": "Slab Fly Mid (1)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 3,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 4[0]/Slab Fly Small (2)[0]",
+      "prefab": "Slab Fly Small (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 4,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 7[0]/Slab Fly Small (1)[0]",
+      "prefab": "Slab Fly Small (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 4,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 7[0]/Slab Fly Small (2)[0]",
+      "prefab": "Slab Fly Small (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 4,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 7[0]/Slab Fly Small (3)[0]",
+      "prefab": "Slab Fly Small (3)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 4,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 7[0]/Slab Fly Small (4)[0]",
+      "prefab": "Slab Fly Small (4)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 5,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 8[0]/Slab Fly Mid[0]",
+      "prefab": "Slab Fly Mid",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16",
+      "controllerId": 144,
+      "wave": 5,
+      "path": "Event Control[0]/Battle Cloakless Scene[0]/Wave 8[0]/Slab Fly Large[0]",
+      "prefab": "Slab Fly Large",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 1,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 1[0]/Slab Fly Small Fresh (6)[0]",
+      "prefab": "Slab Fly Small Fresh (6)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 1,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 1[0]/Slab Fly Small Fresh (8)[0]",
+      "prefab": "Slab Fly Small Fresh (8)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 1,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 1[0]/Slab Fly Small Fresh (7)[0]",
+      "prefab": "Slab Fly Small Fresh (7)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 1,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 1[0]/Slab Fly Small Fresh (9)[0]",
+      "prefab": "Slab Fly Small Fresh (9)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 2,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 2[0]/Slab Fly Mid[0]",
+      "prefab": "Slab Fly Mid",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 2,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 2[0]/Slab Fly Small Fresh[0]",
+      "prefab": "Slab Fly Small Fresh",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 2,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 2[0]/Slab Fly Small Fresh (1)[0]",
+      "prefab": "Slab Fly Small Fresh (1)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 2,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 2[0]/Slab Fly Small Fresh (2)[0]",
+      "prefab": "Slab Fly Small Fresh (2)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 3,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 3[0]/Slab Fly Large[0]",
+      "prefab": "Slab Fly Large",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 3,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 3[0]/Slab Fly Small Fresh (3)[0]",
+      "prefab": "Slab Fly Small Fresh (3)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 3,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 3[0]/Slab Fly Small Fresh (4)[0]",
+      "prefab": "Slab Fly Small Fresh (4)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 3,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 3[0]/Slab Fly Small Fresh (5)[0]",
+      "prefab": "Slab Fly Small Fresh (5)",
+      "nativeHp": 5,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_16b",
+      "controllerId": 145,
+      "wave": 4,
+      "path": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]/Wave 4[0]/Slab Fly Broodmother[0]",
+      "prefab": "Slab Fly Broodmother",
+      "nativeHp": 700,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1a[0]/Slab Fly Mid[0]",
+      "prefab": "Slab Fly Mid",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1a[0]/Slab Fly Small (1)[0]",
+      "prefab": "Slab Fly Small (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1a[0]/Slab Fly Small (2)[0]",
+      "prefab": "Slab Fly Small (2)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Slab Fly Small (4)[0]",
+      "prefab": "Slab Fly Small (4)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Slab Fly Small (5)[0]",
+      "prefab": "Slab Fly Small (5)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Slab Fly Small (6)[0]",
+      "prefab": "Slab Fly Small (6)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Slab Fly Small (7)[0]",
+      "prefab": "Slab Fly Small (7)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 4[0]/Slab Fly Mid[0]",
+      "prefab": "Slab Fly Mid",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Slab_23",
+      "controllerId": 146,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 4[0]/Slab Fly Mid (1)[0]",
+      "prefab": "Slab Fly Mid (1)",
+      "nativeHp": 45,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 1,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 1[0]/Song Reed[0]",
+      "prefab": "Song Reed",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 1,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 1[0]/Song Pilgrim 03[0]",
+      "prefab": "Song Pilgrim 03",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 2,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 01 Song (1)[0]",
+      "prefab": "Pilgrim 01 Song (1)",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 2,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 04 Song[0]",
+      "prefab": "Pilgrim 04 Song",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 2,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 2[0]/Song Handmaiden[0]",
+      "prefab": "Song Handmaiden",
+      "nativeHp": 48,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 3,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 3[0]/Song Pilgrim 03[0]",
+      "prefab": "Song Pilgrim 03",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 3,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 03 Song[0]",
+      "prefab": "Pilgrim 03 Song",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 4,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 4[0]/Song Reed[0]",
+      "prefab": "Song Reed",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 4,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 4[0]/Song Reed (1)[0]",
+      "prefab": "Song Reed (1)",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_04",
+      "controllerId": 1,
+      "wave": 5,
+      "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 5[0]/Song Handmaiden[0]",
+      "prefab": "Song Handmaiden",
+      "nativeHp": 48,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_07",
+      "controllerId": 147,
+      "wave": 1,
+      "path": "City Merchant Scene[0]/Scene[0]/Battle Scene[0]/Wave 1[0]/Song Pilgrim 03[0]",
+      "prefab": "Song Pilgrim 03",
+      "nativeHp": 55,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Song_07",
+      "controllerId": 147,
+      "wave": 1,
+      "path": "City Merchant Scene[0]/Scene[0]/Battle Scene[0]/Wave 1[0]/Song Pilgrim 01[0]",
+      "prefab": "Song Pilgrim 01",
+      "nativeHp": 38,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Tut_03",
+      "controllerId": null,
+      "wave": 1,
+      "path": "Black Thread States[0]/Normal World[0]/Battle Scene[0]/Wave 1[0]/Mossbone Mother[0]",
+      "prefab": "Mossbone Mother",
+      "nativeHp": 120,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_07",
+      "controllerId": 148,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Understore Heavy[0]",
+      "prefab": "Understore Heavy",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_07",
+      "controllerId": 148,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Understore Thrower[0]",
+      "prefab": "Understore Thrower",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_07",
+      "controllerId": 148,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 3[0]/Understore Heavy[0]",
+      "prefab": "Understore Heavy",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_07",
+      "controllerId": 148,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 4[0]/Understore Poker[0]",
+      "prefab": "Understore Poker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Understore Thrower[0]",
+      "prefab": "Understore Thrower",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Understore Small[0]",
+      "prefab": "Understore Small",
+      "nativeHp": 30,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Understore Poker[0]",
+      "prefab": "Understore Poker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Pilgrim Staff Understore[0]",
+      "prefab": "Pilgrim Staff Understore",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Pilgrim 03 Understore[0]",
+      "prefab": "Pilgrim 03 Understore",
+      "nativeHp": 27,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 6[0]/Understore Heavy (1)[0]",
+      "prefab": "Understore Heavy (1)",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 6[0]/Understore Thrower[0]",
+      "prefab": "Understore Thrower",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 7 - Floor Breaker[0]/Understore Heavy (1)[0]",
+      "prefab": "Understore Heavy (1)",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 9[0]/Understore Thrower (1)[0]",
+      "prefab": "Understore Thrower (1)",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_10",
+      "controllerId": 149,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 9[0]/Understore Poker (1)[0]",
+      "prefab": "Understore Poker (1)",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Pilgrim 03 Understore[0]",
+      "prefab": "Pilgrim 03 Understore",
+      "nativeHp": 27,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 1,
+      "path": "Battle Scene[0]/Wave 1[0]/Pilgrim Staff Understore[0]",
+      "prefab": "Pilgrim Staff Understore",
+      "nativeHp": 35,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 2,
+      "path": "Battle Scene[0]/Wave 2[0]/Understore Automaton EX[0]",
+      "prefab": "Understore Automaton EX",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 3,
+      "path": "Battle Scene[0]/Wave 2a[0]/Understore Automaton EX (1)[0]",
+      "prefab": "Understore Automaton EX (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 3[0]/Understore Thrower[0]",
+      "prefab": "Understore Thrower",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 4,
+      "path": "Battle Scene[0]/Wave 3[0]/Understore Poker[0]",
+      "prefab": "Understore Poker",
+      "nativeHp": 40,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 5,
+      "path": "Battle Scene[0]/Wave 4[0]/Understore Automaton EX (1)[0]",
+      "prefab": "Understore Automaton EX (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 6,
+      "path": "Battle Scene[0]/Wave 5[0]/Understore Heavy[0]",
+      "prefab": "Understore Heavy",
+      "nativeHp": 70,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 7,
+      "path": "Battle Scene[0]/Wave 6[0]/Understore Automaton EX[0]",
+      "prefab": "Understore Automaton EX",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Under_18",
+      "controllerId": 150,
+      "wave": 7,
+      "path": "Battle Scene[0]/Wave 6[0]/Understore Automaton EX (1)[0]",
+      "prefab": "Understore Automaton EX (1)",
+      "nativeHp": 20,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ward_09",
+      "controllerId": 151,
+      "wave": 1,
+      "path": "Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]/Wave 1[0]/Song Pilgrim 02[0]",
+      "prefab": "Song Pilgrim 02",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ward_09",
+      "controllerId": 151,
+      "wave": 2,
+      "path": "Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]/Wave 2[0]/Song Creeper[0]",
+      "prefab": "Song Creeper",
+      "nativeHp": 95,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ward_09",
+      "controllerId": 151,
+      "wave": 2,
+      "path": "Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]/Wave 2[0]/Song Creeper (1)[0]",
+      "prefab": "Song Creeper (1)",
+      "nativeHp": 95,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ward_09",
+      "controllerId": 151,
+      "wave": 3,
+      "path": "Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]/Wave 3[0]/Song Pilgrim 02[0]",
+      "prefab": "Song Pilgrim 02",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Ward_09",
+      "controllerId": 151,
+      "wave": 3,
+      "path": "Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]/Wave 3[0]/Song Pilgrim 02 (1)[0]",
+      "prefab": "Song Pilgrim 02 (1)",
+      "nativeHp": 75,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Weave_03",
+      "controllerId": 152,
+      "wave": 1,
+      "path": "Boss Scene[0]/Bosses[0]/Mossbone Mother A[0]",
+      "prefab": "Mossbone Mother A",
+      "nativeHp": 350,
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "scene": "Weave_03",
+      "controllerId": 152,
+      "wave": 1,
+      "path": "Boss Scene[0]/Bosses[0]/Mossbone Mother B[0]",
+      "prefab": "Mossbone Mother B",
+      "nativeHp": 350,
+      "gameplay": "not-verified-by-generation"
+    }
+  ],
+  "separateScopes": [
+    {
+      "kind": "pure-FSM-boss",
+      "scannedScenes": 19,
+      "status": "phase-and-terminal-adapters-incomplete"
+    },
+    {
+      "kind": "cross-room-candidate",
+      "scannedScenes": 14,
+      "status": "chain-evidence-incomplete"
+    },
+    {
+      "kind": "ordinary-world-actors",
+      "status": "generic-runtime-binding; no-global-species-acceptance"
+    },
+    {
+      "kind": "projectiles",
+      "status": "Collector-specialized; generic-pool-runtime-binding-not-full-acceptance"
+    }
+  ]
+}

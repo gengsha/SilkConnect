@@ -1,0 +1,6 @@
+﻿步骤,从,到,场景,写入者,前置条件,跳蚤阈值,效果/说明,证据
+T0,—,Bone (0),Bone_10,obj 9778 场景加载器,playerDataTest CaravanTroupeLocation == 0（NumType 0/int）,—,进入骨底时按位置加载 Caravan 子场景 Bone_10 的商队物件,e-car-02
+T1,Bone (0),Greymoor (1),Bone_10,obj 8567 FSM 'Quest End Sequence'（模板 caravan_troupe_travel_handler）,首领对话 Travel Prompt 选是 → QUEST END TRAVEL；前置 CanEndQuest('Save the Fleas') 通过（目标 5）,5（任务目标计数，非显式整数比较）,SetPlayerDataVariable CaravanTroupeLocation = Next Location(1)，随后转场 Room_Caravan_Interior_Travel,e-car-05
+T2,Greymoor (1),Coral Judge (2),Greymoor_08_caravan,obj 1505 FSM 'Quest End Sequence',"IntCompareToBool(Fleas Saved,12, lessThan→Need More Fleas) + MetCaravanTroupeLeaderGreymoor + CaravanTroupeLeaderCanLeaveGreymoor + SeenLastJudgeGateOpen",≥12,Next Location=2；对话分支含 HAUNTED BELLHART 与 21 只以上全收集短版,e-car-06
+T3,Coral Judge (2),Aqueduct (3),Coral_Judge_Arena,obj 4427 FSM 'Quest End Sequence',"IntCompareToBool(Fleas Saved,22, lessThan→Need More Fleas) + MetCaravanTroupeLeaderJudge + CaravanTroupeLeaderCanLeaveJudge（+SeenFleatopiaEmpty 决定提示支线）",≥22,Next Location=3；该站首领对话另发线轴碎片,e-car-07
+T4,Aqueduct (3),Fleatopia（终态，无迁营）,Aqueduct_05 / Aqueduct_05_caravan,obj 8181 FSM 'Conditions'；区域标题 obj 1821/1822 写 visitedFleatopia,PlayerDataVariableTest CaravanTroupeLocation == 3,—,位置为 3 时加载 Fleatopia 组，否则显示 Pre_Fleatopia；FleaGamesStarted/CanStart 决定庆典分支,e-car-08

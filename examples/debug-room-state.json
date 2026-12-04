@@ -1,0 +1,109 @@
+{
+  "abilities": {
+    "Clawline": true,
+    "Faydown Cloak": true,
+    "Swift Step": true,
+    "Cling Grip": true,
+    "Beastling Call": true,
+    "Drifter's Cloak": true,
+    "Silk Soar": true,
+    "Needolin": true,
+    "Elegy of the Deep": true,
+    "Needle Strike": true,
+    "Hunter's Journal": true,
+    "Quill": true
+  },
+  "silkSkills": [
+    "Silkspear",
+    "Thread Storm",
+    "Cross Stitch",
+    "Sharpdart",
+    "Rune Rage",
+    "Pale Nails"
+  ],
+  "keys": {
+    "Simple Key": 2,
+    "Architect's Key": 1,
+    "Bellhome Key": 1,
+    "Craw Summons": 1,
+    "Diving Bell Key": 1,
+    "Surgeon's Key": 1,
+    "White Key": 1,
+    "Key of the Indolent": 1,
+    "Key of the Heretic": 1,
+    "Key of the Apostate": 1
+  },
+  "collectables": {
+    "Cog Heart Pieces": 1,
+    "Tool Metal": 4,
+    "Crest Socket Unlocker": 1,
+    "Pale_Oil": 1,
+    "Tool Pouch&Kit Inv": 1,
+    "Plasmium Gland": 1,
+    "Silver Bellclapper": 1,
+    "Mossberry": 3,
+    "Fine Pin": 2
+  },
+  "relics": [
+    "Bone Record Bone_East_14"
+  ],
+  "materium": [
+    "Common Spine"
+  ],
+  "tools": [
+    "Fractured Mask",
+    "Compass",
+    "Spool Extender",
+    "Shell Satchel",
+    "Straight Pin"
+  ],
+  "unlockCrests": [
+    "Wanderer"
+  ],
+  "crest": {
+    "id": "Reaper",
+    "openSlotCount": 2,
+    "tools": {
+      "0": "Silk Spear",
+      "3": "Bell Bind",
+      "2": "Sting Shard",
+      "1": "Straight Pin"
+    },
+    "vesticrest": {
+      "Yellow": "Compass",
+      "Blue": "Spool Extender"
+    }
+  },
+  "quests": {
+    "Bellbeast Rescue": "completed",
+    "A Pinsmiths Tools": "accepted",
+    "Beastfly Hunt": "seen"
+  },
+  "stats": {
+    "masks": 7,
+    "health": 7,
+    "extraSilk": 3,
+    "silk": 12,
+    "maskShards": 2,
+    "spoolFragments": 1,
+    "silkHearts": 2,
+    "rosaries": 200,
+    "shellShards": 100,
+    "needleUpgrades": 2,
+    "toolPouchUpgrades": 1,
+    "toolKitUpgrades": 1
+  },
+  "craftTools": true,
+  "toolAmmo": {
+    "Sting Shard": 1
+  },
+  "cheats": {
+    "freeEquip": true,
+    "infiniteJump": false,
+    "invincible": false,
+    "infiniteHealth": false,
+    "infiniteSilk": false,
+    "infiniteTools": false
+  },
+  "fillActiveQuestItems": true
+}

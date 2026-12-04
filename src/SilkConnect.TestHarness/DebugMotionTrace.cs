@@ -1,0 +1,90 @@
+#if WITH_SSMP
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SilkConnect.Combat;
+using UnityEngine;
+namespace SilkConnect;
+
+// Opt-in bounded render-frame evidence. Numeric rows stay in memory; JSON is
+// built once on stop so the recorder does not add per-frame JSON/GC pressure.
+internal sealed class DebugMotionTrace
+{
+    private readonly struct Row
+    {
+        internal readonly int Frame, Id; internal readonly float Time, X, Y, Rx, Ry, AnimationTime;
+        internal readonly uint Samples, Applied, Corrections, Serial; internal readonly string Clip;
+        internal Row(int id, Transform target, ReplicaMotion? motion)
+        {
+            Frame = UnityEngine.Time.frameCount; Time = UnityEngine.Time.unscaledTime; Id = id;
+            var point = motion is { WorldSpace: false } ? target.localPosition : target.position;
+            var received = motion?.Latest ?? point;
+            X = point.x; Y = point.y; Rx = received.x; Ry = received.y;
+            Samples = motion?.Samples ?? 0; Applied = motion?.AppliedFrames ?? 0;
+            var animator = target.GetComponent<tk2dSpriteAnimator>() ?? target.GetComponentInChildren<tk2dSpriteAnimator>();
+            Clip = animator?.CurrentClip?.name ?? ""; AnimationTime = animator?.CurrentClip == null ? 0 : animator.ClipTimeSeconds;
+            Serial = animator == null ? 0 : ReplicaPresentation.PlaybackSerial(animator);
+            Corrections = target.GetComponent<ReplicaPresentation>()?.AnimationCorrections ?? 0;
+        }
+        internal JArray Json() => new(Frame, Time, Id, X, Y, Rx, Ry, Samples, Applied, Clip, AnimationTime, Serial, Corrections);
+    }
+    private readonly List<Row> rows = new();
+    private readonly Dictionary<int, JObject> entities = new();
+    private (Transform Target, ReplicaMotion? Motion)[] tracked = Array.Empty<(Transform, ReplicaMotion?)>();
+    private float nextScan;
+    private readonly float started = Time.unscaledTime, deadline;
+    private readonly string contains;
+    private readonly bool framesOnly;
+    private readonly List<double> frameTimes = new(2048);
+    private readonly int initialCollections = GC.CollectionCount(0);
+    private readonly CombatTiming.Window timingWindow = CombatTiming.BeginWindow();
+    internal DebugMotionTrace(JObject options)
+    {
+        deadline = started + Mathf.Clamp(options.Value<float?>("seconds") ?? 6f, 1, 10);
+        contains = options.Value<string>("contains") ?? "";
+        framesOnly = options.Value<bool>("framesOnly");
+    }
+    internal void Tick()
+    {
+        if (Time.unscaledTime > deadline || rows.Count >= 24000)
+        { timingWindow.Stop(rows.Count >= 24000 ? "row-limit" : "time-limit"); return; }
+        if (framesOnly)
+        {
+            frameTimes.Add(Time.realtimeSinceStartupAsDouble);
+            return;
+        }
+        if (Time.unscaledTime >= nextScan)
+        {
+            nextScan = Time.unscaledTime + .2f;
+            var targets = UnityEngine.Object.FindObjectsByType<ReplicaMotion>(FindObjectsSortMode.None).Where(item => item.Controlled && item.gameObject.activeInHierarchy)
+                .Select(item => (Target: item.transform, Motion: (ReplicaMotion?)item)).ToList();
+            if (HeroController.instance is { } hero) targets.Add((hero.transform, null));
+            tracked = targets.Where(item => contains.Length == 0 || item.Target.name.IndexOf(contains, StringComparison.OrdinalIgnoreCase) >= 0).Take(64).ToArray();
+            foreach (var item in tracked)
+                if (!entities.ContainsKey(item.Target.GetInstanceID())) entities[item.Target.GetInstanceID()] = new JObject
+                { ["id"] = item.Target.GetInstanceID(), ["path"] = TransformPath.PathOf(item.Target), ["predictPlayer"] = item.Motion?.PredictPlayer ?? false,
+                    ["worldSpace"] = item.Motion?.WorldSpace ?? true, ["replica"] = item.Motion != null };
+        }
+        foreach (var item in tracked) if (item.Target != null && item.Target.gameObject.activeInHierarchy) rows.Add(new Row(item.Target.GetInstanceID(), item.Target, item.Motion));
+    }
+    internal JObject Save(string directory)
+    {
+        timingWindow.Stop();
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "motion-" + Guid.NewGuid().ToString("N") + ".json");
+        var report = new JObject { ["columns"] = new JArray("frame", "time", "entity", "x", "y", "receivedX", "receivedY", "samples", "applied", "clip", "clipTime", "serial", "corrections"),
+            ["seconds"] = Time.unscaledTime - started, ["entities"] = new JArray(entities.Values), ["rows"] = new JArray(rows.Select(row => row.Json())), ["timing"] = CombatTiming.Inventory(), ["windowTiming"] = timingWindow.Inventory() };
+        if (framesOnly)
+        {
+            report["frameTimes"] = new JArray(frameTimes);
+            report["collections"] = GC.CollectionCount(0) - initialCollections;
+            report["targetFrameRate"] = Application.targetFrameRate;
+        }
+        File.WriteAllText(path, report.ToString(Formatting.None));
+        return new JObject { ["path"] = path, ["rows"] = rows.Count, ["entities"] = entities.Count };
+    }
+}
+#endif

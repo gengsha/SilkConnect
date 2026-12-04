@@ -1,0 +1,150 @@
+#if WITH_SSMP
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using HutongGames.PlayMaker;
+using SilkConnect.Room;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SilkConnect.Combat;
+
+internal sealed class EncounterRuntime
+{
+    private readonly RoomClient room;
+    private readonly NativeHitSettlement settlement;
+    private readonly Action<string> log;
+    private BattleEncounter[] controllers = Array.Empty<BattleEncounter>();
+    private NativeBossEncounter[] bosses = Array.Empty<NativeBossEncounter>();
+    private int visit;
+    private float nextBossScan, nextBattleScan;
+    private string scene = "";
+
+    internal EncounterRuntime(Harmony harmony, RoomClient room, Action<string> log, NativeHitSettlement settlement)
+    {
+        this.settlement = settlement;
+        this.room = room;
+        this.log = log;
+        BattleEncounter.Install(harmony, this);
+        NativeBossEncounter.Install(harmony, this);
+    }
+
+    internal void Sample(int currentVisit, string currentScene)
+    {
+        if (!room.IsConnected) { Reset(); return; }
+        if (visit != currentVisit || scene != currentScene)
+        {
+            Reset();
+            visit = currentVisit;
+            scene = currentScene;
+            nextBossScan = nextBattleScan = 0;
+            var definitions = EncounterCatalog.ForScene(scene);
+            controllers = definitions.Where(definition => definition.NativeBoss == null).Select(definition => new BattleEncounter(definition, room, log, settlement)).ToArray();
+            bosses = definitions.Where(definition => definition.NativeBoss != null).Select(definition => new NativeBossEncounter(definition.NativeBoss!, room, log)).ToArray();
+        }
+        if (bosses.Length != 0)
+        {
+            var machines = Array.Empty<PlayMakerFSM>();
+            if (Time.unscaledTime >= nextBossScan && bosses.Any(boss => boss.NeedsController))
+            {
+                nextBossScan = Time.unscaledTime + .25f;
+                machines = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(true)).ToArray();
+            }
+            foreach (var boss in bosses) boss.Sample(visit, machines);
+        }
+        if (Time.unscaledTime < nextBattleScan || controllers.All(controller => controller.BindingChecked)) return;
+        nextBattleScan = Time.unscaledTime + 1f;
+        var native = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BattleScene>(true)).ToArray();
+        foreach (var controller in controllers) controller.Sample(visit, native);
+    }
+
+    internal BattleEncounter? ForController(BattleScene controller)
+    {
+        if (!room.IsConnected || scene != controller.gameObject.scene.name || controllers.Length == 0) return null;
+        string path = TransformPath.PathOf(controller.transform);
+        return controllers.FirstOrDefault(candidate => candidate.Definition.ControllerPath == path && candidate.MatchesNativeController(controller));
+    }
+
+    internal void ObserveControllerWake(Fsm machine, string wakeEvent)
+    {
+        foreach (var controller in controllers)
+            if (controller.Definition.EntryAlert?.WakeEvent == wakeEvent)
+                controller.ObserveControllerWake(machine, wakeEvent);
+    }
+
+    internal BattleEncounter? BoundController(BattleScene controller) => controllers.FirstOrDefault(candidate => candidate.IsBoundTo(controller));
+    internal BattleEncounter? ForGate(Fsm fsm) => controllers.FirstOrDefault(candidate => candidate.OwnsGate(fsm));
+    internal BattleEncounter? ForEnemyMachine(Fsm fsm) => controllers.FirstOrDefault(candidate => candidate.OwnsEnemyMachine(fsm));
+    internal BattleEncounter? StartingWave(BattleWave wave) => controllers.FirstOrDefault(candidate => candidate.IsStarting(wave));
+    internal bool AllowsEnemyUpdate(Fsm fsm) => ForEnemyMachine(fsm)?.AllowsEnemyUpdate(fsm) ?? true;
+    internal int Visit => visit;
+    internal bool OwnsAuthority(HealthManager health) => controllers.Any(controller => controller.OwnsAuthority(health));
+    internal bool Contains(HealthManager health) => controllers.Any(controller => controller.OwnsEnemy(health));
+    internal BattleEncounter? ForEnemy(HealthManager health) => controllers.FirstOrDefault(controller => controller.OwnsEnemy(health));
+    internal BattleEncounter? ById(ushort id) => controllers.FirstOrDefault(controller => controller.Definition.Id == id);
+    internal (ulong Epoch, ulong Attempt, bool Entered, bool Simulating)? StateFor(ushort id)
+    {
+        if (ById(id) is { } battle) return (battle.CurrentEpoch, battle.Attempt, battle.HasEntered, battle.CanSimulate);
+        if (bosses.FirstOrDefault(boss => boss.Id == id) is { } native) return (native.Epoch, native.Attempt, native.HasEntered, native.CanSimulate);
+        return null;
+    }
+    internal bool IsBossScope(ushort id) => bosses.Any(boss => boss.Id == id);
+    internal NativeBossEncounter? ForBossGate(Fsm machine) => bosses.FirstOrDefault(boss => boss.OwnsGate(machine));
+    internal NativeBossEncounter? ForBossMachine(Fsm machine) => bosses.FirstOrDefault(boss => boss.Owns(machine));
+    internal ushort BossScope => bosses.Length == 1 ? bosses[0].Id : (ushort)0;
+    internal bool AwaitingBossEntry(ushort id) => bosses.FirstOrDefault(boss => boss.Id == id)?.AwaitingNativeEntry == true;
+    internal bool UsesLocalAftermathAudio(PlayMakerFSM machine) => bosses.Any(boss => boss.OwnsAftermathAudio(machine));
+    internal bool BossWithQuietAftermath(Fsm machine) => bosses.Any(boss => boss.QuietAftermath(machine));
+    internal bool IsLocalBossNode(Transform target) => bosses.Any(boss => boss.IsLocalNode(target));
+    internal IEnumerable<(ushort Id, GameObject Object)> SimulationRoots(IEnumerable<GameObject> roots)
+    {
+        var available = roots.ToArray();
+        var seen = new HashSet<int>();
+        foreach (var boss in bosses)
+            foreach (var root in available.Where(root => root.scene.name == boss.Profile.SimulationScene))
+            {
+                var target = TransformPath.Find(root.transform, boss.Profile.SimulationRoot);
+                if (target != null && seen.Add(target.GetInstanceID())) yield return (boss.Id, target.gameObject);
+            }
+    }
+    internal Newtonsoft.Json.Linq.JArray BossInventory() => new(bosses.Select(boss => boss.Inventory()));
+    internal bool BeforeHit(HealthManager health, HitInstance hit, out CombatPacket? request)
+    {
+        request = null;
+        var controller = controllers.FirstOrDefault(candidate => candidate.OwnsEnemy(health));
+        return controller == null || controller.BeforeHit(health, hit, out request);
+    }
+    internal bool BeforeDamage(HealthManager health) => controllers.FirstOrDefault(candidate => candidate.OwnsEnemy(health))?.BeforeDamage(health) ?? true;
+    internal void AfterDamage(HealthManager health, HitInstance hit, int priorHp, int applied) => controllers.FirstOrDefault(candidate => candidate.OwnsEnemy(health))?.AfterDamage(health, hit, priorHp, applied);
+
+    internal void ForgetAttack(GameObject item)
+    {
+        foreach (var controller in controllers) controller.ForgetAttack(item);
+    }
+
+    internal void Receive(CombatPacket packet)
+    {
+        controllers.FirstOrDefault(controller => controller.Definition.Id == packet.EncounterId)?.Receive(packet);
+        bosses.FirstOrDefault(controller => controller.Id == packet.EncounterId)?.Receive(packet);
+    }
+    internal bool ProbeWasDefeated(string path) => controllers.Any(controller => controller.MatchesRetiredActor(path));
+    internal bool ProbeSong04Bell() => controllers.Any(controller => controller.ProbeThrowBell());
+    internal bool ProbeSong04StaleTraffic() => controllers.Any(controller => controller.ProbeStaleTraffic());
+
+    internal void Tick()
+    {
+        foreach (var controller in controllers) controller.Tick();
+        foreach (var boss in bosses) boss.Tick();
+    }
+
+    internal void Reset()
+    {
+        foreach (var controller in controllers) controller.Reset();
+        controllers = Array.Empty<BattleEncounter>();
+        bosses = Array.Empty<NativeBossEncounter>();
+        visit = 0;
+        scene = "";
+    }
+}
+#endif

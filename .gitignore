@@ -1,0 +1,23 @@
+.vs/
+.idea/
+[Bb]in/
+[Oo]bj/
+artifacts/
+.test-results/
+.analysis/
+*.user
+*.local.json
+*.dll
+*.exe
+*.pdb
+*.log
+__pycache__/
+
+# Local game installs, disposable/personal saves and downloaded distributions.
+BepInEx/
+*.dat
+*.dat.bak
+*.bundle
+*.unity3d
+*.zip
+*.7z

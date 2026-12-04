@@ -1,0 +1,291 @@
+﻿flag,read_kind,detail,reader_scene,reader_object,reader_script,fsm_name,field_path,state_name,evidence_id
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void HeroController::Attack(GlobalEnums.AttackDirection),HeroController,,System.String PlayerData::CurrentCrestID @ IL_00FD,,02-abilities-crests:c0001
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean HeroController::IsHunterCrestEquipped(),HeroController,,System.String PlayerData::CurrentCrestID @ IL_0006,,02-abilities-crests:c0002
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean HeroController::IsHunterCrestEquipped(),HeroController,,System.String PlayerData::CurrentCrestID @ IL_001D,,02-abilities-crests:c0003
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean HeroController::IsHunterCrestEquipped(),HeroController,,System.String PlayerData::CurrentCrestID @ IL_0034,,02-abilities-crests:c0004
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean HeroController::IsArchitectCrestEquipped(),HeroController,,System.String PlayerData::CurrentCrestID @ IL_0006,,02-abilities-crests:c0005
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean HeroController::IsShamanCrestEquipped(),HeroController,,System.String PlayerData::CurrentCrestID @ IL_0006,,02-abilities-crests:c0006
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void HeroController::ResetAllCrestState(System.Boolean),HeroController,,System.String PlayerData::CurrentCrestID @ IL_000C,,02-abilities-crests:c0007
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void HealthManager::TakeDamage(HitInstance),HealthManager,,System.String PlayerData::CurrentCrestID @ IL_052A,,02-abilities-crests:c0008
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void GameManager::FixUpSaveState(),GameManager,,System.String PlayerData::CurrentCrestID @ IL_0050,,02-abilities-crests:c0009
+CurrentCrestID,CIL,read,(Assembly-CSharp),"System.Void SaveStats::.ctor(PlayerData,SaveGameData)",SaveStats,,System.String PlayerData::CurrentCrestID @ IL_00FC,,02-abilities-crests:c0010
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean PlayerData::get_IsAnyCursed(),PlayerData,,System.String PlayerData::CurrentCrestID @ IL_0001,,02-abilities-crests:c0011
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void PlayerData::OnBeforeSave(),PlayerData,,System.String PlayerData::CurrentCrestID @ IL_0023,,02-abilities-crests:c0012
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void PlayerData::OnBeforeSave(),PlayerData,,System.String PlayerData::CurrentCrestID @ IL_0047,,02-abilities-crests:c0013
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void PlayerData::OnBeforeSave(),PlayerData,,System.String PlayerData::CurrentCrestID @ IL_006D,,02-abilities-crests:c0014
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean BounceShared/<BouncePull>d__8::MoveNext(),BounceShared/<BouncePull>d__8,,System.String PlayerData::CurrentCrestID @ IL_009A,,02-abilities-crests:c0015
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean ToolCrest::get_IsEquipped(),ToolCrest,,System.String PlayerData::CurrentCrestID @ IL_0005,,02-abilities-crests:c0016
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void ToolCrest::Unlock(),ToolCrest,,System.String PlayerData::CurrentCrestID @ IL_0078,,02-abilities-crests:c0017
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Collections.Generic.List`1<ToolItem> ToolItemManager::GetCurrentEquippedTools(),ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_0005,,02-abilities-crests:c0018
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::SetEquippedCrest(System.String),ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_0117,,02-abilities-crests:c0019
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::SetEquippedCrest(System.String),ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_0127,,02-abilities-crests:c0020
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Boolean ToolItemManager::IsToolEquipped(System.String),ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_006F,,02-abilities-crests:c0021
+CurrentCrestID,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::ReplaceToolEquips(System.String,System.String)",ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_0098,,02-abilities-crests:c0022
+CurrentCrestID,CIL,read,(Assembly-CSharp),"ToolItem ToolItemManager::GetBoundAttackTool(AttackToolBinding,ToolEquippedReadSource,AttackToolBinding&)",ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_0043,,02-abilities-crests:c0023
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Nullable`1<AttackToolBinding> ToolItemManager::GetAttackToolBinding(ToolItem),ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_0058,,02-abilities-crests:c0024
+CurrentCrestID,CIL,read,(Assembly-CSharp),"System.Boolean ToolItemManager::TryReplenishTools(System.Boolean,ToolItemManager/ReplenishMethod)",ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_0005,,02-abilities-crests:c0025
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::AutoEquip(ToolItem),ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_000F,,02-abilities-crests:c0026
+CurrentCrestID,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::AutoEquip(ToolCrest,System.Boolean,System.Boolean)",ToolItemManager,,System.String PlayerData::CurrentCrestID @ IL_005B,,02-abilities-crests:c0027
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void InventoryToolCrestList::Setup(),InventoryToolCrestList,,System.String PlayerData::CurrentCrestID @ IL_006A,,02-abilities-crests:c0028
+CurrentCrestID,CIL,read,(Assembly-CSharp),System.Void SkillGetMsg::Setup(ToolItemSkill),SkillGetMsg,,System.String PlayerData::CurrentCrestID @ IL_008B,,02-abilities-crests:c0029
+ExtraToolEquips,CIL,read,(Assembly-CSharp),System.Collections.Generic.List`1<ToolItem> ToolItemManager::GetCurrentEquippedTools(),ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_001D,,02-abilities-crests:c0030
+ExtraToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::SetExtraEquippedTool(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0007,,02-abilities-crests:c0031
+ExtraToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::SetExtraEquippedTool(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_002B,,02-abilities-crests:c0032
+ExtraToolEquips,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::SetEquippedCrest(System.String),ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_007F,,02-abilities-crests:c0033
+ExtraToolEquips,CIL,read,(Assembly-CSharp),System.Boolean ToolItemManager::IsToolEquipped(System.String),ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_001A,,02-abilities-crests:c0034
+ExtraToolEquips,CIL,read,(Assembly-CSharp),System.Boolean ToolItemManager::IsToolEquipped(System.String),ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0037,,02-abilities-crests:c0035
+ExtraToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::ReplaceToolEquips(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0015,,02-abilities-crests:c0036
+ExtraToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::ReplaceToolEquips(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0032,,02-abilities-crests:c0037
+ExtraToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::ReplaceToolEquips(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0065,,02-abilities-crests:c0038
+ExtraToolEquips,CIL,read,(Assembly-CSharp),System.Void InventoryFloatingToolSlots::Evaluate(),InventoryFloatingToolSlots,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0246,,02-abilities-crests:c0039
+ExtraToolEquips,CIL,read,(Assembly-CSharp),ToolCrestsData/SlotData InventoryFloatingToolSlots/<>c__DisplayClass7_0::<Evaluate>b__0(),InventoryFloatingToolSlots/<>c__DisplayClass7_0,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0005,,02-abilities-crests:c0040
+ExtraToolEquips,CIL,read,(Assembly-CSharp),System.Void InventoryFloatingToolSlots/<>c__DisplayClass7_0::<Evaluate>b__1(ToolCrestsData/SlotData),InventoryFloatingToolSlots/<>c__DisplayClass7_0,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0005,,02-abilities-crests:c0041
+IsCurrentCrestTemp,CIL,read,(Assembly-CSharp),System.Void PlayerData::OnBeforeSave(),PlayerData,,System.Boolean PlayerData::IsCurrentCrestTemp @ IL_0065,,02-abilities-crests:c0042
+IsCurrentCrestTemp,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::AutoEquip(ToolCrest,System.Boolean,System.Boolean)",ToolItemManager,,System.Boolean PlayerData::IsCurrentCrestTemp @ IL_007E,,02-abilities-crests:c0043
+PreviousCrestID,CIL,read,(Assembly-CSharp),System.Void GameManager::FixUpSaveState(),GameManager,,System.String PlayerData::PreviousCrestID @ IL_006A,,02-abilities-crests:c0044
+PreviousCrestID,CIL,read,(Assembly-CSharp),System.Void GameManager::FixUpSaveState(),GameManager,,System.String PlayerData::PreviousCrestID @ IL_0082,,02-abilities-crests:c0045
+PreviousCrestID,CIL,read,(Assembly-CSharp),System.Void PlayerData::OnBeforeSave(),PlayerData,,System.String PlayerData::PreviousCrestID @ IL_0035,,02-abilities-crests:c0046
+PreviousCrestID,CIL,read,(Assembly-CSharp),System.Void PlayerData::OnBeforeSave(),PlayerData,,System.String PlayerData::PreviousCrestID @ IL_004F,,02-abilities-crests:c0047
+PreviousCrestID,CIL,read,(Assembly-CSharp),System.Void PlayerData::OnBeforeSave(),PlayerData,,System.String PlayerData::PreviousCrestID @ IL_0075,,02-abilities-crests:c0048
+PreviousCrestID,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::AutoEquip(ToolCrest,System.Boolean,System.Boolean)",ToolItemManager,,System.String PlayerData::PreviousCrestID @ IL_0010,,02-abilities-crests:c0049
+PreviousCrestID,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::ResetPreviousCrest(),ToolItemManager,,System.String PlayerData::PreviousCrestID @ IL_001E,,02-abilities-crests:c0050
+PreviousCrestID,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::ResetPreviousCrest(),ToolItemManager,,System.String PlayerData::PreviousCrestID @ IL_00AE,,02-abilities-crests:c0051
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void PlayerData::SetupNewPlayerData(System.Boolean),PlayerData,,ToolCrestsData PlayerData::ToolEquips @ IL_003E,,02-abilities-crests:c0052
+ToolEquips,CIL,read,(Assembly-CSharp),ToolCrestsData/Data ToolCrest::get_SaveData(),ToolCrest,,ToolCrestsData PlayerData::ToolEquips @ IL_0005,,02-abilities-crests:c0053
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void ToolCrest::set_SaveData(ToolCrestsData/Data),ToolCrest,,ToolCrestsData PlayerData::ToolEquips @ IL_0005,,02-abilities-crests:c0054
+ToolEquips,CIL,read,(Assembly-CSharp),System.Collections.Generic.List`1<ToolItem> ToolItemManager::GetEquippedToolsForCrest(System.String),ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_000F,,02-abilities-crests:c0055
+ToolEquips,CIL,read,(Assembly-CSharp),System.Collections.Generic.List`1<ToolItem> ToolItemManager::GetCurrentEquippedTools(),ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_001D,,02-abilities-crests:c0056
+ToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::SetEquippedTools(System.String,System.Collections.Generic.List`1<System.String>)",ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_0016,,02-abilities-crests:c0057
+ToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::SetEquippedTools(System.String,System.Collections.Generic.List`1<System.String>)",ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_01C2,,02-abilities-crests:c0058
+ToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::SetExtraEquippedTool(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0007,,02-abilities-crests:c0059
+ToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::SetExtraEquippedTool(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_002B,,02-abilities-crests:c0060
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::SetEquippedCrest(System.String),ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_0052,,02-abilities-crests:c0061
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::SetEquippedCrest(System.String),ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_007F,,02-abilities-crests:c0062
+ToolEquips,CIL,read,(Assembly-CSharp),System.Boolean ToolItemManager::IsToolEquipped(System.String),ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_001A,,02-abilities-crests:c0063
+ToolEquips,CIL,read,(Assembly-CSharp),System.Boolean ToolItemManager::IsToolEquipped(System.String),ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0037,,02-abilities-crests:c0064
+ToolEquips,CIL,read,(Assembly-CSharp),System.Boolean ToolItemManager::IsToolEquipped(System.String),ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_0076,,02-abilities-crests:c0065
+ToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::ReplaceToolEquips(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0015,,02-abilities-crests:c0066
+ToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::ReplaceToolEquips(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0032,,02-abilities-crests:c0067
+ToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::ReplaceToolEquips(System.String,System.String)",ToolItemManager,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0065,,02-abilities-crests:c0068
+ToolEquips,CIL,read,(Assembly-CSharp),"System.Void ToolItemManager::ReplaceToolEquips(System.String,System.String)",ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_00A8,,02-abilities-crests:c0069
+ToolEquips,CIL,read,(Assembly-CSharp),"ToolItem ToolItemManager::GetBoundAttackTool(AttackToolBinding,ToolEquippedReadSource,AttackToolBinding&)",ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_0058,,02-abilities-crests:c0070
+ToolEquips,CIL,read,(Assembly-CSharp),System.Nullable`1<AttackToolBinding> ToolItemManager::GetAttackToolBinding(ToolItem),ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_00AA,,02-abilities-crests:c0071
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::RemoveToolFromAllCrests(ToolItem),ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_0023,,02-abilities-crests:c0072
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void ToolItemManager::ResetPreviousCrest(),ToolItemManager,,ToolCrestsData PlayerData::ToolEquips @ IL_0016,,02-abilities-crests:c0073
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void InventoryFloatingToolSlots::Evaluate(),InventoryFloatingToolSlots,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0246,,02-abilities-crests:c0074
+ToolEquips,CIL,read,(Assembly-CSharp),ToolCrestsData/SlotData InventoryFloatingToolSlots/<>c__DisplayClass7_0::<Evaluate>b__0(),InventoryFloatingToolSlots/<>c__DisplayClass7_0,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0005,,02-abilities-crests:c0075
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void InventoryFloatingToolSlots/<>c__DisplayClass7_0::<Evaluate>b__1(ToolCrestsData/SlotData),InventoryFloatingToolSlots/<>c__DisplayClass7_0,,FloatingCrestSlotsData PlayerData::ExtraToolEquips @ IL_0005,,02-abilities-crests:c0076
+ToolEquips,CIL,read,(Assembly-CSharp),ToolCrestsData/SlotData InventoryToolCrestSlot::get_SaveData(),InventoryToolCrestSlot,,ToolCrestsData PlayerData::ToolEquips @ IL_0019,,02-abilities-crests:c0077
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void InventoryToolCrestSlot::set_SaveData(ToolCrestsData/SlotData),InventoryToolCrestSlot,,ToolCrestsData PlayerData::ToolEquips @ IL_001C,,02-abilities-crests:c0078
+ToolEquips,CIL,read,(Assembly-CSharp),System.Void InventoryToolCrestSlot::set_SaveData(ToolCrestsData/SlotData),InventoryToolCrestSlot,,ToolCrestsData PlayerData::ToolEquips @ IL_004B,,02-abilities-crests:c0079
+hasBrolly,CIL,read,(Assembly-CSharp),System.Void HeroController::RegainControl(System.Boolean),HeroController,,System.Boolean PlayerData::hasBrolly @ IL_0183,,02-abilities-crests:c0080
+hasBrolly,CIL,read,(Assembly-CSharp),System.Void HeroController::RegainControl(System.Boolean),HeroController,,System.Boolean PlayerData::hasBrolly @ IL_01CE,,02-abilities-crests:c0081
+hasBrolly,CIL,read,(Assembly-CSharp),System.Boolean HeroController::CanFloat(System.Boolean),HeroController,,System.Boolean PlayerData::hasBrolly @ IL_0038,,02-abilities-crests:c0082
+hasChargeSlash,CIL,read,(Assembly-CSharp),System.Boolean HeroController::CanNailCharge(),HeroController,,System.Boolean PlayerData::hasChargeSlash @ IL_0077,,02-abilities-crests:c0083
+hasChargeSlash,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasChargeSlash @ IL_0396,,02-abilities-crests:c0084
+hasChargeSlash,CIL,read,(Assembly-CSharp),System.Void PlayerData::CountGameCompletion(),PlayerData,,System.Boolean PlayerData::hasChargeSlash @ IL_0139,,02-abilities-crests:c0085
+hasDash,CIL,read,(Assembly-CSharp),System.Boolean HeroWaterController::CanDash(),HeroWaterController,,System.Boolean PlayerData::hasDash @ IL_000F,,02-abilities-crests:c0086
+hasDash,CIL,read,(Assembly-CSharp),System.Boolean HeroController::GetCanAirDashCancel(),HeroController,,System.Boolean PlayerData::hasDash @ IL_0006,,02-abilities-crests:c0087
+hasDash,CIL,read,(Assembly-CSharp),System.Boolean HeroController::CanDash(),HeroController,,System.Boolean PlayerData::hasDash @ IL_00B0,,02-abilities-crests:c0088
+hasDash,CIL,read,(Assembly-CSharp),System.Void PlayerData::CountGameCompletion(),PlayerData,,System.Boolean PlayerData::hasDash @ IL_00A4,,02-abilities-crests:c0089
+hasDoubleJump,CIL,read,(Assembly-CSharp),System.Void HeroController::TickFrostEffect(System.Boolean),HeroController,,System.Boolean PlayerData::hasDoubleJump @ IL_003C,,02-abilities-crests:c0090
+hasDoubleJump,CIL,read,(Assembly-CSharp),System.Void HeroController::RegainControl(System.Boolean),HeroController,,System.Boolean PlayerData::hasDoubleJump @ IL_01AA,,02-abilities-crests:c0091
+hasDoubleJump,CIL,read,(Assembly-CSharp),System.Boolean HeroController::CanDoubleJump(System.Boolean),HeroController,,System.Boolean PlayerData::hasDoubleJump @ IL_002E,,02-abilities-crests:c0092
+hasDoubleJump,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasDoubleJump @ IL_1643,,02-abilities-crests:c0093
+hasDoubleJump,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasDoubleJump @ IL_1F3A,,02-abilities-crests:c0094
+hasHarpoonDash,CIL,read,(Assembly-CSharp),System.Boolean HeroController::HasHarpoonDash(),HeroController,,System.Boolean PlayerData::hasHarpoonDash @ IL_0006,,02-abilities-crests:c0095
+hasHarpoonDash,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasHarpoonDash @ IL_077F,,02-abilities-crests:c0096
+hasHarpoonDash,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasHarpoonDash @ IL_0E17,,02-abilities-crests:c0097
+hasHarpoonDash,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasHarpoonDash @ IL_0E51,,02-abilities-crests:c0098
+hasHarpoonDash,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasHarpoonDash @ IL_19F4,,02-abilities-crests:c0099
+hasHarpoonDash,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasHarpoonDash @ IL_1D56,,02-abilities-crests:c0100
+hasHarpoonDash,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasHarpoonDash @ IL_1DAB,,02-abilities-crests:c0101
+hasHarpoonDash,CIL,read,(Assembly-CSharp),System.Void PlayerData::CountGameCompletion(),PlayerData,,System.Boolean PlayerData::hasHarpoonDash @ IL_00D8,,02-abilities-crests:c0102
+hasNeedolin,CIL,read,(Assembly-CSharp),System.Boolean HeroController::HasNeedolin(),HeroController,,System.Boolean PlayerData::hasNeedolin @ IL_0006,,02-abilities-crests:c0103
+hasNeedolin,CIL,read,(Assembly-CSharp),System.Void PlayerData::CountGameCompletion(),PlayerData,,System.Boolean PlayerData::hasNeedolin @ IL_008A,,02-abilities-crests:c0104
+hasNeedolin,CIL,read,(Assembly-CSharp),System.Void MazeController::LinkDoors(System.Collections.Generic.IReadOnlyList`1<TransitionPoint>),MazeController,,System.Boolean PlayerData::hasNeedolin @ IL_0074,,02-abilities-crests:c0105
+hasSuperJump,CIL,read,(Assembly-CSharp),System.Boolean HeroController::CanSuperJump(),HeroController,,System.Boolean PlayerData::hasSuperJump @ IL_00C4,,02-abilities-crests:c0106
+hasSuperJump,CIL,read,(Assembly-CSharp),System.Void GameManager::TimePasses(),GameManager,,System.Boolean PlayerData::hasSuperJump @ IL_0D30,,02-abilities-crests:c0107
+hasSuperJump,CIL,read,(Assembly-CSharp),System.Void PlayerData::CountGameCompletion(),PlayerData,,System.Boolean PlayerData::hasSuperJump @ IL_00F2,,02-abilities-crests:c0108
+hasWalljump,CIL,read,(Assembly-CSharp),System.Boolean HeroController::TryQueueWallJumpInterrupt(),HeroController,,System.Boolean PlayerData::hasWalljump @ IL_0010,,02-abilities-crests:c0109
+hasWalljump,CIL,read,(Assembly-CSharp),System.Boolean HeroController::IsFacingNearSlideableWall(),HeroController,,System.Boolean PlayerData::hasWalljump @ IL_0006,,02-abilities-crests:c0110
+hasWalljump,CIL,read,(Assembly-CSharp),System.Boolean HeroController::CanWallJump(System.Boolean),HeroController,,System.Boolean PlayerData::hasWalljump @ IL_000F,,02-abilities-crests:c0111
+hasWalljump,CIL,read,(Assembly-CSharp),System.Boolean HeroController::CanWallScramble(),HeroController,,System.Boolean PlayerData::hasWalljump @ IL_0015,,02-abilities-crests:c0112
+hasWalljump,CIL,read,(Assembly-CSharp),System.Void PlayerData::CountGameCompletion(),PlayerData,,System.Boolean PlayerData::hasWalljump @ IL_00BE,,02-abilities-crests:c0113
+hasBrolly,PlayerDataTest,PlayerDataTest-read,Ant_05b,Return Scene,PlayerDataTestResponse,,test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0001
+hasBrolly,其它,Component-boolName-read,Bone_East_05,Hunter Scene,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0002
+hasBrolly,PlayerDataTest,PlayerDataTest-read,Bone_East_08,Boss Golem Loader,SceneAdditiveLoadConditional,,tests.TestGroups[0].Tests[1].FieldName,,02-abilities-crests:e0003
+hasBrolly,FSM,FSM-read,Bone_East_08,Boss Scene,PlayMakerFSM,Control,fsm.states[1].actionData.fsmStringParams[11].value,Init,02-abilities-crests:e0004
+hasBrolly,FSM,FSM-read,Bone_East_10,Pilgrim NPC Scene,PlayMakerFSM,Control,fsm.states[1].actionData.fsmStringParams[4].value,Check,02-abilities-crests:e0005
+hasChargeSlash,FSM,FSM-read,Bone_East_Umbrella,Seamstress,PlayMakerFSM,Dialogue,fsm.states[47].actionData.fsmStringParams[6].value,Other States,02-abilities-crests:e0007
+hasChargeSlash,PlayerDataTest,PlayerDataTest-read,Menu_Title,Needle,InventoryItemButtonPrompt,,appearCondition.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0008
+hasChargeSlash,FSM,FSM-read,Room_Pinstress,Pinstress States,PlayMakerFSM,States,fsm.states[1].actionData.fsmStringParams[0].value,Check,02-abilities-crests:e0009
+hasChargeSlash,FSM,FSM-read,Room_Pinstress,Pinstress Interior Ground Sit,PlayMakerFSM,Behaviour,fsm.states[2].actionData.fsmStringParams[0].value,Met?,02-abilities-crests:e0010
+hasDash,FSM,FSM-read,Ant_02,Bone Hunter Throw,PlayMakerFSM,Control,fsm.states[52].actionData.fsmStringParams[0].value,Set Idle Time,02-abilities-crests:e0012
+hasDash,其它,Component-boolName-read,Ant_04,NPC corpse,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0013
+hasDash,其它,Component-boolName-read,Ant_04_mid,Generic Pilgrim Horned,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0014
+hasDash,FSM,FSM-read,Ant_08,Bone Hunter Throw,PlayMakerFSM,Control,fsm.states[52].actionData.fsmStringParams[0].value,Set Idle Time,02-abilities-crests:e0015
+hasDash,FSM,FSM-read,Ant_21,Bone Hunter Throw,PlayMakerFSM,Control,fsm.states[52].actionData.fsmStringParams[0].value,Set Idle Time,02-abilities-crests:e0016
+hasDash,FSM,FSM-read,Ant_21,Bone Hunter Throw,PlayMakerFSM,Control,fsm.states[52].actionData.fsmStringParams[0].value,Set Idle Time,02-abilities-crests:e0017
+hasDash,FSM,FSM-read,Ant_21,Bone Hunter Throw,PlayMakerFSM,Control,fsm.states[52].actionData.fsmStringParams[0].value,Set Idle Time,02-abilities-crests:e0018
+hasDash,FSM,FSM-read,Belltown_basement,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0019
+hasDash,FSM,FSM-read,Bellway_01_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0020
+hasDash,FSM,FSM-read,Bellway_02_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0021
+hasDash,FSM,FSM-read,Bellway_03_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0022
+hasDash,FSM,FSM-read,Bellway_04_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0023
+hasDash,FSM,FSM-read,Bellway_08,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0024
+hasDash,FSM,FSM-read,Bellway_Aqueduct,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0025
+hasDash,FSM,FSM-read,Bellway_City,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0026
+hasDash,FSM,FSM-read,Bellway_Shadow,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0027
+hasDash,其它,Component-boolName-read,Bone_04,Pilgrims,ActivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0028
+hasDash,其它,Component-boolName-read,Bone_04,pilgrim corpses,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0029
+hasDash,FSM,FSM-read,Bone_05_bellway,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0030
+hasDash,其它,Component-boolName-read,Bone_08,Generic Pilgrim (Post-Ant-Kill),DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0031
+hasDash,其它,Component-boolName-read,Bone_08,Generic Pilgrim (Pre-Ant-Kill),DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0032
+hasDash,FSM,FSM-read,Bone_East_10,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[16].name,Bonebottom Choice,02-abilities-crests:e0034
+hasDash,FSM,FSM-read,Bone_East_10,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[1].name,Bonebottom Choice,02-abilities-crests:e0034
+hasDash,FSM,FSM-read,Bone_East_10,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[21].name,Bonebottom Choice,02-abilities-crests:e0034
+hasDash,FSM,FSM-read,Bone_East_10,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmStringParams[1].value,Bonebottom Choice,02-abilities-crests:e0034
+hasDash,FSM,FSM-read,Bone_East_10_Room,Bonetown Resident PilgrimsRest Variant,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[16].name,Bonebottom Choice,02-abilities-crests:e0035
+hasDash,FSM,FSM-read,Bone_East_10_Room,Bonetown Resident PilgrimsRest Variant,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[1].name,Bonebottom Choice,02-abilities-crests:e0035
+hasDash,FSM,FSM-read,Bone_East_10_Room,Bonetown Resident PilgrimsRest Variant,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[21].name,Bonebottom Choice,02-abilities-crests:e0035
+hasDash,FSM,FSM-read,Bone_East_10_Room,Bonetown Resident PilgrimsRest Variant,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmStringParams[1].value,Bonebottom Choice,02-abilities-crests:e0035
+hasDash,PlayerDataTest,PlayerDataTest-read,Bone_East_12,Silkflies w/o Sprint,DeactivatePlayerDataTest,,test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0036
+hasDash,FSM,FSM-read,Bone_East_25,Bone Hunter Throw,PlayMakerFSM,Control,fsm.states[52].actionData.fsmStringParams[0].value,Set Idle Time,02-abilities-crests:e0037
+hasDash,FSM,FSM-read,Bonetown,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[16].name,Bonebottom Choice,02-abilities-crests:e0038
+hasDash,FSM,FSM-read,Bonetown,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[1].name,Bonebottom Choice,02-abilities-crests:e0038
+hasDash,FSM,FSM-read,Bonetown,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[21].name,Bonebottom Choice,02-abilities-crests:e0038
+hasDash,FSM,FSM-read,Bonetown,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmStringParams[1].value,Bonebottom Choice,02-abilities-crests:e0038
+hasDash,PlayerDataTest,PlayerDataTest-read,Demo Start,Controller Layouts,TestGameObjectActivator,,playerDataTest.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0040
+hasDash,PlayerDataTest,PlayerDataTest-read,Menu_Title,Sprint,InventoryItemConditional,,Test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0042
+hasDash,PlayerDataTest,PlayerDataTest-read,Menu_Title,Icon Ring,PlayerDataTestResponse,,test.TestGroups[2].Tests[0].FieldName,,02-abilities-crests:e0043
+hasDash,FSM,FSM-read,Shellwood_19,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0046
+hasDash,FSM,FSM-read,Slab_06,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[4].value,Fling Anim 1,02-abilities-crests:e0047
+hasDoubleJump,其它,Component-boolName-read,Arborium_01,CameraLockArea (6),DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0050
+hasDoubleJump,其它,Component-boolName-read,Bone_East_14,Shell Fossil Mimic,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0051
+hasDoubleJump,其它,Component-boolName-read,Coral_42,Rosary Thief,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0052
+hasDoubleJump,其它,Component-boolName-read,Greymoor_06,wisp temporary block,ActivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0053
+hasDoubleJump,PlayerDataTest,PlayerDataTest-read,Memory_First_Sinner,Plat Set No DJ,TestGameObjectActivator,,playerDataTest.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0054
+hasDoubleJump,其它,Component-boolName-read,Peak_01,Hazard Respawns Post DJ,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0055
+hasDoubleJump,其它,Component-boolName-read,Peak_02,coal_lantern_string,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0056
+hasDoubleJump,FSM,FSM-read,Peak_08b,DJ Get Sequence,PlayMakerFSM,DJ Get Sequence,fsm.states[1].actionData.fsmStringParams[0].value,Has DJ?,02-abilities-crests:e0057
+hasDoubleJump,FSM,FSM-read,Peak_Mask_Maker,Peak Mask Maker,PlayMakerFSM,Dialogue,fsm.states[20].actionData.fsmStringParams[9].value,Unmasked State?,02-abilities-crests:e0058
+hasHarpoonDash,FSM,FSM-read,Belltown_basement,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0060
+hasHarpoonDash,FSM,FSM-read,Belltown_basement,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0060
+hasHarpoonDash,FSM,FSM-read,Bellway_01_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0061
+hasHarpoonDash,FSM,FSM-read,Bellway_01_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0061
+hasHarpoonDash,FSM,FSM-read,Bellway_02_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0062
+hasHarpoonDash,FSM,FSM-read,Bellway_02_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0062
+hasHarpoonDash,FSM,FSM-read,Bellway_03_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0063
+hasHarpoonDash,FSM,FSM-read,Bellway_03_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0063
+hasHarpoonDash,FSM,FSM-read,Bellway_04_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0064
+hasHarpoonDash,FSM,FSM-read,Bellway_04_boss,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0064
+hasHarpoonDash,FSM,FSM-read,Bellway_08,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0065
+hasHarpoonDash,FSM,FSM-read,Bellway_08,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0065
+hasHarpoonDash,FSM,FSM-read,Bellway_Aqueduct,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0066
+hasHarpoonDash,FSM,FSM-read,Bellway_Aqueduct,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0066
+hasHarpoonDash,FSM,FSM-read,Bellway_City,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0067
+hasHarpoonDash,FSM,FSM-read,Bellway_City,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0067
+hasHarpoonDash,FSM,FSM-read,Bellway_Shadow,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0068
+hasHarpoonDash,FSM,FSM-read,Bellway_Shadow,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0068
+hasHarpoonDash,FSM,FSM-read,Bone_05_bellway,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0069
+hasHarpoonDash,FSM,FSM-read,Bone_05_bellway,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0069
+hasHarpoonDash,PlayerDataTest,PlayerDataTest-read,Menu_Title,Harpoon Dash,InventoryItemConditional,,Test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0073
+hasHarpoonDash,PlayerDataTest,PlayerDataTest-read,Menu_Title,Icon Ring,PlayerDataTestResponse,,test.TestGroups[1].Tests[0].FieldName,,02-abilities-crests:e0074
+hasHarpoonDash,FSM,FSM-read,Shellwood_19,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0077
+hasHarpoonDash,FSM,FSM-read,Shellwood_19,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0077
+hasHarpoonDash,FSM,FSM-read,Slab_06,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[4].actionData.fsmStringParams[5].value,Fling Anim 1,02-abilities-crests:e0078
+hasHarpoonDash,FSM,FSM-read,Slab_06,Bone Beast NPC,PlayMakerFSM,Hero Fling Out,fsm.states[5].actionData.fsmStringParams[2].value,Fling Anim Loop,02-abilities-crests:e0078
+hasHarpoonDash,PlayerDataTest,PlayerDataTest-read,Song_24,Enemy Control,TestGameObjectActivator,,playerDataTest.TestGroups[1].Tests[0].FieldName,,02-abilities-crests:e0082
+hasHarpoonDash,其它,Component-boolName-read,Under_18,Lava Plats,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0087
+hasHarpoonDash,其它,Component-boolName-read,Under_18,Automaton Control,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0088
+hasHarpoonDash,其它,Component-boolName-read,Under_18,Enemy Blocker (1),DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0089
+hasHarpoonDash,其它,Component-boolName-read,Under_18,Enemy Blocker,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0090
+hasHarpoonDash,FSM,FSM-read,Under_18,Shrine Weaver HarpoonDash,PlayMakerFSM,Inspection,fsm.states[0].actionData.fsmStringParams[15].value,Init,02-abilities-crests:e0086
+hasNeedleThrow,其它,Component-boolName-read,Bone_01,GO UP Message (4),DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0092
+hasNeedleThrow,其它,Component-boolName-read,Bone_01,GO UP Message (2),DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0093
+hasNeedleThrow,其它,Component-boolName-read,Bone_01,GO UP Message (3),DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0094
+hasNeedleThrow,FSM,FSM-read,Bone_05_boss,Sherma Bell Beast NPC,PlayMakerFSM,Conversation Control,fsm.states[1].actionData.fsmStringParams[1].value,Check State,02-abilities-crests:e0095
+hasNeedleThrow,FSM,FSM-read,Bone_East_10,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[0].name,Bonebottom Choice,02-abilities-crests:e0097
+hasNeedleThrow,FSM,FSM-read,Bone_East_10,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[11].name,Bonebottom Choice,02-abilities-crests:e0097
+hasNeedleThrow,FSM,FSM-read,Bone_East_10,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[14].name,Bonebottom Choice,02-abilities-crests:e0097
+hasNeedleThrow,FSM,FSM-read,Bone_East_10,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmStringParams[0].value,Bonebottom Choice,02-abilities-crests:e0097
+hasNeedleThrow,FSM,FSM-read,Bone_East_10_Room,Bonetown Resident PilgrimsRest Variant,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[0].name,Bonebottom Choice,02-abilities-crests:e0098
+hasNeedleThrow,FSM,FSM-read,Bone_East_10_Room,Bonetown Resident PilgrimsRest Variant,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[11].name,Bonebottom Choice,02-abilities-crests:e0098
+hasNeedleThrow,FSM,FSM-read,Bone_East_10_Room,Bonetown Resident PilgrimsRest Variant,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[14].name,Bonebottom Choice,02-abilities-crests:e0098
+hasNeedleThrow,FSM,FSM-read,Bone_East_10_Room,Bonetown Resident PilgrimsRest Variant,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmStringParams[0].value,Bonebottom Choice,02-abilities-crests:e0098
+hasNeedleThrow,FSM,FSM-read,Bonetown,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[0].name,Bonebottom Choice,02-abilities-crests:e0099
+hasNeedleThrow,FSM,FSM-read,Bonetown,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[11].name,Bonebottom Choice,02-abilities-crests:e0099
+hasNeedleThrow,FSM,FSM-read,Bonetown,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmBoolParams[14].name,Bonebottom Choice,02-abilities-crests:e0099
+hasNeedleThrow,FSM,FSM-read,Bonetown,Bonetown Resident,PlayMakerFSM,Behaviour,fsm.states[7].actionData.fsmStringParams[0].value,Bonebottom Choice,02-abilities-crests:e0099
+hasNeedleThrow,FSM,FSM-read,Mosstown_02,Reminder Silk Skill,PlayMakerFSM,Control,fsm.states[3].actionData.fsmStringParams[0].value,Check Silk,02-abilities-crests:e0102
+hasNeedleThrow,FSM,FSM-read,Mosstown_02,Reminder Silk Skill (1),PlayMakerFSM,Control,fsm.states[3].actionData.fsmStringParams[0].value,Check Silk,02-abilities-crests:e0103
+hasNeedleThrow,PlayerDataTest,PlayerDataTest-read,Mosstown_02,Aspid Collector Scene,PlayerDataTestResponse,,test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0105
+hasNeedolin,FSM,FSM-read,Belltown_Shrine,Boss Scene,PlayMakerFSM,Control,fsm.states[13].actionData.fsmStringParams[0].value,Has Needolin?,02-abilities-crests:e0110
+hasNeedolin,其它,Component-boolName-read,Greymoor_15b,Floor Glow,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0114
+hasNeedolin,PlayerDataTest,PlayerDataTest-read,Menu_Title,Needolin,InventoryItemConditional,,Test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0118
+hasNeedolin,PlayerDataTest,PlayerDataTest-read,Menu_Title,Icon Ring,PlayerDataTestResponse,,test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0119
+hasNeedolin,PlayerDataTest,PlayerDataTest-read,Menu_Title,Radial Layout,PlayerDataTestResponse,,test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0120
+hasNeedolin,FSM,FSM-read,Peak_08b,DJ Get Sequence,PlayMakerFSM,DJ Get Sequence,fsm.states[33].actionData.fsmStringParams[0].value,Has Needolin?,02-abilities-crests:e0122
+hasNeedolin,FSM,FSM-read,Room_Caravan_Interior_Travel,Hornet Spider Travel,PlayMakerFSM,Control,fsm.states[2].actionData.fsmStringParams[0].value,Resting,02-abilities-crests:e0123
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Ant_Queen,thread_memory,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0128
+hasNeedolinMemoryPowerup,FSM,FSM-read,Ant_Queen,Ant Queen BG NPC,PlayMakerFSM,Control,fsm.states[2].actionData.fsmStringParams[0].value,Has Deep Melody?,02-abilities-crests:e0129
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Ant_Queen,Deep_Memory_appear,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0130
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Ant_Queen,Deep memory zone effect,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0131
+hasNeedolinMemoryPowerup,FSM,FSM-read,Belltown,Belltown Greeter Act3,PlayMakerFSM,Dialogue,fsm.states[2].actionData.fsmStringParams[2].value,Convo Check,02-abilities-crests:e0132
+hasNeedolinMemoryPowerup,FSM,FSM-read,Belltown,Belltown Greeter Act3,PlayMakerFSM,Dialogue,fsm.states[5].actionData.fsmStringParams[0].value,Repeat,02-abilities-crests:e0132
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Clover_01,Deep memory zone effect,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0133
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Clover_01,Deep_Memory_appear,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0134
+hasNeedolinMemoryPowerup,FSM,FSM-read,Coral_Tower_01,before,PlayMakerFSM,activate memory on tool pickup,fsm.states[1].actionData.fsmStringParams[0].value,Pick Up,02-abilities-crests:e0135
+hasNeedolinMemoryPowerup,FSM,FSM-read,Coral_Tower_01,before,PlayMakerFSM,activate memory on tool pickup,fsm.states[2].actionData.fsmStringParams[0].value,Picked Up,02-abilities-crests:e0135
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Coral_Tower_01,Deep_Memory_appear,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0136
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Coral_Tower_01,Deep memory zone effect,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0137
+hasNeedolinMemoryPowerup,PlayerDataTest,PlayerDataTest-read,Menu_Title,Needolin,InventoryItemComboButtonPrompt,,appearCondition.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0138
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Shellwood_11b,Deep_Memory_appear,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0139
+hasNeedolinMemoryPowerup,其它,Component-boolName-read,Shellwood_11b,Deep memory zone effect,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0140
+hasNeedolinMemoryPowerup,FSM,FSM-read,Song_Enclave,Sherma Caretaker,PlayMakerFSM,Control,fsm.states[10].actionData.fsmStringParams[2].value,Convo Check,02-abilities-crests:e0141
+hasSilkBomb,其它,Component-boolName-read,Slab_10b,Boss Scene,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0145
+hasSilkBomb,FSM,FSM-read,Slab_10b,Shrine First Weaver,PlayMakerFSM,Inspection,fsm.states[0].actionData.fsmStringParams[0].value,Init,02-abilities-crests:e0147
+hasSuperJump,PlayerDataTest,PlayerDataTest-read,Abyss_03,Diving Bell States,TestGameObjectActivator,,playerDataTest.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0165
+hasSuperJump,FSM,FSM-read,Abyss_08,weaver_spire_base control,PlayMakerFSM,Control,fsm.states[1].actionData.fsmStringParams[0].value,Idle,02-abilities-crests:e0166
+hasSuperJump,其它,Component-boolName-read,Abyss_08,Audio Loop Weaver Atmos,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0168
+hasSuperJump,PlayerDataTest,PlayerDataTest-read,Bonetown,Thief Scene,PlayerDataTestResponse,,test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0170
+hasSuperJump,其它,Component-boolName-read,Cog_09_Destroyed,Weakness Cog Drop Scene,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0171
+hasSuperJump,FSM,FSM-read,Dock_04,left1,PlayMakerFSM,Advance Quest,fsm.states[1].actionData.fsmStringParams[0].value,State 2,02-abilities-crests:e0173
+hasSuperJump,其它,Component-boolName-read,Dock_06_Church,Dock Worker,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0174
+hasSuperJump,其它,Component-boolName-read,Dock_06_Church,Dock Flyer,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0175
+hasSuperJump,PlayerDataTest,PlayerDataTest-read,Dock_12,States,TestGameObjectActivator,,playerDataTest.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0176
+hasSuperJump,FSM,FSM-read,Dock_12,Ballow Diving Bell NPC,PlayMakerFSM,Dialogue,fsm.states[11].actionData.fsmStringParams[0].value,Post Ver?,02-abilities-crests:e0177
+hasSuperJump,FSM,FSM-read,Dock_12,Ballow Diving Bell NPC,PlayMakerFSM,Dialogue,fsm.states[11].actionData.fsmStringParams[0].value,Post Ver?,02-abilities-crests:e0178
+hasSuperJump,PlayerDataTest,PlayerDataTest-read,Menu_Title,Super Jump,InventoryItemConditional,,Test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0180
+hasSuperJump,PlayerDataTest,PlayerDataTest-read,Menu_Title,Icon Ring,PlayerDataTestResponse,,test.TestGroups[4].Tests[0].FieldName,,02-abilities-crests:e0181
+hasSuperJump,FSM,FSM-read,Peak_07,NPC,PlayMakerFSM,NPC Control,fsm.states[34].actionData.fsmStringParams[0].value,Post Defeat Convo,02-abilities-crests:e0183
+hasSuperJump,FSM,FSM-read,Room_Diving_Bell,Gramaphone Interact,PlayMakerFSM,Dialogue,fsm.states[5].actionData.fsmStringParams[0].value,Travel Dlg,02-abilities-crests:e0184
+hasSuperJump,FSM,FSM-read,Room_Diving_Bell,Gramaphone Interact,PlayMakerFSM,Dialogue,fsm.states[7].actionData.fsmStringParams[0].value,Bench Dlg,02-abilities-crests:e0184
+hasSuperJump,FSM,FSM-read,Room_Diving_Bell,Gramaphone Interact,PlayMakerFSM,Dialogue,fsm.states[8].actionData.fsmStringParams[3].value,First Post?,02-abilities-crests:e0184
+hasSuperJump,FSM,FSM-read,Room_Diving_Bell,Travel Sequence Control,PlayMakerFSM,Sequence,fsm.states[15].actionData.fsmStringParams[0].value,Going Down,02-abilities-crests:e0185
+hasSuperJump,其它,Component-boolName-read,Room_Diving_Bell,Diving Bell Shielded,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0186
+hasSuperJump,FSM,FSM-read,Room_Diving_Bell_Abyss_Fixed,Gramaphone Interact,PlayMakerFSM,Dialogue,fsm.states[5].actionData.fsmStringParams[0].value,Travel Dlg,02-abilities-crests:e0187
+hasSuperJump,FSM,FSM-read,Room_Diving_Bell_Abyss_Fixed,Gramaphone Interact,PlayMakerFSM,Dialogue,fsm.states[7].actionData.fsmStringParams[0].value,Bench Dlg,02-abilities-crests:e0187
+hasSuperJump,FSM,FSM-read,Room_Diving_Bell_Abyss_Fixed,Gramaphone Interact,PlayMakerFSM,Dialogue,fsm.states[8].actionData.fsmStringParams[3].value,First Post?,02-abilities-crests:e0187
+hasSuperJump,FSM,FSM-read,Room_Diving_Bell_Abyss_Fixed,Travel Sequence Control,PlayMakerFSM,Sequence,fsm.states[15].actionData.fsmStringParams[0].value,Going Down,02-abilities-crests:e0188
+hasSuperJump,其它,Component-boolName-read,Room_Diving_Bell_Abyss_Fixed,Diving Bell Shielded,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0189
+hasSuperJump,FSM,FSM-read,Room_Forge,Forge Daughter,PlayMakerFSM,Dialogue,fsm.states[46].actionData.fsmStringParams[2].value,Post Abyss?,02-abilities-crests:e0190
+hasSuperJump,其它,Component-boolName-read,Song_25,Weakness Scene Act3 Final,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0193
+hasSuperJump,FSM,FSM-read,Tut_04,Snail Shamans Set,PlayMakerFSM,Dialogue,fsm.states[29].actionData.fsmStringParams[1].value,Talk?,02-abilities-crests:e0194
+hasWalljump,PlayerDataTest,PlayerDataTest-read,Ant_05b,Return Scene,PlayerDataTestResponse,,test.TestGroups[1].Tests[0].FieldName,,02-abilities-crests:e0205
+hasWalljump,其它,Component-boolName-read,Bone_18,Audio Pilgrim Working,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0206
+hasWalljump,其它,Component-boolName-read,Bone_18,Battle Scene,DeactivateIfPlayerdataFalse,,boolName,,02-abilities-crests:e0207
+hasWalljump,PlayerDataTest,PlayerDataTest-read,Bone_East_03,Hunting Scene Control,PlayerDataTestResponse,,test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0208
+hasWalljump,PlayerDataTest,PlayerDataTest-read,Bone_East_04c,Scene Control,TestGameObjectActivator,,playerDataTest.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0209
+hasWalljump,FSM,FSM-read,Bone_East_04c,Slab Fly Large Cage,PlayMakerFSM,Control,fsm.states[58].actionData.fsmStringParams[0].value,Is Here?,02-abilities-crests:e0210
+hasWalljump,FSM,FSM-read,Bone_East_12,Lace Boss1,PlayMakerFSM,Control,fsm.states[131].actionData.fsmStringParams[0].value,Use Wall Range?,02-abilities-crests:e0212
+hasWalljump,PlayerDataTest,PlayerDataTest-read,Bone_East_12,Battle Scene,PlayerDataTestResponse,,test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0213
+hasWalljump,FSM,FSM-read,Greymoor_05,Scene Control,PlayMakerFSM,Scene Control,fsm.states[5].actionData.fsmStringParams[0].value,Enemy Suite,02-abilities-crests:e0216
+hasWalljump,FSM,FSM-read,Greymoor_05,Slab Fly Large Cage,PlayMakerFSM,Control,fsm.states[58].actionData.fsmStringParams[0].value,Is Here?,02-abilities-crests:e0215
+hasWalljump,PlayerDataTest,PlayerDataTest-read,Menu_Title,Wall Jump,InventoryItemConditional,,Test.TestGroups[0].Tests[0].FieldName,,02-abilities-crests:e0218
+hasWalljump,PlayerDataTest,PlayerDataTest-read,Menu_Title,Icon Ring,PlayerDataTestResponse,,test.TestGroups[3].Tests[0].FieldName,,02-abilities-crests:e0219
+hasWalljump,FSM,FSM-read,Shadow_21,Slab Fly Large Cage,PlayMakerFSM,Control,fsm.states[58].actionData.fsmStringParams[0].value,Is Here?,02-abilities-crests:e0221
+hasWalljump,其它,Component-boolName-read,Shellwood_10,Silkfly Ambient Perched,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0222
+hasWalljump,其它,Component-boolName-read,Shellwood_10,Silkfly Ambient,DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0223
+hasWalljump,其它,Component-boolName-read,Shellwood_10,Silkfly Ambient (1),DeactivateIfPlayerdataTrue,,boolName,,02-abilities-crests:e0224

@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <Version>0.1.0</Version>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SilksongPath Condition="'$(SilksongPath)' == ''">$(SILKSONG_PATH)</SilksongPath>
+    <SilksongPath Condition="'$(SilksongPath)' == ''">E:/SteamLibrary/steamapps/common/Hollow Knight Silksong</SilksongPath>
+    <ManagedDirectory>$(SilksongPath)/Hollow Knight Silksong_Data/Managed</ManagedDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SilkConnect/SilkConnect.csproj" Private="false" />
+    <Reference Include="BepInEx" HintPath="$(SilksongPath)/BepInEx/core/BepInEx.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(ManagedDirectory)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(SilksongPath)/BepInEx/core/0Harmony.dll" Private="false" />
+    <Reference Include="TeamCherry.TK2D" HintPath="$(ManagedDirectory)/TeamCherry.TK2D.dll" Private="false" />
+    <Reference Include="PlayMaker" HintPath="$(ManagedDirectory)/PlayMaker.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(ManagedDirectory)/Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(ManagedDirectory)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDirectory)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.Physics2DModule" HintPath="$(ManagedDirectory)/UnityEngine.Physics2DModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(ManagedDirectory)/UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(ManagedDirectory)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(ManagedDirectory)/UnityEngine.ImageConversionModule.dll" Private="false" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(SsmpPath)' != ''">
+    <DefineConstants>$(DefineConstants);WITH_SSMP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SsmpPath)' != ''">
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(ManagedDirectory)/UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="Unity.InputSystem" HintPath="$(ManagedDirectory)/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(ManagedDirectory)/UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(ManagedDirectory)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(ManagedDirectory)/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(ManagedDirectory)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="Unity.TextMeshPro" HintPath="$(ManagedDirectory)/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="TeamCherry.Localization" HintPath="$(ManagedDirectory)/TeamCherry.Localization.dll" Private="false" />
+    <Reference Include="Unity.Addressables" HintPath="$(ManagedDirectory)/Unity.Addressables.dll" Private="false" />
+    <Reference Include="Unity.ResourceManager" HintPath="$(ManagedDirectory)/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="SSMP" HintPath="$(SsmpPath)/SSMP.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'%(Reference.HintPath)' != '' And !Exists('%(Reference.HintPath)')" Text="Missing game reference '%(Reference.HintPath)'. Set SILKSONG_PATH or pass -p:SilksongPath to a local Steam installation with BepInEx 5." />
+  </Target>
+</Project>

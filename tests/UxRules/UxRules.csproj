@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/SilkConnect/Ux/UxLocalization.cs" Link="UxLocalization.cs" />
+    <Compile Include="../../src/SilkConnect/Ux/SettingsModel.cs" Link="SettingsModel.cs" />
+    <Compile Include="../../src/SilkConnect/Ux/ChatCompletionRules.cs" Link="ChatCompletionRules.cs" />
+    <Compile Include="../../src/SilkConnect/Ux/LocatorRules.cs" Link="LocatorRules.cs" />
+    <Compile Include="../../src/SilkConnect/Ux/DiagnosticsModel.cs" Link="DiagnosticsModel.cs" />
+    <Compile Include="../../src/SilkConnect/Ux/LanMenuRules.cs" Link="LanMenuRules.cs" />
+  </ItemGroup>
+</Project>

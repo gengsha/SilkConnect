@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/SilkConnect/Combat/PresentationCadence.cs" Link="PresentationCadence.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/BoneRecoveryState.cs" Link="BoneRecoveryState.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/BoneVisualState.cs" Link="BoneVisualState.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/PlayerAnimationState.cs" Link="PlayerAnimationState.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/WorldSnapshotOrder.cs" Link="WorldSnapshotOrder.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/WorldReferenceLifetimes.cs" Link="WorldReferenceLifetimes.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/EncounterFrames.cs" Link="EncounterFrames.cs" />
+    <Compile Include="../../src/SilkConnect/Room/DatagramFragments.cs" Link="DatagramFragments.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/PresentationCodec.cs" Link="PresentationCodec.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/HitReceipts.cs" Link="HitReceipts.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/WorldCombatLedger.cs" Link="WorldCombatLedger.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/PositionHistory.cs" Link="PositionHistory.cs" />
+    <Compile Include="../../src/SilkConnect/Room/MemberVisit.cs" Link="MemberVisit.cs" />
+    <Compile Include="../../src/SilkConnect/Room/PacketInbox.cs" Link="PacketInbox.cs" />
+    <Compile Include="../../src/SilkConnect/Visuals/ToolEffectRules.cs" Link="ToolEffectRules.cs" />
+    <Compile Include="../../src/SilkConnect/Room/RoomSendCadence.cs" Link="RoomSendCadence.cs" />
+    <Compile Include="../../src/SilkConnect/Room/SaveJoinSummaryRules.cs" Link="SaveJoinSummaryRules.cs" />
+    <Compile Include="../../src/SilkConnect/Room/TeleportPacket.cs" Link="TeleportPacket.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/DamageRanking.cs" Link="DamageRanking.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/DamageObservation.cs" Link="DamageObservation.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/RankingOrder.cs" Link="RankingOrder.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/CombatOrdering.cs" Link="CombatOrdering.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/ProjectileOrder.cs" Link="ProjectileOrder.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/EncounterCatalog.cs" Link="EncounterCatalog.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/NativeBossCatalog.cs" Link="NativeBossCatalog.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/EncounterCatalog.Generated.cs" Link="EncounterCatalog.Generated.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/EncounterLedger.cs" Link="EncounterLedger.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/SceneCombatLedger.cs" Link="SceneCombatLedger.cs" />
+    <Compile Include="../../src/SilkConnect/Progress/ProgressCatalog.cs" Link="ProgressCatalog.cs" />
+    <Compile Include="../../src/SilkConnect/Progress/QuestCatalog.cs" Link="QuestCatalog.cs" />
+    <Compile Include="../../src/SilkConnect/Progress/ProgressLedger.cs" Link="ProgressLedger.cs" />
+    <Compile Include="../../src/SilkConnect/Progress/FragmentRules.cs" Link="FragmentRules.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(SsmpPath)' != ''">
+    <DefineConstants>$(DefineConstants);WITH_SSMP</DefineConstants>
+    <SilksongPath Condition="'$(SilksongPath)' == ''">E:/SteamLibrary/steamapps/common/Hollow Knight Silksong</SilksongPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SsmpPath)' != ''">
+    <Reference Include="SSMP" HintPath="$(SsmpPath)/SSMP.dll" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(SilksongPath)/Hollow Knight Silksong_Data/Managed/Newtonsoft.Json.dll" />
+    <Compile Include="../../src/SilkConnect/Combat/CombatPacket.cs" Link="CombatPacket.cs" />
+    <Compile Include="../../src/SilkConnect/Room/PresencePacket.cs" Link="PresencePacket.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/CombatTiming.cs" Link="CombatTiming.cs" />
+  </ItemGroup>
+</Project>

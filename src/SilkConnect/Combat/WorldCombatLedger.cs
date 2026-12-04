@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+namespace SilkConnect.Combat;
+
+// A scene contains independent entity incarnations. A phase HP refill is not a
+// victory; only the native controller can complete an encounter.
+internal sealed class WorldCombatLedger
+{
+    internal ushort ScopeId { get; }
+    private readonly Func<ulong>? allocateEpoch;
+    internal WorldCombatLedger(ushort scopeId = 0, Func<ulong>? allocateEpoch = null)
+    {
+        ScopeId = scopeId;
+        this.allocateEpoch = allocateEpoch;
+    }
+    private void AdvanceEpoch() => Epoch = allocateEpoch?.Invoke() ?? checked(Epoch + 1);
+    private readonly List<SceneParticipant> members = new();
+    private readonly Dictionary<ulong, WorldEntityState> entities = new();
+    private readonly Dictionary<ulong, uint> poses = new();
+    internal SceneParticipant? Authority => members.Count == 0 ? null : members[0];
+    internal ulong Epoch { get; private set; }
+    internal bool Ready { get; private set; }
+    internal ulong Attempt { get; private set; }
+    internal void FollowEncounter(SceneParticipant? authority, ulong epoch, ulong attempt, bool ready)
+    {
+        if (Attempt != attempt) entities.Clear();
+        if (Epoch != epoch || Attempt != attempt) poses.Clear();
+        members.Clear();
+        if (authority is { } owner) members.Add(owner);
+        Epoch = epoch;
+        Attempt = attempt;
+        Ready = ready && authority.HasValue;
+    }
+    internal bool Owns(SceneParticipant member, ulong epoch) => epoch == Epoch && Authority is { } owner && owner.Equals(member);
+    internal bool Enter(SceneParticipant member)
+    {
+        if (member.Connection == 0 || member.Visit <= 0 || members.Any(item => item.Player == member.Player)) return false;
+        if (members.Count == 0) { AdvanceEpoch(); Ready = false; }
+        members.Add(member); return true;
+    }
+    internal bool Leave(SceneParticipant member)
+    {
+        int index = members.IndexOf(member); if (index < 0) return false;
+        members.RemoveAt(index);
+        if (members.Count == 0) entities.Clear();
+        if (index != 0) return false;
+        poses.Clear();
+        Ready = false; if (members.Count != 0) AdvanceEpoch();
+        return true;
+    }
+    internal bool RotateUnreadyAuthority()
+    {
+        if (ScopeId != 0 || Ready || members.Count < 2) return false;
+        var previous = members[0];
+        members.RemoveAt(0);
+        members.Add(previous);
+        poses.Clear();
+        AdvanceEpoch();
+        return true;
+    }
+    internal bool Acknowledge(SceneParticipant member, ulong epoch)
+    { if (!Owns(member, epoch)) return false; Ready = true; return true; }
+    internal WorldEntityState[] Snapshot() => entities.Values.ToArray();
+    internal bool TryGet(ulong id, out WorldEntityState state) => entities.TryGetValue(id, out state!);
+    internal bool Publish(SceneParticipant member, ulong epoch, WorldEntityState state)
+    {
+        if (!Ready || !Owns(member, epoch) || state.Id == 0 || state.Lifecycle == 0 || state.Revision == 0 ||
+            state.Hp < 0 || state.Hp > 100000000 || state.Path.Length is 0 or > 1024 || state.Prefab.Length > 256 ||
+            !Enum.IsDefined(typeof(EnemyLife), state.Life)) return false;
+        if (entities.TryGetValue(state.Id, out var prior))
+        {
+            if (state.Path != prior.Path || state.Prefab != prior.Prefab || state.Spawned != prior.Spawned ||
+                state.Lifecycle < prior.Lifecycle || state.Lifecycle == prior.Lifecycle &&
+                (state.Revision <= prior.Revision || prior.Life != EnemyLife.Alive && state.Life == EnemyLife.Alive) ||
+                state.Lifecycle > prior.Lifecycle && (state.Lifecycle != prior.Lifecycle + 1 || state.Revision != 1 || state.Life != EnemyLife.Alive)) return false;
+        }
+        else if (state.Lifecycle != 1 || state.Revision != 1 || state.Life != EnemyLife.Alive) return false;
+        if (prior == null || prior.Lifecycle != state.Lifecycle) poses.Remove(state.Id);
+        entities[state.Id] = state; return true;
+    }
+    internal bool AcceptPose(SceneParticipant member, ulong epoch, ulong entity, uint lifecycle, uint sequence)
+    {
+        if (!Ready || !Owns(member, epoch) || sequence == 0 || !IsLive(entity, lifecycle) ||
+            poses.TryGetValue(entity, out var prior) && sequence <= prior) return false;
+        poses[entity] = sequence; return true;
+    }
+    internal bool IsLive(ulong entity, uint lifecycle) => entities.TryGetValue(entity, out var item) &&
+        item.Lifecycle == lifecycle && item.Life == EnemyLife.Alive;
+}
+
+internal sealed class WorldEntityState
+{
+    internal readonly ulong Id;
+    internal readonly uint Lifecycle, Revision;
+    internal readonly string Path, Prefab;
+    internal readonly bool Spawned;
+    internal readonly int Hp;
+    internal readonly EnemyLife Life;
+    internal WorldEntityState(ulong id, uint lifecycle, uint revision, string path, string prefab, bool spawned, int hp, EnemyLife life) =>
+        (Id, Lifecycle, Revision, Path, Prefab, Spawned, Hp, Life) = (id, lifecycle, revision, path, prefab, spawned, hp, life);
+}

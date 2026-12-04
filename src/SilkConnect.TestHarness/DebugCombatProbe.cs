@@ -1,0 +1,577 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using HutongGames.PlayMaker;
+using HutongGames.PlayMaker.Actions;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SilkConnect;
+
+// Isolated debug runs can inventory the live room and observe native hit settlement.
+internal sealed class DebugCombatProbe : IDisposable
+{
+    private static DebugCombatProbe? active;
+    private readonly Harmony harmony = new("org.silkconnect.debug-combat");
+    private readonly Action<string> log;
+
+    internal DebugCombatProbe(Action<string> log)
+    {
+        this.log = log;
+        var method = AccessTools.Method(typeof(HealthManager), "TakeDamage", new[] { typeof(HitInstance) });
+        if (method == null) throw new MissingMethodException(nameof(HealthManager), "TakeDamage");
+        harmony.Patch(method, prefix: new HarmonyMethod(typeof(DebugCombatProbe), nameof(BeforeDamage)),
+            postfix: new HarmonyMethod(typeof(DebugCombatProbe), nameof(AfterDamage)));
+        harmony.Patch(AccessTools.Method(typeof(HealthManager), nameof(HealthManager.Hit), new[] { typeof(HitInstance) }),
+            prefix: new HarmonyMethod(typeof(DebugCombatProbe), nameof(ReportMotherContact)));
+        active = this;
+    }
+
+    private static readonly System.Reflection.FieldInfo JournalRecord = AccessTools.Field(typeof(EnemyDeathEffects), "journalRecord");
+
+    internal static JObject Inventory()
+    {
+        var scene = SceneManager.GetActiveScene();
+        var definitions = Combat.EncounterCatalog.ForScene(scene.name);
+        var encounters = new JArray(scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BattleScene>(true))
+            .Select(battle => EncounterInventory(scene, battle, definitions.FirstOrDefault(definition =>
+                definition.ControllerPath == PathOf(battle.transform)))));
+        return new JObject
+        {
+            ["scene"] = scene.name,
+            ["loadedScenes"] = new JArray(Enumerable.Range(0, SceneManager.sceneCount).Select(index => SceneManager.GetSceneAt(index).name)),
+            ["worldObjects"] = Combat.WorldCombat.ProbeInventory(),
+            ["timing"] = Combat.CombatTiming.Inventory(),
+            ["nativeBosses"] = Combat.NativeBossEncounter.ProbeInventory(),
+            ["hero"] = HeroController.instance != null ? Position(HeroController.instance.transform) : null,
+            ["encounters"] = encounters,
+            ["song04"] = scene.name == "Song_04" ? encounters.FirstOrDefault(entry => entry.Value<int?>("id") == Combat.EncounterCatalog.Song04.Id)?.DeepClone() : null,
+            ["mossMother"] = scene.name != "Tut_03" ? null : new JObject
+            {
+                ["encountered"] = PlayerData.instance.encounteredMossMother,
+                ["defeated"] = PlayerData.instance.defeatedMossMother,
+                ["shards"] = PlayerData.instance.ShellShards,
+                ["rosaries"] = PlayerData.instance.geo,
+                ["journalKills"] = new JArray(EnemyJournalManager.GetKilledEnemies().Select(record => new JObject
+                {
+                    ["record"] = record.name,
+                    ["kills"] = record.KillCount
+                })),
+                ["drops"] = new JArray(UnityEngine.Object.FindObjectsByType<ShellShard>(FindObjectsSortMode.None)
+                    .Select(drop => new JObject { ["path"] = PathOf(drop.transform), ["position"] = Position(drop.transform) })),
+                ["alerts"] = new JArray(scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<AlertRange>(true))
+                    .Where(range => PathOf(range.transform).Contains("Battle Scene", StringComparison.Ordinal))
+                    .Select(range => new JObject
+                    {
+                        ["path"] = PathOf(range.transform), ["position"] = Position(range.transform),
+                        ["inRange"] = range.IsHeroInRange(),
+                        ["colliders"] = new JArray(range.GetComponents<Collider2D>().Select(collider => new JObject
+                        {
+                            ["center"] = new JArray(collider.bounds.center.x, collider.bounds.center.y),
+                            ["size"] = new JArray(collider.bounds.size.x, collider.bounds.size.y)
+                        }))
+                    })),
+                ["gates"] = new JArray(scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<TransitionPoint>(true))
+                    .Select(gate => new JObject
+                    {
+                        ["path"] = PathOf(gate.transform), ["active"] = gate.gameObject.activeInHierarchy,
+                        ["door"] = gate.isADoor, ["blocked"] = TransitionPoint.IsTransitionBlocked,
+                        ["target"] = gate.targetScene, ["entry"] = gate.entryPoint, ["position"] = Position(gate.transform)
+                    })),
+                ["controllers"] = new JArray(scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(true))
+                    .Where(machine => machine.gameObject.name is "Battle Scene" or "Mossbone Mother" || machine.gameObject.name.StartsWith("Battle Gate Mossbone", StringComparison.Ordinal))
+                    .Select(machine => new JObject
+                    {
+                        ["path"] = PathOf(machine.transform), ["fsm"] = machine.FsmName, ["state"] = machine.ActiveStateName,
+                        ["states"] = new JArray(machine.FsmStates.Select(state => new JObject
+                        {
+                            ["name"] = state.Name,
+                            ["transitions"] = new JArray(state.Transitions.Select(t => t.EventName + ":" + t.ToState)),
+                            ["actions"] = new JArray(state.Actions.Select(action => action.GetType().Name))
+                        }))
+                    }))
+            },
+            ["spawnSources"] = new JArray(scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(true))
+                .Where(machine => machine.name.StartsWith("Gloomfly Cocoon", StringComparison.Ordinal))
+                .Select(machine => new JObject
+                {
+                    ["path"] = PathOf(machine.transform), ["state"] = machine.ActiveStateName,
+                    ["active"] = machine.gameObject.activeInHierarchy,
+                    ["x"] = machine.transform.position.x, ["y"] = machine.transform.position.y,
+                    ["fly"] = machine.FsmVariables.FindFsmGameObject("Gloomfly")?.Value is { } fly && fly != null
+                        ? new JObject { ["name"] = fly.name, ["active"] = fly.activeSelf, ["id"] = fly.GetInstanceID() }
+                        : null
+                })),
+            ["enemies"] = new JArray(Combat.CombatSceneObjects.Roots().SelectMany(root => root.GetComponentsInChildren<HealthManager>(true))
+                .Select(enemy => new JObject
+                {
+                    ["path"] = PathOf(enemy.transform),
+                    ["active"] = enemy.gameObject.activeInHierarchy,
+                    ["position"] = Position(enemy.transform),
+                    ["hp"] = enemy.hp,
+                    ["dead"] = enemy.isDead,
+                    ["specialDeath"] = enemy.hasSpecialDeath,
+                    ["shardDrops"] = enemy.name == "Mossbone Mother"
+                        ? (int?)AccessTools.Field(typeof(HealthManager), "shellShardDrops").GetValue(enemy) : null,
+                    ["journalRecord"] = enemy.name == "Mossbone Mother" && enemy.GetComponent<EnemyDeathEffects>() is { } deathEffects
+                        ? (JournalRecord.GetValue(deathEffects) as EnemyJournalRecord)?.name : null,
+                    ["x"] = enemy.transform.position.x,
+                    ["y"] = enemy.transform.position.y,
+                    ["objectId"] = enemy.GetInstanceID(),
+                    ["gameObjectId"] = enemy.gameObject.GetInstanceID(),
+                    ["bodyType"] = enemy.GetComponent<Rigidbody2D>()?.bodyType.ToString(),
+                    ["invincible"] = enemy.IsInvincible,
+                    ["hitboxes"] = enemy.name == "Mossbone Mother" ? new JArray(enemy.GetComponentsInChildren<Collider2D>(false)
+                        .Where(collider => collider.enabled)
+                        .Select(collider => new JObject
+                        {
+                            ["path"] = PathOf(collider.transform), ["layer"] = collider.gameObject.layer,
+                            ["x"] = collider.bounds.center.x, ["y"] = collider.bounds.center.y,
+                            ["width"] = collider.bounds.size.x, ["height"] = collider.bounds.size.y
+                        })) : null,
+                    ["colliders"] = enemy.GetComponentsInChildren<Collider2D>(false).Count(collider => collider.isActiveAndEnabled),
+                    ["behaviours"] = new JArray(enemy.GetComponentsInChildren<MonoBehaviour>(true)
+                        .Where(behaviour => behaviour != null)
+                        .Select(behaviour => $"{behaviour.GetType().Name}:{behaviour.enabled}")),
+                    ["fsms"] = new JArray(enemy.GetComponentsInChildren<PlayMakerFSM>(true).Select(machine => new JObject
+                    {
+                        ["name"] = machine.FsmName,
+                        ["state"] = machine.ActiveStateName,
+                        ["enabled"] = machine.enabled,
+                        ["objectReferences"] = new JArray(machine.FsmVariables.GameObjectVariables.Select(item => new JObject
+                        {
+                            ["name"] = item.Name,
+                            ["value"] = item.Value != null ? item.Value.name : null,
+                            ["sceneObject"] = item.Value != null && item.Value.scene.IsValid()
+                        })),
+                        ["spawnActions"] = new JArray(machine.FsmStates.SelectMany(state => state.Actions
+                            .Where(action => action.GetType().Name.Contains("Spawn", StringComparison.Ordinal))
+                            .Select(action => new JObject
+                            {
+                                ["state"] = state.Name,
+                                ["action"] = action.GetType().Name,
+                                ["prefab"] = (AccessTools.Field(action.GetType(), "gameObject")?.GetValue(action) as HutongGames.PlayMaker.FsmGameObject)?.Value?.name
+                            })))
+                    }))
+                }))
+        };
+    }
+
+    private static JObject EncounterInventory(Scene scene, BattleScene battle, Combat.EncounterDefinition? definition)
+    {
+        var waves = AccessTools.Field(typeof(BattleScene), "waves").GetValue(battle) as List<BattleWave> ?? new List<BattleWave>();
+        var gates = (GameObject)AccessTools.Field(typeof(BattleScene), "gates").GetValue(battle);
+        var wakeObject = (GameObject?)AccessTools.Field(typeof(BattleScene), "activeBeforeBattle").GetValue(battle);
+        var reward = (GameObject?)AccessTools.Field(typeof(BattleScene), "activeAfterBattle").GetValue(battle);
+        string? completionFlag = AccessTools.Field(typeof(BattleScene), "setPDBoolOnEnd").GetValue(battle) as string;
+        var gateMachines = gates != null ? gates.GetComponentsInChildren<PlayMakerFSM>(true) : Array.Empty<PlayMakerFSM>();
+        var gateColliders = gates != null ? gates.GetComponentsInChildren<Collider2D>(true) : Array.Empty<Collider2D>();
+        return new JObject
+        {
+            ["id"] = definition == null ? null : (JToken)definition.Id,
+            ["hero"] = Position(HeroController.instance.transform),
+            ["wakeState"] = wakeObject != null ? wakeObject.GetComponents<PlayMakerFSM>().FirstOrDefault(machine => machine.FsmName == "Control")?.ActiveStateName : null,
+            ["beforeObject"] = wakeObject != null ? PathOf(wakeObject.transform) : null,
+            ["rewardObject"] = reward != null ? PathOf(reward.transform) : null,
+            ["rewardActive"] = reward != null && reward.activeInHierarchy,
+            ["wakeTrigger"] = wakeObject != null && wakeObject.TryGetComponent<BoxCollider2D>(out var wake) ? ColliderInfo(wake) : null,
+            ["controller"] = PathOf(battle.transform),
+            ["active"] = battle.isActiveAndEnabled,
+            ["started"] = (bool)AccessTools.Field(typeof(BattleScene), "started").GetValue(battle),
+            ["completed"] = (bool)AccessTools.Field(typeof(BattleScene), "completed").GetValue(battle),
+            ["completionFlagName"] = completionFlag,
+            ["completionFlag"] = string.IsNullOrEmpty(completionFlag) ? null : (JToken)PlayerData.instance.GetBool(completionFlag),
+            ["currentWaveIndex"] = (int)AccessTools.Field(typeof(BattleScene), "currentWave").GetValue(battle),
+            ["currentEnemies"] = (int)AccessTools.Field(typeof(BattleScene), "currentEnemies").GetValue(battle),
+            ["enemiesToNext"] = (int)AccessTools.Field(typeof(BattleScene), "enemiesToNext").GetValue(battle),
+            ["entryTriggers"] = new JArray(battle.GetComponents<Collider2D>().Where(collider => collider.isTrigger).Select(ColliderInfo)),
+            ["waves"] = new JArray(waves.Where(wave => wave != null).Select(wave => new JObject
+            {
+                ["path"] = PathOf(wave.transform),
+                ["active"] = wave.gameObject.activeInHierarchy,
+                ["remainingToAdvance"] = (int)AccessTools.Field(typeof(BattleWave), "remainingEnemyToEnd").GetValue(wave),
+                ["enemies"] = new JArray(wave.GetComponentsInChildren<HealthManager>(true).Select(enemy => new JObject
+                {
+                    ["path"] = PathOf(enemy.transform),
+                    ["active"] = enemy.gameObject.activeInHierarchy,
+                    ["position"] = Position(enemy.transform),
+                    ["hp"] = enemy.hp,
+                    ["dead"] = enemy.isDead
+                }))
+            })),
+            ["gateFsms"] = new JArray(gateMachines.Select(machine => new JObject
+            {
+                ["path"] = PathOf(machine.transform), ["name"] = machine.FsmName, ["state"] = machine.ActiveStateName
+            })),
+            ["gateColliders"] = new JArray(gateColliders.Select(ColliderInfo)),
+            ["transitions"] = new JArray(scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<TransitionPoint>(true))
+                .Select(point => new JObject
+                {
+                    ["name"] = point.name,
+                    ["active"] = point.isActiveAndEnabled,
+                    ["destination"] = point.targetScene,
+                    ["entry"] = point.entryPoint,
+                    ["position"] = Position(point.transform)
+                }))
+        };
+    }
+
+    private static JObject ColliderInfo(Collider2D collider) => new()
+    {
+        ["path"] = PathOf(collider.transform),
+        ["active"] = collider.isActiveAndEnabled,
+        ["trigger"] = collider.isTrigger,
+        ["center"] = new JArray(collider.bounds.center.x, collider.bounds.center.y),
+        ["size"] = new JArray(collider.bounds.size.x, collider.bounds.size.y)
+    };
+
+    private static JObject Position(Transform transform) => new()
+    {
+        ["x"] = transform.position.x, ["y"] = transform.position.y
+    };
+
+    // Fixture placement stops outside the authored west combat gate. The test
+    // must still walk across the gate and native wake range; it proves arena
+    // admission, not traversal of Library's surrounding exploration maze.
+    internal static void ApproachLibrary(HeroController hero)
+    {
+        if (!TestRuntime.IsRoomTest || SceneManager.GetActiveScene().name != "Library_02")
+            throw new InvalidOperationException("Library approach requires the isolated Library_02 room test.");
+        var root = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(item => item.GetComponentsInChildren<Transform>(true))
+            .Single(item => PathOf(item) == "GameObject[0]/Battle Scene Control[0]");
+        if (root.GetComponentsInChildren<BattleScene>(true).Any(battle =>
+            (bool)AccessTools.Field(typeof(BattleScene), "started").GetValue(battle)))
+            throw new InvalidOperationException("Library fixture placement is only allowed before native admission.");
+        var gate = root.GetComponentsInChildren<PlayMakerFSM>(true).Single(machine => machine.FsmName == "BG Control" &&
+            PathOf(machine.transform) == "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Gates[0]/Battle Gate[0]");
+        if (gate.GetComponentsInChildren<Collider2D>(true).Any(collider => collider.isActiveAndEnabled && !collider.isTrigger))
+            throw new InvalidOperationException("Library's west combat gate is closed before fixture placement.");
+        hero.transform.position = new Vector3(gate.transform.position.x - 5.5f, 33.6f, hero.transform.position.z);
+        if (hero.GetComponent<Rigidbody2D>() is { } body) { body.position = hero.transform.position; body.linearVelocity = Vector2.zero; }
+    }
+
+    internal static void ApproachMother(HeroController hero)
+    {
+        if (!TestRuntime.IsRoomTest || SceneManager.GetActiveScene().name != "Tut_03")
+            throw new InvalidOperationException("Mossbone Mother approach requires the isolated Tut_03 test.");
+        PlayerData.instance.isInvincible = true;
+        var scene = SceneManager.GetActiveScene();
+        var control = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(true))
+            .Single(machine => machine.name == "Mossbone Mother" && machine.FsmName == "Control" && machine.isActiveAndEnabled);
+        var proximity = control.FsmStates.Single(state => state.Name == "Dormant").Actions.OfType<CheckAlertRangeByName>().Single();
+        var range = control.GetComponentsInChildren<AlertRange>(true).Single(item => item.name == proximity.alertRangeName);
+        var bounds = range.GetComponent<Collider2D>().bounds;
+        hero.transform.position = new Vector3(bounds.center.x, bounds.center.y, hero.transform.position.z);
+    }
+
+    internal static void ApproachCocoon(HeroController hero)
+    {
+#if WITH_SSMP
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != Combat.CombatCatalog.GloomflyScene)
+            throw new InvalidOperationException("Cocoon approach requires the isolated room test in Abyss_02.");
+        var machine = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(false))
+            .Single(fsm => fsm.FsmName == "Control" && PathOf(fsm.transform) == Combat.CombatCatalog.CocoonPath);
+        PlayerData.instance.isInvincible = true;
+        Vector3 point = machine.transform.position;
+        hero.transform.position = new Vector3(point.x - 0.6f, point.y, hero.transform.position.z);
+#else
+        throw new InvalidOperationException("Cocoon approach requires the room build.");
+#endif
+    }
+
+#if WITH_SSMP
+    internal static JObject GloomflyHealthAction(string action, int hp, HeroController hero)
+    {
+        if (!TestRuntime.IsRoomTest || Room.RoomPlugin.Client?.IsConnected != true ||
+            SceneManager.GetActiveScene().name != Combat.CombatCatalog.GloomflyScene)
+            throw new InvalidOperationException("Health action requires a connected isolated Gloomfly test.");
+        var cocoon = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(false))
+            .Single(fsm => fsm.FsmName == "Control" && PathOf(fsm.transform) == Combat.CombatCatalog.CocoonPath);
+        var fly = cocoon.FsmVariables.FindFsmGameObject(Combat.CombatCatalog.GloomflyVariable)?.Value;
+        if (fly == null || !fly.activeInHierarchy || fly.GetComponent<HealthManager>() is not { isDead: false } health)
+            throw new InvalidOperationException("The native Gloomfly has not hatched.");
+        return HealthAction(health, action, hp, hero);
+    }
+
+    internal static JObject LibraryHealthAction(string path, string action, int hp, HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || Room.RoomPlugin.Client?.IsConnected != true || scene.name != "Library_02" ||
+            !path.StartsWith(Combat.EncounterCatalog.LibraryEntry.ControllerPath + "/", StringComparison.Ordinal))
+            throw new InvalidOperationException("Health action requires an isolated first Library encounter slot.");
+        var health = FindEnemy(path, includeInactive: false) ?? throw new InvalidOperationException("The encounter slot is inactive.");
+        return HealthAction(health, action, hp, hero);
+    }
+
+    private static JObject HealthAction(HealthManager health, string action, int hp, HeroController hero)
+    {
+        int before = health.hp;
+        NailImbuementConfig? imbuement = null;
+        switch (action)
+        {
+            case "read":
+                break;
+            case "setHp" when hp is >= 0 and <= 50:
+                RunHealthAction(new SetHP { target = HealthTarget(health), hp = new FsmInt { Value = hp } });
+                break;
+            case "addHp" when hp is >= 1 and <= 50:
+                RunHealthAction(new AddHP { target = HealthTarget(health), amount = new FsmInt { Value = hp }, healToMax = new FsmBool() });
+                break;
+            case "specialOn" or "specialOff":
+                RunHealthAction(new SetSpecialDeath
+                {
+                    target = HealthTarget(health), hasSpecialDeath = new FsmBool { Value = action == "specialOn" }
+                });
+                break;
+            case "fireNeedle" or "poisonNeedle":
+                if (!hero.CanAttack()) throw new InvalidOperationException("The hero cannot attack yet.");
+                var nail = hero.GetComponentInChildren<HeroNailImbuement>(true) ??
+                    throw new InvalidOperationException("Native HeroNailImbuement was not found.");
+                nail.SetElement(action == "fireNeedle" ? NailElements.Fire : NailElements.Poison);
+                imbuement = nail.CurrentImbuement ?? throw new InvalidOperationException("Native nail imbuement was not found.");
+                var (anchor, dx, dy) = ComputeApproach(health, hp);
+                Attack(hero, health, dx, dy, anchor);
+                break;
+            default:
+                throw new ArgumentException("Unsupported isolated health action.", nameof(action));
+        }
+        var tags = health.GetComponent<TagDamageTaker>();
+        return new JObject
+        {
+            ["action"] = action, ["imbuement"] = imbuement?.name, ["before"] = before, ["hp"] = health.hp,
+            ["nailDamage"] = PlayerData.instance.nailDamage,
+            ["nativeEffect"] = imbuement == null ? null : new JObject
+            {
+                ["tag"] = imbuement.DamageTag != null ? imbuement.DamageTag.name : null,
+                ["lagHitCount"] = imbuement.LagHits?.HitCount,
+                ["lagHitDelay"] = imbuement.LagHits?.HitDelay
+            },
+            ["dead"] = health.isDead, ["specialDeath"] = health.hasSpecialDeath, ["objectId"] = health.GetInstanceID(),
+            ["tags"] = tags == null ? new JArray() : new JArray(tags.TaggedDamage.Keys.Select(tag => tag.name))
+        };
+    }
+
+    private static FsmOwnerDefault HealthTarget(HealthManager health) => new()
+    {
+        OwnerOption = OwnerDefaultOption.SpecifyGameObject,
+        GameObject = new FsmGameObject { Value = health.gameObject }
+    };
+
+    private static void RunHealthAction(FsmStateAction action)
+    {
+        // Use a detached PlayMaker state to execute the shipped action on the selected actor.
+        action.Init(new FsmState(new Fsm()));
+        action.OnEnter();
+    }
+
+    internal static JObject ApplyCollectorExtraDamage(string source, int damage, HeroController hero)
+    {
+        if (!TestRuntime.IsRoomTest || Room.RoomPlugin.Client?.IsConnected != true ||
+            SceneManager.GetActiveScene().name != Combat.CombatCatalog.CollectorScene)
+            throw new InvalidOperationException("Extra damage probe requires a connected Collector room test.");
+        if (damage < 1 || damage > Combat.CombatCatalog.MaxHp(Combat.CombatCatalog.Collector))
+            throw new ArgumentOutOfRangeException(nameof(damage));
+        var enemy = FindEnemy(Combat.CombatCatalog.CollectorPath, includeInactive: false);
+        if (enemy == null || enemy.isDead || enemy.hp <= 0)
+            throw new InvalidOperationException("No live Collector in the active scene.");
+        int before = enemy.hp;
+        switch (source)
+        {
+            case "ticker":
+                // Seed one target and run exactly one native ticker update in the fixture.
+                var fixture = new GameObject("SilkConnect damage ticker test");
+                try
+                {
+                    var ticker = fixture.AddComponent<DamageEffectTicker>();
+                    ticker.enabled = false;
+                    var targets = (List<GameObject>)AccessTools.Field(typeof(DamageEffectTicker), "enemyList").GetValue(ticker);
+                    targets.Add(enemy.gameObject);
+                    AccessTools.Field(typeof(DamageEffectTicker), "damageInterval").SetValue(ticker, 0.2f);
+                    AccessTools.Field(typeof(DamageEffectTicker), "damageAmount").SetValue(ticker, damage);
+                    AccessTools.Field(typeof(DamageEffectTicker), "timer").SetValue(ticker, 0.2f);
+                    AccessTools.Method(typeof(DamageEffectTicker), "Update").Invoke(ticker, null);
+                }
+                finally { UnityEngine.Object.Destroy(fixture); }
+                break;
+            case "hit":
+                enemy.ApplyExtraDamage(new HitInstance
+                {
+                    Source = hero.gameObject, DamageDealt = damage, Multiplier = 1f, AttackType = AttackTypes.Nail
+                });
+                break;
+            default:
+                throw new ArgumentException("Use ticker or hit.", nameof(source));
+        }
+        return new JObject
+        {
+            ["source"] = source, ["before"] = before, ["after"] = enemy.hp, ["dead"] = enemy.isDead
+        };
+    }
+#endif
+
+    internal static void SpikeOfflineGloomfly()
+    {
+#if WITH_SSMP
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != Combat.CombatCatalog.GloomflyScene ||
+            Room.RoomPlugin.Client?.IsConnected != false)
+            throw new InvalidOperationException("Spike probe requires a disconnected room test in Abyss_02.");
+        var roots = scene.GetRootGameObjects();
+        var cocoon = roots.SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(false))
+            .Single(fsm => fsm.FsmName == "Control" && PathOf(fsm.transform) == Combat.CombatCatalog.CocoonPath);
+        var fly = cocoon.FsmVariables.FindFsmGameObject(Combat.CombatCatalog.GloomflyVariable)?.Value;
+        var enemy = fly != null ? fly.GetComponent<HealthManager>() : null;
+        if (enemy == null || enemy.isDead || !fly!.activeInHierarchy)
+            throw new InvalidOperationException("The cocoon has no active fly to strike.");
+        var spike = roots.SelectMany(root => root.GetComponentsInChildren<Collider2D>(false))
+            .First(collider => PathOf(collider.transform) == "Spike Collider (5)[0]");
+        // Reproduce the observed native spike hit without waiting for idle AI to cross the hazard.
+        enemy.Hit(new HitInstance
+        {
+            Source = spike.gameObject, AttackType = AttackTypes.Spikes,
+            DamageDealt = 1000, Multiplier = 1, IsFirstHit = true
+        });
+#else
+        throw new InvalidOperationException("The spike probe requires the room build.");
+#endif
+    }
+
+    internal static void Attack(HeroController hero, string path)
+    {
+        var enemy = FindEnemy(path, includeInactive: false);
+        if (enemy == null || enemy.isDead)
+            throw new ArgumentException("Choose an active, living enemy from the combat inventory.");
+        if (!hero.CanAttack()) throw new InvalidOperationException("The hero cannot attack yet.");
+        Attack(hero, enemy);
+    }
+
+    internal static HealthManager? FindEnemy(string path, bool includeInactive) => Combat.CombatSceneObjects.Roots()
+        .SelectMany(root => root.GetComponentsInChildren<HealthManager>(includeInactive))
+        .SingleOrDefault(candidate => PathOf(candidate.transform) == path);
+
+    internal static Collider2D? FindPrimaryHurtbox(HealthManager enemy)
+    {
+        var ownNonTrigger = enemy.GetComponents<Collider2D>()
+            .FirstOrDefault(c => c.isActiveAndEnabled && !c.isTrigger && c.bounds.size.sqrMagnitude > 0.01f);
+        if (ownNonTrigger != null) return ownNonTrigger;
+        var ownAny = enemy.GetComponents<Collider2D>()
+            .FirstOrDefault(c => c.isActiveAndEnabled && c.GetComponent<AlertRange>() == null && c.gameObject.layer == enemy.gameObject.layer && c.bounds.size.sqrMagnitude > 0.01f);
+        if (ownAny != null) return ownAny;
+        return enemy.GetComponentsInChildren<Collider2D>(false)
+            .FirstOrDefault(c => c.isActiveAndEnabled && !c.isTrigger && c.gameObject.layer == enemy.gameObject.layer && c.GetComponent<AlertRange>() == null && c.bounds.size.sqrMagnitude > 0.01f);
+    }
+
+    private static bool IsTerrainBlocked(HealthManager enemy, Vector2 from, Vector2 to)
+    {
+        try
+        {
+            foreach (var hit in Physics2D.LinecastAll(from, to))
+            {
+                if (hit.collider == null || hit.collider.isTrigger) continue;
+                if (hit.transform.IsChildOf(enemy.transform)) continue;
+                if (HeroController.instance != null && hit.transform.IsChildOf(HeroController.instance.transform)) continue;
+                if (hit.collider.gameObject.layer == 8) return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    internal static (Vector3 Anchor, float XOffset, float YOffset) ComputeApproach(HealthManager enemy, int misses)
+    {
+        // Use the enemy's own non-trigger hurtbox when available so flying or large enemies are struck reliably
+        // without accidentally using wide AlertRange trigger colliders or standing out of needle reach.
+        var collider = FindPrimaryHurtbox(enemy);
+        Vector3 anchor = collider != null ? collider.bounds.center : enemy.transform.position;
+        float halfW = collider != null ? Mathf.Clamp(collider.bounds.extents.x, 0.25f, 1.4f) : 0.45f;
+        float halfH = collider != null ? Mathf.Clamp(collider.bounds.extents.y, 0.25f, 1.2f) : 0.45f;
+        float sideDist = Mathf.Clamp(halfW + 0.35f, 1.0f, 1.55f);
+        float closeDist = Mathf.Clamp(halfW + 0.1f, 0.75f, 1.15f);
+        float yDelta = Mathf.Clamp(halfH * 0.5f, 0.3f, 0.7f);
+
+        // Mild velocity lead for moving targets without overshooting stationary attacks.
+        if (enemy.GetComponent<Rigidbody2D>() is { } body && body.bodyType == RigidbodyType2D.Dynamic)
+            anchor += new Vector3(Mathf.Clamp(body.linearVelocity.x * 0.04f, -0.35f, 0.35f),
+                                  Mathf.Clamp(body.linearVelocity.y * 0.03f, -0.25f, 0.25f), 0f);
+
+        float preferredSign = -1f;
+        Vector2 origin = new(anchor.x, anchor.y);
+        if (IsTerrainBlocked(enemy, origin, new Vector2(anchor.x - sideDist, anchor.y)) &&
+            !IsTerrainBlocked(enemy, origin, new Vector2(anchor.x + sideDist, anchor.y)))
+            preferredSign = 1f;
+
+        var (dx, dy) = (misses % 8) switch
+        {
+            0 => (preferredSign * sideDist, 0f),
+            1 => (-preferredSign * sideDist, 0f),
+            2 => (preferredSign * closeDist, 0f),
+            3 => (-preferredSign * closeDist, 0f),
+            4 => (preferredSign * closeDist, -yDelta),
+            5 => (-preferredSign * closeDist, -yDelta),
+            6 => (preferredSign * closeDist, yDelta),
+            _ => (-preferredSign * closeDist, yDelta)
+        };
+        return (anchor, dx, dy);
+    }
+
+    internal static void Attack(HeroController hero, HealthManager enemy, float xOffset = -0.75f, float yOffset = 0f, Vector3? anchorOverride = null)
+    {
+        // Room QA leaves clients next to a contact-damage enemy while commands
+        // are issued. Keep the isolated attacker alive without modifying its hit.
+        if (TestRuntime.IsRoomTest) PlayerData.instance.isInvincible = true;
+        Vector3 position = anchorOverride ?? enemy.transform.position;
+        hero.transform.position = new Vector3(position.x + xOffset, position.y + yOffset, hero.transform.position.z);
+        Physics2D.SyncTransforms();
+        if (xOffset < 0) hero.FaceRight(); else hero.FaceLeft();
+        var attack = AccessTools.Method(typeof(HeroController), "Attack", new[] { typeof(GlobalEnums.AttackDirection) });
+        attack.Invoke(hero, new object[] { GlobalEnums.AttackDirection.normal });
+    }
+
+    [HarmonyPriority(Priority.First)]
+    private static void ReportMotherContact(HealthManager __instance, HitInstance __0)
+    {
+        if (active == null) return;
+        if (TestRuntime.IsRoomTest && __0.Source != null && HeroController.UnsafeInstance is { } hero &&
+            __0.Source.transform.IsChildOf(hero.transform))
+            active.log($"contact=local enemy=\"{PathOf(__instance.transform)}\" attack={__0.AttackType} hp={__instance.hp}");
+        if (__instance.name != "Mossbone Mother") return;
+        active.log($"contact=mother source=\"{__0.Source?.name}\" attack={__0.AttackType} invincible={__instance.IsInvincible} hp={__instance.hp}");
+    }
+
+    private static void BeforeDamage(HealthManager __instance, out int __state) => __state = __instance.hp;
+
+    private static void AfterDamage(HealthManager __instance, HitInstance __0, int __state)
+    {
+        if (active == null || __instance == null || __instance.hp >= __state) return;
+        var source = __0.Source;
+        string owner = "unknown";
+        if (source != null)
+        {
+            var hero = HeroController.instance;
+            if (hero != null && source.transform.IsChildOf(hero.transform)) owner = "local";
+#if WITH_SSMP
+            if (Room.RoomPlugin.Client?.Api is { } api)
+            {
+                foreach (var player in api.ClientManager.Players)
+                    if (player.PlayerContainer != null && source.transform.IsChildOf(player.PlayerContainer.transform))
+                    {
+                        owner = $"remote:{player.Id}";
+                        break;
+                    }
+            }
+#endif
+        }
+        active.log($"enemy=\"{PathOf(__instance.transform)}\" source=\"{(source != null ? PathOf(source.transform) : "")}\" owner={owner} attack={__0.AttackType} hpBefore={__state} hpAfter={__instance.hp} dead={__instance.isDead}");
+    }
+
+    internal static string PathOf(Transform transform) => TransformPath.PathOf(transform);
+
+    public void Dispose()
+    {
+        active = null;
+        harmony.UnpatchSelf();
+    }
+}

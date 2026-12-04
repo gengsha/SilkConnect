@@ -1,0 +1,5171 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-02",
+  "target": {
+    "game_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "game_version": "1.0.30000",
+    "steam_build": "22479045",
+    "unity_version": "6000.0.50f1-uum-100966-branch1",
+    "assembly_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+    "assembly_sha256": "70713bb2b1f1b0c4c6b7007fa6a8446cf79818cb5e308c48c094c4d1de7114bb",
+    "assembly_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+    "baseline_file": "scripts/game-target.json",
+    "baseline_match": true,
+    "version_evidence_ids": [
+      "e-target",
+      "e-version"
+    ]
+  },
+  "source": {
+    "path": "docs/game-scan-prompts/results/05-encounters-bosses/20261130T160429Z-3c2ed91d/result.json",
+    "sha256": "144b29ab61a7364cafce7cae4f05d9666a4124d5604026fd44070106254431cd",
+    "rawManifest": [
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/boss-arenas.jsonl",
+        "sha256": "e6977e83f87080bd510ae874a45174bbef6025884c8cd93ff0f8340c648ecd05",
+        "bytes": 70808
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Build-Results.py",
+        "sha256": "35712fefccdfb3434d03563e19447efad5c46b8c8c05928cb819d16403d2d00e",
+        "bytes": 34367
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/combat-inventory.jsonl",
+        "sha256": "7b7d54ba99092408a52d7e3de5edfb8062afaf0d3585e3c462d7cfcbbf8d557f",
+        "bytes": 80666
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Decode-Fsm.py",
+        "sha256": "e1901e935a18000af51fc214da16b17577931eecc603dc5bf386569d2b74df11",
+        "bytes": 6474
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-detail.json",
+        "sha256": "128ad05d4ba390924eeb3d5dced64ac51d22486f1d9550131b36182aa63690d5",
+        "bytes": 3182974
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-stock.json",
+        "sha256": "20b85e3379514a605548ef5d1e173babaff44baf56a2775d6179a7b646226ddc",
+        "bytes": 109247
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-stock.log",
+        "sha256": "7df682e598a0f61c2ac1d9389d7ca02baf5cd6c28bfc4a04e49805bb2819d546",
+        "bytes": 115
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Extract-Encounters.py",
+        "sha256": "1376a3d9b4a12c7fe7f39ff3ee4c420c6cf18ed590e11accc6b1558fcc42c298",
+        "bytes": 9975
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fields-gate-battle.txt",
+        "sha256": "6a96f489ac797146a83670fe012b0f6a6944844e478224ee72d3b45993be7b25",
+        "bytes": 2558
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fields-healthmanager-battlescene.txt",
+        "sha256": "282f44071a94908d111e5b74d3fe231b84e1a204d0d6d7a3a5d05c3bccc63fee",
+        "bytes": 8682
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-belltown-shrine.txt",
+        "sha256": "ec0691721f2594dbd7cc40290b7bc9693a4c482e7572b4f20e3a2bd9d66b2bad",
+        "bytes": 8509
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-cog-dancers.txt",
+        "sha256": "68caf8cc2a7d05c0f3872cc147de6ec0c215614a73356ffc18dee113b7ecd54d",
+        "bytes": 58403
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-coraljudge.txt",
+        "sha256": "544379f81fd0febe9ebad4b91139300d5d12bada3656252f3fe545f20a2889a6",
+        "bytes": 26381
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-ward02boss.txt",
+        "sha256": "ddd97bd21696afd67c34b475436e9856651eb601c54a62d9c25e6e15f678611e",
+        "bytes": 18206
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/il-battlewave-init.txt",
+        "sha256": "988bdaa6c4ecab8500a5dccedfd0cfbb24231c1e641a2905579a42c8a9480e02",
+        "bytes": 4190
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Inspect-Under07c-Health.py",
+        "sha256": "9af6a38c21ec3914f8340e3eeb1bd68d6858bef5982e042a54812182e728c0b9",
+        "bytes": 3144
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/inspect-under07c-health.txt",
+        "sha256": "7ecb054d12ea9e7b66347cac2ecf10f7ea75f0958481a4064ae6f888b74e64ab",
+        "bytes": 1261
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Inspect-Under07c.py",
+        "sha256": "9718f3c9828eba09c9f4069cc0de346b0a0c433f3b58745eddc5454ff33f37ba",
+        "bytes": 3371
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/inspect-under07c.txt",
+        "sha256": "5d1bd30f784ac6e028e05763bb4311e4ab43d97c8599a16c2eaddf1da4818948",
+        "bytes": 1271
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Inventory-BossArenas.py",
+        "sha256": "e9170b643b2bff4a7a41c43fd0bbd3bd7b426a7af186ad56322d35df60ea4d22",
+        "bytes": 2887
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Inventory-Combat.py",
+        "sha256": "948191dd027a208eee3b088371c8ce73447d4dd418657cb82f529ba9ae11c8c9",
+        "bytes": 3520
+      },
+      {
+        "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/test-extract.json",
+        "sha256": "4e804e4e8e727d044141efd2d91d37d1d959f957b9efb98f2f4857d32a16d867",
+        "bytes": 185827
+      }
+    ]
+  },
+  "claim": "Implementation and observed cases are separate. This manifest is not a full-game gameplay acceptance claim.",
+  "enumerationLimits": [
+    "触发盒与可达路线未逐场核对（只记录 TransitionPoint 目标）",
+    "Boss 场景的阶段 Spawn 未逐项展开，奖励归属留给 08",
+    "BG Control 门的碰撞体与接收者未逐个绑定",
+    "跨房连战只识别到 Song_XX/Hang_XX 的 BattleSceneEnemy 引用，未建立完整上下房间链"
+  ],
+  "unresolvedStaticScopes": [
+    "任务效果（01）",
+    "剧情前置（06）",
+    "奖励明细（08）",
+    "实机可通行验收"
+  ],
+  "ordinaryEnemies": {
+    "enumeration": "Authored object names in the 59 serialized BattleScene scan; excludes unenumerated ordinary world enemies and dynamic prefab families.",
+    "implementation": "BattleEncounter for exact scanned layouts; WorldCombat HealthManager fallback elsewhere. FSM checkpoints transfer state/variables/delays and checked animation subscriptions. Arbitrary C# coroutine/runtime state is not yet transferred.",
+    "objects": [
+      {
+        "name": "Abyss Mass",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_Steel_Servant:3775",
+            "scene": "Bone_Steel_Servant",
+            "controller": "3775 Steel Servant Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Arborium Keeper",
+        "locations": [
+          {
+            "scanItem": "enc:Arborium_07:6597",
+            "scene": "Arborium_07",
+            "controller": "6597 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Arborium Keeper (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Arborium_07:6597",
+            "scene": "Arborium_07",
+            "controller": "6597 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Black_Thread_Core",
+        "locations": [
+          {
+            "scanItem": "enc:Dust_11:11042",
+            "scene": "Dust_11",
+            "controller": "11042 Steel Soul States[0]/Regular[0]/NPC Control[0]/Act 3 Thread Cores[0]/Battle Scene Act3[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Black_Thread_Core (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Dust_11:11042",
+            "scene": "Dust_11",
+            "controller": "11042 Steel Soul States[0]/Regular[0]/NPC Control[0]/Act 3 Thread Cores[0]/Battle Scene Act3[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Circler Vicious",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_East_LavaChallenge:10839",
+            "scene": "Bone_East_LavaChallenge",
+            "controller": "10839 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Circler Vicious (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_East_LavaChallenge:10839",
+            "scene": "Bone_East_LavaChallenge",
+            "controller": "10839 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Flyer",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Flyer (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_01:11488",
+            "scene": "Bone_01",
+            "controller": "11488 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Flyer (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_East_LavaChallenge:10839",
+            "scene": "Bone_East_LavaChallenge",
+            "controller": "10839 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Flyer (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_01:11488",
+            "scene": "Bone_01",
+            "controller": "11488 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Bone_East_LavaChallenge:10839",
+            "scene": "Bone_East_LavaChallenge",
+            "controller": "10839 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Flyer (4)",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_01:11488",
+            "scene": "Bone_01",
+            "controller": "11488 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Goomba",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_01:11488",
+            "scene": "Bone_01",
+            "controller": "11488 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Goomba (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_01:11488",
+            "scene": "Bone_01",
+            "controller": "11488 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Goomba Large (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_01:11488",
+            "scene": "Bone_01",
+            "controller": "11488 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7130",
+            "scene": "Ant_04_mid",
+            "controller": "7130 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]"
+          },
+          {
+            "scanItem": "enc:Ant_04_mid:7130",
+            "scene": "Ant_04_mid",
+            "controller": "7130 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]"
+          },
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Ant_Queen:8984",
+            "scene": "Memory_Ant_Queen",
+            "controller": "8984 Boss Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Ant_Queen:8984",
+            "scene": "Memory_Ant_Queen",
+            "controller": "8984 Boss Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Buzzer",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Buzzer (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_05b:4669",
+            "scene": "Ant_05b",
+            "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Buzzer (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_05b:4669",
+            "scene": "Ant_05b",
+            "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_05b:4669",
+            "scene": "Ant_05b",
+            "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Buzzer (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Child",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7130",
+            "scene": "Ant_04_mid",
+            "controller": "7130 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]"
+          },
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_05b:4669",
+            "scene": "Ant_05b",
+            "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_05b:4669",
+            "scene": "Ant_05b",
+            "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Ant_Queen:8984",
+            "scene": "Memory_Ant_Queen",
+            "controller": "8984 Boss Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Child (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_05b:4669",
+            "scene": "Ant_05b",
+            "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Ant_Queen:8984",
+            "scene": "Memory_Ant_Queen",
+            "controller": "8984 Boss Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Child (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Child (4)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Fly",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_21:4456",
+            "scene": "Ant_21",
+            "controller": "4456 Battle Scene Control[0]/Battle Scene Init[0]"
+          },
+          {
+            "scanItem": "enc:Ant_21:4457",
+            "scene": "Ant_21",
+            "controller": "4457 Battle Scene Control[0]/Battle Scene Extra[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Ant_Queen:8984",
+            "scene": "Memory_Ant_Queen",
+            "controller": "8984 Boss Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Fly (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7130",
+            "scene": "Ant_04_mid",
+            "controller": "7130 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_21:4457",
+            "scene": "Ant_21",
+            "controller": "4457 Battle Scene Control[0]/Battle Scene Extra[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Fly (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Fly (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7131",
+            "scene": "Ant_04_mid",
+            "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Fly (5)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7130",
+            "scene": "Ant_04_mid",
+            "controller": "7130 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Fly (6)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_04_mid:7130",
+            "scene": "Ant_04_mid",
+            "controller": "7130 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Fly Chief",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Ant_Queen:8984",
+            "scene": "Memory_Ant_Queen",
+            "controller": "8984 Boss Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Fly Chief (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Ant_Queen:8984",
+            "scene": "Memory_Ant_Queen",
+            "controller": "8984 Boss Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Throw",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_02:4733",
+            "scene": "Ant_02",
+            "controller": "4733 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_21:4456",
+            "scene": "Ant_21",
+            "controller": "4456 Battle Scene Control[0]/Battle Scene Init[0]"
+          },
+          {
+            "scanItem": "enc:Bone_East_25:4871",
+            "scene": "Bone_East_25",
+            "controller": "4871 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Tiny",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_05b:4669",
+            "scene": "Ant_05b",
+            "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Tiny (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_05b:4669",
+            "scene": "Ant_05b",
+            "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Tiny (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Tiny (4)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Hunter Tiny (5)",
+        "locations": [
+          {
+            "scanItem": "enc:Ant_08:9602",
+            "scene": "Ant_08",
+            "controller": "9602 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Spitter",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_East_LavaChallenge:10839",
+            "scene": "Bone_East_LavaChallenge",
+            "controller": "10839 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Bone_East_LavaChallenge:10839",
+            "scene": "Bone_East_LavaChallenge",
+            "controller": "10839 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Bone Spitter (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_East_LavaChallenge:10839",
+            "scene": "Bone_East_LavaChallenge",
+            "controller": "10839 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Citadel Bat",
+        "locations": [
+          {
+            "scanItem": "enc:Arborium_11:8121",
+            "scene": "Arborium_11",
+            "controller": "8121 Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Arborium_11:8121",
+            "scene": "Arborium_11",
+            "controller": "8121 Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Citadel Bat (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Arborium_11:8121",
+            "scene": "Arborium_11",
+            "controller": "8121 Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Arborium_11:8121",
+            "scene": "Arborium_11",
+            "controller": "8121 Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Citadel Bat Large",
+        "locations": [
+          {
+            "scanItem": "enc:Arborium_11:8121",
+            "scene": "Arborium_11",
+            "controller": "8121 Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Arborium_11:8121",
+            "scene": "Arborium_11",
+            "controller": "8121 Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Citadel Bat Large (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Arborium_11:8121",
+            "scene": "Arborium_11",
+            "controller": "8121 Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Big Jellyfish",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Big Jellyfish (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Brawler",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Brawler (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Bubble Brute",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Conch Driller",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Conch Driller (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Conch Driller (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Conch Driller Giant Solo",
+        "locations": [
+          {
+            "scanItem": "enc:Coral_27:14009",
+            "scene": "Coral_27",
+            "controller": "14009 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Conch Shooter Heavy",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Conch Shooter Heavy (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Flyer",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Flyer Throw",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Flyer Throw (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Hunter",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Hunter (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Poke Swimmer",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Poke Swimmer (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Spike Swimmer",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Spike Swimmer (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Swimmer Fat",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Swimmer Fat (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Swimmer Fat (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Swimmer Fat (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Swimmer Fat (4)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Warrior",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Coral Warrior (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61086",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61087",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61088",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          },
+          {
+            "scanItem": "enc:Memory_Coral_Tower:61089",
+            "scene": "Memory_Coral_Tower",
+            "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crawfather",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crow (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crow (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crow (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Dagger",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Dagger (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt:11318",
+            "scene": "Room_CrowCourt",
+            "controller": "11318 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Dagger Juror",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Dagger Juror (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Juror",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Juror (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Juror (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Juror Tiny",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Crowman Juror Tiny (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_CrowCourt_02:6807",
+            "scene": "Room_CrowCourt_02",
+            "controller": "6807 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Dock Bomber",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Dock Bomber (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Dock Charger",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Dock Flyer",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Dock Flyer (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Dock Worker",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Dustroach",
+        "locations": [
+          {
+            "scanItem": "enc:Dust_03:10937",
+            "scene": "Dust_03",
+            "controller": "10937 Battle Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dust_03:10937",
+            "scene": "Dust_03",
+            "controller": "10937 Battle Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dust_03:10937",
+            "scene": "Dust_03",
+            "controller": "10937 Battle Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dust_11:11043",
+            "scene": "Dust_11",
+            "controller": "11043 Steel Soul States[0]/Regular[0]/NPC Control[0]/Battle Scene 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Dustroach (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Dust_11:11043",
+            "scene": "Dust_11",
+            "controller": "11043 Steel Soul States[0]/Regular[0]/NPC Control[0]/Battle Scene 1[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Farmer Catcher",
+        "locations": [
+          {
+            "scanItem": "enc:Greymoor_20c:11207",
+            "scene": "Greymoor_20c",
+            "controller": "11207 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Farmer Catcher (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Greymoor_04:9723",
+            "scene": "Greymoor_04",
+            "controller": "9723 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Greymoor_04:9724",
+            "scene": "Greymoor_04",
+            "controller": "9724 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Greymoor_20c:11207",
+            "scene": "Greymoor_20c",
+            "controller": "11207 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Farmer Catcher (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Greymoor_04:9723",
+            "scene": "Greymoor_04",
+            "controller": "9723 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Greymoor_04:9724",
+            "scene": "Greymoor_04",
+            "controller": "9724 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Farmer Catcher (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Greymoor_04:9724",
+            "scene": "Greymoor_04",
+            "controller": "9724 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Farmer Centipede",
+        "locations": [
+          {
+            "scanItem": "enc:Greymoor_04:9723",
+            "scene": "Greymoor_04",
+            "controller": "9723 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Greymoor_04:9724",
+            "scene": "Greymoor_04",
+            "controller": "9724 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Greymoor_20c:11207",
+            "scene": "Greymoor_20c",
+            "controller": "11207 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Farmer Centipede (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Greymoor_04:9724",
+            "scene": "Greymoor_04",
+            "controller": "9724 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Farmer Scissors",
+        "locations": [
+          {
+            "scanItem": "enc:Greymoor_20c:11207",
+            "scene": "Greymoor_20c",
+            "controller": "11207 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Farmer Scissors (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Greymoor_20c:11207",
+            "scene": "Greymoor_20c",
+            "controller": "11207 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Greymoor_20c:11207",
+            "scene": "Greymoor_20c",
+            "controller": "11207 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Flower Drifter",
+        "locations": [
+          {
+            "scanItem": "enc:Shellwood_01b:10088",
+            "scene": "Shellwood_01b",
+            "controller": "10088 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellwood_01b:10088",
+            "scene": "Shellwood_01b",
+            "controller": "10088 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Flower Drifter (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Shellwood_01b:10088",
+            "scene": "Shellwood_01b",
+            "controller": "10088 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Grasshopper Child",
+        "locations": [
+          {
+            "scanItem": "enc:Clover_04b:11467",
+            "scene": "Clover_04b",
+            "controller": "11467 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Grasshopper Child (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Clover_04b:11467",
+            "scene": "Clover_04b",
+            "controller": "11467 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Grasshopper Fly",
+        "locations": [
+          {
+            "scanItem": "enc:Clover_04b:11467",
+            "scene": "Clover_04b",
+            "controller": "11467 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Clover_04b:11467",
+            "scene": "Clover_04b",
+            "controller": "11467 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Grasshopper Slasher (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Clover_04b:11467",
+            "scene": "Clover_04b",
+            "controller": "11467 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Clover_04b:11467",
+            "scene": "Clover_04b",
+            "controller": "11467 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Grasshopper Slasher (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Clover_04b:11467",
+            "scene": "Clover_04b",
+            "controller": "11467 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Mossbone Mother",
+        "locations": [
+          {
+            "scanItem": "enc:Tut_03:6135",
+            "scene": "Tut_03",
+            "controller": "6135 Black Thread States[0]/Normal World[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Mossbone Mother A",
+        "locations": [
+          {
+            "scanItem": "enc:Weave_03:13790",
+            "scene": "Weave_03",
+            "controller": "13790 Boss Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Mossbone Mother B",
+        "locations": [
+          {
+            "scanItem": "enc:Weave_03:13790",
+            "scene": "Weave_03",
+            "controller": "13790 Boss Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 01",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_18:3102",
+            "scene": "Bone_18",
+            "controller": "3102 Quest Scene[0]/Final Encounter[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Bone_18:3103",
+            "scene": "Bone_18",
+            "controller": "3103 Black Thread States[0]/Black Thread World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellgrave:4060",
+            "scene": "Shellgrave",
+            "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellgrave:4060",
+            "scene": "Shellgrave",
+            "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 01 Song",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 01 Song (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 02",
+        "locations": [
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellgrave:4060",
+            "scene": "Shellgrave",
+            "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellgrave:4060",
+            "scene": "Shellgrave",
+            "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 02 Song",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 03",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_18:3102",
+            "scene": "Bone_18",
+            "controller": "3102 Quest Scene[0]/Final Encounter[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Bone_18:3102",
+            "scene": "Bone_18",
+            "controller": "3102 Quest Scene[0]/Final Encounter[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Bone_18:3103",
+            "scene": "Bone_18",
+            "controller": "3103 Black Thread States[0]/Black Thread World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Bone_18:3103",
+            "scene": "Bone_18",
+            "controller": "3103 Black Thread States[0]/Black Thread World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellgrave:4060",
+            "scene": "Shellgrave",
+            "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 03 (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Shellgrave:4060",
+            "scene": "Shellgrave",
+            "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 03 Song",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 03 Song (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 03 Understore",
+        "locations": [
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 04",
+        "locations": [
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 04 Song",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim 05",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_18:3102",
+            "scene": "Bone_18",
+            "controller": "3102 Quest Scene[0]/Final Encounter[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Bone_18:3103",
+            "scene": "Bone_18",
+            "controller": "3103 Black Thread States[0]/Black Thread World[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim BellThrower",
+        "locations": [
+          {
+            "scanItem": "enc:Shellgrave:4060",
+            "scene": "Shellgrave",
+            "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim Fly",
+        "locations": [
+          {
+            "scanItem": "enc:Bone_18:3102",
+            "scene": "Bone_18",
+            "controller": "3102 Quest Scene[0]/Final Encounter[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Bone_18:3103",
+            "scene": "Bone_18",
+            "controller": "3103 Black Thread States[0]/Black Thread World[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim Staff Understore",
+        "locations": [
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim StaffWielder",
+        "locations": [
+          {
+            "scanItem": "enc:Chapel_Wanderer:9613",
+            "scene": "Chapel_Wanderer",
+            "controller": "9613 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellgrave:4060",
+            "scene": "Shellgrave",
+            "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Pilgrim Stomper Song (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Roachfeeder Short",
+        "locations": [
+          {
+            "scanItem": "enc:Dust_03:10937",
+            "scene": "Dust_03",
+            "controller": "10937 Battle Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dust_03:10937",
+            "scene": "Dust_03",
+            "controller": "10937 Battle Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dust_03:10937",
+            "scene": "Dust_03",
+            "controller": "10937 Battle Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Greymoor_04:9724",
+            "scene": "Greymoor_04",
+            "controller": "9724 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Roachkeeper Chef (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Dust_Chef:6237",
+            "scene": "Dust_Chef",
+            "controller": "6237 Battle Parent[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Roachkeeper Chef Tiny",
+        "locations": [
+          {
+            "scanItem": "enc:Dust_Chef:6237",
+            "scene": "Dust_Chef",
+            "controller": "6237 Battle Parent[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Roachkeeper Chef Tiny (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Dust_Chef:6237",
+            "scene": "Dust_Chef",
+            "controller": "6237 Battle Parent[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Rosary Thief",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_28:2498",
+            "scene": "Shadow_28",
+            "controller": "2498 Rosary Thief Control[0]/Flea Rescue Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Rosary Thief (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_28:2498",
+            "scene": "Shadow_28",
+            "controller": "2498 Rosary Thief Control[0]/Flea Rescue Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Scholar",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Scholar (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Shield Dockworker",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Dock_08:6401",
+            "scene": "Dock_08",
+            "controller": "6401 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Room_Forge:12000",
+            "scene": "Room_Forge",
+            "controller": "12000 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Shield Dockworker (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Dock_03c:14323",
+            "scene": "Dock_03c",
+            "controller": "14323 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Broodmother",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Large",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Large (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Large (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Mid",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          },
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Mid (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Mid (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small (4)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16:13301",
+            "scene": "Slab_16",
+            "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_16:13302",
+            "scene": "Slab_16",
+            "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]"
+          },
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small (5)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small (6)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small (7)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_23:6137",
+            "scene": "Slab_23",
+            "controller": "6137 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (4)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (5)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (6)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (7)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (8)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Slab Fly Small Fresh (9)",
+        "locations": [
+          {
+            "scanItem": "enc:Slab_16b:3423",
+            "scene": "Slab_16b",
+            "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Administrator",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04:4063",
+            "scene": "Hang_04",
+            "controller": "4063 Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Administrator (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton 01",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton 01 (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton 02",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Ball L",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_07:6978",
+            "scene": "Cog_07",
+            "controller": "6978 Battle Scene Test[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Ball R",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_07:6978",
+            "scene": "Cog_07",
+            "controller": "6978 Battle Scene Test[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Fly",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Fly (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Fly (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Fly Spike",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Fly Spike (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Fly Spike (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Automaton Shield",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Cog_05:5844",
+            "scene": "Cog_05",
+            "controller": "5844 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Creeper",
+        "locations": [
+          {
+            "scanItem": "enc:Ward_09:3628",
+            "scene": "Ward_09",
+            "controller": "3628 Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Creeper (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Ward_09:3628",
+            "scene": "Ward_09",
+            "controller": "3628 Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Handmaiden",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Heavy Sentry",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04:4063",
+            "scene": "Hang_04",
+            "controller": "4063 Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Heavy Sentry (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Heavy Sentry (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim 01",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_07:3580",
+            "scene": "Song_07",
+            "controller": "3580 City Merchant Scene[0]/Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim 02",
+        "locations": [
+          {
+            "scanItem": "enc:Ward_09:3628",
+            "scene": "Ward_09",
+            "controller": "3628 Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Ward_09:3628",
+            "scene": "Ward_09",
+            "controller": "3628 Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim 02 (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Ward_09:3628",
+            "scene": "Ward_09",
+            "controller": "3628 Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim 03",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_07:3580",
+            "scene": "Song_07",
+            "controller": "3580 City Merchant Scene[0]/Scene[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim 03 (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim 03 (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim 03 (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim Maestro",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Pilgrim Maestro (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Reed",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12789",
+            "scene": "Library_02",
+            "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Reed (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Song_04:10803",
+            "scene": "Song_04",
+            "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Reed (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Reed (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Hang_04_boss:3245",
+            "scene": "Hang_04_boss",
+            "controller": "3245 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Scholar Acolyte",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          },
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Scholar Acolyte (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Scholar Acolyte (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Song Scholar Acolyte (3)",
+        "locations": [
+          {
+            "scanItem": "enc:Library_02:12788",
+            "scene": "Library_02",
+            "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Stick Insect",
+        "locations": [
+          {
+            "scanItem": "enc:Shellwood_01b:10088",
+            "scene": "Shellwood_01b",
+            "controller": "10088 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellwood_01b:10088",
+            "scene": "Shellwood_01b",
+            "controller": "10088 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Stick Insect Charger",
+        "locations": [
+          {
+            "scanItem": "enc:Shellwood_01b:10088",
+            "scene": "Shellwood_01b",
+            "controller": "10088 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shellwood_01b:10088",
+            "scene": "Shellwood_01b",
+            "controller": "10088 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Swamp Mosquito",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Swamp Mosquito (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Swamp Mosquito (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Swamp Muckman (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Swamp Muckman (2)",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Swamp Muckman Tall",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Swamp Muckman Tall (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Swamp Shaman",
+        "locations": [
+          {
+            "scanItem": "enc:Shadow_18:6436",
+            "scene": "Shadow_18",
+            "controller": "6436 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Automaton EX",
+        "locations": [
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Automaton EX (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Heavy",
+        "locations": [
+          {
+            "scanItem": "enc:Under_07:4713",
+            "scene": "Under_07",
+            "controller": "4713 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_07:4713",
+            "scene": "Under_07",
+            "controller": "4713 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Heavy (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_10_Destroyed:7869",
+            "scene": "Cog_10_Destroyed",
+            "controller": "7869 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Poker",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_10_Destroyed:7869",
+            "scene": "Cog_10_Destroyed",
+            "controller": "7869 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_07:4713",
+            "scene": "Under_07",
+            "controller": "4713 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Poker (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Small",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_10_Destroyed:7869",
+            "scene": "Cog_10_Destroyed",
+            "controller": "7869 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Thrower",
+        "locations": [
+          {
+            "scanItem": "enc:Cog_10_Destroyed:7869",
+            "scene": "Cog_10_Destroyed",
+            "controller": "7869 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_07:4713",
+            "scene": "Under_07",
+            "controller": "4713 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          },
+          {
+            "scanItem": "enc:Under_18:10192",
+            "scene": "Under_18",
+            "controller": "10192 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      },
+      {
+        "name": "Understore Thrower (1)",
+        "locations": [
+          {
+            "scanItem": "enc:Under_10:4416",
+            "scene": "Under_10",
+            "controller": "4416 Battle Scene[0]"
+          }
+        ],
+        "gameplay": "not-established-by-static-enumeration"
+      }
+    ]
+  },
+  "encounters": [
+    {
+      "id": 100,
+      "scene": "Ant_02",
+      "controller": "Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 101,
+      "scene": "Ant_04_mid",
+      "controller": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]",
+      "waves": 3,
+      "enemies": 6,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 102,
+      "scene": "Ant_04_mid",
+      "controller": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+      "waves": 5,
+      "enemies": 9,
+      "completion": "ant04_battleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 103,
+      "scene": "Ant_05b",
+      "controller": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+      "waves": 4,
+      "enemies": 8,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 104,
+      "scene": "Ant_08",
+      "controller": "Battle Scene[0]",
+      "waves": 3,
+      "enemies": 18,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 105,
+      "scene": "Ant_21",
+      "controller": "Battle Scene Control[0]/Battle Scene Extra[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 106,
+      "scene": "Ant_21",
+      "controller": "Battle Scene Control[0]/Battle Scene Init[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "ant21_InitBattleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 107,
+      "scene": "Arborium_07",
+      "controller": "Battle Scene[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 108,
+      "scene": "Arborium_11",
+      "controller": "Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]",
+      "waves": 2,
+      "enemies": 7,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 109,
+      "scene": "Bone_01",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 6,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 110,
+      "scene": "Bone_18",
+      "controller": "Black Thread States[0]/Black Thread World[0]/Battle Scene[0]",
+      "waves": 3,
+      "enemies": 5,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 111,
+      "scene": "Bone_18",
+      "controller": "Quest Scene[0]/Final Encounter[0]/Battle Scene[0]",
+      "waves": 3,
+      "enemies": 5,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 112,
+      "scene": "Bone_East_25",
+      "controller": "Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 113,
+      "scene": "Bone_East_LavaChallenge",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 7,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 114,
+      "scene": "Bone_Steel_Servant",
+      "controller": "Steel Servant Scene[0]/Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 2,
+      "scene": "Chapel_Wanderer",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 10,
+      "completion": "",
+      "implementation": "dedicated-layout",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 115,
+      "scene": "Clover_04b",
+      "controller": "Battle Scene[0]",
+      "waves": 7,
+      "enemies": 7,
+      "completion": "aspid06_battleComplete",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 116,
+      "scene": "Cog_05",
+      "controller": "Battle Scene[0]",
+      "waves": 6,
+      "enemies": 13,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 117,
+      "scene": "Cog_07",
+      "controller": "Battle Scene Test[0]/Battle Scene[0]",
+      "waves": 2,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 118,
+      "scene": "Cog_10_Destroyed",
+      "controller": "Battle Scene[0]",
+      "waves": 2,
+      "enemies": 4,
+      "completion": "completedCog10_abyssBattle",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 119,
+      "scene": "Coral_27",
+      "controller": "Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "defeatedCoralDrillerSolo",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 120,
+      "scene": "Dock_03c",
+      "controller": "Battle Scene[0]",
+      "waves": 5,
+      "enemies": 9,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 121,
+      "scene": "Dock_08",
+      "controller": "Battle Scene[0]",
+      "waves": 7,
+      "enemies": 14,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 122,
+      "scene": "Dust_03",
+      "controller": "Battle Control[0]/Battle Scene[0]",
+      "waves": 7,
+      "enemies": 6,
+      "completion": "dust03_battleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 123,
+      "scene": "Dust_11",
+      "controller": "Steel Soul States[0]/Regular[0]/NPC Control[0]/Act 3 Thread Cores[0]/Battle Scene Act3[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "silkFarmAbyssCoresCleared",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 124,
+      "scene": "Dust_11",
+      "controller": "Steel Soul States[0]/Regular[0]/NPC Control[0]/Battle Scene 1[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "silkFarmBattle1_complete",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 125,
+      "scene": "Dust_Chef",
+      "controller": "Battle Parent[0]/Battle Scene[0]",
+      "waves": 2,
+      "enemies": 3,
+      "completion": "defeatedRoachkeeperChef",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 126,
+      "scene": "Greymoor_04",
+      "controller": "Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]",
+      "waves": 3,
+      "enemies": 6,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 127,
+      "scene": "Greymoor_04",
+      "controller": "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+      "waves": 2,
+      "enemies": 3,
+      "completion": "greymoor_04_battleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 128,
+      "scene": "Greymoor_20c",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 6,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 129,
+      "scene": "Hang_04",
+      "controller": "Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 130,
+      "scene": "Hang_04_boss",
+      "controller": "Battle Scene[0]",
+      "waves": 14,
+      "enemies": 28,
+      "completion": "hang04Battle",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 4,
+      "scene": "Library_02",
+      "controller": "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]",
+      "waves": 6,
+      "enemies": 10,
+      "completion": "completedLibraryAcolyteBattle",
+      "implementation": "dedicated-layout",
+      "gameplay": "protocol39 independent Acolyte flow passed on its recorded build; not upgraded to protocol44B full gameplay acceptance"
+    },
+    {
+      "id": 3,
+      "scene": "Library_02",
+      "controller": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]",
+      "waves": 5,
+      "enemies": 14,
+      "completion": "completedLibraryEntryBattle",
+      "implementation": "dedicated-layout",
+      "gameplay": "protocol44B library-28410 native entry/routing/waves/terminal/both gates passed; no new authority handoff case"
+    },
+    {
+      "id": 131,
+      "scene": "Memory_Ant_Queen",
+      "controller": "Boss Scene[0]/Battle Scene[0]",
+      "waves": 4,
+      "enemies": 7,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 132,
+      "scene": "Memory_Coral_Tower",
+      "controller": "Battle Scenes[0]/Battle Scene Chamber 1[0]",
+      "waves": 8,
+      "enemies": 17,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 133,
+      "scene": "Memory_Coral_Tower",
+      "controller": "Battle Scenes[0]/Battle Scene Chamber 2[0]",
+      "waves": 14,
+      "enemies": 21,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 134,
+      "scene": "Memory_Coral_Tower",
+      "controller": "Battle Scenes[0]/Battle Scene Chamber 3[0]",
+      "waves": 23,
+      "enemies": 33,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 135,
+      "scene": "Memory_Coral_Tower",
+      "controller": "Battle Scenes[0]/Battle Scene Chamber 4[0]",
+      "waves": 11,
+      "enemies": 18,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 136,
+      "scene": "Room_CrowCourt",
+      "controller": "Battle Scene[0]",
+      "waves": 5,
+      "enemies": 11,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 137,
+      "scene": "Room_CrowCourt_02",
+      "controller": "Battle Scene[0]",
+      "waves": 6,
+      "enemies": 11,
+      "completion": "defeatedCrowCourt",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 138,
+      "scene": "Room_Forge",
+      "controller": "Battle Scene[0]",
+      "waves": 5,
+      "enemies": 9,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 139,
+      "scene": "Shadow_18",
+      "controller": "Battle Scene[0]",
+      "waves": 6,
+      "enemies": 13,
+      "completion": "DefeatedSwampShaman",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 140,
+      "scene": "Shadow_28",
+      "controller": "Rosary Thief Control[0]/Flea Rescue Scene[0]/Battle Scene[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 141,
+      "scene": "Shellgrave",
+      "controller": "Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]",
+      "waves": 3,
+      "enemies": 8,
+      "completion": "savedPlinney",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 142,
+      "scene": "Shellwood_01b",
+      "controller": "Battle Scene[0]",
+      "waves": 3,
+      "enemies": 7,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 143,
+      "scene": "Slab_16",
+      "controller": "Event Control[0]/Battle Cloaked Scene[0]",
+      "waves": 5,
+      "enemies": 10,
+      "completion": "slab_cloak_battle_completed",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 144,
+      "scene": "Slab_16",
+      "controller": "Event Control[0]/Battle Cloakless Scene[0]",
+      "waves": 6,
+      "enemies": 11,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 145,
+      "scene": "Slab_16b",
+      "controller": "Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]",
+      "waves": 4,
+      "enemies": 13,
+      "completion": "defeatedBroodMother",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 146,
+      "scene": "Slab_23",
+      "controller": "Battle Scene[0]",
+      "waves": 3,
+      "enemies": 9,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 1,
+      "scene": "Song_04",
+      "controller": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]",
+      "waves": 5,
+      "enemies": 10,
+      "completion": "song_04_battleCompleted",
+      "implementation": "dedicated-layout",
+      "gameplay": "protocol44A song04-28407 passed native gates/waves/projectile handoff/terminal/both native exits; see runtimeCases"
+    },
+    {
+      "id": 147,
+      "scene": "Song_07",
+      "controller": "City Merchant Scene[0]/Scene[0]/Battle Scene[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": null,
+      "scene": "Tut_03",
+      "controller": "Black Thread States[0]/Normal World[0]/Battle Scene[0]",
+      "waves": 1,
+      "enemies": 1,
+      "completion": "",
+      "implementation": "dedicated-mossbone-mother",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 148,
+      "scene": "Under_07",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 4,
+      "completion": "under07_battleCompleted",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": null,
+      "scene": "Under_07c",
+      "controller": "Battle Scene[0]",
+      "waves": 4,
+      "enemies": 0,
+      "completion": "",
+      "implementation": "excluded-empty-authored-shell",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 149,
+      "scene": "Under_10",
+      "controller": "Battle Scene[0]",
+      "waves": 5,
+      "enemies": 10,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 150,
+      "scene": "Under_18",
+      "controller": "Battle Scene[0]",
+      "waves": 7,
+      "enemies": 10,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 151,
+      "scene": "Ward_09",
+      "controller": "Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]",
+      "waves": 3,
+      "enemies": 5,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    },
+    {
+      "id": 152,
+      "scene": "Weave_03",
+      "controller": "Boss Scene[0]",
+      "waves": 1,
+      "enemies": 2,
+      "completion": "",
+      "implementation": "generated-layout-runtime-binding-required",
+      "gameplay": "not-verified-by-generation"
+    }
+  ],
+  "nativeBosses": [
+    {
+      "scanItem": "arena:Ant_19",
+      "scene": "Ant_19",
+      "controllers": [
+        {
+          "pathId": "14772",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 7
+        }
+      ],
+      "completionFlag": "",
+      "phaseEvidence": "",
+      "rewardEvidence": "",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Belltown_Shrine",
+      "scene": "Belltown_Shrine",
+      "controllers": [
+        {
+          "pathId": "5669",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 21
+        }
+      ],
+      "completionFlag": "spinnerDefeated",
+      "phaseEvidence": "Check State 读 spinnerDefeated/encounteredSpinner；Sequence End 置 spinnerDefeated=1 + 成就 DEFEATED_WIDOW；之后 Has Needolin? 分支",
+      "rewardEvidence": "成就 DEFEATED_WIDOW；缺针琴时进入 Start Needolin Quest",
+      "implementation": "NativeBossCatalog:501; core-only checkpoint excludes local aftermath branches and transient attack/effect VM state",
+      "gameplay": "candidate6025DD92 native top1 retry entry, replica damage, core handoff/rejoin/post-hit, fake death, both three Bind/native grant/Memory arrivals and owned-completed gate/right exit passed; first dialogue, physical Memory return and other terminal variants pending",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate",
+        "e-shrine"
+      ]
+    },
+    {
+      "scanItem": "arena:Bone_05_boss",
+      "scene": "Bone_05_boss",
+      "controllers": [
+        {
+          "pathId": "844",
+          "object": "Boss Scene",
+          "fsm": "Battle End",
+          "states": 5
+        },
+        {
+          "pathId": "847",
+          "object": "Boss Scene",
+          "fsm": "Return State",
+          "states": 3
+        }
+      ],
+      "completionFlag": "",
+      "phaseEvidence": "",
+      "rewardEvidence": "",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Bone_East_08",
+      "scene": "Bone_East_08",
+      "controllers": [
+        {
+          "pathId": "8745",
+          "object": "Boss Scene",
+          "fsm": "Camera Control",
+          "states": 9
+        },
+        {
+          "pathId": "8746",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 13
+        }
+      ],
+      "completionFlag": "defeatedSongGolem",
+      "phaseEvidence": "Boss Scene Control 13 状态 + Camera Control 9 状态；ACTIVATE GOLEM 后进入 Boss，End 后 Activate R…",
+      "rewardEvidence": "—",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Bone_East_08_boss_golem",
+      "scene": "Bone_East_08_boss_golem",
+      "controllers": [
+        {
+          "pathId": "250",
+          "object": "Boss Scene",
+          "fsm": "Pre build",
+          "states": 1
+        }
+      ],
+      "completionFlag": "",
+      "phaseEvidence": "",
+      "rewardEvidence": "",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Bone_East_18b",
+      "scene": "Bone_East_18b",
+      "controllers": [
+        {
+          "pathId": "15528",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 12
+        }
+      ],
+      "completionFlag": "",
+      "phaseEvidence": "",
+      "rewardEvidence": "",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Clover_10",
+      "scene": "Clover_10",
+      "controllers": [
+        {
+          "pathId": "11701",
+          "object": "Boss Scene",
+          "fsm": "Scene End",
+          "states": 2
+        }
+      ],
+      "completionFlag": "",
+      "phaseEvidence": "",
+      "rewardEvidence": "",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Cog_Dancers",
+      "scene": "Cog_Dancers",
+      "controllers": [
+        {
+          "pathId": "5640",
+          "object": "Boss Scene",
+          "fsm": "Sequence",
+          "states": 54
+        }
+      ],
+      "completionFlag": "defeatedCogworkDancers",
+      "phaseEvidence": "Check 读 defeatedCogworkDancers；未击败时 BATTLE START 触发 Gates Close，BATTLE END 后 Wait 置 defeatedCogworkDancers=1 并发成就 DEFEATED_COGWORK_DANCERS，随后进入升降机/捷径段",
+      "rewardEvidence": "成就 DEFEATED_COGWORK_DANCERS；胜利后开捷径与升降机",
+      "implementation": "NativeBossCatalog:500 + additive scoped actors",
+      "gameplay": "candidate6025DD92 native entry/late entry/needle, phase-two three-core-actor handoff, terminal/completed-before-local-entry and both original floor exits to Cog_04 passed; historical Hang07 supplemental exit is separate",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate",
+        "e-cog"
+      ]
+    },
+    {
+      "scanItem": "arena:Coral_11",
+      "scene": "Coral_11",
+      "controllers": [
+        {
+          "pathId": "5517",
+          "object": "Boss Scene",
+          "fsm": "Boss AI",
+          "states": 18
+        },
+        {
+          "pathId": "5518",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 19
+        },
+        {
+          "pathId": "5519",
+          "object": "Boss Scene",
+          "fsm": "needolin_capture_timer",
+          "states": 3
+        }
+      ],
+      "completionFlag": "defeatedCoralDrillers / defeatedCoralDrillerSolo",
+      "phaseEvidence": "同场 Boss AI/Control/needolin 三个 FSM；BATTLE START G/L/R 三处开场；BG CLOSE/OPEN 由 Control 发",
+      "rewardEvidence": "—",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Coral_Judge_Arena",
+      "scene": "Coral_Judge_Arena",
+      "controllers": [
+        {
+          "pathId": "4466",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 40
+        },
+        {
+          "pathId": "4471",
+          "object": "Boss Scene",
+          "fsm": "Needolin Scene",
+          "states": 4
+        }
+      ],
+      "completionFlag": "defeatedLastJudge",
+      "phaseEvidence": "AlertRange 进入后 CheckHeroPerformanceRegion 触发 NEEDOLIN / DO NEEDOLIN SCENE；Needolin Scene/Needolin Lock 独立分支；REFIGHT 事件重战",
+      "rewardEvidence": "线轴碎片（首领对话）见 04 任务",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate",
+        "e-judge"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Dock_09",
+      "scene": "Dock_09",
+      "controllers": [
+        {
+          "pathId": "5343",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 21
+        },
+        {
+          "pathId": "5345",
+          "object": "Boss Scene",
+          "fsm": "Music End",
+          "states": 4
+        }
+      ],
+      "completionFlag": "defeatedDockForemen",
+      "phaseEvidence": "Control 21 状态：Battle Ready→Arena Start→Slasher→送小怪→升级投手→岩浆阶段；END 另由 Music End FSM 收尾",
+      "rewardEvidence": "—",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Hang_17b",
+      "scene": "Hang_17b",
+      "controllers": [
+        {
+          "pathId": "3789",
+          "object": "Boss Scene - To Additive Load",
+          "fsm": "Control",
+          "states": 6
+        }
+      ],
+      "completionFlag": "",
+      "phaseEvidence": "",
+      "rewardEvidence": "",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Memory_Ant_Queen",
+      "scene": "Memory_Ant_Queen",
+      "controllers": [
+        {
+          "pathId": "8753",
+          "object": "Boss Scene",
+          "fsm": "End Memory",
+          "states": 2
+        }
+      ],
+      "completionFlag": "defeatedAntQueen",
+      "phaseEvidence": "BattleScene 4 波 + Boss Scene End Memory",
+      "rewardEvidence": "—",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Memory_Coral_Tower",
+      "scene": "Memory_Coral_Tower",
+      "controllers": [
+        {
+          "pathId": "59743",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 12
+        }
+      ],
+      "completionFlag": "defeatedCoralKing",
+      "phaseEvidence": "4 个 Chamber 控制器（8/11/14/23 波）+ Boss Scene 的 BATTLE START REFIGHT 分支",
+      "rewardEvidence": "记忆场景，胜利后 Exit Memory",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Organ_01",
+      "scene": "Organ_01",
+      "controllers": [
+        {
+          "pathId": "19415",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 12
+        }
+      ],
+      "completionFlag": "defeatedPhantom",
+      "phaseEvidence": "Boss Scene Control 12 状态（Organ Hit/Note、Start Battle、End Note）",
+      "rewardEvidence": "—",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Shellwood_11b_Memory",
+      "scene": "Shellwood_11b_Memory",
+      "controllers": [
+        {
+          "pathId": "6360",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 15
+        },
+        {
+          "pathId": "6363",
+          "object": "Boss Scene",
+          "fsm": "Scene End",
+          "states": 2
+        }
+      ],
+      "completionFlag": "defeatedFlowerQueen",
+      "phaseEvidence": "Shellwood_11b_Memory Boss Scene 15 状态（Enter 1/2、Scream、Floor Break、Roof Up、Boss Down、Final Break、Defeated）",
+      "rewardEvidence": "—",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Shellwood_18",
+      "scene": "Shellwood_18",
+      "controllers": [
+        {
+          "pathId": "10467",
+          "object": "Boss Scene",
+          "fsm": "Battle Control",
+          "states": 8
+        }
+      ],
+      "completionFlag": "defeatedSplinterQueen",
+      "phaseEvidence": "Battle Control 8 状态（BATTLE START→BG CLOSE→GATE SPIKES DESTROY/REMOVE→defeatedSplinterQueen）",
+      "rewardEvidence": "—",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Slab_10b",
+      "scene": "Slab_10b",
+      "controllers": [
+        {
+          "pathId": "3465",
+          "object": "Boss Scene",
+          "fsm": "Lingering Effects",
+          "states": 2
+        },
+        {
+          "pathId": "3468",
+          "object": "Boss Scene",
+          "fsm": "Outro",
+          "states": 5
+        }
+      ],
+      "completionFlag": "",
+      "phaseEvidence": "",
+      "rewardEvidence": "",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "deferredByUser": true
+    },
+    {
+      "scanItem": "arena:Ward_02_boss",
+      "scene": "Ward_02_boss",
+      "controllers": [
+        {
+          "pathId": "1093",
+          "object": "Boss Scene",
+          "fsm": "Control",
+          "states": 42
+        }
+      ],
+      "completionFlag": "wardBossDefeated",
+      "phaseEvidence": "P1 Husk→P2 Twin Slammers→P3 长矛/召唤阶段→Boss Phase 3→Death Steam→Death Explode→Silk Heart→Battle End",
+      "rewardEvidence": "SILK HEART APPEAR（丝之心）；Open Gate 发 WARD TRAPDOOR OPEN",
+      "implementation": "unregistered native scene adapter",
+      "gameplay": "not-verified",
+      "evidenceIds": [
+        "e-arena-inventory",
+        "e-bg-gate",
+        "e-ward"
+      ],
+      "deferredByUser": true
+    }
+  ],
+  "projectiles": {
+    "enumeration": "Partial: global pool HealthManager/DamageHero actors spawned by owned native dispatch, owned child presentation, and the dedicated GlobProjectiles path. No complete all-game prefab inventory is claimed.",
+    "implementationFiles": [
+      "src/SilkConnect/Combat/WorldCombat.cs",
+      "src/SilkConnect/Combat/GlobProjectiles.cs",
+      "src/SilkConnect/Combat/ReplicaPresentation.cs"
+    ],
+    "limits": [
+      "Cross-controller pool checkout has code and ordering rules but no dedicated native gameplay acceptance.",
+      "GlobProjectiles now uses authority poses and HC non-player interpolation; protocol44A has sparse predecessor evidence and a six-live-projectile dense trace, not arbitrary density/public-network acceptance.",
+      "Visual-only global pool outputs are not a complete independently synchronized family."
+    ]
+  },
+  "runtimeCases": [
+    {
+      "id": "cog-p35",
+      "protocol": "34",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "9FD77CF59650F0D2E48ABB3A7C2CF571775BBE61BC6A28C185817D7B61FF6542",
+      "harnessSha256": "531CF2933868009542A40C284F97B5AD777B449E5B9F565D1E02139BB048F2F2",
+      "outcome": "passed",
+      "scope": [
+        "native entry from disposable save",
+        "guest-first entry",
+        "local gate consent for later host",
+        "real needle/shared HP",
+        "phase-two passive FSM handoff and unfreeze of 3 actors",
+        "native phase progression to terminal flag",
+        "terminal-before-entry continuation",
+        "local gate release",
+        "both native floor exits to Cog_04/top1"
+      ],
+      "host": "artifacts/profiles/p35-cog-a/runs/20261201-164720-839-8aae6123/native-cog-28377-fb3b8c96",
+      "guest": "artifacts/profiles/p35-cog-b/runs/20261201-164753-473-34c844d0/native-cog-28377-e65e8f91",
+      "limits": [
+        "one checked phase-two handoff, not arbitrary coroutine transfer",
+        "does not prove lift inspection/quest interaction or all Cog branches"
+      ]
+    },
+    {
+      "id": "library-p35",
+      "outcome": "not-accepted",
+      "scope": [
+        "both native right1 arrivals",
+        "independent controller identities 3 and 4"
+      ],
+      "limits": [
+        "entry navigation did not reach either arena trigger",
+        "low render/update rate observed; periodic combat timings alone do not identify its cause"
+      ]
+    },
+    {
+      "id": "song04-p38-projectile-handoff",
+      "protocol": "38",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "C7932229E1107A7F02C09D89B0E63BE309FF9FD0F20F6F305FDDA86A4E4DE996",
+      "harnessSha256": "EBB8226518639DD33CFA087F76C65140C8E6A49347347E0C885490F857CB59C3",
+      "outcome": "passed",
+      "scope": [
+        "native guest-first entry and later local gate consent",
+        "third-wave live enemy and pooled throwing bell authority handoff",
+        "real native needle kills after promotion",
+        "fourth/fifth-wave overlap",
+        "native final settlement",
+        "completion-before-local-entry continuation",
+        "both combat-gate exits and native Song_10/left1 transitions"
+      ],
+      "host": "artifacts/profiles/p36-library-a/runs/20261201-181200-751-a9086a5b/song04-28380-5f9434e6",
+      "guest": "artifacts/profiles/p36-library-b/runs/20261201-181221-140-15772529/song04-28380-4774a3ad",
+      "limits": [
+        "one focused handoff timing; not arbitrary C# iterator transfer",
+        "does not prove all encounter controllers or Boss adapters"
+      ]
+    },
+    {
+      "id": "motion44-ordinary",
+      "protocol": "44",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "BD53ACA63BBF718E4073A17E0D1DA42A9F75A5F6C94F33FEC0D440E089F93D22",
+      "harnessSha256": "BFF774245F92A74230FC153E87F92A9D83FE4A2229C81B643CBEA85A609B81AC",
+      "outcome": "passed",
+      "scope": [
+        "player/ordinary 90ms delay, between-packet render motion, native scene handoff and late return"
+      ],
+      "host": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/motion-28405-cefbd951",
+      "guest": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/motion-28405-3fca26fe",
+      "limits": [
+        "Only the stated scenario/build was accepted. See COMBAT-IMPLEMENTATION-20261201.md for retained failures and timing limits."
+      ]
+    },
+    {
+      "id": "motion44-dense-glob",
+      "protocol": "44",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "BD53ACA63BBF718E4073A17E0D1DA42A9F75A5F6C94F33FEC0D440E089F93D22",
+      "harnessSha256": "BFF774245F92A74230FC153E87F92A9D83FE4A2229C81B643CBEA85A609B81AC",
+      "outcome": "passed",
+      "scope": [
+        "16 native Spit; peak six simultaneous live Glob; per-projectile between-packet movement; pool retire"
+      ],
+      "host": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/motion-28406-dd788305",
+      "guest": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/motion-28406-2654eaea",
+      "limits": [
+        "Only the stated scenario/build was accepted. See COMBAT-IMPLEMENTATION-20261201.md for retained failures and timing limits."
+      ]
+    },
+    {
+      "id": "song04-p44",
+      "protocol": "44",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "BD53ACA63BBF718E4073A17E0D1DA42A9F75A5F6C94F33FEC0D440E089F93D22",
+      "harnessSha256": "BFF774245F92A74230FC153E87F92A9D83FE4A2229C81B643CBEA85A609B81AC",
+      "outcome": "passed",
+      "scope": [
+        "native entry, wave3 actor/throwing-bell handoff, overlapping waves, terminal, both Song_10 exits"
+      ],
+      "host": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/song04-28407-38bb138c",
+      "guest": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/song04-28407-6297379c",
+      "limits": [
+        "Only the stated scenario/build was accepted. See COMBAT-IMPLEMENTATION-20261201.md for retained failures and timing limits."
+      ]
+    },
+    {
+      "id": "cog-p44-handoff",
+      "protocol": "44",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "BD53ACA63BBF718E4073A17E0D1DA42A9F75A5F6C94F33FEC0D440E089F93D22",
+      "harnessSha256": "BFF774245F92A74230FC153E87F92A9D83FE4A2229C81B643CBEA85A609B81AC",
+      "outcome": "passed",
+      "scope": [
+        "native entry, real needle, phase-two three-core-actor handoff; not Finish"
+      ],
+      "host": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/native-cog-28408-a1f954b6",
+      "guest": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/native-cog-28408-a9433135",
+      "limits": [
+        "Only the stated scenario/build was accepted. See COMBAT-IMPLEMENTATION-20261201.md for retained failures and timing limits."
+      ]
+    },
+    {
+      "id": "hit-silk-p44",
+      "protocol": "44",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "49BDADCE0A7E7E1062BD37A9A8D9BF63C894B378C1B79EFABDDBF3F50897B3D9",
+      "harnessSha256": "2751730780379B7A0C146D9D9EFF4D9420C1333F79E8590839BEB46B1499557E",
+      "outcome": "passed",
+      "scope": [
+        "paired native Hunter_v2 needle/silk/meter plus seven metadata/fault/zero-HP-delta native scenarios"
+      ],
+      "host": "artifacts/profiles/p36-library-a/runs/20261201-222157-060-f7b57ce7/hit-silk-28416-4e6b17a1",
+      "guest": "artifacts/profiles/p36-library-b/runs/20261201-222219-574-701d4da9/hit-silk-28416-2500ebf5",
+      "limits": [
+        "Only the stated scenario/build was accepted. See COMBAT-IMPLEMENTATION-20261201.md for retained failures and timing limits."
+      ]
+    },
+    {
+      "id": "library-p44",
+      "protocol": "44",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "49BDADCE0A7E7E1062BD37A9A8D9BF63C894B378C1B79EFABDDBF3F50897B3D9",
+      "harnessSha256": "2751730780379B7A0C146D9D9EFF4D9420C1333F79E8590839BEB46B1499557E",
+      "outcome": "passed",
+      "scope": [
+        "controller3 native arena admission, independent routing, waves/terminal/both physical gates; render-frame evidence"
+      ],
+      "host": "artifacts/profiles/p36-library-a/runs/20261201-222157-060-f7b57ce7/library-28410-aae236e1",
+      "guest": "artifacts/profiles/p36-library-b/runs/20261201-222219-574-701d4da9/library-28410-37454eef",
+      "limits": [
+        "Only the stated scenario/build was accepted. See COMBAT-IMPLEMENTATION-20261201.md for retained failures and timing limits."
+      ]
+    },
+    {
+      "id": "cog-preintegration-20261202",
+      "protocol": "45",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "6025DD925CE33358C02832CAD8BCA64E88CE59169F7CE5573286DE89332E01E0",
+      "harnessSha256": "9AB18F9D88FBF0F78A4F96666766BE83BB00C2767BB324AD2EA555DA3BD475D5",
+      "outcome": "passed",
+      "scope": [
+        "native left1 arrival and entrance clearance",
+        "visitor-local outside/late admission",
+        "real replica needle damage",
+        "phase-two three-core-actor promotion",
+        "native terminal and completed-before-local-entry continuation",
+        "both original floor exits to Cog_04"
+      ],
+      "host": "artifacts/profiles/preint-rc3-a/runs/20261202-142109-007-62131404/native-cog-28574-635207a1",
+      "guest": "artifacts/profiles/preint-rc3-b/runs/20261202-142108-948-ec21d321/native-cog-28574-ab75a7cd",
+      "limits": [
+        "Single selected case; not full game or all phases/timing permutations."
+      ],
+      "currentVerification": "pre-integration-verification-20261202.json"
+    },
+    {
+      "id": "shrine-preintegration-20261202",
+      "protocol": "45",
+      "gameVersion": "1.0.30000",
+      "steamBuild": "22479045",
+      "pluginSha256": "6025DD925CE33358C02832CAD8BCA64E88CE59169F7CE5573286DE89332E01E0",
+      "harnessSha256": "9AB18F9D88FBF0F78A4F96666766BE83BB00C2767BB324AD2EA555DA3BD475D5",
+      "outcome": "passed",
+      "scope": [
+        "native top1 retry entrance, local outside protection, late entry",
+        "replica needle native HP settlement",
+        "core promotion and restored callback release",
+        "rejoin and actual post-handoff needle damage",
+        "same-attempt fake death and native refill",
+        "three actual Cast Bind inputs on each visitor",
+        "native grant and both Memory_Needolin arrivals"
+      ],
+      "host": "artifacts/profiles/preint-rc3-a/runs/20261202-142109-007-62131404/native-shrine-28573-83255eae",
+      "guest": "artifacts/profiles/preint-rc3-b/runs/20261202-142108-948-ec21d321/native-shrine-28573-70b7aa99",
+      "limits": [
+        "Shrine first conversation, physical Memory puzzle return, unowned completion-before-entry, outward top exit and terminal-in-progress handoffs"
+      ],
+      "currentVerification": "pre-integration-verification-20261202.json"
+    }
+  ],
+  "moduleStatus": {
+    "combat": "implemented within user-approved boundary; current candidate Cog500 phase handoff/terminal/original floor exits and Shrine501 core handoff/full native ending/owned continuation passed; wider regression remains",
+    "hitSettlement": "implemented; protocol44B paired Hunter_v2 silk/meter and seven native mode cases passed; Reaper/Warrior/real rapid tool matrix pending",
+    "smoothing": "implemented; historical player/projectile evidence retained by build; current Cog handoff peak134.007ms remains a performance risk; public network and full visual matrix pending"
+  },
+  "focusedRuntimeFollowups": [
+    {
+      "date": "2026-12-01",
+      "protocol": 39,
+      "pluginSha256": "5F32966D43B8DEE5A54A8F4209CAE353BEA02AE51A8DB61A683FF4F34B09E9F4",
+      "harnessSha256": "DF083798D4DD771CE7681134B16135ACA8A4EB047FB912920F5A5BF8EF991AA5",
+      "scene": "Library_02",
+      "controllers": [
+        3,
+        4
+      ],
+      "status": "passed-with-recorded-supplemental-exits",
+      "hostRun": "artifacts/profiles/p36-library-a/runs/20261201-200418-308-d0033d14",
+      "guestRun": "artifacts/profiles/p36-library-b/runs/20261201-200446-329-7f4117fe",
+      "cases": [
+        "library-28388-8098ce24",
+        "library-28388-49d508da",
+        "library-28389-6fd96b32",
+        "library-28389-1f2bf817"
+      ],
+      "scope": [
+        "native local admission",
+        "independent controllers",
+        "native wave completion",
+        "overlap threshold",
+        "native terminal flags",
+        "both physical combat gate exits"
+      ],
+      "limits": [
+        "west gate exterior arena fixture",
+        "some native environmental kills",
+        "not full exploration route",
+        "not acceptance of later code",
+        "no Library authority handoff in these cases"
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "protocol": 45,
+      "pluginSha256": "6025DD925CE33358C02832CAD8BCA64E88CE59169F7CE5573286DE89332E01E0",
+      "harnessSha256": "9AB18F9D88FBF0F78A4F96666766BE83BB00C2767BB324AD2EA555DA3BD475D5",
+      "scene": "Belltown_Shrine",
+      "controllers": [
+        501
+      ],
+      "status": "passed-owned-completed-native-revisit-local-gates-and-right-exit",
+      "report": "artifacts/pre-integration-20261202/rc3-shrine-continuation/report.json",
+      "limits": [
+        "Native transition setup from Memory is not physical Memory-puzzle return acceptance.",
+        "Top gate inward traversal is covered by the preceding entry case; outward top exit remains comprehensive regression.",
+        "Completion-before-entry for an unowned visitor is a separate case."
+      ]
+    }
+  ],
+  "stageBoundary": {
+    "approved": "2026-12-01",
+    "scenes": [
+      "ordinary HealthManager actors",
+      "Song_04",
+      "Library_02 controllers 3 and 4",
+      "Cog_Dancers controller 500",
+      "Belltown_Shrine controller 501"
+    ],
+    "deferredPureFsmBosses": 17,
+    "transientHandoff": "Non-core attack/effect children may be disabled/reset; no per-object AddComponent/OnAwake restoration expansion.",
+    "claim": "Scene inclusion is an implementation boundary; each scene retains its own measured acceptance and limitations."
+  },
+  "currentVerification": "pre-integration-verification-20261202.json"
+}

@@ -1,0 +1,3056 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "protocol": 45,
+  "stage": "ready-for-comprehensive-testing-with-recorded-risks",
+  "fullGameRegression": "not-run",
+  "candidate": {
+    "configuration": "Release WITH_SSMP",
+    "version": "0.1.0",
+    "dlls": [
+      {
+        "path": "artifacts/pre-integration-20261202/rc3-build/SilkConnect.dll",
+        "sha256": "6025DD925CE33358C02832CAD8BCA64E88CE59169F7CE5573286DE89332E01E0",
+        "bytes": 1217024
+      },
+      {
+        "path": "artifacts/pre-integration-20261202/rc3-build/SilkConnect.TestHarness.dll",
+        "sha256": "9AB18F9D88FBF0F78A4F96666766BE83BB00C2767BB324AD2EA555DA3BD475D5",
+        "bytes": 257024
+      }
+    ],
+    "pluginMvid": "82c4ace7-50a3-47df-86ad-7af2f77b252f",
+    "harnessMvid": "953a0125-1c80-40e2-995a-5b9a85ce6dde",
+    "buildLog": "artifacts/pre-integration-20261202/candidate5-build.log",
+    "sdk": "9.0.101",
+    "sourceInputDigest": "0A6AC4C21BE1D59BCA6CA1D40E7E263380F814ECCA8B0ED9A12CE0748F40C719",
+    "sourceInputDigestEncoding": "uppercase SHA256 of UTF8 JSON.stringify(sourceInputs) in recorded array order; no commit identity inferred",
+    "sourceInputs": [
+      {
+        "path": "src/SilkConnect.TestHarness/DebugAbilityProbe.cs",
+        "sha256": "68576FC0AB98CB5A4CB4014D8BE3C62C3F1B9D4B6BE87BB7285C0E38730BC08F",
+        "bytes": 6443
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugBossExit.cs",
+        "sha256": "2F7CCE6DBAF9C8955E9CA762B09E5942AA7DF18ADAB4EE87F4C25162D84500AA",
+        "bytes": 4501
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugCapture.cs",
+        "sha256": "811571F23C3EEDA197934AB0D21B0EC1A4CDC0F0B02A970F4D5DA9E545409545",
+        "bytes": 2220
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugCombatProbe.cs",
+        "sha256": "7E5A28D310177C6C82028BFB93E4670FD0BD17FAA41DB41EDDAD8A318C183727",
+        "bytes": 27849
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugEncounterWalk.cs",
+        "sha256": "46C0E9E7D8E5B084EAF9049D626C5073A2307D210DFA77C81B69B5E919B8E15D",
+        "bytes": 6601
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugFaultInjector.cs",
+        "sha256": "37456CEA7CDF68031EF9014E7EB626ABFFC984B31BDA9BD6F0603E53E05EF43E",
+        "bytes": 13245
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugHitOptions.cs",
+        "sha256": "5D30DD84A8681AD509FAAA90E1A1D5C4AD54B008C69BCFAE840740902CFA06B0",
+        "bytes": 3009
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugInputRoute.cs",
+        "sha256": "1634FD881FFB0DE7145FA2EDD5D2D8A3C8E31A8F2D5AE966DADF20F5CFF8A84B",
+        "bytes": 11240
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugMotionTrace.cs",
+        "sha256": "C07D3D30FA1A1EE97B65640E83D4D2F60971E5EA0D8BA67380E273437526F36A",
+        "bytes": 4620
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugNativeProfile.cs",
+        "sha256": "3465B911580637C93800A1FA372192485C2A6FDFFEB9C5FC8028CD2B929EEA57",
+        "bytes": 6233
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugProgressProbe.cs",
+        "sha256": "0CC6816776712A2F6B7C75FC7F9A514D1C86E1D2268E0ECDDE83DEB858051707",
+        "bytes": 49137
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugRpcServer.cs",
+        "sha256": "C50490C996F2EABCA1CEB9EFF268AD140B230C7AA448D54312D3DAF179233C52",
+        "bytes": 12769
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugSceneIndex.cs",
+        "sha256": "62A077C0CA34672748EAAB38CC6BC47DD9A14013009F202AF769381C819E7DC0",
+        "bytes": 3685
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugSceneQuery.cs",
+        "sha256": "E3295D682861390BE828F22B9E5CEDD56E66722D1BA933A91764B43785356CC7",
+        "bytes": 23971
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugState.cs",
+        "sha256": "36D17310FFB8B04D34E95235C0E485A238958E0B9E6041A8570FE47236692D24",
+        "bytes": 36258
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugWait.cs",
+        "sha256": "4B01F82FDC6A5403846F828E2551E8A02252CD3FB106EA6FC2DFA7BA385A7254",
+        "bytes": 10699
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/DebugWarp.cs",
+        "sha256": "D9D16E38913E9782EC16F59316F1A5D64946E1A54F137C4EE4249A706A1F5068",
+        "bytes": 55919
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/Room/RoomSmokeDriver.cs",
+        "sha256": "8344CEB506AE1F24345C625846C6429337649980ABC6C00D13135378ACBA5661",
+        "bytes": 14662
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/SilkConnect.TestHarness.csproj",
+        "sha256": "27B73E0ADE1BCF5B0E6FADEADA82FB823278705C7F7D969008D056079CEA22AF",
+        "bytes": 3974
+      },
+      {
+        "path": "src/SilkConnect.TestHarness/TestHarnessPlugin.cs",
+        "sha256": "123E742F495D7B07627987B423409ECAD34670AFFBAE524D6873CA769F400C74",
+        "bytes": 1170
+      },
+      {
+        "path": "src/SilkConnect/Combat/BattleEncounter.cs",
+        "sha256": "18E6B3E6842C733964BDC7CC2F1FA2866D90FEB8222DC9DB52429C3DBA2EF1DA",
+        "bytes": 49077
+      },
+      {
+        "path": "src/SilkConnect/Combat/CombatCatalog.cs",
+        "sha256": "6A687FB084C3193234E8132D45CB554459F496F1A1EBFFB9EBA04865075F5765",
+        "bytes": 1354
+      },
+      {
+        "path": "src/SilkConnect/Combat/CombatOrdering.cs",
+        "sha256": "AC3EFE348DC39B25E5604CD4B43BF32A133CCC7C2ADBE74631F87EF5AC510ABD",
+        "bytes": 2372
+      },
+      {
+        "path": "src/SilkConnect/Combat/CombatPacket.cs",
+        "sha256": "181E91735124DF3B21ED3F8E979A6D4201B80D32EF13B3338D1D110C5CE9B138",
+        "bytes": 13157
+      },
+      {
+        "path": "src/SilkConnect/Combat/CombatRuntime.cs",
+        "sha256": "E29065BB88B6F29EF7B6B8DE9C2B9D65DDF1C44FA98C61AEB6E96DDD62A926FF",
+        "bytes": 34496
+      },
+      {
+        "path": "src/SilkConnect/Combat/CombatSceneObjects.cs",
+        "sha256": "D8E7EC786C7744B4B57599368542FBCD225331C13FD704415C21BA3437AD5826",
+        "bytes": 2324
+      },
+      {
+        "path": "src/SilkConnect/Combat/CombatTiming.cs",
+        "sha256": "C7CD0EA63E5CC0814E48FD2D7AF04295563960AF4C3BE77368C0BD428178CBFD",
+        "bytes": 5470
+      },
+      {
+        "path": "src/SilkConnect/Combat/DamageObservation.cs",
+        "sha256": "EC3E42A87FF54D2721EF1C16A118674AC829137A3A9E81CB545D24BF4599D7FF",
+        "bytes": 815
+      },
+      {
+        "path": "src/SilkConnect/Combat/DamageRanking.cs",
+        "sha256": "8BF51CC83A95E307FE60B53C3E6F02B71B684CFDA529118A7B9BC7ED0820EF38",
+        "bytes": 1933
+      },
+      {
+        "path": "src/SilkConnect/Combat/EncounterCatalog.Generated.cs",
+        "sha256": "E7EF406A1B609C5AD66EE97E8176441F6EEE0610F2A251A37E0CE706557D0A7E",
+        "bytes": 70763
+      },
+      {
+        "path": "src/SilkConnect/Combat/EncounterCatalog.cs",
+        "sha256": "07778673165D1D8A5734D39BCBA5F0852E0C4854C1DD07EC585CDD3DCE9E1B60",
+        "bytes": 6381
+      },
+      {
+        "path": "src/SilkConnect/Combat/EncounterFrames.cs",
+        "sha256": "5686CACF7AABC3CA794B2D553446F50EA99570A3FA3336F4CE95D601AF2E3002",
+        "bytes": 1405
+      },
+      {
+        "path": "src/SilkConnect/Combat/EncounterLedger.cs",
+        "sha256": "057C5B75C859C26CBC5B58E8B00C6FD0C23AE0BA911EB35F45C497EC03EC667D",
+        "bytes": 8795
+      },
+      {
+        "path": "src/SilkConnect/Combat/EncounterRuntime.cs",
+        "sha256": "23908913B12C9DCB2E89FB603AADFC7FD8BD93ECDFAB9B82062973A0DF35EBC3",
+        "bytes": 7240
+      },
+      {
+        "path": "src/SilkConnect/Combat/GlobProjectiles.cs",
+        "sha256": "17AAD69E0A5949CC84A974D7FC5BCE430A17C5E3A4614AF5FF0735CCB0B0DB59",
+        "bytes": 20022
+      },
+      {
+        "path": "src/SilkConnect/Combat/HitReceipts.cs",
+        "sha256": "928FBEDE0DB2487A59E38C04D406F64B3408B8AC09B47477C7C492AE6D7B5104",
+        "bytes": 2855
+      },
+      {
+        "path": "src/SilkConnect/Combat/LocalAttackOwnership.cs",
+        "sha256": "305ECB35F1A45C1CCDA667B9DEA75F002803976A51A5B3F72A8C1F25DE924D06",
+        "bytes": 1359
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeAttackerEffects.cs",
+        "sha256": "163D8AC03B09F687F7C01AAD9BA6BD9153EB507686CA2A2561F6CD3756A99356",
+        "bytes": 3619
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeBodyLease.cs",
+        "sha256": "864D5963324A94ABE906AA5FF0654B68D2DB4AB8A814E2C1D6C7A97A7BB75E66",
+        "bytes": 7996
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeBossCatalog.cs",
+        "sha256": "A86AD2B997007BC00AA3C2B82AC66DA3305877ED76F8A0145664177BB6879F9D",
+        "bytes": 5124
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeBossEncounter.cs",
+        "sha256": "09A449C7CD2AF719270CCDF49F93AC7E13F65A854480C3810A3DDBE4EBB42267",
+        "bytes": 23938
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeChildOwnership.cs",
+        "sha256": "B5261831C094B8E929A48219135F67589797C403577F7019FBEDF84A7B960078",
+        "bytes": 6216
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeComponentCheckpoint.cs",
+        "sha256": "3AA68834AB49058E9F57DAEA9E3EE3E61626D22EF0F17EB5CDBD9B964B708CB8",
+        "bytes": 9898
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeDamageCapture.cs",
+        "sha256": "2203DE880ED81CA837C1B532DFC41AFEA212118412DE85869C35A95EA7A97092",
+        "bytes": 2209
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeFsmCheckpoint.cs",
+        "sha256": "FB96A8914B60FEADB3A2F270696D1EDDA39842190D7A198FB3A219AE047F846E",
+        "bytes": 31886
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeHitMetadata.cs",
+        "sha256": "07E32B7A855AB6DA5B3E27C94F14ABF64DFD0460A76E32E0CA0692F093C6EF71",
+        "bytes": 7517
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativeHitSettlement.cs",
+        "sha256": "F83D140D58A101E6004513C97866190DFEDE51E0BFC0DF33E5C38D10689A3CAD",
+        "bytes": 7093
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativePhysicsCallbacks.cs",
+        "sha256": "DA2345A7794E4A96F11330CB59626C0952080937ADB7FF0FC861308C98E792B1",
+        "bytes": 2602
+      },
+      {
+        "path": "src/SilkConnect/Combat/NativePhysicsSubscriptions.cs",
+        "sha256": "3CF162E36194E49EABF3179B8B2BE403ABDC0E6D0F24907B4F189642B15798B5",
+        "bytes": 15153
+      },
+      {
+        "path": "src/SilkConnect/Combat/PlayerMotion.cs",
+        "sha256": "1CE059D2BDF3E151556D0859AE87AF611ABE94DFBA90E3F11EF6A13AB9FD379C",
+        "bytes": 4205
+      },
+      {
+        "path": "src/SilkConnect/Combat/PositionHistory.cs",
+        "sha256": "FE5118236218DF7D2BEFF67D15B4D125E2B078D5825EFA08524D60FAF62B9448",
+        "bytes": 2170
+      },
+      {
+        "path": "src/SilkConnect/Combat/PresentationCadence.cs",
+        "sha256": "881209546A2F2A983F835B73059049B6559CB7297697FC6E83D73C7042195060",
+        "bytes": 870
+      },
+      {
+        "path": "src/SilkConnect/Combat/PresentationCodec.cs",
+        "sha256": "8A6CA37BA7331CA6DC3B05A2109E38C57D4C59DF808090F5CBE004D2E53E4F43",
+        "bytes": 2099
+      },
+      {
+        "path": "src/SilkConnect/Combat/ProjectileOrder.cs",
+        "sha256": "319579B51D5285E5F13E4432B8EC7DBA308E2DFD4AC84C67F2EAA1DEB1C582A0",
+        "bytes": 1014
+      },
+      {
+        "path": "src/SilkConnect/Combat/RankingOrder.cs",
+        "sha256": "0041D079292A5798FEFC71B41C4C757D9CEDC29DA6CBA495DCA549170F0628C0",
+        "bytes": 728
+      },
+      {
+        "path": "src/SilkConnect/Combat/RankingPacket.cs",
+        "sha256": "C88445D27013FF9DFBC644C68B0C375212B8D18209F8DC431D0B62A66639CB21",
+        "bytes": 1886
+      },
+      {
+        "path": "src/SilkConnect/Combat/RapidAttackIsolation.cs",
+        "sha256": "F790A6F39338AC77507494E0204FE59D85ED1951571B81E7014ADA27DAD184FC",
+        "bytes": 4015
+      },
+      {
+        "path": "src/SilkConnect/Combat/ReplicaMotion.cs",
+        "sha256": "BB1BB055263BF542C7C54F545F24B5F5B0D338D1A47B9A5F5DBAA6B744661BA6",
+        "bytes": 2220
+      },
+      {
+        "path": "src/SilkConnect/Combat/ReplicaPresentation.cs",
+        "sha256": "31703D152EC42CC0C8C8403F7EED7644E4BEA81A2F493E4DF9B3AD5E519D885C",
+        "bytes": 24807
+      },
+      {
+        "path": "src/SilkConnect/Combat/SceneCombatLedger.cs",
+        "sha256": "2DD53FB9C81AFB1032A9640275C4B3C17F0A37266F8F787151035CC5D44C930A",
+        "bytes": 4614
+      },
+      {
+        "path": "src/SilkConnect/Combat/WorldCombat.cs",
+        "sha256": "362E0E8FA638012B4826730C87E95B988BC67A1B85177AB8C83C461F415F4B7D",
+        "bytes": 47690
+      },
+      {
+        "path": "src/SilkConnect/Combat/WorldCombatLedger.cs",
+        "sha256": "0E0A6AF02EF052D65F0D1D4E8297F9B1440E34B30B4C89683141F863702FAA93",
+        "bytes": 4636
+      },
+      {
+        "path": "src/SilkConnect/Combat/WorldReferenceLifetimes.cs",
+        "sha256": "34A5C15D582CFD8F854B0C7E7BED79A4897B1C32611B6D7B7B074B1BFCD2218A",
+        "bytes": 1746
+      },
+      {
+        "path": "src/SilkConnect/Combat/WorldSnapshotOrder.cs",
+        "sha256": "F822EB34D57D6C3CA96B2D6029412C06FB9516D8BE25004637703DF4E84AB210",
+        "bytes": 694
+      },
+      {
+        "path": "src/SilkConnect/ProbePlugin.cs",
+        "sha256": "1136DCE6BB81FD2EFDBCCF63D652B1710926920410D297633ACD34CBB5550244",
+        "bytes": 11800
+      },
+      {
+        "path": "src/SilkConnect/Progress/DivingBellKeyProgress.cs",
+        "sha256": "E23274EC130C260293FBF7C02F155571F6263E9C083ACD1303C9C89826599691",
+        "bytes": 2422
+      },
+      {
+        "path": "src/SilkConnect/Progress/FacilityProgress.cs",
+        "sha256": "0C82C190566731C47B1E40F2947C5579DE2445685D7F383DA0A31F552562DC1F",
+        "bytes": 17125
+      },
+      {
+        "path": "src/SilkConnect/Progress/FleaProgress.cs",
+        "sha256": "BCB4F75E474E7BC904E7B18D459ED1CB13D6E4366F67728DDEB41195D1041E1E",
+        "bytes": 1857
+      },
+      {
+        "path": "src/SilkConnect/Progress/FragmentPopup.cs",
+        "sha256": "269C5096FD4F4A48C48E8F79532D1681FAA16B8915BF47ED0E981E579CD4E0FB",
+        "bytes": 1337
+      },
+      {
+        "path": "src/SilkConnect/Progress/FragmentProgress.cs",
+        "sha256": "7C7FC0F395C5A939EBC4D99EF19441881E8A8BBBDFE6D49DB55BBCD64173162D",
+        "bytes": 5917
+      },
+      {
+        "path": "src/SilkConnect/Progress/FragmentRules.cs",
+        "sha256": "762A56354098BE49E081CD74EE62C45889FE1658C5148B694F97818FC6BCD188",
+        "bytes": 1718
+      },
+      {
+        "path": "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+        "sha256": "73562541C17A5A63C532287AA797CAED73660DF1347497D9F8951581B34DB41E",
+        "bytes": 966
+      },
+      {
+        "path": "src/SilkConnect/Progress/GourmandProgress.cs",
+        "sha256": "8A184D4E0158DAA394A97F230FCC371B625866A6C5733CFF9FDE7B9750A1E218",
+        "bytes": 5110
+      },
+      {
+        "path": "src/SilkConnect/Progress/MovementProgress.cs",
+        "sha256": "8396A15BFC52F44BE7BE7958D0137E105042C9CC6995F35933EB53AFC26D6506",
+        "bytes": 1578
+      },
+      {
+        "path": "src/SilkConnect/Progress/NativeInventoryAtlas.cs",
+        "sha256": "F7C978D705887E279A8A07C1DB10F8832D12852D262A89EE4BCB88C5D9C99C68",
+        "bytes": 3201
+      },
+      {
+        "path": "src/SilkConnect/Progress/ProgressCatalog.cs",
+        "sha256": "317CE32ED1302BD17E004A19D039DB15E4C85022B7A8196227CF69F5E9730AE5",
+        "bytes": 48133
+      },
+      {
+        "path": "src/SilkConnect/Progress/ProgressLedger.cs",
+        "sha256": "9F5F9E264E146670B10FBE6F024946F508BD56327CC2C46DDD6C2059D08D7FBB",
+        "bytes": 423
+      },
+      {
+        "path": "src/SilkConnect/Progress/ProgressPacket.cs",
+        "sha256": "BD26F1DDE51C65E8670F71DA666D576D18D61F12A80C93E6E4A3B2A5ECBE27B9",
+        "bytes": 700
+      },
+      {
+        "path": "src/SilkConnect/Progress/ProgressRuntime.cs",
+        "sha256": "782F44F79D35F882F6B1F1957BD4EF10A2EA9A6DF839D96A345B29B2B32BBECE",
+        "bytes": 44239
+      },
+      {
+        "path": "src/SilkConnect/Progress/QuestCatalog.cs",
+        "sha256": "204C3FFCC9F623F3C1217BB51BBCB5BE5CCD55DACCC001432E7B48C4EFF2C40B",
+        "bytes": 19895
+      },
+      {
+        "path": "src/SilkConnect/Progress/QuestProgress.cs",
+        "sha256": "24B46DBE52E34AA719E8A8B49591D103C29EBD5AD562463279ED57F92C162246",
+        "bytes": 17234
+      },
+      {
+        "path": "src/SilkConnect/Progress/QuestSyncRules.cs",
+        "sha256": "F0C3F1D8CF84D64FE19809FAF5325AA83C922BABCD06339EA802288DADE257CD",
+        "bytes": 6359
+      },
+      {
+        "path": "src/SilkConnect/Progress/SharedItemProgress.cs",
+        "sha256": "58136FCEC2A97F312ED68EC2AD5E7EDAD4324C69AE0F0C6E8B8C239F04E03F7D",
+        "bytes": 21735
+      },
+      {
+        "path": "src/SilkConnect/Progress/ShopMapProgress.cs",
+        "sha256": "C2411424E9A9FA9D04E74668E0FB282C0477F6DE86EF183A785CF20B0DEB6413",
+        "bytes": 5158
+      },
+      {
+        "path": "src/SilkConnect/Progress/SlabKeyProgress.cs",
+        "sha256": "D65DE04F34326F1A2271740CC72EDBF038A8CCE32822B605416E34D6E773891F",
+        "bytes": 4088
+      },
+      {
+        "path": "src/SilkConnect/Progress/StoryGateGuard.cs",
+        "sha256": "D1E0BE17A364081C79619D9BF1A29710F643620662714CEBDF046A5F2C2307C3",
+        "bytes": 17983
+      },
+      {
+        "path": "src/SilkConnect/Progress/StoryGateRules.cs",
+        "sha256": "93713B12A219738CC360B5FF3C872805F5FFE78AB9106CCEA91915E3846B210B",
+        "bytes": 17386
+      },
+      {
+        "path": "src/SilkConnect/Progress/UnlockProgress.cs",
+        "sha256": "B9550B2C3BD26F657C8706E9FFC202D655BBA6A3B1BA4E7F49B6F15D6B4FD8BB",
+        "bytes": 2301
+      },
+      {
+        "path": "src/SilkConnect/Progress/WorldMapProgress.cs",
+        "sha256": "DA7769AFE557B92825B1FF46A5BF1476686755A18753F090D77FEFB35980C25D",
+        "bytes": 4114
+      },
+      {
+        "path": "src/SilkConnect/Rescue/BossVictoryRecovery.cs",
+        "sha256": "1EFE3B6735065FB2C1E9187C2D94167100129B94D0C4D59363EC82E8528EE2CA",
+        "bytes": 3813
+      },
+      {
+        "path": "src/SilkConnect/Rescue/PersonalDeathContext.cs",
+        "sha256": "80F4DCFB770733E18D7A51D459FC35F8A1DE5D5899140EAEFA83E04ADA0727E5",
+        "bytes": 4950
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescueClient.cs",
+        "sha256": "ADB0D9B196DA024D8DAC2E47E076B7739F58933392E27F3194D1B350C6C28703",
+        "bytes": 74000
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescueCocoonService.cs",
+        "sha256": "C5842D579AC74163D13E88BA36469E266FFBA056898F77ACD145EFD266645E22",
+        "bytes": 14342
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescueModels.cs",
+        "sha256": "8C21BACAE97BA16C678DDFD063D55DFAF40FFBF7CE48118760BFA4C5293CC413",
+        "bytes": 7602
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescuePacket.cs",
+        "sha256": "937EE8152229FF7CC03FA6B7A907AB81CB8ADBA5DA0FAAF958EA0C847D3F5578",
+        "bytes": 2839
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescueParty.cs",
+        "sha256": "75F27CA5A4AE134D7F439F631A8D16AE86CA139008E21414BDD0FFCE4D7E6ACD",
+        "bytes": 16111
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescuePlacement.cs",
+        "sha256": "B8A41C724818785CB4A88D16F9C7F5221575ABF64E1B19DB8FF6AFCEB6DDE7F6",
+        "bytes": 24097
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescuePlugin.cs",
+        "sha256": "0B45BCCDE5E0D0522C7F75BAB45C30D2BABEA3C04F0FFF0C229D5BBD2982B2B9",
+        "bytes": 5124
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescueServer.cs",
+        "sha256": "DADD82E9209F3319ABA4E76B1B301DFCC33D74A40D8ED2A692B100D3985A211B",
+        "bytes": 26629
+      },
+      {
+        "path": "src/SilkConnect/Rescue/RescueVisualHide.cs",
+        "sha256": "19FC19710EEF42689D542C725687F866E8A61576803A1D2A30A17DB8790D8BCA",
+        "bytes": 2057
+      },
+      {
+        "path": "src/SilkConnect/Room/ChatComposition.cs",
+        "sha256": "9701577C9485ACA5BFE5D206E421FC4D470DFFC8DF12DCB290291B62A74D5D71",
+        "bytes": 4785
+      },
+      {
+        "path": "src/SilkConnect/Room/DatagramFragments.cs",
+        "sha256": "FDBED564D29F210D66524AF004EDC10FE2D5C8C2C36A04E9AC23F21B0AE9214A",
+        "bytes": 4817
+      },
+      {
+        "path": "src/SilkConnect/Room/EncounterPoseServer.cs",
+        "sha256": "B032E0340B6385DB5B84E9B2C51EA4323205A5A98055147243014465A641FF43",
+        "bytes": 3106
+      },
+      {
+        "path": "src/SilkConnect/Room/MemberVisit.cs",
+        "sha256": "2560C29443C1C81227BDF4F2D4BFF53939289C087A8181038C7A900F1422962C",
+        "bytes": 1836
+      },
+      {
+        "path": "src/SilkConnect/Room/NativeMaskGraphic.cs",
+        "sha256": "EF3BB251F91EC07E72498DE42994693B224E924AF8DE0CB91DBCC8272B40DB67",
+        "bytes": 3556
+      },
+      {
+        "path": "src/SilkConnect/Room/PresencePacket.cs",
+        "sha256": "C1B1825C6B63FEEF10848CF186118D11C4438701C5B6687BAC3AE288722DD005",
+        "bytes": 2330
+      },
+      {
+        "path": "src/SilkConnect/Room/RoomHud.cs",
+        "sha256": "0EF06AF0BDD6BBBF3068A780CA65F5CF56FF087476A96B1B1A0B2CE134B4168E",
+        "bytes": 25381
+      },
+      {
+        "path": "src/SilkConnect/Room/RoomPlugin.cs",
+        "sha256": "BA483D32559E206D9B25A67BCDF403FC794C8FD4376EAA96C5E39CB564A0734B",
+        "bytes": 63103
+      },
+      {
+        "path": "src/SilkConnect/Room/SaveJoinConfirmation.cs",
+        "sha256": "B2D6E89DA85DF44377C8F00CD44B9471E2B1D8EAD0B66513E81DE7A1FFD6A5D3",
+        "bytes": 17270
+      },
+      {
+        "path": "src/SilkConnect/Room/SsmpDatagramFraming.cs",
+        "sha256": "1ABD3BE205116435724AE7FD85868FB2A5AFA40E54DE9530E8286D5E4A82B881",
+        "bytes": 3714
+      },
+      {
+        "path": "src/SilkConnect/Room/TeammateMapService.cs",
+        "sha256": "30787D3D37E0021732237B26CD662DB0A61092A9B6E692DD4957182A3826D912",
+        "bytes": 11476
+      },
+      {
+        "path": "src/SilkConnect/Room/TeammateTeleport.cs",
+        "sha256": "C8649D8F41F9894A45BE5BAA31F7A5253C4D1BDC05887ABDC8803DB5A65F19AD",
+        "bytes": 9899
+      },
+      {
+        "path": "src/SilkConnect/Room/TeleportPacket.cs",
+        "sha256": "A250D4CA32D32B40D9A28FE6B6AFC2E03B8AFFF5BF7BDD54D0177C2B9B5C4567",
+        "bytes": 4499
+      },
+      {
+        "path": "src/SilkConnect/Room/WorldCombatServer.cs",
+        "sha256": "4D7DD4F3215AA86773BA64F19CE19CEECA8B411445B301FE6A0C4700122F919F",
+        "bytes": 12178
+      },
+      {
+        "path": "src/SilkConnect/Scaling/DynamicHealthRuntime.cs",
+        "sha256": "BB205C9D5F577F1E086861545B78B4492A23E77A5E61BDAC62226C48D0330BAA",
+        "bytes": 12527
+      },
+      {
+        "path": "src/SilkConnect/Scaling/HealthScalingNetwork.cs",
+        "sha256": "5C1855220F56EFF44A958B882F2BD8EED6BFE4CED57FF490FCA21C579D2F001D",
+        "bytes": 9799
+      },
+      {
+        "path": "src/SilkConnect/Scaling/HealthScalingPlugin.cs",
+        "sha256": "EEB08243AD46F5614358757A6890B6550C4D8CAAEEFC962C12EF6C6DEAB0E1D6",
+        "bytes": 13191
+      },
+      {
+        "path": "src/SilkConnect/Scaling/HealthScalingRules.cs",
+        "sha256": "29453836269D1BE84EFE250F540BFEB74BCADFEF99D2E9B0230CE79A7EEEF3A3",
+        "bytes": 15188
+      },
+      {
+        "path": "src/SilkConnect/SilkConnect.csproj",
+        "sha256": "CB3CF6283AF41F6DE795D10DCB16B479BB5143381525AC06963CBCC6CD9E51AC",
+        "bytes": 4417
+      },
+      {
+        "path": "src/SilkConnect/Skins/SkinCatalogRules.cs",
+        "sha256": "89ACC6741184E56F1EC045C12A2E3F784823597D861F9C281C774A5E2C77191C",
+        "bytes": 35581
+      },
+      {
+        "path": "src/SilkConnect/Skins/SkinManagerOverlay.cs",
+        "sha256": "89495F3F8D7F50C86C4108EED961BF1382152E6DB298F176212E00B0ABEAF37E",
+        "bytes": 26391
+      },
+      {
+        "path": "src/SilkConnect/Skins/SkinRuntimeEngine.cs",
+        "sha256": "52665F929DA0C656C59514F9732A2BCD0971D1D558504CF1F5A82B4E6425C225",
+        "bytes": 28566
+      },
+      {
+        "path": "src/SilkConnect/Skins/SkinSyncNetwork.cs",
+        "sha256": "F3FDCD4F4331ACAC9A33E2FFFD71310048B70B72A67C4172C06852BCD07594FC",
+        "bytes": 14304
+      },
+      {
+        "path": "src/SilkConnect/Skins/SkinsPlugin.cs",
+        "sha256": "07BF89A9672E372FBE96D604B19527F68F9508FF214BD86F3D33D1D90A917638",
+        "bytes": 24040
+      },
+      {
+        "path": "src/SilkConnect/Spectate/SpectateNetwork.cs",
+        "sha256": "B96F484DE470C013E042AE3B88AB574CBF9FCB7B647403E60D3E5630F4219768",
+        "bytes": 17701
+      },
+      {
+        "path": "src/SilkConnect/Spectate/SpectatePlugin.cs",
+        "sha256": "F43CC262785DC3A56C2E9FFD25DD2481D28F08D81D3657581B58A98DA83EF1D7",
+        "bytes": 8187
+      },
+      {
+        "path": "src/SilkConnect/Spectate/SpectateRules.cs",
+        "sha256": "D76BF60F914206A804A79D80C812B2D6A34BA7C9F97FC2FDAF4F81235E5DF754",
+        "bytes": 12274
+      },
+      {
+        "path": "src/SilkConnect/Spectate/SpectateRuntime.cs",
+        "sha256": "F01D7D64392A8C8946446BD797740B6DEAF7428BD6719CDC13A274B937311A6A",
+        "bytes": 60111
+      },
+      {
+        "path": "src/SilkConnect/Targeting/TargetingNetwork.cs",
+        "sha256": "0B8E307C7AA3509F2043E304881D75D9F2A906770C6A8BF93E9084A638A9C34B",
+        "bytes": 12760
+      },
+      {
+        "path": "src/SilkConnect/Targeting/TargetingPlugin.cs",
+        "sha256": "7916CE91AA911BC7EA941B27D2A335684EBFBE84A3947825142452902DB952C7",
+        "bytes": 10067
+      },
+      {
+        "path": "src/SilkConnect/Targeting/TargetingRules.cs",
+        "sha256": "C396B609297E5703CEB0B3B127862D9A42E9BCBE6CE7B82A56272AB41FB832A7",
+        "bytes": 23016
+      },
+      {
+        "path": "src/SilkConnect/Targeting/TargetingRuntime.cs",
+        "sha256": "F6D688F44E7F578774586E0E2F9CA17404426E6BD1833DF13A7B2E967B8FCB6A",
+        "bytes": 46487
+      },
+      {
+        "path": "src/SilkConnect/TestRuntime.cs",
+        "sha256": "27C9D970396190A52A82AE2F75E1EDA1E53CFE54191BA8291C20975C33A6420E",
+        "bytes": 6375
+      },
+      {
+        "path": "src/SilkConnect/TransformPath.cs",
+        "sha256": "8A5969F746EC87810027A2D518F3F022806501CC75E957D19B9183ACF36A1922",
+        "bytes": 4534
+      },
+      {
+        "path": "src/SilkConnect/Ux/ChatCompletionRules.cs",
+        "sha256": "60D7B8668F85D6B1109959FD564617D6248B8630FB8EDA8D60877B43DDC7C20B",
+        "bytes": 9768
+      },
+      {
+        "path": "src/SilkConnect/Ux/ChatEnhancer.cs",
+        "sha256": "8ADAE0CA0624CB8FE8DFC000F0D6CCEE8C97AC8F6C286DB476C0091550F2D7C7",
+        "bytes": 17791
+      },
+      {
+        "path": "src/SilkConnect/Ux/DiagnosticsAndRecovery.cs",
+        "sha256": "DC35393570A1BBB54981E7DF14AB3E1D5A41A02FE36FB18AFEB63A4E5C1C065F",
+        "bytes": 33462
+      },
+      {
+        "path": "src/SilkConnect/Ux/DiagnosticsModel.cs",
+        "sha256": "83A1F7CC1819A5D633E17A040703ABC719102315F04BFBE30F4398EE692C412B",
+        "bytes": 12558
+      },
+      {
+        "path": "src/SilkConnect/Ux/HostLaunchPrompt.cs",
+        "sha256": "46B85F0A6362CC35D3A714FD452991B73A2EC41C07934D1152120BFB668A9A91",
+        "bytes": 11257
+      },
+      {
+        "path": "src/SilkConnect/Ux/LanMenuRules.cs",
+        "sha256": "28FE65D39DFCAA9DF5E0040BF758B21F13DA9F7BECA06E48D596A5C15A29D289",
+        "bytes": 4244
+      },
+      {
+        "path": "src/SilkConnect/Ux/LanMultiplayerMenu.cs",
+        "sha256": "F1C4CA16FCE49B36AA9EC3A40C663A71693905C5BAC90BE2FE69872B7D823B35",
+        "bytes": 36571
+      },
+      {
+        "path": "src/SilkConnect/Ux/LocatorRules.cs",
+        "sha256": "D6A4D5B91DC5996BD8F7FB087FEFCD1590DF93B952520883345FD198EB382EAC",
+        "bytes": 8245
+      },
+      {
+        "path": "src/SilkConnect/Ux/SettingsModel.cs",
+        "sha256": "9CDB8F452A901C26E63DB6AF66FB3291209C2ABEBCFFE902C4D489FAAEB0EC87",
+        "bytes": 11986
+      },
+      {
+        "path": "src/SilkConnect/Ux/SettingsOverlay.cs",
+        "sha256": "9DB3DC4DD8DB62FD56A5113D2E7135BD594044A18675436B539C707FB05A028C",
+        "bytes": 58203
+      },
+      {
+        "path": "src/SilkConnect/Ux/SilksongUiTheme.cs",
+        "sha256": "D32CAD8ABF04F02549892C5D0578AE0E57FA8CEF85994C129370AC65CD5AAB96",
+        "bytes": 23032
+      },
+      {
+        "path": "src/SilkConnect/Ux/TeammateLocatorOverlay.cs",
+        "sha256": "F78D6F0452A26AE307FB24ACC6A41FA8810A20A502F29EC79C2FC09472F35989",
+        "bytes": 15022
+      },
+      {
+        "path": "src/SilkConnect/Ux/UxLocalization.cs",
+        "sha256": "46F003A6E0A0FA9380D41F62FC08C16AB53E4E1ECBA0E3CD95476A1E2D021872",
+        "bytes": 46001
+      },
+      {
+        "path": "src/SilkConnect/Ux/UxLocalizationRuntime.cs",
+        "sha256": "C3EE8139AE9E82CCA7E34530162B1E61470544F112F84D243929373DBAD7BCD9",
+        "bytes": 7017
+      },
+      {
+        "path": "src/SilkConnect/Ux/UxPlugin.cs",
+        "sha256": "609C01CEDD7CBC7D9A66A548B9B0BF10B5AD0312168EBF5A68C0D74E56084264",
+        "bytes": 21628
+      },
+      {
+        "path": "src/SilkConnect/Visuals/LiteToolEffectPool.cs",
+        "sha256": "E19C7ECDB4D148F4BEFF34A398D216F29A257D85ECAA48A52C29BE31947C6093",
+        "bytes": 26367
+      },
+      {
+        "path": "src/SilkConnect/Visuals/TeammateOpacityManager.cs",
+        "sha256": "3716DFC6887A3FE18A703366376FE818B42DD1E8A639D79D1E74D669F2D8CD44",
+        "bytes": 16571
+      },
+      {
+        "path": "src/SilkConnect/Visuals/ToolEffectNetwork.cs",
+        "sha256": "48D5FAD8A77DB698A7ECCF4DE68F53A2E98900DA4C0548EB9D3B6E632D840A7A",
+        "bytes": 15827
+      },
+      {
+        "path": "src/SilkConnect/Visuals/ToolEffectRules.cs",
+        "sha256": "88D166F2A62C26F223AAA2F0114E2BA031526A898880FD9FEDD63B648F8DF6C5",
+        "bytes": 18192
+      },
+      {
+        "path": "src/SilkConnect/Visuals/VisualsPlugin.cs",
+        "sha256": "65149B9D67599C568896D30A625CBF8FA935341EE491ED660D782EC4F1AE7EF0",
+        "bytes": 10775
+      }
+    ],
+    "validationInputDigest": "A7D60F1E2337756034C6F7843B6D7EB7EFD69862F4ACA979B1BD76921824EF44",
+    "validationInputs": [
+      {
+        "path": "scripts/Build.ps1",
+        "sha256": "1E3D3470E893DFCF6BFC7C3A29AB6C145262529B543BFBB64A9975D1E2F928F7",
+        "bytes": 795
+      },
+      {
+        "path": "scripts/Clean-DebugProfiles.ps1",
+        "sha256": "702EED9D13F6B1497DE7F551CC9D127A6B4464428E5702DA03A4A0D739C5186F",
+        "bytes": 5836
+      },
+      {
+        "path": "scripts/Find-Source.ps1",
+        "sha256": "1F6B3A91DC028164AECA77A0D7DC280E8B4B46B3C7F8DF3C407AE1ABD50328DE",
+        "bytes": 4568
+      },
+      {
+        "path": "scripts/Generate-CombatCatalog.py",
+        "sha256": "F3CFBA58395AC69BDB798251F10854711BAE8F69F1B8B2AD21EE031BD440265E",
+        "bytes": 5445
+      },
+      {
+        "path": "scripts/Get-DebugMod.ps1",
+        "sha256": "39EB4C9090BEC4795A39844764C0F70C3E0959957C9889253D1911B92809220F",
+        "bytes": 1123
+      },
+      {
+        "path": "scripts/Get-OptionalTool.ps1",
+        "sha256": "70988AB9EB746DCA1E39604F7C30E72D9C45817379123E906F7E043BFA4CD4A4",
+        "bytes": 323
+      },
+      {
+        "path": "scripts/Get-QuickWarp.ps1",
+        "sha256": "91A2E077C623773F210B871BF8B0584B2B26BE56FAEBDAAFCA4ED9F9F668444A",
+        "bytes": 1280
+      },
+      {
+        "path": "scripts/Get-SSMP.ps1",
+        "sha256": "0352DC8EB642AA0AEA5B9C51245B06F4116458BA875B2D0E1A5C90CA8F6FF27B",
+        "bytes": 1844
+      },
+      {
+        "path": "scripts/Invoke-DebugRpc.ps1",
+        "sha256": "4492E7EF73A0E150C0BE30DC9EB67A1642021E813B93640C70F2BC34B437AE37",
+        "bytes": 3724
+      },
+      {
+        "path": "scripts/Invoke-DebugWarp.ps1",
+        "sha256": "9214E330AC8568A0351CF1554BE3B84F27C0CB01371739E147E7CC8F2D3784F1",
+        "bytes": 20901
+      },
+      {
+        "path": "scripts/Invoke-DevTool.ps1",
+        "sha256": "2865BE303F19DE4358BF0A4F4D48EDF43DD8A2753D90BFD5109B6553E3FF3D28",
+        "bytes": 3244
+      },
+      {
+        "path": "scripts/MotionEvidence.ps1",
+        "sha256": "A7916A5B593D1027DE95B0F8CFFACE5741FF16165FECE9362749D382140A996E",
+        "bytes": 605
+      },
+      {
+        "path": "scripts/Read-GameIL.ps1",
+        "sha256": "2922D391BFE1B4D0FE5B868E61FC77CD9C3BA2DCA0A148B8F80A5D9FD254CBBE",
+        "bytes": 8439
+      },
+      {
+        "path": "scripts/Read-JsonLines.ps1",
+        "sha256": "D8C9CD11DE865CB095D9353E80D7EA638B8782A66FAB599B187E3C202EC06AB3",
+        "bytes": 1025
+      },
+      {
+        "path": "scripts/RoomTestSession.ps1",
+        "sha256": "0AED57DE938944095DCFD0C76DD07C786378DBA0868EC8DFA2144F943619F8E8",
+        "bytes": 26578
+      },
+      {
+        "path": "scripts/SilkDebug.ps1",
+        "sha256": "2D19142E2E4B37AFB2DB9D69C0A8BB591B7C254C24B4A8803D6F4E916EED9E6A",
+        "bytes": 10577
+      },
+      {
+        "path": "scripts/Start-Debug.ps1",
+        "sha256": "54EAB729A8652AE0100762E87F36D8472270474E589770421CCA5762FB0FCA1B",
+        "bytes": 24809
+      },
+      {
+        "path": "scripts/Test-BellwayProgress.ps1",
+        "sha256": "475A5DA98687142B155C29A7555BEFA6A03BFD7FA7C19F4BB94006163695E21C",
+        "bytes": 10137
+      },
+      {
+        "path": "scripts/Test-BenchProgress.ps1",
+        "sha256": "9E36B4A70F67C7271EB902E29A9F5AFDB26DA41371256D30F1E932F58F3F6E96",
+        "bytes": 10755
+      },
+      {
+        "path": "scripts/Test-Combat.ps1",
+        "sha256": "00553026C5DDE2A691C66AD97FBD8289B0D661EAACC473379AEB100B3A2904D7",
+        "bytes": 16266
+      },
+      {
+        "path": "scripts/Test-CoopUiAndTp.ps1",
+        "sha256": "6586272D0647ADD8A777D9439B15897219BB9CB49561677241F9CE79C962AB8A",
+        "bytes": 13921
+      },
+      {
+        "path": "scripts/Test-DebugRoom.ps1",
+        "sha256": "966E583C833824C777B3336710035AB0C043CA2BF2C3D506252849CA6BC8082D",
+        "bytes": 2038
+      },
+      {
+        "path": "scripts/Test-DeepDocksCraftmetal.ps1",
+        "sha256": "33A60514C913E7E6BBCC0EB543B499DFE58E925BC616D2ABA4DCE438468B12F2",
+        "bytes": 7721
+      },
+      {
+        "path": "scripts/Test-DevTools.ps1",
+        "sha256": "5CE7C38AA373C7DE00F81CD88EC3D3FA6840E6B2A7952907B41BBFACC68F1E6C",
+        "bytes": 9347
+      },
+      {
+        "path": "scripts/Test-DivingBellKey.ps1",
+        "sha256": "C758C6E5F13F51B9E3140364765B0727F4AA931A7B6D2241BBBDE94E002A72CF",
+        "bytes": 8808
+      },
+      {
+        "path": "scripts/Test-DynamicHealth.ps1",
+        "sha256": "C2243BEF102202FB6CAEB556B265C32EAC5245ED1B40DA9CC6CD6FBE76FDABE4",
+        "bytes": 39382
+      },
+      {
+        "path": "scripts/Test-FixedPickups.ps1",
+        "sha256": "BF481C3B2ECDE50F4207E4238BA8022FE50461ED0137DA10797D20EC89F9CBF5",
+        "bytes": 10836
+      },
+      {
+        "path": "scripts/Test-FleaRescue.ps1",
+        "sha256": "1239261F9D416A43D143D51613CE6AFA91A16A4771575A903AC652FE331963B1",
+        "bytes": 6129
+      },
+      {
+        "path": "scripts/Test-FleaRoomCase.ps1",
+        "sha256": "34CE71BA7E1846DE49F4AE8865A827C55286F72F0E0146009E552A4E0AC91F3E",
+        "bytes": 4647
+      },
+      {
+        "path": "scripts/Test-Fragments.ps1",
+        "sha256": "AF974984210471742D7CB52BBEFAAF83862DA386EA18DCB313921BB767FB317A",
+        "bytes": 8326
+      },
+      {
+        "path": "scripts/Test-GatedAbilityProgress.ps1",
+        "sha256": "5CFCC4D9F9E4A9E98880ED72B19D3227078F94B7C48D3825E0A0A6C9E4257A07",
+        "bytes": 6391
+      },
+      {
+        "path": "scripts/Test-Gourmand.ps1",
+        "sha256": "E79CC9AAB4DFE015249D9BB5193C856D9E6381B6B2D450AD704FFEA23346DD95",
+        "bytes": 10583
+      },
+      {
+        "path": "scripts/Test-HitSilk.ps1",
+        "sha256": "935528CD34F4A8D3D6EB1F208C38F5775628D91F7DECFB948FEF62B39FD2E61E",
+        "bytes": 10178
+      },
+      {
+        "path": "scripts/Test-ItemFragmentSpotCheck.ps1",
+        "sha256": "E3DEF87C598DEDC13DE2A24BAAA061F3B3A7A84B25395365B9BE6F5B99549679",
+        "bytes": 14687
+      },
+      {
+        "path": "scripts/Test-LibraryEncounters.ps1",
+        "sha256": "DC8201F326846398145C6D044994FC57C147217F3288DC3CFD457E548B8632ED",
+        "bytes": 7427
+      },
+      {
+        "path": "scripts/Test-MossboneMother.ps1",
+        "sha256": "D5E4DD3DE6AC3866A325B374FC33C785AA5EFB1879D11AFB7DD1EDA299F67615",
+        "bytes": 10582
+      },
+      {
+        "path": "scripts/Test-Motion.ps1",
+        "sha256": "B7E78C0960AF5508033231C825DCDA0D9A44783E6D59EBF6C897A1271784BE49",
+        "bytes": 3282
+      },
+      {
+        "path": "scripts/Test-NativeBoss.ps1",
+        "sha256": "3110A1A469BE34572A7CED9E834902C9FD5AE829C10D77C10793DC436D7D45B5",
+        "bytes": 9859
+      },
+      {
+        "path": "scripts/Test-PaleOil.ps1",
+        "sha256": "85A709D71E9D6DAB752D4CEF469D1F5C917AB912833F1E3C1E48E66F8583CAE4",
+        "bytes": 5484
+      },
+      {
+        "path": "scripts/Test-Progress.ps1",
+        "sha256": "01EA756D170F3985609D06D812069FFFBE167F1AC188DD18FD8CCC0F701EEBA1",
+        "bytes": 12237
+      },
+      {
+        "path": "scripts/Test-ProgressCatalogGaps.ps1",
+        "sha256": "26DBC4919E6B1AEA3A81584ED79ED3299965EF83A9B4AAB9F65B08BA74432F7A",
+        "bytes": 18785
+      },
+      {
+        "path": "scripts/Test-ProgressRecovery.ps1",
+        "sha256": "344ED151ED77FE503FADA15E531DA0FA041264311274D089B3DA1536F81EF5EC",
+        "bytes": 11850
+      },
+      {
+        "path": "scripts/Test-Projectiles.ps1",
+        "sha256": "18CDF4EFD7555AC3CF248F9C853C4BDBF9CC554BFE011E4E95103D27CB73FC13",
+        "bytes": 9319
+      },
+      {
+        "path": "scripts/Test-QuestSync.ps1",
+        "sha256": "E712BFC2F42C0BB6FF0D58B9BF6798A48C9A1E602B37CC0894ECC772E041883D",
+        "bytes": 25238
+      },
+      {
+        "path": "scripts/Test-Rescue.ps1",
+        "sha256": "77A85881810AB95C827C1BECFFE6D7DC17B33BFC94ED8992CEBB09939BA903C8",
+        "bytes": 24266
+      },
+      {
+        "path": "scripts/Test-RescueWatchLink.ps1",
+        "sha256": "2DDACF5C764566C2903BEFE50618BAA355F642D13DB89617D15E6663590CF533",
+        "bytes": 31694
+      },
+      {
+        "path": "scripts/Test-Room.ps1",
+        "sha256": "E9AF0E943088CF11BE3C66616319277EF1C7BE083B03891824B832FB76915B0F",
+        "bytes": 10273
+      },
+      {
+        "path": "scripts/Test-RoomCase.ps1",
+        "sha256": "32A65A3DA2828171A92F813D025C118509D049DBE90EF80260ECFE2E2655BCAF",
+        "bytes": 4642
+      },
+      {
+        "path": "scripts/Test-RoomSuite.ps1",
+        "sha256": "4A79E0E8B564AE9002BD00ED218F4387C95CF1283D6FA39F5D49132206D08291",
+        "bytes": 13062
+      },
+      {
+        "path": "scripts/Test-RuleEntry.ps1",
+        "sha256": "83217671390DF7B661F044E7530CACF6DDBEFD42FCB63CD5FD2AF0B44FE1509B",
+        "bytes": 4818
+      },
+      {
+        "path": "scripts/Test-Rules.ps1",
+        "sha256": "15DCC6B5F28F57B6A6AC5A3466CA73E099A433352C62CE190AFAE79259E171D1",
+        "bytes": 4996
+      },
+      {
+        "path": "scripts/Test-SaveJoin.ps1",
+        "sha256": "BD5BFC0EA4415BF84BC43045F777234B094065E5CC2C3DBBAF29865A08D786DF",
+        "bytes": 7500
+      },
+      {
+        "path": "scripts/Test-ScriptSyntax.ps1",
+        "sha256": "E297C18B42D867384C29112C49DE4DC9CAF199BCD7B0214308682DC7E8EE3377",
+        "bytes": 790
+      },
+      {
+        "path": "scripts/Test-ShopMapProgress.ps1",
+        "sha256": "89269BA1CF538E9542A1DD8C6EB8BD7DF9571DE3A142BEF6D12A6308F621BBD3",
+        "bytes": 9261
+      },
+      {
+        "path": "scripts/Test-ShrineBoss.ps1",
+        "sha256": "A0717CE67FA31E5573508C8F7EB4FC943D2FB463E78C03AEFFE66C53E8CFEF5A",
+        "bytes": 22614
+      },
+      {
+        "path": "scripts/Test-ShrineContinuation.ps1",
+        "sha256": "5E79ABE7C3686A4E84497654CD68B27828417CF1237B5AB9AA3314F729F5C2F0",
+        "bytes": 4995
+      },
+      {
+        "path": "scripts/Test-SilkSoarEligibility.ps1",
+        "sha256": "915AE86DFBA1529978BAC879B69B19E0C57930DC0A426898543FE390AE16AD3D",
+        "bytes": 7191
+      },
+      {
+        "path": "scripts/Test-Skins.ps1",
+        "sha256": "9AE7AA6E8EB7421B84C6C71B87C6E534223EA490D906A95F19C27A66B4663542",
+        "bytes": 22033
+      },
+      {
+        "path": "scripts/Test-Song04.ps1",
+        "sha256": "9BA3CD7FDA69C2B23F2771AFEC7870C949D44E4852FD92A2BF7D3918AE182234",
+        "bytes": 27494
+      },
+      {
+        "path": "scripts/Test-StoryGates.ps1",
+        "sha256": "C6490D5946DF2AF2A86172A84339E91520174A7317E570B6BAF0981243130861",
+        "bytes": 28597
+      },
+      {
+        "path": "scripts/Test-Targeting.ps1",
+        "sha256": "8DDC8AEA2EFE8E6EA8AB668F91B976C873413D2792B91922B0C05A16F57ACF3F",
+        "bytes": 26762
+      },
+      {
+        "path": "scripts/Test-UnlockProgress.ps1",
+        "sha256": "09DA77449476896E59DAA5C2CF7C5490E01924EF2EB94FCEBAE65496C3AA4FF3",
+        "bytes": 9675
+      },
+      {
+        "path": "scripts/Test-Ux.ps1",
+        "sha256": "517538D76EB2C345B885D26A92B5D9F8489E19A8427622C8580A8791D7C9D941",
+        "bytes": 25716
+      },
+      {
+        "path": "scripts/Test-Visuals.ps1",
+        "sha256": "1EEFC687F20CC9A7A225B9141A820CE1FC5F8933015EDC03B3C5BD1344BF27D6",
+        "bytes": 21088
+      },
+      {
+        "path": "scripts/Test-WandererEncounter.ps1",
+        "sha256": "552831C42ABFD9317DD13E1CD7B8217BA3613710ECF97FD3F3AC108091F25287",
+        "bytes": 7720
+      },
+      {
+        "path": "scripts/Test-Watch.ps1",
+        "sha256": "9FEAC458984ABF4637182FCF30B1D8D7DA628FF783CAAB722933E3255516E261",
+        "bytes": 29336
+      },
+      {
+        "path": "scripts/game-target.json",
+        "sha256": "E84025AE87C606EEB868A3481A0C416F72AC846DBD7BB2111C1FCA9057FE0569",
+        "bytes": 1434
+      },
+      {
+        "path": "scripts/silkconnect_mcp.py",
+        "sha256": "F516CD13A0F3DC32A6CD4AABE1DF5FC5BA458DB3DB11B7EB2139EA906F442164",
+        "bytes": 12036
+      },
+      {
+        "path": "scripts/silksong_assets.py",
+        "sha256": "5149BA649582EDCA66A08F12D6697FBCE08D012C4B0EFA05AEED37868ED1B3EA",
+        "bytes": 22823
+      },
+      {
+        "path": "scripts/silksong_encounters.py",
+        "sha256": "BB50EE36EA792B3167844C58AAB06D321899D5D95101FED0013CA43E12838512",
+        "bytes": 4964
+      },
+      {
+        "path": "scripts/silksong_pickups.py",
+        "sha256": "666D6AF53429CA9A611B11800B547F6E7559E0F0F0E730A5772BF8B702940DAB",
+        "bytes": 6752
+      },
+      {
+        "path": "scripts/silksong_quests.py",
+        "sha256": "39BCEF6FF5C3EC771D51ED043F8DFF62D6F5A8AF5DACDAB3FC9F14212C59AEAA",
+        "bytes": 6890
+      },
+      {
+        "path": "tests/ProgressRules/Program.cs",
+        "sha256": "561A04C4715D9C2FE8ADA8AE750E127C5E8B12113E7BAA95CA9569CFC9BB9611",
+        "bytes": 35064
+      },
+      {
+        "path": "tests/ProgressRules/ProgressRules.csproj",
+        "sha256": "B97FA53402C40B8AE3ECD320BA4435619ADDCDBBFB5C3ADB8ECA2853A1C2894F",
+        "bytes": 874
+      },
+      {
+        "path": "tests/RescueRules/Program.cs",
+        "sha256": "573F8B046306468029CC1AC66CF72A69EF292600026B638717A29135D1CBD024",
+        "bytes": 22977
+      },
+      {
+        "path": "tests/RescueRules/RescueRules.csproj",
+        "sha256": "155769ACF76AD3D93FAE9326A37F43042AF490EA07BE41790E43A017ECCB7D9C",
+        "bytes": 572
+      },
+      {
+        "path": "tests/RoomRules/CombatPacketRules.cs",
+        "sha256": "B12E2243AB37DCA5C326886A615297084BC9007CF4325352384B257E974B0C63",
+        "bytes": 7319
+      },
+      {
+        "path": "tests/RoomRules/Program.cs",
+        "sha256": "FE6EF0A4FC136F627D4510DBEC17919F626569A80A2289D32DC94F01933AAD51",
+        "bytes": 72232
+      },
+      {
+        "path": "tests/RoomRules/RoomRules.csproj",
+        "sha256": "FCFF043992B8D4A991892AD52F1EA97648C5F0B6971310593BEB45FCD30BB4A9",
+        "bytes": 3519
+      },
+      {
+        "path": "tests/ScalingRules/Program.cs",
+        "sha256": "CE4BD2D68F27CD7756BAA18A83E83D510586BA6B7C259BC1793B0E77AD2202C3",
+        "bytes": 11265
+      },
+      {
+        "path": "tests/ScalingRules/ScalingRules.csproj",
+        "sha256": "4E9F5FEF8F0EE632B410F397C3348B8EDCAD2C8D1BB4D601E0061B80A49F9876",
+        "bytes": 423
+      },
+      {
+        "path": "tests/SkinRules/Program.cs",
+        "sha256": "95ED9389E52F33A24921FFA0A92DACD07153D7D4AB5397759D16A64537B5CA0A",
+        "bytes": 7927
+      },
+      {
+        "path": "tests/SkinRules/SkinRules.csproj",
+        "sha256": "34AE637F410FFCE770C15EC75B3404FABB7DCF37AFC935093CB40406A6D77A69",
+        "bytes": 379
+      },
+      {
+        "path": "tests/SpectateRules/Program.cs",
+        "sha256": "AC6F5F51C210EE86F738611A03BC60109933E4C898832D5923D345578D9D2DCC",
+        "bytes": 13896
+      },
+      {
+        "path": "tests/SpectateRules/SpectateRules.csproj",
+        "sha256": "967083C5840A98ECDACFEA0DE775972B7C0FEEDEE5C41167095E74219BBA959F",
+        "bytes": 414
+      },
+      {
+        "path": "tests/TargetingRules/Program.cs",
+        "sha256": "D6ACA573831DCE2C969181645D84E06538A1CAE13E907100B2208F045A283803",
+        "bytes": 13146
+      },
+      {
+        "path": "tests/TargetingRules/TargetingRules.csproj",
+        "sha256": "DE46FE1AA380A5BB56731A15EFB55AE79C6A5CD5647066594E8E92273D89274E",
+        "bytes": 486
+      },
+      {
+        "path": "tests/UxRules/Program.cs",
+        "sha256": "5FD81161C6ABC2DC651249F70F091215E1CB283E0FE5BED8939456AEEDEFA5B4",
+        "bytes": 21828
+      },
+      {
+        "path": "tests/UxRules/UxRules.csproj",
+        "sha256": "238C9DEA0516C530D7829EEAA6EEB8701AC5D18FF9CF46752CA9B9D196FE2F79",
+        "bytes": 846
+      },
+      {
+        "path": "tests/VisualRules/Program.cs",
+        "sha256": "F750995E1BF9F71154D5814DFCCF8EFC79AAD0C59EA33DC42CBD232D97FFD8D9",
+        "bytes": 7467
+      },
+      {
+        "path": "tests/VisualRules/VisualRules.csproj",
+        "sha256": "8B496AAA79E2A7E04459579FC4D56A85501F88BBFF42DF6553E2EB71DC78C782",
+        "bytes": 379
+      }
+    ],
+    "references": [
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/BepInEx/core/0Harmony.dll",
+        "sha256": "1A21CC03424FC82C3DD1346905D16494536B9595AE4162228D99FB7C285C1031",
+        "bytes": 204800
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/BepInEx/core/BepInEx.dll",
+        "sha256": "2674D3AECF3097BEE817ABE7E8BBCC42BF583DF51402069D5FCD4FBED55017CE",
+        "bytes": 127488
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+        "bytes": 7004160
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Newtonsoft.Json.dll",
+        "sha256": "A56146202232958F46BD6A28B5A7DA166AEA123EE0D646735A46E5C341DFBF1F",
+        "bytes": 691712
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/PlayMaker.dll",
+        "sha256": "6EBC8EE3F805576395CCA2AE391473F653128083C70B41F1E0AACBDB4FCC3EC9",
+        "bytes": 231936
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/TeamCherry.Localization.dll",
+        "sha256": "F75D2E376F525F395D627816F77DD976829A0984D1B0349ACC12AE4A8DA5D043",
+        "bytes": 22528
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/TeamCherry.TK2D.dll",
+        "sha256": "06287167843FEB2E3168299E03E26A70BD886AD6F90EE192A3257F70962E5700",
+        "bytes": 165888
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Unity.Addressables.dll",
+        "sha256": "B25BAF084F5A9AFA40D9DF616ED7BACBBE924AD7F57A87A00B48214241D70C17",
+        "bytes": 115712
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Unity.InputSystem.dll",
+        "sha256": "351B53A436FC004B7CD26F292D35DD9A37FC1C515626A266285CFFB317DC5C92",
+        "bytes": 1133056
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Unity.ResourceManager.dll",
+        "sha256": "BED3AAB61A5647C577095A7AB666F93E282E90200C757721012246B0364ACB08",
+        "bytes": 138752
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Unity.TextMeshPro.dll",
+        "sha256": "4088837F7000B1A1CC4BDEA0FDC268C54A154E8CED44F658E29E566DED2498FD",
+        "bytes": 445952
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.AnimationModule.dll",
+        "sha256": "479BC86BD530B66ADBC5FCA0D4E179FE921D767FE78D92C7A02AAEE286D0A84B",
+        "bytes": 213936
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.AudioModule.dll",
+        "sha256": "2611133959A044EA33B844FB94413340F4E3DECCD296DCD06C8D574F1925DAEB",
+        "bytes": 103344
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.CoreModule.dll",
+        "sha256": "D8A002249ED26FCC1FED013E444526C4341C055B95CDD3465B8B4EAD8CA033ED",
+        "bytes": 1796008
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.IMGUIModule.dll",
+        "sha256": "C5ABB9C5414B7D6CFC2DD712CC751571AE861B64CB8EA8937718BAEEDDB2E1F0",
+        "bytes": 206768
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.ImageConversionModule.dll",
+        "sha256": "3AEB24E2911B7E52424E12768C5E40C6D463F604930C91C0A1484B18206C1A7C",
+        "bytes": 28072
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.InputLegacyModule.dll",
+        "sha256": "128513BAC5777E8ED5D6DAC56D347590648D3DDCD7E0B43AE66ECF4AB0F84CDA",
+        "bytes": 42408
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.ParticleSystemModule.dll",
+        "sha256": "108143DFB08AC4077BB7C2F1AA69B1200170E63B4277B5013C66E09FF36CE501",
+        "bytes": 166832
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.Physics2DModule.dll",
+        "sha256": "F494DDDFD0B3A4C5A293C88D39240BAEAAE423C63EA1A1ED715256C81D1C5668",
+        "bytes": 200624
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.ScreenCaptureModule.dll",
+        "sha256": "246DCB04202E3418E01DCEECCDC6FBAAFDEC4C9B6C37A2F0965C59C6A353B98D",
+        "bytes": 22960
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.TextRenderingModule.dll",
+        "sha256": "74ED484AD51F862EB0D527E9BD8AF2AAB6B7F0822D134A896B32BB3100ED2E69",
+        "bytes": 46000
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.UI.dll",
+        "sha256": "1CA8AC07D293BE0CC276D2A5080E59D7997A1D5FFEA10BA04DC8BFA603502DA1",
+        "bytes": 265728
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.UIModule.dll",
+        "sha256": "D5EE690A08353A49EA39F113B5570BE8CC9D84096D023C00555A27F128E67E0E",
+        "bytes": 45480
+      },
+      {
+        "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/UnityEngine.dll",
+        "sha256": "F480F92218178AE80486742F6816E1B70116CCF563131BF1C94C1331856B6D8B",
+        "bytes": 170408
+      },
+      {
+        "path": "artifacts/upstream/ssmp-0.3.1/bin/SSMP.dll",
+        "sha256": "AF2B6E4ACB60A1E8362FE8E691DF207C3E0FD5217475ED8994CDD0CC0CE2AAF8",
+        "bytes": 1976832
+      }
+    ]
+  },
+  "git": {
+    "branch": "codex/bootstrap",
+    "head": null,
+    "initialTrackedFiles": 0,
+    "initialInventory": "artifacts/pre-integration-20261202/initial-source.json",
+    "baselineSourceDigest": "826B5597CAEEC6AC0E6E6A763DA6B7A4BEC527C0D210165C79E70A82DC3416D1",
+    "reviewableBaseline": "staged text-only snapshot; exact tree and audit in artifacts/pre-integration-20261202/git-baseline.json; no commit created"
+  },
+  "game": {
+    "version": "1.0.30000",
+    "steamBuild": "22479045",
+    "unity": "6000.0.50f1-uum-100966-branch1",
+    "assemblyMvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+    "hashes": [
+      {
+        "path": "Hollow Knight Silksong_Data\\globalgamemanagers",
+        "expected": "6B68A9CAFD0856EFC8357AF92F939E80564C361F77FB2C61AB067BB59356DA49",
+        "actual": "6B68A9CAFD0856EFC8357AF92F939E80564C361F77FB2C61AB067BB59356DA49",
+        "matched": true
+      },
+      {
+        "path": "Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+        "expected": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+        "actual": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+        "matched": true
+      },
+      {
+        "path": "Hollow Knight Silksong_Data\\boot.config",
+        "expected": "AE4EEAD683ABC5AF2B26D3A5CFEEC0D6F822EC23C6C56A950E23818838F26C0E",
+        "actual": "AE4EEAD683ABC5AF2B26D3A5CFEEC0D6F822EC23C6C56A950E23818838F26C0E",
+        "matched": true
+      },
+      {
+        "path": "UnityPlayer.dll",
+        "expected": "5EADAEC116A9810C68A3C67BC9AD07C6F233BADEB06533987CE27DEFF471B21D",
+        "actual": "5EADAEC116A9810C68A3C67BC9AD07C6F233BADEB06533987CE27DEFF471B21D",
+        "matched": true
+      }
+    ],
+    "ssmpSha256": "AF2B6E4ACB60A1E8362FE8E691DF207C3E0FD5217475ED8994CDD0CC0CE2AAF8"
+  },
+  "checks": {
+    "buildWithSsmp": {
+      "status": "passed",
+      "warnings": 0,
+      "errors": 0
+    },
+    "pluginStartup": {
+      "status": "passed",
+      "session": "artifacts/pre-integration-20261202/rc3-session.json",
+      "profiles": [
+        {
+          "profile": "preint-rc3-a",
+          "pid": 3556,
+          "manifest": "artifacts/profiles/preint-rc3-a/runs/20261202-142109-007-62131404/run.json"
+        },
+        {
+          "profile": "preint-rc3-b",
+          "pid": 30160,
+          "manifest": "artifacts/profiles/preint-rc3-b/runs/20261202-142108-948-ec21d321/run.json"
+        }
+      ]
+    },
+    "noSsmpPlugin": {
+      "status": "passed",
+      "warnings": 0,
+      "errors": 0,
+      "log": "artifacts/pre-integration-20261202/final-no-ssmp-plugin.log"
+    },
+    "noSsmpHarness": {
+      "status": "unsupported-invocation-failed",
+      "log": "artifacts/pre-integration-20261202/final-no-ssmp-build.log",
+      "reason": "Existing combat probes require WITH_SSMP. No-SSMP validation was rerun on plugin csproj only; use -NoHarness for that variant."
+    },
+    "powerShell": {
+      "status": "passed",
+      "scripts": 65,
+      "log": "artifacts/pre-integration-20261202/final-syntax.log"
+    },
+    "devTools": {
+      "status": "passed",
+      "withGameAssets": true,
+      "ruleEntryIntegration": true,
+      "log": "artifacts/pre-integration-20261202/final-devtools.log"
+    },
+    "pythonMcpSyntax": {
+      "status": "passed",
+      "log": "artifacts/pre-integration-20261202/mcp-python-syntax.log"
+    },
+    "rules": {
+      "status": "passed",
+      "scope": "all-suites",
+      "passed": 1677,
+      "suites": [
+        {
+          "suite": "ProgressRules",
+          "passed": 340,
+          "status": "passed"
+        },
+        {
+          "suite": "RescueRules",
+          "passed": 85,
+          "status": "passed"
+        },
+        {
+          "suite": "RoomRules",
+          "passed": 607,
+          "status": "passed"
+        },
+        {
+          "suite": "ScalingRules",
+          "passed": 71,
+          "status": "passed"
+        },
+        {
+          "suite": "SkinRules",
+          "passed": 37,
+          "status": "passed"
+        },
+        {
+          "suite": "SpectateRules",
+          "passed": 56,
+          "status": "passed"
+        },
+        {
+          "suite": "TargetingRules",
+          "passed": 90,
+          "status": "passed"
+        },
+        {
+          "suite": "UxRules",
+          "passed": 250,
+          "status": "passed"
+        },
+        {
+          "suite": "VisualRules",
+          "passed": 141,
+          "status": "passed"
+        }
+      ],
+      "report": "artifacts/pre-integration-20261202/final-all-rules/report.json",
+      "countsAreCoverage": false
+    }
+  },
+  "runtime": {
+    "cog": {
+      "status": "passed",
+      "host": "artifacts/profiles/preint-rc3-a/runs/20261202-142109-007-62131404/native-cog-28574-635207a1",
+      "guest": "artifacts/profiles/preint-rc3-b/runs/20261202-142108-948-ec21d321/native-cog-28574-ab75a7cd",
+      "command": "Test-NativeBoss.ps1 -HostProfile preint-rc3-a -GuestProfile preint-rc3-b -Port 28574 -MotionEvidence -MidPhaseHandoff -Finish -KeepClients -ReuseClients",
+      "scope": [
+        "native left1 arrival and entrance clearance",
+        "visitor-local outside/late admission",
+        "real replica needle damage",
+        "phase-two three-core-actor promotion",
+        "native terminal and completed-before-local-entry continuation",
+        "both original floor exits to Cog_04"
+      ],
+      "floorExits": [
+        {
+          "case": "artifacts/profiles/preint-rc3-a/runs/20261202-142109-007-62131404/native-cog-28574-635207a1",
+          "floor": {
+            "ts": "2026-12-02T06:28:16.413Z",
+            "t": 411.1,
+            "scene": "Cog_Dancers",
+            "visit": 13,
+            "slot": 1,
+            "ready": true,
+            "gameState": "PLAYING",
+            "inTransition": false,
+            "paused": false,
+            "fps": 56,
+            "vSyncCount": 0,
+            "targetFrameRate": 60,
+            "timeScale": 1,
+            "audioMuted": true,
+            "hero": {
+              "x": 42.575,
+              "y": 4.597,
+              "facingRight": true,
+              "onGround": true,
+              "dead": false,
+              "canInput": true,
+              "controlRelinquished": false,
+              "hunterMeterHits": 0,
+              "canAttack": true,
+              "attacking": false,
+              "dashing": false,
+              "hazardDeath": false,
+              "hazardRespawning": false,
+              "attackCooldown": -0.000667667,
+              "animation": {
+                "clip": "Idle",
+                "playing": true,
+                "time": 3.31875038,
+                "enabled": true,
+                "replicaControlled": false,
+                "completionCallback": true
+              }
+            },
+            "objects": [
+              {
+                "name": "gate ground",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 0,
+                "x": 44.142,
+                "y": 4.965,
+                "fsms": [
+                  {
+                    "name": "OpenClose",
+                    "state": "Open",
+                    "enabled": true
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor[0]/terrain collider[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 38.302,
+                "y": -12.512,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      34.806,
+                      -13.786
+                    ],
+                    "size": [
+                      2.023,
+                      3.609
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider (1)",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor[0]/terrain collider (1)[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 24.042,
+                "y": 2.483,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      27.783,
+                      1.202
+                    ],
+                    "size": [
+                      5.565,
+                      3.597
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider closed",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor[0]/terrain collider closed[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 33.55,
+                "y": 2.477,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      32.149,
+                      1.2
+                    ],
+                    "size": [
+                      6.226,
+                      3.604
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor (1)[0]/terrain collider[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 41.718,
+                "y": -12.512,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      40.014,
+                      -13.786
+                    ],
+                    "size": [
+                      12.438,
+                      3.609
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider (1)",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor (1)[0]/terrain collider (1)[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 55.978,
+                "y": 2.483,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      52.093,
+                      1.202
+                    ],
+                    "size": [
+                      5.277,
+                      3.597
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider closed",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor (1)[0]/terrain collider closed[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 46.47,
+                "y": 2.477,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      47.871,
+                      1.2
+                    ],
+                    "size": [
+                      6.226,
+                      3.604
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "ground consistency terrain collider",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/ground consistency terrain collider[0]",
+                "active": false,
+                "activeSelf": false,
+                "layer": 8,
+                "x": 44.142,
+                "y": 2.545,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": false,
+                    "trigger": false,
+                    "center": [
+                      44.142,
+                      2.545
+                    ],
+                    "size": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "ground mid terrain collider",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/ground mid terrain collider[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 44.142,
+                "y": 2.545,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      40.017,
+                      -2.148
+                    ],
+                    "size": [
+                      12.157,
+                      10.355
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "hero blocker top",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/hero blocker top[0]",
+                "active": false,
+                "activeSelf": false,
+                "layer": 8,
+                "x": 44.142,
+                "y": 29.405,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": false,
+                    "trigger": false,
+                    "center": [
+                      44.142,
+                      29.405
+                    ],
+                    "size": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              }
+            ],
+            "objectLimit": 50
+          },
+          "exit": {
+            "ok": true,
+            "id": "2bce2c032a504be986d7e00f0ad62f5e",
+            "status": "waitMatched",
+            "reply": "[probe] event=warp.result run=4f46d056a5ce4d8fb20cfe63780176d7 seq=1476 ts=2026-12-02T06:28:19.585Z t=414.272 frame=20327 visit=14 scene=\"Cog_04\" slot=1 request=2bce2c032a504be986d7e00f0ad62f5e status=waitMatched",
+            "data": {
+              "matched": true,
+              "elapsedMs": 0,
+              "snapshot": {
+                "scene": "Cog_04",
+                "visit": 14,
+                "slot": 1,
+                "ready": true,
+                "menuReady": false,
+                "connected": true,
+                "roomReady": true,
+                "hosting": true,
+                "hero": {
+                  "x": 29.5,
+                  "y": 144.613,
+                  "onGround": false,
+                  "canInput": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "case": "artifacts/profiles/preint-rc3-b/runs/20261202-142108-948-ec21d321/native-cog-28574-ab75a7cd",
+          "floor": {
+            "ts": "2026-12-02T06:28:21.55Z",
+            "t": 416.177,
+            "scene": "Cog_Dancers",
+            "visit": 15,
+            "slot": 2,
+            "ready": true,
+            "gameState": "PLAYING",
+            "inTransition": false,
+            "paused": false,
+            "fps": 60,
+            "vSyncCount": 0,
+            "targetFrameRate": 60,
+            "timeScale": 1,
+            "audioMuted": true,
+            "hero": {
+              "x": 39.625,
+              "y": 4.597,
+              "facingRight": true,
+              "onGround": true,
+              "dead": false,
+              "canInput": true,
+              "controlRelinquished": false,
+              "hunterMeterHits": 0,
+              "canAttack": true,
+              "attacking": false,
+              "dashing": false,
+              "hazardDeath": false,
+              "hazardRespawning": false,
+              "attackCooldown": 0,
+              "animation": {
+                "clip": "Idle Hurt",
+                "playing": true,
+                "time": 24.74024,
+                "enabled": true,
+                "replicaControlled": false,
+                "completionCallback": true
+              }
+            },
+            "objects": [
+              {
+                "name": "gate ground",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 0,
+                "x": 44.142,
+                "y": 4.965,
+                "fsms": [
+                  {
+                    "name": "OpenClose",
+                    "state": "Open",
+                    "enabled": true
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor[0]/terrain collider[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 38.302,
+                "y": -12.512,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      34.806,
+                      -13.786
+                    ],
+                    "size": [
+                      2.023,
+                      3.609
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider (1)",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor[0]/terrain collider (1)[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 24.042,
+                "y": 2.483,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      27.783,
+                      1.202
+                    ],
+                    "size": [
+                      5.565,
+                      3.597
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider closed",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor[0]/terrain collider closed[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 33.55,
+                "y": 2.477,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      32.149,
+                      1.2
+                    ],
+                    "size": [
+                      6.226,
+                      3.604
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor (1)[0]/terrain collider[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 41.718,
+                "y": -12.512,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      40.014,
+                      -13.786
+                    ],
+                    "size": [
+                      12.438,
+                      3.609
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider (1)",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor (1)[0]/terrain collider (1)[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 55.978,
+                "y": 2.483,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      52.093,
+                      1.202
+                    ],
+                    "size": [
+                      5.277,
+                      3.597
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "terrain collider closed",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/Cog Dancers Trapdoor (1)[0]/terrain collider closed[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 46.47,
+                "y": 2.477,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      47.871,
+                      1.2
+                    ],
+                    "size": [
+                      6.226,
+                      3.604
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "ground consistency terrain collider",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/ground consistency terrain collider[0]",
+                "active": false,
+                "activeSelf": false,
+                "layer": 8,
+                "x": 44.142,
+                "y": 2.545,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": false,
+                    "trigger": false,
+                    "center": [
+                      44.142,
+                      2.545
+                    ],
+                    "size": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "ground mid terrain collider",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/ground mid terrain collider[0]",
+                "active": true,
+                "activeSelf": true,
+                "layer": 8,
+                "x": 44.142,
+                "y": 2.545,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": true,
+                    "trigger": false,
+                    "center": [
+                      40.017,
+                      -2.148
+                    ],
+                    "size": [
+                      12.157,
+                      10.355
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "hero blocker top",
+                "path": "Boss Scene[0]/Battle Gates[0]/gate ground[0]/hero blocker top[0]",
+                "active": false,
+                "activeSelf": false,
+                "layer": 8,
+                "x": 44.142,
+                "y": 29.405,
+                "colliders": [
+                  {
+                    "type": "BoxCollider2D",
+                    "enabled": true,
+                    "active": false,
+                    "trigger": false,
+                    "center": [
+                      44.142,
+                      29.405
+                    ],
+                    "size": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              }
+            ],
+            "objectLimit": 50
+          },
+          "exit": {
+            "ok": true,
+            "id": "27cb95419b3c46959d326b3d3d26cf75",
+            "status": "waitMatched",
+            "reply": "[probe] event=warp.result run=c9c4a323f20f4260b291bcc35d22f46f seq=1049 ts=2026-12-02T06:28:24.484Z t=419.110 frame=20943 visit=16 scene=\"Cog_04\" slot=2 request=27cb95419b3c46959d326b3d3d26cf75 status=waitMatched",
+            "data": {
+              "matched": true,
+              "elapsedMs": 0,
+              "snapshot": {
+                "scene": "Cog_04",
+                "visit": 16,
+                "slot": 2,
+                "ready": true,
+                "menuReady": false,
+                "connected": true,
+                "roomReady": true,
+                "hosting": false,
+                "hero": {
+                  "x": 29.5,
+                  "y": 143.474,
+                  "onGround": true,
+                  "canInput": true
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "shrine": {
+      "status": "passed",
+      "host": "artifacts/profiles/preint-rc3-a/runs/20261202-142109-007-62131404/native-shrine-28573-83255eae",
+      "guest": "artifacts/profiles/preint-rc3-b/runs/20261202-142108-948-ec21d321/native-shrine-28573-70b7aa99",
+      "command": "Test-ShrineBoss.ps1 -Run -HostProfile preint-rc3-a -GuestProfile preint-rc3-b -HostFixture artifacts/fixtures/host-default.dat -GuestFixture artifacts/fixtures/guest-default.dat -Port 28573 -Handoff -Finish",
+      "scope": [
+        "native top1 retry entrance, local outside protection, late entry",
+        "replica needle native HP settlement",
+        "core promotion and restored callback release",
+        "rejoin and actual post-handoff needle damage",
+        "same-attempt fake death and native refill",
+        "three actual Cast Bind inputs on each visitor",
+        "native grant and both Memory_Needolin arrivals"
+      ],
+      "result": {
+        "status": "passed",
+        "completedUtc": "2026-12-02T06:23:54.1904710Z",
+        "entry": "top1",
+        "handoff": true,
+        "finalMemory": true,
+        "attempt": 1,
+        "nativeBindInputs": [
+          3,
+          3
+        ],
+        "caseDirs": [
+          "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-a\\runs\\20261202-142109-007-62131404\\native-shrine-28573-83255eae",
+          "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-b\\runs\\20261202-142108-948-ec21d321\\native-shrine-28573-70b7aa99"
+        ],
+        "limitations": [
+          "First-conversation dialogue is not covered.",
+          "Post-Memory return, completion-before-entry and reopened physical exit still need a dedicated continuation case."
+        ]
+      },
+      "continuation": {
+        "status": "passed",
+        "report": "artifacts/pre-integration-20261202/rc3-shrine-continuation/report.json",
+        "scope": [
+          "owned-completed native top1 revisit without local reward replay",
+          "left gate physical crossing on both visitors",
+          "right1 native exit to Belltown_06 on both visitors"
+        ],
+        "limits": [
+          "Native transition setup from Memory is not physical Memory-puzzle return acceptance.",
+          "Top gate inward traversal is covered by the preceding entry case; outward top exit remains comprehensive regression.",
+          "Completion-before-entry for an unowned visitor is a separate case."
+        ]
+      }
+    }
+  },
+  "performance": {
+    "basis": "single same-script Cog phase-two handoff snapshot on same local game/profiles class; inclusive scene-visit timing, not per-frame budget guarantee; comparator diagnostic was executed AFTER handoff.json",
+    "baseline": {
+      "plugin": "A15BDF57F45DEBC14D31161E619AE9B62CE4A1875144D2CDEC971A6A037FC7BE",
+      "harness": "0C98E43D71C3ADF7F18DFE28E1D35F4F317209B14E105AC11EC2CC9329F336E8",
+      "evidence": "artifacts/profiles/preint-base2-a/runs/20261202-132221-572-6399783f/native-cog-28563-2de6e6e3/handoff.json"
+    },
+    "candidateEvidence": "artifacts/profiles/preint-rc3-a/runs/20261202-142109-007-62131404/native-cog-28574-635207a1/handoff.json",
+    "comparison": [
+      {
+        "metric": "NativeFsmCheckpoint.SceneIndex",
+        "baseline": {
+          "calls": 1,
+          "meanMs": 8.111,
+          "maxMs": 8.111
+        },
+        "candidate": {
+          "calls": 1,
+          "meanMs": 6.927,
+          "maxMs": 6.927
+        },
+        "maxChangePercent": -14.6
+      },
+      {
+        "metric": "NativeFsmCheckpoint.Restore",
+        "baseline": {
+          "calls": 3,
+          "meanMs": 18.52,
+          "maxMs": 50.425
+        },
+        "candidate": {
+          "calls": 3,
+          "meanMs": 17.658,
+          "maxMs": 36.933
+        },
+        "maxChangePercent": -26.76
+      },
+      {
+        "metric": "CombatRuntime.Tick",
+        "baseline": {
+          "calls": 1801,
+          "meanMs": 0.513,
+          "maxMs": 181.958
+        },
+        "candidate": {
+          "calls": 1753,
+          "meanMs": 0.475,
+          "maxMs": 134.007
+        },
+        "maxChangePercent": -26.35
+      }
+    ],
+    "additionalTimings": {
+      "WorldCombat.Sample": {
+        "calls": 132,
+        "meanMs": 1.647,
+        "maxMs": 20.557
+      },
+      "PresentationCodec.Encode": {
+        "calls": 87,
+        "meanMs": 0.062,
+        "maxMs": 0.243
+      },
+      "WorldCombat.Tick": {
+        "calls": 3506,
+        "meanMs": 0.423,
+        "maxMs": 133.987
+      },
+      "CombatRuntime.Tick": {
+        "calls": 1753,
+        "meanMs": 0.475,
+        "maxMs": 134.007
+      },
+      "CombatRuntime.Sample": {
+        "calls": 131,
+        "meanMs": 1.92,
+        "maxMs": 20.782
+      },
+      "PresentationCodec.Decode": {
+        "calls": 252,
+        "meanMs": 0.057,
+        "maxMs": 0.365
+      },
+      "NativeFsmCheckpoint.Parse": {
+        "calls": 3,
+        "meanMs": 0.432,
+        "maxMs": 0.602
+      },
+      "NativeFsmCheckpoint.SceneIndex": {
+        "calls": 1,
+        "meanMs": 6.927,
+        "maxMs": 6.927
+      },
+      "NativeFsmCheckpoint.PrepareComponents": {
+        "calls": 3,
+        "meanMs": 5.266,
+        "maxMs": 14.637
+      },
+      "NativeFsmCheckpoint.PrepareCallbacks": {
+        "calls": 3,
+        "meanMs": 0.319,
+        "maxMs": 0.511
+      },
+      "NativeFsmCheckpoint.Apply": {
+        "calls": 3,
+        "meanMs": 0.331,
+        "maxMs": 0.533
+      },
+      "NativeFsmCheckpoint.Restore": {
+        "calls": 3,
+        "meanMs": 17.658,
+        "maxMs": 36.933
+      },
+      "NativePhysicsSubscriptions.RemoveOwned": {
+        "calls": 3,
+        "meanMs": 37.244,
+        "maxMs": 37.888
+      },
+      "NativeFsmCheckpoint.RebindCallbacks": {
+        "calls": 3,
+        "meanMs": 38.469,
+        "maxMs": 38.974
+      },
+      "ReplicaPresentation.Capture": {
+        "calls": 6,
+        "meanMs": 0.441,
+        "maxMs": 1.672
+      },
+      "NativeComponentCheckpoint.Capture": {
+        "calls": 3,
+        "meanMs": 2.116,
+        "maxMs": 5.782
+      },
+      "NativePhysicsSubscriptions.Capture": {
+        "calls": 3,
+        "meanMs": 0.936,
+        "maxMs": 1.767
+      },
+      "NativeFsmCheckpoint.Capture": {
+        "calls": 3,
+        "meanMs": 4.656,
+        "maxMs": 10.088
+      },
+      "network": {
+        "EncounterBaseline": {
+          "packets": 6,
+          "bytes": 830,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 142
+        },
+        "WorldBaseline": {
+          "packets": 8,
+          "bytes": 1072,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 134
+        },
+        "WorldReady": {
+          "packets": 2,
+          "bytes": 268,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 134
+        },
+        "PlayerPresentation": {
+          "packets": 195,
+          "bytes": 34379,
+          "nativeBytes": 0,
+          "presentationBytes": 22484,
+          "maxBytes": 185
+        },
+        "EncounterReady": {
+          "packets": 3,
+          "bytes": 387,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 129
+        },
+        "EncounterSnapshot": {
+          "packets": 2,
+          "bytes": 282,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 141
+        },
+        "WorldSnapshot": {
+          "packets": 27,
+          "bytes": 80876,
+          "nativeBytes": 63443,
+          "presentationBytes": 11646,
+          "maxBytes": 4193
+        },
+        "WorldPose": {
+          "packets": 1422,
+          "bytes": 250847,
+          "nativeBytes": 0,
+          "presentationBytes": 112913,
+          "maxBytes": 1463
+        },
+        "WorldCheckpoint": {
+          "packets": 105,
+          "bytes": 265860,
+          "nativeBytes": 243495,
+          "presentationBytes": 0,
+          "maxBytes": 4057
+        },
+        "EncounterEnter": {
+          "packets": 1,
+          "bytes": 129,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 129
+        },
+        "WorldHitRequest": {
+          "packets": 15,
+          "bytes": 16215,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 1081
+        },
+        "WorldHit": {
+          "packets": 15,
+          "bytes": 16215,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 1081
+        },
+        "WorldHitResult": {
+          "packets": 15,
+          "bytes": 16215,
+          "nativeBytes": 0,
+          "presentationBytes": 0,
+          "maxBytes": 1081
+        }
+      },
+      "window": {
+        "scope": "scene-visit",
+        "visit": 13,
+        "seconds": 34.245674,
+        "trafficBasis": "serialized bytes including server forwarding; excludes UDP framing"
+      }
+    },
+    "readOnlyEquivalence": {
+      "scope": "four alternating original/candidate index runs on the same paused main-thread scene, exact key/object comparison; original index outside enclosing capture context; diagnostic timings cannot substitute actual promotion timings; proxy timer always original first, order bias retained",
+      "cog": {
+        "scope": "read-only alternating main-thread index comparison; not gameplay",
+        "rows": [
+          {
+            "iteration": 0,
+            "originalMs": 131.2204,
+            "candidateMs": 7.6639,
+            "originalCount": 4043,
+            "candidateCount": 4043,
+            "missingOrChanged": [],
+            "extra": []
+          },
+          {
+            "iteration": 1,
+            "originalMs": 139.5183,
+            "candidateMs": 7.6391,
+            "originalCount": 4043,
+            "candidateCount": 4043,
+            "missingOrChanged": [],
+            "extra": []
+          },
+          {
+            "iteration": 2,
+            "originalMs": 118.5425,
+            "candidateMs": 9.651100000000001,
+            "originalCount": 4043,
+            "candidateCount": 4043,
+            "missingOrChanged": [],
+            "extra": []
+          },
+          {
+            "iteration": 3,
+            "originalMs": 121.24350000000001,
+            "candidateMs": 9.362400000000001,
+            "originalCount": 4043,
+            "candidateCount": 4043,
+            "missingOrChanged": [],
+            "extra": []
+          }
+        ],
+        "proxyRows": [
+          {
+            "originalMs": 57.7749,
+            "candidateMs": 48.0249,
+            "originalCount": 323,
+            "candidateCount": 323,
+            "matched": true
+          },
+          {
+            "originalMs": 54.6655,
+            "candidateMs": 39.843700000000005,
+            "originalCount": 323,
+            "candidateCount": 323,
+            "matched": true
+          },
+          {
+            "originalMs": 59.7287,
+            "candidateMs": 40.466300000000004,
+            "originalCount": 323,
+            "candidateCount": 323,
+            "matched": true
+          },
+          {
+            "originalMs": 56.163500000000006,
+            "candidateMs": 38.9519,
+            "originalCount": 323,
+            "candidateCount": 323,
+            "matched": true
+          }
+        ],
+        "matched": true
+      },
+      "shrine": [
+        {
+          "scope": "read-only alternating main-thread index comparison; not gameplay",
+          "rows": [
+            {
+              "iteration": 0,
+              "originalMs": 118.5218,
+              "candidateMs": 3.7915,
+              "originalCount": 2318,
+              "candidateCount": 2318,
+              "missingOrChanged": [],
+              "extra": []
+            },
+            {
+              "iteration": 1,
+              "originalMs": 124.8516,
+              "candidateMs": 4.1497,
+              "originalCount": 2318,
+              "candidateCount": 2318,
+              "missingOrChanged": [],
+              "extra": []
+            },
+            {
+              "iteration": 2,
+              "originalMs": 121.9992,
+              "candidateMs": 4.6167,
+              "originalCount": 2318,
+              "candidateCount": 2318,
+              "missingOrChanged": [],
+              "extra": []
+            },
+            {
+              "iteration": 3,
+              "originalMs": 120.3568,
+              "candidateMs": 4.1282000000000005,
+              "originalCount": 2318,
+              "candidateCount": 2318,
+              "missingOrChanged": [],
+              "extra": []
+            }
+          ],
+          "proxyRows": [
+            {
+              "originalMs": 59.636900000000004,
+              "candidateMs": 44.055800000000005,
+              "originalCount": 260,
+              "candidateCount": 260,
+              "matched": true
+            },
+            {
+              "originalMs": 54.3448,
+              "candidateMs": 38.0312,
+              "originalCount": 260,
+              "candidateCount": 260,
+              "matched": true
+            },
+            {
+              "originalMs": 51.8301,
+              "candidateMs": 36.047200000000004,
+              "originalCount": 260,
+              "candidateCount": 260,
+              "matched": true
+            },
+            {
+              "originalMs": 55.523300000000006,
+              "candidateMs": 35.648,
+              "originalCount": 260,
+              "candidateCount": 260,
+              "matched": true
+            }
+          ],
+          "matched": true
+        },
+        {
+          "scope": "read-only alternating main-thread index comparison; not gameplay",
+          "rows": [
+            {
+              "iteration": 0,
+              "originalMs": 119.4461,
+              "candidateMs": 4.0682,
+              "originalCount": 2318,
+              "candidateCount": 2318,
+              "missingOrChanged": [],
+              "extra": []
+            },
+            {
+              "iteration": 1,
+              "originalMs": 116.4012,
+              "candidateMs": 3.6631,
+              "originalCount": 2318,
+              "candidateCount": 2318,
+              "missingOrChanged": [],
+              "extra": []
+            },
+            {
+              "iteration": 2,
+              "originalMs": 118.4204,
+              "candidateMs": 3.9287,
+              "originalCount": 2318,
+              "candidateCount": 2318,
+              "missingOrChanged": [],
+              "extra": []
+            },
+            {
+              "iteration": 3,
+              "originalMs": 120.78020000000001,
+              "candidateMs": 3.8228,
+              "originalCount": 2318,
+              "candidateCount": 2318,
+              "missingOrChanged": [],
+              "extra": []
+            }
+          ],
+          "proxyRows": [
+            {
+              "originalMs": 68.5875,
+              "candidateMs": 31.7053,
+              "originalCount": 260,
+              "candidateCount": 260,
+              "matched": true
+            },
+            {
+              "originalMs": 50.4705,
+              "candidateMs": 35.5357,
+              "originalCount": 260,
+              "candidateCount": 260,
+              "matched": true
+            },
+            {
+              "originalMs": 54.156600000000005,
+              "candidateMs": 34.7805,
+              "originalCount": 260,
+              "candidateCount": 260,
+              "matched": true
+            },
+            {
+              "originalMs": 51.1165,
+              "candidateMs": 32.901,
+              "originalCount": 260,
+              "candidateCount": 260,
+              "matched": true
+            }
+          ],
+          "matched": true
+        }
+      ],
+      "evidence": [
+        "artifacts/pre-integration-20261202/rc3-cog-index.json",
+        "artifacts/pre-integration-20261202/rc3-shrine-continuation/0-scene-index-equivalence.json",
+        "artifacts/pre-integration-20261202/rc3-shrine-continuation/1-scene-index-equivalence.json"
+      ]
+    },
+    "historical": {
+      "plugin": "FD7F0741954A9EBD8E8A40A7AB2DED1404D973502E76BE477BE1E6542B3A177A",
+      "sceneIndexMs": 122.193,
+      "restoreMaxMs": 174.241,
+      "tickMaxMs": 221.27,
+      "scope": "different historical binary; not current baseline or causal comparison"
+    },
+    "limitations": [
+      "single visit maxima depend on phase and warm-up; no multi-run confidence interval",
+      "134.007ms Tick maximum remains a visible hitch; dense capture/projectile/public-network budgets are still comprehensive-test work",
+      "read-only diagnostics deliberately stall a frame and are not gameplay acceptance"
+    ]
+  },
+  "retainedFailures": [
+    {
+      "log": "baseline-cog.log",
+      "kind": "test-driver",
+      "reason": "visitor drifted back out through left1; corrected entrance clearance"
+    },
+    {
+      "log": "baseline-cog-retry.log",
+      "kind": "profile-fixture",
+      "reason": "attempted profile reuse rejected unexpected plugin entries; fresh isolated pair used"
+    },
+    {
+      "log": "candidate-cog.log",
+      "kind": "product",
+      "reason": "native floor remained Closed while side gates opened; OPEN-only receiver registration fixed"
+    },
+    {
+      "log": "final-cog.log",
+      "kind": "test-driver",
+      "reason": "guest fixed-direction jump route overshot an already-open aperture; bounded x=32 route fixed; supplemental route evidence retained"
+    },
+    {
+      "log": "shrine-runtime.log",
+      "kind": "test-driver",
+      "reason": "no actual Cast in Rebind Ready; later script handles both native input states"
+    },
+    {
+      "log": "shrine-runtime-retry.log",
+      "kind": "test-observation-race",
+      "reason": "driver-ready check sampled before following frame; bounded wait fixed"
+    },
+    {
+      "log": "shrine-runtime-retry2.log",
+      "kind": "test-driver",
+      "reason": "single attack during native Tele In whiffed; bounded real attacks now wait for actual HP decrement"
+    },
+    {
+      "log": "rc-shrine.log",
+      "kind": "product",
+      "reason": "missing exact retired Spinner AtkBell dependency blocked core promotion; precise retirement authority now retained"
+    },
+    {
+      "log": "rc2-shrine.log",
+      "kind": "test-driver",
+      "reason": "Attack did not confirm native Needolin message; CIL proved QuickCast is accepted"
+    },
+    {
+      "log": "rc2-shrine-retry.log",
+      "kind": "product-diagnostic",
+      "reason": "native Memory transition destroyed old FSM; inventory now checks Unity object and Fsm active state lifetime"
+    }
+  ],
+  "logs": {
+    "review": "artifacts/pre-integration-20261202/final-log-review.json",
+    "profiles": [
+      {
+        "profile": "preint-rc3-a",
+        "pid": 3556,
+        "stillRunning": false,
+        "files": [
+          {
+            "path": "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-a\\runs\\20261202-142109-007-62131404\\Player.log",
+            "bytes": 12686,
+            "sha256": "AF3D60D139B9C3037BB81503D44C857949A1C8E1D629A8D0E3495391BDDCD168"
+          },
+          {
+            "path": "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-a\\runs\\20261202-142109-007-62131404\\BepInEx.log",
+            "bytes": 369861,
+            "sha256": "434FE9922D5E2B4B982213D7B0576823633F45AD72CFC1D559BA4E9424E9FA72"
+          },
+          {
+            "path": "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-a\\runs\\20261202-142109-007-62131404\\events.jsonl",
+            "bytes": 573882,
+            "sha256": "370ECA0F8DEA1FFBD42166802A12C1B9620CC5D3D74432980C71B55C884BC015"
+          },
+          {
+            "path": "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-a\\runs\\20261202-142109-007-62131404\\run.json",
+            "bytes": 1818,
+            "sha256": "D3D8FB7A9B7D85A23C125FC41842809EEC88A4E602F9CBBB21C9789FC36C5474"
+          }
+        ],
+        "eventRecords": 1504,
+        "failedRpcResults": [],
+        "logHeaders": [
+          {
+            "file": "Player.log",
+            "line": 126,
+            "text": "InvalidOperationException: Cannot send data when client addon has no ID"
+          },
+          {
+            "file": "Player.log",
+            "line": 169,
+            "text": "InvalidOperationException: Cannot send data when client addon has no ID"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1,
+            "text": "[Error  :   BepInEx] Unable to start Unity log writer"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 111,
+            "text": "[Error  :      SSMP] [SSMP.Game.SteamManager] Steam: Exception during initialization: System.DllNotFoundException: steam_api64 assembly:<unknown assembly> type:<unknown type> member:(null)"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 216,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Packet.PacketHandlerRegistry`2[SSMP.Networking.Packet.Update.ClientUpdatePacketId,SSMP.Networking.Packet.ClientPacketHandler]] There is no client update packet handler registered for ID: PlayerConnect"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 471,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:22:33.493Z t=68.180 [world-combat] checkpoint-restored entity=11446823138337111287 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 472,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:22:33.511Z t=68.198 [world-combat] checkpoint-restored entity=12594695403866392688 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 473,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:22:33.515Z t=68.201 [world-combat] checkpoint-restored entity=13835058055282163713 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1071,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Client.NetClient] Client is not connected to a server, but received data, ignoring"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1150,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Packet.PacketHandlerRegistry`2[SSMP.Networking.Packet.Update.ClientUpdatePacketId,SSMP.Networking.Packet.ClientPacketHandler]] There is no client update packet handler registered for ID: PlayerConnect"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1369,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:26:47.503Z t=322.190 [world-combat] checkpoint-restored entity=9234684546663894570 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1370,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:26:47.505Z t=322.193 [world-combat] checkpoint-restored entity=12236498538071610359 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1371,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:26:47.520Z t=322.207 [world-combat] checkpoint-restored entity=9648063497486339376 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1924,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Client.NetClient] Client is not connected to a server, but received data, ignoring"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1931,
+            "text": "[Error  :      SSMP] [SSMP.Game.Server.ServerManager] Exception thrown while invoking PlayerDisconnect event:"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1932,
+            "text": "System.InvalidOperationException: NetServer is not started, cannot send data"
+          }
+        ]
+      },
+      {
+        "profile": "preint-rc3-b",
+        "pid": 30160,
+        "stillRunning": false,
+        "files": [
+          {
+            "path": "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-b\\runs\\20261202-142108-948-ec21d321\\Player.log",
+            "bytes": 15381,
+            "sha256": "CC8079B13B83A9ECBA46DE25393628BD38BAF33F809FBF260B083E647F4CB86B"
+          },
+          {
+            "path": "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-b\\runs\\20261202-142108-948-ec21d321\\BepInEx.log",
+            "bytes": 240072,
+            "sha256": "9F352A5D2752FF7757A7F0E9FF77E3A96920EDF421CFBD843159C9ECE8B71DA7"
+          },
+          {
+            "path": "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-b\\runs\\20261202-142108-948-ec21d321\\events.jsonl",
+            "bytes": 381108,
+            "sha256": "E4349ADB8D29F0BCBBC59FE9A91B19105B7F7CBF6F7539F2256A1B99433ACE24"
+          },
+          {
+            "path": "E:\\projects\\SilkConnect\\artifacts\\profiles\\preint-rc3-b\\runs\\20261202-142108-948-ec21d321\\run.json",
+            "bytes": 1819,
+            "sha256": "DD63FADB2FC0EA5C3F4652FAAD1C601723767B174505D49D45F63320759F3B81"
+          }
+        ],
+        "eventRecords": 1056,
+        "failedRpcResults": [],
+        "logHeaders": [
+          {
+            "file": "Player.log",
+            "line": 126,
+            "text": "InvalidOperationException: Cannot send data when client addon has no ID"
+          },
+          {
+            "file": "Player.log",
+            "line": 133,
+            "text": "NullReferenceException: Object reference not set to an instance of an object"
+          },
+          {
+            "file": "Player.log",
+            "line": 148,
+            "text": "InvalidOperationException: Cannot send data when client addon has no ID"
+          },
+          {
+            "file": "Player.log",
+            "line": 189,
+            "text": "InvalidOperationException: Cannot send data when client addon has no ID"
+          },
+          {
+            "file": "Player.log",
+            "line": 196,
+            "text": "InvalidOperationException: Cannot send data when client addon has no ID"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1,
+            "text": "[Error  :   BepInEx] Unable to start Unity log writer"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 111,
+            "text": "[Error  :      SSMP] [SSMP.Game.SteamManager] Steam: Exception during initialization: System.DllNotFoundException: steam_api64 assembly:<unknown assembly> type:<unknown type> member:(null)"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 197,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Packet.PacketHandlerRegistry`2[SSMP.Networking.Packet.Update.ClientUpdatePacketId,SSMP.Networking.Packet.ClientPacketHandler]] There is no client update packet handler registered for ID: PlayerUpdate"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 198,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Packet.PacketHandlerRegistry`2[SSMP.Networking.Packet.Update.ClientUpdatePacketId,SSMP.Networking.Packet.ClientPacketHandler]] There is no client update packet handler registered for ID: PlayerSetting"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 236,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:22:11.560Z t=46.187 [world-combat] checkpoint-restored entity=13804216059461520856 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 237,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:22:11.642Z t=46.268 [world-combat] checkpoint-restored entity=11223624140901259305 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 238,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:22:11.716Z t=46.342 [world-combat] checkpoint-restored entity=12766969361642233293 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 421,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Client.NetClient] Client is not connected to a server, but received data, ignoring"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 580,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:23:26.526Z t=121.153 [world-combat] checkpoint-restored entity=11446823138337111287 epoch=3"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 867,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Client.NetClient] Client is not connected to a server, but received data, ignoring"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 957,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:26:12.103Z t=286.729 [world-combat] checkpoint-restored entity=13804216059461520856 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 958,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:26:12.163Z t=286.789 [world-combat] checkpoint-restored entity=11223624140901259305 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 959,
+            "text": "[Info   :SilkConnect Room] ts=2026-12-02T06:26:12.223Z t=286.850 [world-combat] checkpoint-restored entity=12766969361642233293 epoch=2"
+          },
+          {
+            "file": "BepInEx.log",
+            "line": 1127,
+            "text": "[Error  :      SSMP] [SSMP.Networking.Client.NetClient] Client is not connected to a server, but received data, ignoring"
+          }
+        ]
+      }
+    ],
+    "zeroErrorLogClaim": false,
+    "unresolved": [
+      "SkinSyncClient.AnnounceLocalSkin sends before client addon receives ID during connection lifecycle",
+      "SSMP DTLS receive-loop NullReferenceException in guest disconnect/rejoin path; scoped tests completed, no global transport guarantee",
+      "RoomServer shutdown callback may send after NetServer stop",
+      "BepInEx Unity log writer, isolated steam_api64 initialization, SSMP missing handlers/disconnected packet diagnostics"
+    ],
+    "fixedDiagnostic": "No combatError/failed/error RPC results in final recorded pair; old NativeBoss inventory unload error retained on rc2 retry only"
+  },
+  "readiness": {
+    "hardBlockersForStartingComprehensiveTesting": [],
+    "knownRisks": [
+      "remaining ~134ms handoff peak",
+      "connection/skin announcement and transport shutdown log errors require first-priority lifecycle regression"
+    ],
+    "implementedButNotRerunHere": [
+      "flexible targeting (existing dedicated evidence only)",
+      "ordinary enemies, Song04, Library02, hit/silk, rescue/spectate, progress, skins and UX wider runtime matrix"
+    ],
+    "pending": [
+      "Shrine first conversation, physical Memory puzzle return, unowned completion-before-entry, outward top exit and terminal-in-progress handoffs",
+      "three-or-more-player targeting and downed/dead target fallback",
+      "full item/quest/story gate and save/reconnect routes",
+      "native Reaper/Warrior and real rapid tool matrix",
+      "visible-window long play, public network, dense projectiles and performance budgets"
+    ],
+    "activelyDeferred": {
+      "pureFsmBosses": 17,
+      "reason": "user approved on-demand extension"
+    },
+    "order": [
+      "pin candidate/game and run build/startup gates",
+      "connection/skin/transport lifecycle",
+      "two-player progress and save recovery",
+      "ordinary combat -> Song04 -> Library02 -> Cog500 -> Shrine501",
+      "targeting3+ / rescue / spectate / UX / skins / visuals",
+      "public-network and long/dense stress"
+    ]
+  },
+  "cleanup": {
+    "status": "stopped",
+    "action": "session-down",
+    "stopped": [
+      "preint-rc3-a",
+      "preint-rc3-b"
+    ],
+    "errors": [],
+    "seconds": 3.99,
+    "remainingGameProcesses": [],
+    "scope": "all game processes started by this task stopped; CIM process inventory empty after cleanup"
+  },
+  "provenance": {
+    "designReference": "E:/projects/hollowConnect/docs/technical/SILKSONG-COOP-PORT.md",
+    "baseline": "v0.3.3 / ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd",
+    "newUpstreamCodeCopied": false,
+    "licenseSelection": "out-of-scope; existing source provenance retained"
+  }
+}

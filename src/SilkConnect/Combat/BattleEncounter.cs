@@ -1,0 +1,1134 @@
+#if WITH_SSMP
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using HutongGames.PlayMaker;
+using HutongGames.PlayMaker.Actions;
+using SilkConnect.Room;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SilkConnect.Combat;
+
+// One runtime per checked native controller. The room owns the wave timeline.
+internal sealed class BattleEncounter
+{
+    private static EncounterRuntime? active;
+    private static BattleEncounter? attackOwner;
+    private static readonly AccessTools.FieldRef<StartRoarEmitter, bool> RoarStarted =
+        AccessTools.FieldRefAccess<StartRoarEmitter, bool>("didRoar");
+    private static readonly FieldInfo Completed = AccessTools.Field(typeof(BattleScene), "completed");
+    private static readonly FieldInfo RemainingEnemies = AccessTools.Field(typeof(BattleWave), "remainingEnemyToEnd");
+    private static readonly FieldInfo Waves = AccessTools.Field(typeof(BattleScene), "waves");
+    private static readonly FieldInfo CompletionFlag = AccessTools.Field(typeof(BattleScene), "setPDBoolOnEnd");
+    private static readonly FieldInfo Wake = AccessTools.Field(typeof(BattleScene), "activeBeforeBattle");
+    private static readonly FieldInfo Gates = AccessTools.Field(typeof(BattleScene), "gates");
+    private static readonly FieldInfo Started = AccessTools.Field(typeof(BattleScene), "started");
+    private static readonly FieldInfo CurrentWave = AccessTools.Field(typeof(BattleScene), "currentWave");
+    private static readonly FieldInfo CurrentEnemies = AccessTools.Field(typeof(BattleScene), "currentEnemies");
+    private static readonly FieldInfo EnemiesToNext = AccessTools.Field(typeof(BattleScene), "enemiesToNext");
+    private static readonly FieldInfo ActivateOnStart = AccessTools.Field(typeof(BattleWave), "activateEnemiesOnStart");
+    private static readonly MethodInfo StartWave = AccessTools.Method(typeof(BattleScene), "StartWave");
+    private static readonly MethodInfo EndBattle = AccessTools.Method(typeof(BattleScene), "DoEndBattle");
+    private static readonly FieldInfo NoEndSlomo = AccessTools.Field(typeof(BattleScene), "noEndSlomo");
+    private static readonly MethodInfo EndFromSnapshot = AccessTools.Method(typeof(BattleScene), "EndBattle");
+    private static readonly Action<HealthManager, bool> SetJournalAward = AccessTools.MethodDelegate<Action<HealthManager, bool>>(
+        AccessTools.PropertySetter(typeof(HealthManager), nameof(HealthManager.WillAwardJournalKill)));
+
+    private readonly RoomClient room;
+    private readonly NativeHitSettlement settlement;
+    private readonly Action<string> log;
+    internal EncounterDefinition Definition { get; }
+    private readonly CombatPacket?[] poses, visuals;
+    private readonly Dictionary<(ulong, int), AttackSequenceWindow> hits = new();
+    private readonly Dictionary<Fsm, int> enemyMachines = new();
+    private readonly Dictionary<HealthManager, int> enemyIds = new();
+    private readonly HashSet<Fsm> gateMachines = new();
+    private Collider2D[] gateColliders = Array.Empty<Collider2D>();
+    private readonly HashSet<GameObject> borrowedAttacks = new();
+    private readonly Enemy[] enemies;
+    private List<BattleWave>? waves;
+    private BattleScene? battle, awaitingActivation;
+    private Collider2D? wakeTrigger;
+    private PlayMakerFSM? entryAlertMachine, controllerWakeMachine;
+    private AlertRange? controllerEntryRange;
+    private bool entryAlertSeen;
+    private Coroutine? waveRoutine;
+    private EncounterSnapshot? state;
+    private EncounterSnapshot? published, appliedSnapshot;
+    private CombatPacket? futureSnapshot;
+    private ulong epoch;
+    private int visit;
+    private byte appliedWave, runningQueue;
+    private uint poseSequence, attackSequence;
+    private uint? poseAudienceRevision;
+    private float nextPose, nextRequest, nextPromotionDiagnostic;
+    private int visualCursor, receivedVisualCursor;
+    private bool preferCheckpoint = true;
+    private bool hasBaseline, entryRequested, admitted, dead, authority, pendingOwner, sentReady;
+    internal bool BindingChecked { get; private set; }
+    private bool nativeStarted, nativeEnding, allowNativeStart, allowNativeWave, applying, forwarding;
+    private GameObject? hitSource;
+    private GameObject? probeBell;
+
+    private sealed class Enemy
+    {
+        internal readonly HealthManager Health;
+        internal readonly Rigidbody2D? Body;
+        internal bool Frozen;
+        internal bool WasAlive = true;
+        internal uint AppliedPose, AppliedVisual;
+        internal uint? VisualAudience;
+        internal float NextVisualSample;
+        internal string NativeState = "", CapturedNativeState = "", RestoreError = "";
+        internal uint Checkpoint;
+        internal Vector2 ResumeVelocity;
+        internal bool RestoredNative;
+        internal float NextNativeSample, NextNativeRestore, NextSuspend;
+        internal Enemy(HealthManager health)
+        {
+            Health = health;
+            Body = health.GetComponent<Rigidbody2D>();
+        }
+    }
+
+    internal BattleEncounter(EncounterDefinition definition, RoomClient room, Action<string> log, NativeHitSettlement settlement)
+    {
+        this.settlement = settlement;
+        Definition = definition;
+        this.room = room;
+        this.log = log;
+        poses = new CombatPacket?[definition.EnemyCount];
+        visuals = new CombatPacket?[definition.EnemyCount];
+        enemies = new Enemy[definition.EnemyCount];
+    }
+
+    internal static void Install(Harmony harmony, EncounterRuntime owner)
+    {
+        Patch(harmony, typeof(BattleScene), "StartBattle", nameof(BeforeStart));
+        Patch(harmony, typeof(BattleScene), "OnTriggerEnter2D", nameof(BeforeNativeEntry));
+        Patch(harmony, typeof(BattleScene), "WaveEnd", nameof(BeforeWaveEnd));
+        Patch(harmony, typeof(BattleScene), "DecrementEnemy", nameof(BeforeEnemyCount));
+        Patch(harmony, typeof(BattleScene), "DecrementBigEnemy", nameof(BeforeEnemyCount));
+        Patch(harmony, typeof(BattleScene), "StartWave", nameof(BeforeWaveRoutine));
+        Patch(harmony, typeof(BattleWave), "WaveStarted", null, nameof(AfterWaveStarted));
+        Patch(harmony, typeof(Fsm), "Event", nameof(BeforeFsmEvent), arguments: new[] { typeof(FsmEvent) });
+        Patch(harmony, typeof(ObjectPool), nameof(ObjectPool.Spawn), null, nameof(AfterSpawn),
+            new[] { typeof(GameObject), typeof(Transform), typeof(Vector3), typeof(Quaternion), typeof(bool) });
+        Patch(harmony, typeof(ObjectPool), "RemoveSpawnedObject", nameof(BeforeRecycle), arguments: new[] { typeof(GameObject) });
+        var dispatch = new HarmonyMethod(typeof(BattleEncounter), nameof(BeginAttackDispatch));
+        var endDispatch = new HarmonyMethod(typeof(BattleEncounter), nameof(EndAttackDispatch));
+        foreach (string method in new[] { "Update", "FixedUpdate", "LateUpdate", "Event", "SetState" })
+        {
+            var arguments = method switch
+            {
+                "Event" => new[] { typeof(FsmEvent) },
+                "SetState" => new[] { typeof(string) },
+                _ => Type.EmptyTypes
+            };
+            harmony.Patch(AccessTools.Method(typeof(Fsm), method, arguments), prefix: dispatch, finalizer: endDispatch);
+        }
+        active = owner;
+    }
+
+    private static void Patch(Harmony harmony, Type type, string native, string? prefix, string? postfix = null, Type[]? arguments = null) =>
+        harmony.Patch(AccessTools.Method(type, native, arguments),
+            prefix == null ? null : new HarmonyMethod(typeof(BattleEncounter), prefix),
+            postfix == null ? null : new HarmonyMethod(typeof(BattleEncounter), postfix));
+
+    internal void Sample(int currentVisit, IReadOnlyList<BattleScene> controllers)
+    {
+        if (BindingChecked) return;
+        visit = currentVisit;
+        awaitingActivation = null;
+        var matches = controllers.Where(MatchesNativeController).Take(2).ToArray();
+        if (matches.Length == 1)
+        {
+            if (matches[0].isActiveAndEnabled) Bind(matches[0]);
+            else awaitingActivation = matches[0];
+        }
+    }
+
+    internal bool MatchesNativeController(BattleScene controller) => controller.gameObject.scene.name == Definition.Scene &&
+        (CompletionFlag.GetValue(controller) as string ?? "") == Definition.CompletionFlag &&
+        TransformPath.PathOf(controller.transform) == Definition.ControllerPath;
+
+    private bool IsComplete => battle != null && (Definition.CompletionFlag.Length != 0
+        ? PlayerData.instance.GetBool(Definition.CompletionFlag)
+        : (bool)Completed.GetValue(battle) && gateColliders.All(gate => gate == null || !gate.isActiveAndEnabled));
+
+    private bool Bind(BattleScene controller)
+    {
+        if (battle == controller) return true;
+        if (battle != null || !controller.isActiveAndEnabled || (bool)Started.GetValue(controller) || (bool)Completed.GetValue(controller) ||
+            (Definition.CompletionFlag.Length != 0 && PlayerData.instance.GetBool(Definition.CompletionFlag)) ||
+            Waves.GetValue(controller) is not List<BattleWave> candidateWaves || candidateWaves.Count != Definition.WaveCount ||
+            Gates.GetValue(controller) is not GameObject && !Definition.ScannedLayout) return false;
+        var gates = Gates.GetValue(controller) as GameObject;
+
+        var wake = Wake.GetValue(controller) as GameObject;
+        var trigger = wake != null ? wake.GetComponents<Collider2D>().FirstOrDefault(area => area.isTrigger) : null;
+        if (Definition.WakeObject is { } expectedWake)
+        {
+            if (wake == null || wake.name != expectedWake || !Definition.ScannedLayout && (trigger == null || !trigger.isTrigger)) return false;
+        }
+        else if (!Definition.ScannedLayout && (wake != null || !controller.GetComponents<Collider2D>().Any(area => area.isTrigger))) return false;
+
+        var gateFsms = gates != null ? gates.GetComponentsInChildren<PlayMakerFSM>(true) : Array.Empty<PlayMakerFSM>();
+        if (Definition.GateCount >= 0 && gateFsms.Count(machine => machine.FsmName == "BG Control") != Definition.GateCount) return false;
+        int boundEnemies = 0;
+        PlayMakerFSM? alertMachine = null;
+        var entry = Definition.EntryAlert;
+        var entryRange = entry is { ControllerOwnsRange: true } ? AlertRange.Find(controller.gameObject, entry.RangeObject) : null;
+        if (entry is { ControllerOwnsRange: true } && entryRange == null) return false;
+        var wakeMachine = entry?.WakeEvent == null ? null : controller.GetComponents<PlayMakerFSM>()
+            .SingleOrDefault(machine => machine.FsmName == "Start Control");
+        if (entry?.WakeEvent != null && wakeMachine == null) return false;
+        for (int wave = 1; wave <= candidateWaves.Count; wave++)
+        {
+            var nativeWave = candidateWaves[wave - 1];
+            if ((int)RemainingEnemies.GetValue(nativeWave) != Definition.RemainingToAdvance(wave)) return false;
+            var actors = nativeWave.GetComponentsInChildren<HealthManager>(true).ToLookup(item => item.name);
+            boundEnemies += actors.Sum(group => group.Count());
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                var identity = Definition.Enemy(i);
+                if (identity.Wave != wave) continue;
+                var expectedPath = Definition.EnemyPath(i);
+                var matches = actors[identity.Name].Where(actor => expectedPath == null ||
+                    TransformPath.PathOf(actor.transform) == expectedPath).Take(2).ToArray();
+                if (matches.Length != 1 || !Definition.ScannedLayout && matches[0].transform.parent != nativeWave.transform) return false;
+                enemies[i] = new Enemy(matches[0]);
+                if (entry is { ControllerOwnsRange: false, WakeEvent: null } && entry.Wave == wave && entry.Enemy == identity.Name)
+                {
+                    var machines = matches[0].GetComponents<PlayMakerFSM>().Where(machine => machine.FsmName == "Control").ToArray();
+                    if (machines.Length != 1) return false;
+                    alertMachine = machines[0];
+                }
+            }
+        }
+        if (boundEnemies != enemies.Length || entry is { ControllerOwnsRange: false, WakeEvent: null } && alertMachine == null) return false;
+        battle = controller;
+        BindingChecked = true;
+        waves = candidateWaves;
+        wakeTrigger = trigger;
+        entryAlertMachine = alertMachine;
+        controllerEntryRange = entryRange;
+        controllerWakeMachine = wakeMachine;
+        gateColliders = gates != null ? gates.GetComponentsInChildren<Collider2D>(true).Where(collider => !collider.isTrigger).ToArray() : Array.Empty<Collider2D>();
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            var health = enemies[i].Health;
+            enemyIds.Add(health, i);
+            foreach (var machine in NativeChildOwnership.Nodes(health.transform).SelectMany(node => node.GetComponents<PlayMakerFSM>())) enemyMachines[machine.Fsm] = i;
+            WorldCombat.ObserveNative(health.gameObject);
+            if (TestRuntime.IsRoomTest) TraceInitialization(health);
+        }
+        foreach (var machine in gateFsms) gateMachines.Add(machine.Fsm);
+        RefreshActors();
+        log($"[encounter] bound scene={Definition.Scene} visit={visit} controller={Definition.ControllerPath} id={Definition.Id}");
+        return true;
+    }
+
+    private void TraceInitialization(HealthManager health)
+    {
+        foreach (var component in health.GetComponents<PlayMakerFSM>())
+        {
+            var machine = component.Fsm;
+            var action = machine.ActiveState?.Actions.FirstOrDefault();
+            var nullEvent = action == null ? null : AccessTools.Field(action.GetType(), "isNull")?.GetValue(action) as FsmEvent;
+            var pending = AccessTools.Field(typeof(Fsm), "switchToState").GetValue(machine) as FsmState;
+            log($"[encounter-init] id={Definition.Id} enemy={health.name} fsm={component.FsmName} state={component.ActiveStateName} started={machine.Started} finished={machine.Finished} pending={pending?.Name} nullEvent={nullEvent?.Name}");
+        }
+    }
+
+    private static void BeforeNativeEntry(BattleScene __instance, Collider2D __0)
+    {
+        var runtime = active?.ForController(__instance);
+        var hero = HeroController.instance;
+        if (runtime == null || hero == null || __0 == null || !__0.transform.IsChildOf(hero.transform) ||
+            !hero.isHeroInPosition || hero.cState.dead || GameManager.instance.IsInSceneTransition) return;
+        runtime.entryAlertSeen = true;
+    }
+
+    private static bool BeforeStart(BattleScene __instance)
+    {
+        var runtime = active?.ForController(__instance);
+        if (runtime == null || !runtime.Bind(__instance) || runtime.allowNativeStart) return true;
+        if (!runtime.entryRequested && !runtime.admitted && !runtime.dead && (runtime.IsAtNativeTrigger() || runtime.Definition.ScannedLayout && runtime.entryAlertSeen))
+        {
+            runtime.entryRequested = true;
+            runtime.nextRequest = 0;
+            runtime.log($"[encounter] local.entry visit={runtime.visit} hero={HeroController.instance.transform.position} controller={runtime.Definition.Id}");
+        }
+        return false;
+    }
+
+    private bool IsAtNativeTrigger()
+    {
+        if (HeroController.instance is not { isHeroInPosition: true } hero || hero.cState.dead ||
+            GameManager.instance.IsInSceneTransition) return false;
+        // The Library Scholar begins a local roar from its alert range and calls
+        // StartBattle after the roar. The earlier door trigger just closes gates.
+        if (Definition.EntryAlert != null) return entryAlertSeen || IsInEntryAlert();
+        foreach (var body in hero.GetComponents<Collider2D>())
+        {
+            if (!body.isActiveAndEnabled || body.isTrigger) continue;
+            if (Touches(wakeTrigger, body) || battle!.GetComponents<Collider2D>().Any(area => area.isTrigger && Touches(area, body)))
+                return true;
+        }
+        return false;
+    }
+
+    private bool IsInEntryAlert()
+    {
+        if (Definition.EntryAlert is not { } alert) return false;
+        var range = alert.ControllerOwnsRange ? controllerEntryRange :
+            entryAlertMachine?.FsmVariables.FindFsmObject("Battle Start")?.Value as AlertRange;
+        return range != null && range.isActiveAndEnabled && range.name == alert.RangeObject && range.IsHeroInRange();
+    }
+
+    private void ObserveEntryAlert(Fsm machine)
+    {
+        if (entryAlertMachine != null && ReferenceEquals(entryAlertMachine.Fsm, machine) &&
+            HeroController.instance is { isHeroInPosition: true } hero && !hero.cState.dead &&
+            !GameManager.instance.IsInSceneTransition && IsInEntryAlert()) entryAlertSeen = true;
+    }
+
+    private static bool Touches(Collider2D? area, Collider2D body) => area != null && area.isActiveAndEnabled &&
+        area.Distance(body) is { isValid: true, distance: <= 0.1f };
+
+    internal bool IsBoundTo(BattleScene controller) => battle == controller;
+    internal bool OwnsGate(Fsm fsm) => gateMachines.Contains(fsm);
+    internal bool OwnsEnemyMachine(Fsm fsm)
+    {
+        if (enemyMachines.ContainsKey(fsm)) return true;
+        if (fsm.Owner == null || NativeChildOwnership.HealthOf(fsm.Owner.transform) is not { } health || !enemyIds.TryGetValue(health, out int id)) return false;
+        enemyMachines[fsm] = id;
+        return true;
+    }
+    internal bool IsStarting(BattleWave wave) => authority && waves != null && runningQueue != 0 && waves[runningQueue - 1] == wave;
+    internal bool OwnsAuthority(HealthManager health) => authority && OwnsEnemy(health);
+    internal bool OwnsEnemy(HealthManager health) => enemyIds.ContainsKey(health);
+    internal bool CanSimulate => authority && admitted && !dead && state?.Phase < EncounterPhase.Settling;
+    internal bool HasEntered => admitted && !dead;
+    internal ulong Attempt => state?.Attempt ?? 0;
+    internal ulong CurrentEpoch => epoch;
+
+    private static bool BeforeWaveEnd(BattleScene __instance) => active?.BoundController(__instance) == null;
+
+    private static bool BeforeEnemyCount(BattleScene __instance) => active?.BoundController(__instance) is not { } runtime ||
+        runtime.authority && runtime.admitted && runtime.appliedWave > 0 && runtime.state?.Phase == EncounterPhase.Fighting;
+
+    private static bool BeforeWaveRoutine(BattleScene __instance, ref IEnumerator __result)
+    {
+        if (active?.BoundController(__instance) is not { } runtime || runtime.allowNativeWave) return true;
+        __result = EmptyWave();
+        return false;
+    }
+
+    private static IEnumerator EmptyWave() { yield break; }
+
+    private static void AfterWaveStarted(BattleWave __instance)
+    {
+        if (active?.StartingWave(__instance) is not { } runtime) return;
+        runtime.appliedWave = runtime.runningQueue;
+        runtime.runningQueue = 0;
+        runtime.Capture(EncounterPhase.Fighting, runtime.appliedWave, 0);
+    }
+
+    private static bool BeforeFsmEvent(Fsm __instance, FsmEvent __0)
+    {
+        if (TestRuntime.IsRoomTest && __instance.ActiveStateName == "Custom Target?" && active?.ForEnemyMachine(__instance) is { } trace)
+            trace.log($"[encounter-init] event id={trace.Definition.Id} enemy={__instance.Owner?.name} event={__0?.Name}");
+        if (__0?.Name == "DO BATTLE START") active?.ForEnemyMachine(__instance)?.ObserveEntryAlert(__instance);
+        if (__0 != null) active?.ObserveControllerWake(__instance, __0.Name);
+        if (__0?.Name is not ("BG CLOSE" or "BG QUICK CLOSE") || active?.ForGate(__instance) is not { } runtime) return true;
+        return runtime.admitted && !runtime.dead && runtime.state?.Phase < EncounterPhase.Settling;
+    }
+
+    internal bool AllowsEnemyUpdate(Fsm fsm) => applying || !enemyMachines.TryGetValue(fsm, out int id) ||
+        IsNativeEntryActor(id) && Definition.Enemy(id).Wave > appliedWave ||
+        authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
+
+    internal bool AllowsEnemyUpdate(HealthManager health) => applying || !enemyIds.TryGetValue(health, out int id) ||
+        IsNativeEntryActor(id) && Definition.Enemy(id).Wave > appliedWave ||
+        authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
+
+    internal void ObserveControllerWake(Fsm machine, string wakeEvent)
+    {
+        if (controllerWakeMachine == null || !ReferenceEquals(controllerWakeMachine.Fsm, machine) ||
+            Definition.EntryAlert?.WakeEvent != wakeEvent || machine.ActiveStateName != "Idle" ||
+            HeroController.instance is not { isHeroInPosition: true } hero || hero.cState.dead || GameManager.instance.IsInSceneTransition) return;
+        entryAlertSeen = true;
+    }
+
+    private bool IsNativeEntryActor(int id)
+    {
+        var enemy = Definition.Enemy(id);
+        return Definition.EntryAlert?.IsEntryActor(enemy.Wave, enemy.Name) == true;
+    }
+
+    private static void BeginAttackDispatch(Fsm __instance, out BattleEncounter? __state)
+    {
+        __state = attackOwner;
+        if (active?.ForEnemyMachine(__instance) is { } runtime) attackOwner = runtime;
+    }
+
+    private static void EndAttackDispatch(BattleEncounter? __state) => attackOwner = __state;
+
+    private static void AfterSpawn(GameObject __result)
+    {
+        if (__result == null || active == null) return;
+        active.ForgetAttack(__result);
+        if (attackOwner is { } runtime && __result.GetComponentInChildren<DamageHero>(true) != null)
+            runtime.borrowedAttacks.Add(__result);
+    }
+
+    private static void BeforeRecycle(GameObject __0) => active?.ForgetAttack(__0);
+
+    internal void ForgetAttack(GameObject item) => borrowedAttacks.Remove(item);
+
+    private void ClearAttacks(string reason)
+    {
+        int count = 0;
+        foreach (var item in borrowedAttacks.ToArray())
+            if (item != null && ObjectPool.IsSpawned(item))
+            {
+                ObjectPool.Recycle(item);
+                if (!ObjectPool.IsSpawned(item)) count++;
+            }
+        borrowedAttacks.Clear();
+        if (probeBell is { } bell)
+        {
+            log($"[encounter] probe.bell.cleanup visit={visit} epoch={epoch} instance={(bell != null ? bell.GetInstanceID() : 0)} spawned={bell != null && ObjectPool.IsSpawned(bell)} active={bell != null && bell.activeInHierarchy} reason={reason}");
+            probeBell = null;
+        }
+        if (count != 0) log($"[encounter] attacks.cleared visit={visit} epoch={epoch} count={count} reason={reason}");
+    }
+
+    internal static bool ProbeWasDefeated(string path) => active?.ProbeWasDefeated(path) == true;
+
+    internal bool MatchesRetiredActor(string path)
+    {
+        if (battle == null || waves == null) return false;
+        for (int index = 0; index < enemies.Length; index++)
+        {
+            var identity = Definition.Enemy(index);
+            if (identity.Wave > appliedWave || enemies[index] is not { WasAlive: false } actor) continue;
+            var wave = waves[identity.Wave - 1];
+            if (wave == null || path != $"{TransformPath.PathOf(wave.transform)}/{identity.Name}[0]") continue;
+            var enemy = actor.Health;
+            return enemy == null || enemy.isDead || enemy.hp <= 0;
+        }
+        return false;
+    }
+
+    internal bool ProbeThrowBell()
+    {
+        if (Definition != EncounterCatalog.Song04 || !TestRuntime.IsRoomTest || !authority || appliedWave != 3 ||
+            enemies[6] is not { WasAlive: true } thrower || thrower.Health == null ||
+            !thrower.Health.gameObject.activeInHierarchy) return false;
+        var control = thrower.Health.GetComponentsInChildren<PlayMakerFSM>(false).Single(machine => machine.FsmName == "Control");
+        // The isolated projectile probe must not interrupt the entrance. Its
+        // Activate state enables the real hurtbox; jumping straight to Throw
+        // would manufacture an unkillable enemy unrelated to handoff.
+        if (!thrower.Health.GetComponents<Collider2D>().Any(collider => collider.isActiveAndEnabled && !collider.isTrigger) ||
+            control.ActiveStateName is not ("In Range" or "Out of Range" or "Recover" or "Rethrow?" or "Throw Antic" or "Throw Antic Quick" or "Throw")) return false;
+        if (control.ActiveStateName != "Throw") control.SetState("Throw");
+        var bell = borrowedAttacks.FirstOrDefault(item => item != null && item.activeInHierarchy &&
+            item.name == "Throwing Bell(Clone)" && ObjectPool.IsSpawned(item));
+        if (bell == null) return false;
+        probeBell = bell;
+        log($"[encounter] probe.bell visit={visit} epoch={epoch} attempt={state?.Attempt} instance={bell.GetInstanceID()}");
+        return true;
+    }
+
+    internal bool ProbeStaleTraffic()
+    {
+        if (Definition != EncounterCatalog.Song04 || !TestRuntime.IsRoomTest || !admitted || epoch <= 1 ||
+            state is not { Phase: EncounterPhase.Fighting, Attempt: > 1 } current || !current.IsLive(6)) return false;
+
+        void Replay(ulong packetEpoch, ulong attempt)
+        {
+            var stale = new CombatPacket { EncounterId = Definition.Id, Visit = visit, Epoch = packetEpoch, Attempt = attempt, Entity = 6 };
+            if (authority)
+            {
+                var hp = (int[])current.Hp.Clone();
+                hp[5]--;
+                stale.Kind = CombatKind.EncounterPublish;
+                stale.Encounter = new EncounterSnapshot(attempt, checked(current.Revision + 1), current.Phase,
+                    current.ActiveWave, current.QueuedWave, hp);
+                room.SendCombat(stale);
+                room.SendCombat(new CombatPacket { Kind = CombatKind.EncounterWithdraw, EncounterId = Definition.Id, Visit = visit, Epoch = packetEpoch, Attempt = attempt });
+            }
+            else
+            {
+                stale.Kind = CombatKind.EncounterHitRequest;
+                stale.Damage = 1;
+                stale.AttackSequence = ++attackSequence;
+                room.SendCombat(stale);
+            }
+        }
+
+        Replay(epoch - 1, current.Attempt);
+        Replay(epoch, current.Attempt - 1);
+        return true;
+    }
+
+    internal void Receive(CombatPacket packet)
+    {
+        if (visit == 0 || packet.Visit != visit || packet.Epoch < epoch || packet.InvalidEncounter ||
+            (packet.Encounter is { } candidate && !candidate.IsValid(Definition))) return;
+        if (packet.Kind == CombatKind.EncounterSnapshot && (!hasBaseline || packet.Epoch > epoch))
+        {
+            if (futureSnapshot is not { } buffered || packet.Epoch > buffered.Epoch ||
+                packet.Epoch == buffered.Epoch && packet.Encounter?.Revision > buffered.Encounter?.Revision)
+                futureSnapshot = packet;
+            return;
+        }
+        if (packet.Kind == CombatKind.EncounterBaseline)
+        {
+            bool changed = !hasBaseline || packet.Epoch != epoch;
+            if (!changed && state is { } known && packet.Encounter is { } incoming && incoming.Revision < known.Revision) return;
+            if (changed)
+            {
+                StopQueue();
+                ClearAttacks("epoch");
+                epoch = packet.Epoch;
+                authority = sentReady = false;
+                pendingOwner = packet.Authority;
+                hits.Clear();
+                poseSequence = 0;
+                Array.Clear(poses, 0, poses.Length);
+                Array.Clear(visuals, 0, visuals.Length);
+                poseAudienceRevision = null;
+                visualCursor = receivedVisualCursor = 0;
+                preferCheckpoint = true;
+                appliedSnapshot = null;
+                foreach (var actor in enemies)
+                    if (actor != null && actor.Health != null)
+                    {
+                        NativeFsmCheckpoint.Forget(actor.Health.transform);
+                        actor.AppliedPose = actor.AppliedVisual = actor.Checkpoint = 0;
+                        actor.VisualAudience = null;
+                        actor.NextVisualSample = 0;
+                        actor.NativeState = actor.CapturedNativeState = actor.RestoreError = "";
+                        actor.NextNativeSample = 0;
+                        actor.RestoredNative = false; actor.NextNativeRestore = 0;
+                        ReplicaMotion.Release(actor.Health.transform);
+                    }
+            }
+            hasBaseline = true;
+            admitted = packet.Entered && !dead;
+            state = packet.Encounter;
+            settlement.Synchronize(false, Definition.Id, epoch, state?.Attempt ?? 0);
+            if (futureSnapshot is { } pending && pending.Epoch <= epoch)
+            {
+                if (pending.Epoch == epoch && state is { } origin && pending.Encounter is { } next && next.CanFollow(Definition, origin))
+                    state = next;
+                futureSnapshot = null;
+            }
+            if (changed || !authority) published = state;
+            return;
+        }
+        if (!hasBaseline || packet.Epoch != epoch || state?.Attempt != packet.Attempt) return;
+        switch (packet.Kind)
+        {
+            case CombatKind.EncounterReady when pendingOwner && sentReady:
+                authority = true;
+                pendingOwner = false;
+                RefreshActors();
+                log($"[encounter] local.authority visit={visit} epoch={epoch} attempt={state.Attempt} encounter={Definition.Id}");
+                break;
+            case CombatKind.EncounterImpact or CombatKind.EncounterDeathEffect when !authority && HasEntered &&
+                state.IsLive(packet.Entity) && settlement.AcceptPresentation(packet):
+                if (enemies[(int)packet.Entity - 1].Health is { } presentationTarget)
+                    settlement.PlayPresentation(packet, presentationTarget);
+                break;
+            case CombatKind.EncounterSnapshot when packet.Encounter is { } next && next.CanFollow(Definition, state):
+                state = next;
+                if (!authority) published = next;
+                break;
+            case CombatKind.EncounterPose:
+            case CombatKind.EncounterPoseBaseline:
+                if (authority || !state.IsLive(packet.Entity)) break;
+                int id = (int)packet.Entity - 1;
+                if (poses[id] == null || packet.Revision > poses[id]!.Revision) poses[id] = packet;
+                // UDP may deliver a newer motion-only packet before a visual edge.
+                if (packet.HasPresentation && (visuals[id] == null || packet.Revision > visuals[id]!.Revision)) visuals[id] = packet;
+                if (packet.Kind == CombatKind.EncounterPoseBaseline)
+                {
+                    poseSequence = Math.Max(poseSequence, packet.Revision);
+                    var baselineActor = enemies[id];
+                    if (baselineActor is { Checkpoint: 0 } && packet.HasNativeState) baselineActor.NativeState = packet.NativeState;
+                }
+                break;
+            case CombatKind.EncounterCheckpoint:
+                if (authority || !state.IsLive(packet.Entity)) break;
+                var checkpointActor = enemies[(int)packet.Entity - 1];
+                if (packet.Revision <= checkpointActor.Checkpoint) break;
+                checkpointActor.Checkpoint = packet.Revision;
+                if (packet.HasNativeState) checkpointActor.NativeState = packet.NativeState;
+                break;
+            case CombatKind.EncounterHit when authority && state.IsLive(packet.Entity):
+                ReplayHit(packet);
+                break;
+        }
+    }
+
+    internal void Tick()
+    {
+        using var measurement = CombatTiming.MeasureWindow("BattleEncounter.Tick");
+        if (awaitingActivation != null && awaitingActivation.isActiveAndEnabled)
+        {
+            Bind(awaitingActivation);
+            awaitingActivation = null;
+        }
+        if (battle == null || !hasBaseline || HeroController.instance is not { } hero) return;
+        if (hero.cState.dead && !dead)
+        {
+            dead = true;
+            if (admitted || entryRequested) Send(CombatKind.EncounterWithdraw);
+            admitted = entryRequested = authority = false;
+            StopQueue();
+            ClearAttacks("death");
+        }
+        if (dead)
+        {
+            if (state?.Phase < EncounterPhase.Settling && Time.unscaledTime >= nextRequest)
+            {
+                nextRequest = Time.unscaledTime + 0.4f;
+                Send(CombatKind.EncounterWithdraw);
+            }
+            return;
+        }
+        if (!hero.isHeroInPosition || GameManager.instance.IsInSceneTransition) return;
+        var snapshot = state;
+        if (entryRequested && !admitted)
+        {
+            if (snapshot?.Phase == EncounterPhase.Completed) admitted = true;
+            else if (Time.unscaledTime >= nextRequest)
+            {
+                Send(CombatKind.EncounterEnter);
+                nextRequest = Time.unscaledTime + 0.4f;
+            }
+        }
+        if (!admitted || snapshot == null || !battle.isActiveAndEnabled) return;
+        if (snapshot.Phase == EncounterPhase.Settling && !nativeStarted && !pendingOwner) return;
+        if (snapshot.Phase == EncounterPhase.Completed || !authority && !pendingOwner && nativeStarted && snapshot.Phase == EncounterPhase.Settling)
+        {
+            ApplySnapshot(snapshot);
+            FinishNative(quiet: !nativeStarted);
+            return;
+        }
+        if (!nativeStarted)
+        {
+            allowNativeStart = true;
+            try { battle.StartBattle(); }
+            finally { allowNativeStart = false; }
+            nativeStarted = true;
+        }
+        if (!(bool)Started.GetValue(battle) && !nativeEnding && snapshot.Phase < EncounterPhase.Settling) return;
+        if (!authority)
+        {
+            ApplySnapshot(snapshot);
+            ApplyPendingPoses(snapshot);
+            if (TestRuntime.IsRoomTest && pendingOwner && !sentReady && Time.unscaledTime >= nextPromotionDiagnostic)
+            {
+                nextPromotionDiagnostic = Time.unscaledTime + 2f;
+                log($"[encounter] promotion-wait id={Definition.Id} epoch={epoch} {WorldCombat.ScopeStatus(Definition.Id)} live={string.Join(",", enemies.Select((actor, index) => state!.Hp[index] > 0 ? $"{index + 1}:pose={poses[index]?.Revision}:native={actor.NativeState.Length}:restored={actor.RestoredNative}" : "").Where(item => item.Length != 0))}");
+            }
+            if (pendingOwner && !sentReady && WorldCombat.ScopePrepared(Definition.Id) && PrepareNativePromotion())
+            {
+                sentReady = true;
+                Send(CombatKind.EncounterReady);
+            }
+            return;
+        }
+
+        RefreshActors();
+        var prior = published ?? snapshot;
+        if (prior.Phase < EncounterPhase.Settling)
+        {
+            Capture(prior.Phase, appliedWave, prior.QueuedWave);
+            prior = published!;
+            if (prior.QueuedWave > appliedWave) RunQueuedWave(prior.QueuedWave);
+            else if (appliedWave > 0 && remaining(prior) <= Definition.RemainingToAdvance(appliedWave))
+            {
+                if (appliedWave < Definition.WaveCount) Capture(prior.Phase, appliedWave, (byte)(appliedWave + 1));
+                else
+                {
+                    Capture(EncounterPhase.Settling, appliedWave, 0);
+                    FinishNative(quiet: false);
+                }
+            }
+            SendPoses();
+        }
+        else
+        {
+            FinishNative(quiet: !nativeStarted);
+            if (IsComplete) Capture(EncounterPhase.Completed, appliedWave, 0);
+        }
+
+        static int remaining(EncounterSnapshot current) => current.Hp.Count(hp => hp > 0);
+    }
+
+    private void RunQueuedWave(byte index)
+    {
+        if (runningQueue == index) return;
+        using var measurement = CombatTiming.MeasureWindow("BattleEncounter.RunQueuedWave");
+        runningQueue = index;
+        // Native WaveStarting/WaveStarted may synchronously initialize bodies
+        // and leap velocities. Release this authority's wave before those
+        // callbacks, so a saved pre-entry body type cannot overwrite them.
+        RefreshActors();
+        allowNativeWave = true;
+        try { waveRoutine = battle!.StartCoroutine((IEnumerator)StartWave.Invoke(battle, new object[] { index - 1 })); }
+        finally { allowNativeWave = false; }
+    }
+
+    private void StopQueue()
+    {
+        if (battle != null && waveRoutine != null) battle.StopCoroutine(waveRoutine);
+        waveRoutine = null;
+        runningQueue = 0;
+    }
+
+    private void Capture(EncounterPhase phase, byte wave, byte queued,
+        (ushort Player, ulong Connection, int Visit, uint Sequence, ulong Entity)? credit = null, int applied = 0)
+    {
+        if (published is not { } prior) return;
+        var hp = new int[enemies.Length];
+        for (int i = 0; i < hp.Length; i++)
+        {
+            var enemy = enemies[i];
+            var health = enemy.Health;
+            var slot = Definition.Enemy(i);
+            if (slot.Wave > wave) hp[i] = -1;
+            else if (prior.Hp[i] == 0 || !enemy.WasAlive || health == null || health.isDead) hp[i] = 0;
+            // A special-death transition can hit zero before native Die marks it terminal.
+            else hp[i] = Mathf.Clamp(health.hp, health.hasSpecialDeath ? 1 : 0, slot.Hp);
+        }
+        if (phase == prior.Phase && wave == prior.ActiveWave && queued == prior.QueuedWave && hp.SequenceEqual(prior.Hp) && (credit == null || applied == 0)) return;
+        var next = new EncounterSnapshot(prior.Attempt, checked(prior.Revision + 1), phase, wave, queued, hp);
+        if (!next.CanFollow(Definition, prior)) return;
+        published = next;
+        var packet = new CombatPacket { Kind = CombatKind.EncounterPublish, Encounter = next };
+        if (credit is { } hit)
+        {
+            packet.Entity = hit.Entity;
+            packet.Attacker = hit.Player;
+            packet.AttackerConnection = hit.Connection;
+            packet.AttackerVisit = hit.Visit;
+            packet.AttackSequence = hit.Sequence;
+            packet.Damage = applied;
+        }
+        SendCombat(packet);
+    }
+
+    private void ApplySnapshot(EncounterSnapshot snapshot)
+    {
+        if (ReferenceEquals(snapshot, appliedSnapshot)) return;
+        applying = true;
+        try
+        {
+            // Remove terminal slots before restoring an activated wave. This prevents
+            // BATTLE START, native drops, or journal credit for a historical death.
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                var actor = enemies[i];
+                if (snapshot.Hp[i] != 0 || !actor.WasAlive) continue;
+                actor.WasAlive = false;
+                if (actor.Health == null) continue;
+                if (!actor.Frozen) EndInterruptedEntryRoar(i);
+                actor.Health.gameObject.SetActive(false);
+                actor.Health.transform.SetParent(null, true);
+                UnityEngine.Object.Destroy(actor.Health.gameObject);
+            }
+            for (int i = appliedWave; i < snapshot.ActiveWave; i++)
+            {
+                var wave = waves![i];
+                wave.SetActive(true);
+                wave.WaveStarting();
+                if (wave.HasFSM) wave.Fsm.SendEvent("WAVE QUEUED");
+                if (wave.HasFSM) wave.Fsm.SendEvent("WAVE START");
+                int ignored = 0;
+                wave.WaveStarted((bool)ActivateOnStart.GetValue(wave), ref ignored);
+            }
+            appliedWave = snapshot.ActiveWave;
+            if (appliedWave > 0)
+            {
+                CurrentWave.SetValue(battle, appliedWave - 1);
+                CurrentEnemies.SetValue(battle, snapshot.Hp.Count(hp => hp > 0));
+                EnemiesToNext.SetValue(battle, Definition.RemainingToAdvance(appliedWave));
+            }
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                var actor = enemies[i];
+                if (snapshot.Hp[i] <= 0 || actor.Health == null) continue;
+                actor.Health.hp = snapshot.Hp[i];
+            }
+            RefreshActors();
+            appliedSnapshot = snapshot;
+        }
+        finally { applying = false; }
+    }
+
+    private void ApplyPendingPoses(EncounterSnapshot snapshot)
+    {
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            var actor = enemies[i];
+            if (snapshot.Hp[i] > 0 && poses[i] is { } pose && pose.Revision > actor.AppliedPose &&
+                actor.Health != null && actor.Health.gameObject.activeInHierarchy) ApplyPose(actor, pose);
+        }
+        for (int remaining = enemies.Length; remaining > 0; remaining--)
+        {
+            int i = receivedVisualCursor;
+            receivedVisualCursor = (i + 1) % enemies.Length;
+            var actor = enemies[i];
+            if (snapshot.Hp[i] <= 0 || visuals[i] is not { } visual || visual.Revision <= actor.AppliedVisual ||
+                actor.Health == null || !actor.Health.gameObject.activeInHierarchy) continue;
+            using var measurement = CombatTiming.Measure("BattleEncounter.ApplyVisual");
+            actor.AppliedVisual = visual.Revision;
+            ReplicaPresentation.For(actor.Health.transform).Apply(visual.Presentation);
+            break;
+        }
+    }
+
+    private void RefreshActors()
+    {
+        using var measurement = CombatTiming.MeasureWindow("BattleEncounter.RefreshActors");
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            var actor = enemies[i];
+            if (actor.Health == null || actor.Health.isDead || !actor.WasAlive) continue;
+            var body = actor.Body;
+            bool maySimulate = authority && admitted && Definition.Enemy(i).Wave <= Math.Max(appliedWave, runningQueue) ||
+                IsNativeEntryActor(i) && Definition.Enemy(i).Wave > appliedWave;
+            if (!maySimulate && (!actor.Frozen || Time.unscaledTime >= actor.NextSuspend))
+            {
+                if (!actor.Frozen) EndInterruptedEntryRoar(i);
+                NativeComponentCheckpoint.SuspendChildren(actor.Health.transform);
+                actor.NextSuspend = Time.unscaledTime + .25f;
+                actor.Frozen = true;
+            }
+            else if (maySimulate && actor.Frozen)
+            {
+                ReplicaMotion.Release(actor.Health.transform);
+                actor.Health.GetComponent<ReplicaPresentation>()?.Release();
+                NativeComponentCheckpoint.ReleaseChildren(actor.Health.transform);
+                if (actor.RestoredNative && body != null) body.linearVelocity = actor.ResumeVelocity;
+                actor.Frozen = false;
+                if (actor.RestoredNative) NativeFsmCheckpoint.RebindCallbacks(actor.Health.transform);
+            }
+        }
+    }
+
+    private void EndInterruptedEntryRoar(int id)
+    {
+        if (!IsNativeEntryActor(id)) return;
+        // The entry actor can run locally before admission, even for a late visitor.
+        // Freezing it suppresses the state exit that stops the camera emitter and hero stun.
+        foreach (var pair in enemyMachines)
+        {
+            if (pair.Value != id || pair.Key.ActiveState?.Actions is not { } actions) continue;
+            foreach (var action in actions)
+                if (action is StartRoarEmitter roar && RoarStarted(roar)) roar.OnExit();
+        }
+    }
+
+    private void FinishNative(bool quiet)
+    {
+        if (nativeEnding || IsComplete) return;
+        nativeEnding = true;
+        ClearAttacks("completion");
+        if (quiet)
+        {
+            // A cleared encounter can arrive before local entry. Run the native flag,
+            // cleanup and open sequence without the final-hit camera freeze.
+            var prior = NoEndSlomo.GetValue(battle);
+            NoEndSlomo.SetValue(battle, true);
+            try { battle!.StartCoroutine((IEnumerator)EndFromSnapshot.Invoke(battle, new object[] { false })); }
+            finally { NoEndSlomo.SetValue(battle, prior); }
+        }
+        else EndBattle.Invoke(battle, null);
+    }
+
+    internal bool BeforeHit(HealthManager health, HitInstance hit, out CombatPacket? request)
+    {
+        request = null;
+        if (!enemyIds.TryGetValue(health, out int id)) return true;
+        if (forwarding) return true;
+        if (!admitted || state?.Phase != EncounterPhase.Fighting || Definition.Enemy(id).Wave > appliedWave || !enemies[id].WasAlive) return false;
+        if (authority) return true;
+        var hero = HeroController.instance;
+        if (hero != null && LocalAttackOwnership.IsLocal(hit.Source))
+        {
+            int damage = Mathf.RoundToInt(hit.DamageDealt * hit.Multiplier);
+            if (damage is >= 0 and <= 100000)
+            {
+                request = new CombatPacket
+                {
+                    Kind = CombatKind.EncounterHitRequest, Entity = (ulong)id + 1, AttackSequence = settlement.NextSequence(),
+                    Damage = damage, Direction = hit.Direction,
+                    Visit = visit, Epoch = epoch, Attempt = state.Attempt, EncounterId = Definition.Id
+                };
+            }
+        }
+        return false;
+    }
+
+    internal void SendPresentation(HealthManager health, HitInstance? hit, bool skipKillFreeze)
+    {
+        if (!room.HasSceneAudience || !CanSimulate || !enemyIds.TryGetValue(health, out int id) || published is not { Phase: EncounterPhase.Fighting } prior ||
+            !prior.IsLive((ulong)id + 1)) return;
+        settlement.SendPresentation(new CombatPacket
+        {
+            Kind = hit.HasValue ? CombatKind.EncounterImpact : CombatKind.EncounterDeathEffect,
+            Entity = (ulong)id + 1, Visit = visit, Epoch = epoch, Attempt = prior.Attempt,
+            EncounterId = Definition.Id, FirstHit = skipKillFreeze
+        }, health, hit);
+    }
+
+    internal bool BeforeDamage(HealthManager health) => !enemyIds.TryGetValue(health, out int id) ||
+        authority && Definition.Enemy(id).Wave <= appliedWave && enemies[id].WasAlive;
+
+    internal void AfterDamage(HealthManager health, HitInstance hit, int priorHp, int applied)
+    {
+        // Commit each accepted native hit before the next actor can overwrite
+        // credit. A frame-wide HP diff cannot attribute simultaneous attackers.
+        if (authority && published is { Phase: EncounterPhase.Fighting } prior &&
+            enemyIds.TryGetValue(health, out int id) && (applied > 0 || health.hp < priorHp || health.isDead))
+        {
+            (ushort, ulong, int, uint, ulong)? credit = null;
+            if (NativeHitSettlement.AttackFor(hit.Source) is { Kind: CombatKind.EncounterHit } remote &&
+                remote.EncounterId == Definition.Id && remote.Epoch == epoch && remote.Attempt == prior.Attempt)
+                credit = (remote.Attacker, remote.AttackerConnection, remote.AttackerVisit, remote.AttackSequence, (ulong)id + 1);
+            else if (LocalAttackOwnership.IsLocal(hit.Source) && room.TryGetLocalParticipant(out var player, out var connection))
+                credit = (player, connection, visit, settlement.NextSequence(), (ulong)id + 1);
+            Capture(prior.Phase, appliedWave, prior.QueuedWave, credit, applied);
+        }
+    }
+
+    private void ReplayHit(CombatPacket packet)
+    {
+        if (packet.AttackerConnection == 0 || packet.AttackerVisit <= 0) return;
+        var target = enemies[(int)packet.Entity - 1].Health;
+        if (target == null || !target.gameObject.activeInHierarchy || target.isDead) return;
+        var attacker = (packet.AttackerConnection, packet.AttackerVisit);
+        if (!hits.TryGetValue(attacker, out var window)) hits.Add(attacker, window = new AttackSequenceWindow());
+        if (!window.TryAccept(packet.AttackSequence)) return;
+        var source = room.Api?.ClientManager.GetPlayer(packet.Attacker)?.PlayerObject;
+        if (source == null)
+        {
+            if (hitSource == null) hitSource = new GameObject("SilkConnect Encounter Hit") { hideFlags = HideFlags.DontSave };
+            source = hitSource;
+            source.transform.position = target.transform.position;
+        }
+        using var hitSettlement = settlement.Replay(packet, source);
+        forwarding = true;
+        try
+        {
+            SetJournalAward(target, true);
+            NativeHitSettlement.ReplayEnemyHit(target, packet, source);
+            hitSettlement.Complete();
+        }
+        finally { forwarding = false; }
+    }
+
+    private void SendPoses()
+    {
+        if (published is not { } snapshot) return;
+        float now = Time.unscaledTime;
+        bool hasAudience = room.HasSceneAudience;
+        bool sendMotion = now >= nextPose;
+        if (!sendMotion && !hasAudience) return;
+        using var measurement = CombatTiming.Measure("BattleEncounter.SendPoses");
+
+        uint? audience = hasAudience ? room.PresentationAudienceRevision : null;
+        bool resumeCheckpoints = hasAudience && poseAudienceRevision == null;
+        poseAudienceRevision = audience;
+        sendMotion |= resumeCheckpoints;
+        if (sendMotion) nextPose = now + (hasAudience ? .04f : .25f);
+
+        int checkpoint = -1, visual = -1;
+        for (int offset = 0; offset < enemies.Length; offset++)
+        {
+            int i = (visualCursor + offset) % enemies.Length;
+            if (!LiveActor(snapshot, i)) continue;
+            var actor = enemies[i];
+            if (resumeCheckpoints) actor.NextNativeSample = 0;
+            if (hasAudience)
+            {
+                if (now >= actor.NextNativeSample && (checkpoint < 0 || actor.NextNativeSample < enemies[checkpoint].NextNativeSample))
+                    checkpoint = i;
+                if (visual < 0 && (actor.VisualAudience != audience || now >= actor.NextVisualSample)) visual = i;
+            }
+        }
+
+        // Two expensive Unity hierarchy captures never run together here.
+        // Alternate under contention so a late entrant can receive both streams.
+        bool captureCheckpoint = checkpoint >= 0 && (preferCheckpoint || visual < 0);
+        string presentation = "";
+        if (captureCheckpoint) visual = -1;
+        else if (visual >= 0)
+        {
+            using var capture = CombatTiming.Measure("BattleEncounter.CaptureVisual");
+            var actor = enemies[visual];
+            var source = ReplicaPresentation.For(actor.Health.transform);
+            if (actor.VisualAudience != audience) source.RequestKeyframe();
+            presentation = source.Capture();
+            actor.VisualAudience = audience;
+            actor.NextVisualSample = now + .04f;
+            visualCursor = (visual + 1) % enemies.Length;
+            preferCheckpoint = true;
+        }
+
+        if (sendMotion)
+        {
+            for (int i = 0; i < enemies.Length; i++)
+                if (LiveActor(snapshot, i)) SendPose(i, i == visual ? presentation : "");
+        }
+        else if (visual >= 0 && presentation.Length != 0) SendPose(visual, presentation);
+
+        if (captureCheckpoint)
+        {
+            using var capture = CombatTiming.Measure("BattleEncounter.CaptureRecovery");
+            preferCheckpoint = false;
+            var actor = enemies[checkpoint];
+            string prior = actor.CapturedNativeState, native = CaptureNative(actor);
+            if (native.Length != 0 && native != prior)
+                SendCombat(new CombatPacket { Kind = CombatKind.EncounterCheckpoint, Entity = (ulong)checkpoint + 1,
+                    Revision = ++actor.Checkpoint, NativeState = native });
+        }
+    }
+
+    private bool LiveActor(EncounterSnapshot snapshot, int index) => snapshot.IsLive((ulong)index + 1) &&
+        enemies[index].Health != null && enemies[index].Health.gameObject.activeInHierarchy;
+
+    private void SendPose(int index, string presentation)
+    {
+        var actor = enemies[index];
+        var transform = actor.Health.transform;
+        var position = transform.position;
+        var velocity = actor.Body != null ? actor.Body.linearVelocity : Vector2.zero;
+        SendCombat(new CombatPacket
+        {
+            Kind = CombatKind.EncounterPose, Entity = (ulong)index + 1, Revision = ++poseSequence,
+            X = position.x, Y = position.y, VelocityX = velocity.x, VelocityY = velocity.y,
+            Facing = transform.localScale.x < 0 ? -1 : 1, Presentation = presentation
+        });
+    }
+
+    private static string CaptureNative(Enemy actor)
+    {
+        if (Time.unscaledTime < actor.NextNativeSample) return actor.CapturedNativeState;
+        actor.NextNativeSample = Time.unscaledTime + .75f;
+        var data = NativeFsmCheckpoint.Capture(actor.Health.transform);
+        string text = data.ToString(Newtonsoft.Json.Formatting.None);
+        actor.CapturedNativeState = text.Length <= 65536 ? text : new Newtonsoft.Json.Linq.JArray(new Newtonsoft.Json.Linq.JObject
+        { ["unavailable"] = "Native checkpoint exceeds 65536 characters; promotion requires an adapter." }).ToString(Newtonsoft.Json.Formatting.None);
+        return actor.CapturedNativeState;
+    }
+    private bool PrepareNativePromotion()
+    {
+        if (state == null) return false;
+        bool complete = true;
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            var actor = enemies[i];
+            if (state.Hp[i] <= 0 || actor.RestoredNative) continue;
+            // A live ledger slot cannot be silently omitted from the promotion
+            // barrier while its native instance is still loading or activating.
+            if (actor.Health == null || !actor.Health.gameObject.activeInHierarchy) { complete = false; continue; }
+            if (poses[i] == null) { complete = false; continue; }
+            if (Time.unscaledTime < actor.NextNativeRestore) { complete = false; continue; }
+            actor.NextNativeRestore = Time.unscaledTime + .2f;
+            string error = "";
+            if (actor.NativeState.Length == 0 || !NativeFsmCheckpoint.Restore(actor.Health.transform,
+                actor.NativeState, out error))
+            {
+                complete = false;
+                string reason = actor.NativeState.Length == 0 ? "Missing encounter native checkpoint." : error;
+                if (actor.RestoreError != reason) log($"[encounter] checkpoint-wait id={Definition.Id} entity={i + 1} reason={reason}");
+                actor.RestoreError = reason;
+                continue;
+            }
+            actor.RestoredNative = true; actor.RestoreError = "";
+            log($"[encounter] checkpoint-restored id={Definition.Id} entity={i + 1} epoch={epoch}");
+        }
+        return complete;
+    }
+
+    private static void ApplyPose(Enemy actor, CombatPacket pose)
+    {
+        if (pose.Revision <= actor.AppliedPose) return;
+        actor.AppliedPose = pose.Revision;
+        if (actor.Checkpoint == 0 && pose.HasNativeState && actor.NativeState.Length == 0) actor.NativeState = pose.NativeState;
+        actor.ResumeVelocity = new Vector2(pose.VelocityX, pose.VelocityY);
+        var transform = actor.Health.transform;
+        ReplicaMotion.For(transform).Push(new Vector3(pose.X, pose.Y, transform.position.z));
+        var scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * pose.Facing;
+        transform.localScale = scale;
+    }
+
+    private void Send(CombatKind kind, EncounterSnapshot? snapshot = null) =>
+        SendCombat(new CombatPacket { Kind = kind, Encounter = snapshot });
+
+    private void SendCombat(CombatPacket packet)
+    {
+        packet.EncounterId = Definition.Id;
+        packet.Visit = visit;
+        packet.Epoch = epoch;
+        packet.Attempt = state?.Attempt ?? 0;
+        room.SendCombat(packet);
+    }
+
+    internal void Reset()
+    {
+        StopQueue();
+        ClearAttacks("visit");
+        if (hitSource != null) UnityEngine.Object.Destroy(hitSource);
+        foreach (var actor in enemies)
+        {
+            if (actor?.Health != null) NativeFsmCheckpoint.Forget(actor.Health.transform);
+            if (actor is { Frozen: true } && actor.Health != null) NativeComponentCheckpoint.ReleaseChildren(actor.Health.transform);
+        }
+        hitSource = null;
+        battle = null;
+        waves = null;
+        wakeTrigger = null;
+        awaitingActivation = null;
+        entryAlertMachine = null;
+        controllerEntryRange = null;
+        controllerWakeMachine = null;
+        entryAlertSeen = false;
+        enemyIds.Clear();
+        enemyMachines.Clear();
+        gateMachines.Clear();
+        gateColliders = Array.Empty<Collider2D>();
+        Array.Clear(enemies, 0, enemies.Length);
+        Array.Clear(poses, 0, poses.Length);
+        Array.Clear(visuals, 0, visuals.Length);
+        hits.Clear();
+        epoch = 0;
+        visit = 0;
+        appliedWave = 0;
+        attackSequence = poseSequence = 0;
+        state = published = appliedSnapshot = null;
+        futureSnapshot = null;
+        BindingChecked = false;
+        hasBaseline = entryRequested = admitted = dead = authority = pendingOwner = sentReady = nativeStarted = nativeEnding = false;
+        poseAudienceRevision = null;
+        visualCursor = receivedVisualCursor = 0;
+        preferCheckpoint = true;
+        nextPose = nextRequest = 0;
+    }
+}
+#endif

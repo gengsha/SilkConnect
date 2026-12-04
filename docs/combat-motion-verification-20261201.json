@@ -1,0 +1,1949 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-01",
+  "protocol": 44,
+  "identity": "Per-case build identity is recorded in combat-runtime-coverage.json and the referenced run.json.",
+  "limits": [
+    "Serialization counters include host forwarding, not packet-capture link bytes.",
+    "Trace is capped at 10 seconds and 24000 rows; saving it later does not extend recorded time.",
+    "Between-packet movement and clock advance demonstrate continuous rendering; not proof of public-network quality or arbitrary density."
+  ],
+  "traces": [
+    {
+      "path": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/motion-28405-cefbd951/render-motion.json",
+      "sampledSeconds": 4.607,
+      "savedAfterSeconds": 4.66819,
+      "rows": 210,
+      "peakConcurrentGlob": 0,
+      "entities": [],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 33,
+          "meanMs": 2.962,
+          "maxMs": 49.825
+        },
+        "CombatRuntime.Sample": {
+          "calls": 33,
+          "meanMs": 3.165,
+          "maxMs": 56.027
+        },
+        "PresentationCodec.Encode": {
+          "calls": 401,
+          "meanMs": 0.077,
+          "maxMs": 0.332
+        },
+        "WorldCombat.Tick": {
+          "calls": 400,
+          "meanMs": 1.769,
+          "maxMs": 49.72
+        },
+        "CombatRuntime.Tick": {
+          "calls": 400,
+          "meanMs": 1.852,
+          "maxMs": 51.066
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 2204,
+          "meanMs": 0.166,
+          "maxMs": 5.928
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 154,
+          "meanMs": 0.779,
+          "maxMs": 1.758
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 154,
+          "meanMs": 0.148,
+          "maxMs": 0.826
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 154,
+          "meanMs": 1.398,
+          "maxMs": 3.628
+        },
+        "network": {
+          "Baseline": {
+            "packets": 2,
+            "bytes": 238,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 119
+          },
+          "WorldBaseline": {
+            "packets": 2,
+            "bytes": 268,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "Ready": {
+            "packets": 2,
+            "bytes": 238,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 119
+          },
+          "WorldReady": {
+            "packets": 2,
+            "bytes": 268,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "PlayerPresentation": {
+            "packets": 173,
+            "bytes": 43772,
+            "nativeBytes": 0,
+            "presentationBytes": 19725,
+            "maxBytes": 264
+          },
+          "Publish": {
+            "packets": 1,
+            "bytes": 119,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 119
+          },
+          "WorldPublish": {
+            "packets": 14,
+            "bytes": 26261,
+            "nativeBytes": 19059,
+            "presentationBytes": 4188,
+            "maxBytes": 2706
+          },
+          "WorldPose": {
+            "packets": 3327,
+            "bytes": 786735,
+            "nativeBytes": 0,
+            "presentationBytes": 70645,
+            "maxBytes": 596
+          },
+          "Pose": {
+            "packets": 237,
+            "bytes": 39285,
+            "nativeBytes": 0,
+            "presentationBytes": 6342,
+            "maxBytes": 418
+          },
+          "WorldCheckpoint": {
+            "packets": 238,
+            "bytes": 375254,
+            "nativeBytes": 324016,
+            "presentationBytes": 0,
+            "maxBytes": 2373
+          },
+          "WorldSnapshot": {
+            "packets": 14,
+            "bytes": 26253,
+            "nativeBytes": 19048,
+            "presentationBytes": 4191,
+            "maxBytes": 2707
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/motion-28406-dd788305/render-motion.json",
+      "sampledSeconds": 3.97,
+      "savedAfterSeconds": 3.99220276,
+      "rows": 110,
+      "peakConcurrentGlob": 0,
+      "entities": [],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 23,
+          "meanMs": 7.06,
+          "maxMs": 105.714
+        },
+        "CombatRuntime.Sample": {
+          "calls": 23,
+          "meanMs": 7.335,
+          "maxMs": 111.692
+        },
+        "PresentationCodec.Encode": {
+          "calls": 196,
+          "meanMs": 0.118,
+          "maxMs": 0.439
+        },
+        "WorldCombat.Tick": {
+          "calls": 205,
+          "meanMs": 3.621,
+          "maxMs": 276.08
+        },
+        "CombatRuntime.Tick": {
+          "calls": 205,
+          "meanMs": 6.001,
+          "maxMs": 276.715
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 778,
+          "meanMs": 0.913,
+          "maxMs": 20.247
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 48,
+          "meanMs": 1.555,
+          "maxMs": 8.422
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 48,
+          "meanMs": 0.481,
+          "maxMs": 1.198
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 48,
+          "meanMs": 9.075,
+          "maxMs": 253.951
+        },
+        "network": {
+          "PlayerPresentation": {
+            "packets": 134,
+            "bytes": 33685,
+            "nativeBytes": 0,
+            "presentationBytes": 15059,
+            "maxBytes": 253
+          },
+          "Baseline": {
+            "packets": 2,
+            "bytes": 238,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 119
+          },
+          "WorldBaseline": {
+            "packets": 2,
+            "bytes": 268,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "Ready": {
+            "packets": 2,
+            "bytes": 238,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 119
+          },
+          "WorldReady": {
+            "packets": 2,
+            "bytes": 268,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "Publish": {
+            "packets": 1,
+            "bytes": 119,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 119
+          },
+          "WorldPublish": {
+            "packets": 6,
+            "bytes": 17518,
+            "nativeBytes": 13583,
+            "presentationBytes": 2607,
+            "maxBytes": 3088
+          },
+          "WorldPose": {
+            "packets": 924,
+            "bytes": 233155,
+            "nativeBytes": 0,
+            "presentationBytes": 28643,
+            "maxBytes": 696
+          },
+          "Pose": {
+            "packets": 154,
+            "bytes": 49453,
+            "nativeBytes": 0,
+            "presentationBytes": 28047,
+            "maxBytes": 649
+          },
+          "WorldCheckpoint": {
+            "packets": 78,
+            "bytes": 193375,
+            "nativeBytes": 176111,
+            "presentationBytes": 0,
+            "maxBytes": 2641
+          },
+          "WorldSnapshot": {
+            "packets": 6,
+            "bytes": 17496,
+            "nativeBytes": 13567,
+            "presentationBytes": 2601,
+            "maxBytes": 3087
+          },
+          "ProjectileLaunch": {
+            "packets": 32,
+            "bytes": 4448,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 139
+          },
+          "ProjectilePose": {
+            "packets": 298,
+            "bytes": 61056,
+            "nativeBytes": 0,
+            "presentationBytes": 19634,
+            "maxBytes": 548
+          },
+          "ProjectileRetire": {
+            "packets": 32,
+            "bytes": 3808,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 119
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/native-cog-28408-a1f954b6/cog-before-handoff-motion.json",
+      "sampledSeconds": 9.999,
+      "savedAfterSeconds": 22.6323242,
+      "rows": 10890,
+      "peakConcurrentGlob": 0,
+      "entities": [
+        {
+          "path": "Dancer Control[0]/Dancer A[0]",
+          "frames": 495,
+          "receivedSamples": 172,
+          "duration": 9.999,
+          "movedFrames": 78,
+          "betweenPacketMovedFrames": 51,
+          "clockAdvancedFrames": 25,
+          "clipOrSerialChanges": 1,
+          "animationCorrections": 1
+        },
+        {
+          "path": "Dancer Control[0]",
+          "frames": 495,
+          "receivedSamples": 171,
+          "duration": 9.999,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 25,
+          "clipOrSerialChanges": 1,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Dancer Control[0]/Dancer B[0]",
+          "frames": 495,
+          "receivedSamples": 171,
+          "duration": 9.999,
+          "movedFrames": 80,
+          "betweenPacketMovedFrames": 53,
+          "clockAdvancedFrames": 25,
+          "clipOrSerialChanges": 1,
+          "animationCorrections": 1
+        }
+      ],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 125,
+          "meanMs": 2.295,
+          "maxMs": 24.534
+        },
+        "CombatRuntime.Sample": {
+          "calls": 125,
+          "meanMs": 2.963,
+          "maxMs": 26.778
+        },
+        "PresentationCodec.Encode": {
+          "calls": 296,
+          "meanMs": 0.058,
+          "maxMs": 0.171
+        },
+        "WorldCombat.Tick": {
+          "calls": 3220,
+          "meanMs": 0.438,
+          "maxMs": 3.312
+        },
+        "CombatRuntime.Tick": {
+          "calls": 1610,
+          "meanMs": 0.483,
+          "maxMs": 3.492
+        },
+        "PresentationCodec.Decode": {
+          "calls": 234,
+          "meanMs": 0.062,
+          "maxMs": 0.17
+        },
+        "network": {
+          "EncounterBaseline": {
+            "packets": 5,
+            "bytes": 688,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 142
+          },
+          "WorldBaseline": {
+            "packets": 7,
+            "bytes": 938,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "WorldReady": {
+            "packets": 2,
+            "bytes": 268,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "PlayerPresentation": {
+            "packets": 853,
+            "bytes": 215517,
+            "nativeBytes": 0,
+            "presentationBytes": 97117,
+            "maxBytes": 263
+          },
+          "EncounterReady": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterSnapshot": {
+            "packets": 1,
+            "bytes": 141,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 141
+          },
+          "WorldSnapshot": {
+            "packets": 24,
+            "bytes": 73268,
+            "nativeBytes": 59177,
+            "presentationBytes": 8943,
+            "maxBytes": 4489
+          },
+          "WorldPose": {
+            "packets": 1383,
+            "bytes": 403368,
+            "nativeBytes": 0,
+            "presentationBytes": 108789,
+            "maxBytes": 1575
+          },
+          "WorldCheckpoint": {
+            "packets": 101,
+            "bytes": 255873,
+            "nativeBytes": 234362,
+            "presentationBytes": 0,
+            "maxBytes": 3919
+          },
+          "EncounterEnter": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "WorldHitRequest": {
+            "packets": 15,
+            "bytes": 16215,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 1081
+          },
+          "WorldHit": {
+            "packets": 15,
+            "bytes": 16215,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 1081
+          },
+          "WorldHitResult": {
+            "packets": 15,
+            "bytes": 16215,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 1081
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/native-cog-28408-a1f954b6/cog-finished-motion.json",
+      "sampledSeconds": 1.851,
+      "savedAfterSeconds": 1.87194824,
+      "rows": 352,
+      "peakConcurrentGlob": 0,
+      "entities": [
+        {
+          "path": "Dancer Control[0]/Dancer A[0]",
+          "frames": 14,
+          "receivedSamples": 1,
+          "duration": 1.219,
+          "movedFrames": 4,
+          "betweenPacketMovedFrames": 4,
+          "clockAdvancedFrames": 12,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 1
+        },
+        {
+          "path": "Dancer Control[0]",
+          "frames": 14,
+          "receivedSamples": 1,
+          "duration": 1.219,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 12,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Dancer Control[0]/Dancer B[0]",
+          "frames": 14,
+          "receivedSamples": 1,
+          "duration": 1.219,
+          "movedFrames": 4,
+          "betweenPacketMovedFrames": 4,
+          "clockAdvancedFrames": 12,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 1
+        }
+      ],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 236,
+          "meanMs": 2.288,
+          "maxMs": 24.534
+        },
+        "CombatRuntime.Sample": {
+          "calls": 236,
+          "meanMs": 2.967,
+          "maxMs": 26.778
+        },
+        "PresentationCodec.Encode": {
+          "calls": 561,
+          "meanMs": 0.061,
+          "maxMs": 0.507
+        },
+        "WorldCombat.Tick": {
+          "calls": 5792,
+          "meanMs": 0.653,
+          "maxMs": 294.172
+        },
+        "CombatRuntime.Tick": {
+          "calls": 2896,
+          "meanMs": 1.003,
+          "maxMs": 880.312
+        },
+        "PresentationCodec.Decode": {
+          "calls": 633,
+          "meanMs": 0.07,
+          "maxMs": 0.541
+        },
+        "NativeFsmCheckpoint.Restore": {
+          "calls": 3,
+          "meanMs": 292.23,
+          "maxMs": 432.204
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 9,
+          "meanMs": 4.538,
+          "maxMs": 19.102
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 3,
+          "meanMs": 2.954,
+          "maxMs": 8.058
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 3,
+          "meanMs": 1.578,
+          "maxMs": 3.209
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 3,
+          "meanMs": 7.148,
+          "maxMs": 13.848
+        },
+        "network": {
+          "EncounterBaseline": {
+            "packets": 6,
+            "bytes": 830,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 142
+          },
+          "WorldBaseline": {
+            "packets": 8,
+            "bytes": 1072,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "WorldReady": {
+            "packets": 2,
+            "bytes": 268,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "PlayerPresentation": {
+            "packets": 1598,
+            "bytes": 402834,
+            "nativeBytes": 0,
+            "presentationBytes": 181045,
+            "maxBytes": 263
+          },
+          "EncounterReady": {
+            "packets": 3,
+            "bytes": 387,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterSnapshot": {
+            "packets": 1,
+            "bytes": 141,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 141
+          },
+          "WorldSnapshot": {
+            "packets": 27,
+            "bytes": 84003,
+            "nativeBytes": 66296,
+            "presentationBytes": 11920,
+            "maxBytes": 4489
+          },
+          "WorldPose": {
+            "packets": 2631,
+            "bytes": 936384,
+            "nativeBytes": 0,
+            "presentationBytes": 375981,
+            "maxBytes": 1703
+          },
+          "WorldCheckpoint": {
+            "packets": 212,
+            "bytes": 565873,
+            "nativeBytes": 520719,
+            "presentationBytes": 0,
+            "maxBytes": 3998
+          },
+          "EncounterEnter": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "WorldHitRequest": {
+            "packets": 15,
+            "bytes": 16215,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 1081
+          },
+          "WorldHit": {
+            "packets": 15,
+            "bytes": 16215,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 1081
+          },
+          "WorldHitResult": {
+            "packets": 15,
+            "bytes": 16215,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 1081
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-a/runs/20261201-220142-518-f1244123/song04-28407-38bb138c/song-finished-motion.json",
+      "sampledSeconds": 9.959,
+      "savedAfterSeconds": 65.76311,
+      "rows": 4558,
+      "peakConcurrentGlob": 0,
+      "entities": [
+        {
+          "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 2[0]/Song Handmaiden[0]",
+          "frames": 172,
+          "receivedSamples": 73,
+          "duration": 3.789,
+          "movedFrames": 171,
+          "betweenPacketMovedFrames": 98,
+          "clockAdvancedFrames": 164,
+          "clipOrSerialChanges": 5,
+          "animationCorrections": 5
+        },
+        {
+          "path": "Player Container 0[0]",
+          "frames": 340,
+          "receivedSamples": 115,
+          "duration": 7.944,
+          "movedFrames": 157,
+          "betweenPacketMovedFrames": 66,
+          "clockAdvancedFrames": 301,
+          "clipOrSerialChanges": 21,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 01 Song (1)[0]",
+          "frames": 58,
+          "receivedSamples": 23,
+          "duration": 1.214,
+          "movedFrames": 53,
+          "betweenPacketMovedFrames": 31,
+          "clockAdvancedFrames": 52,
+          "clipOrSerialChanges": 3,
+          "animationCorrections": 3
+        },
+        {
+          "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 04 Song[0]",
+          "frames": 82,
+          "receivedSamples": 32,
+          "duration": 1.734,
+          "movedFrames": 81,
+          "betweenPacketMovedFrames": 49,
+          "clockAdvancedFrames": 78,
+          "clipOrSerialChanges": 3,
+          "animationCorrections": 3
+        },
+        {
+          "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 3[0]/Pilgrim 03 Song[0]",
+          "frames": 87,
+          "receivedSamples": 24,
+          "duration": 2.096,
+          "movedFrames": 42,
+          "betweenPacketMovedFrames": 24,
+          "clockAdvancedFrames": 81,
+          "clipOrSerialChanges": 5,
+          "animationCorrections": 5
+        },
+        {
+          "path": "Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]/Wave 3[0]/Song Pilgrim 03[0]",
+          "frames": 87,
+          "receivedSamples": 24,
+          "duration": 2.096,
+          "movedFrames": 38,
+          "betweenPacketMovedFrames": 21,
+          "clockAdvancedFrames": 68,
+          "clipOrSerialChanges": 3,
+          "animationCorrections": 3
+        },
+        {
+          "path": "Throwing Bell(Clone)[0]",
+          "frames": 16,
+          "receivedSamples": 5,
+          "duration": 1.505,
+          "movedFrames": 12,
+          "betweenPacketMovedFrames": 8,
+          "clockAdvancedFrames": 15,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        }
+      ],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 46,
+          "meanMs": 1.37,
+          "maxMs": 4.062
+        },
+        "CombatRuntime.Sample": {
+          "calls": 46,
+          "meanMs": 1.41,
+          "maxMs": 4.094
+        },
+        "PresentationCodec.Encode": {
+          "calls": 138,
+          "meanMs": 0.072,
+          "maxMs": 0.298
+        },
+        "WorldCombat.Tick": {
+          "calls": 618,
+          "meanMs": 0.171,
+          "maxMs": 5.347
+        },
+        "CombatRuntime.Tick": {
+          "calls": 618,
+          "meanMs": 0.214,
+          "maxMs": 6.876
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 210,
+          "meanMs": 0.266,
+          "maxMs": 3.456
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 16,
+          "meanMs": 0.879,
+          "maxMs": 1.366
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 16,
+          "meanMs": 0.249,
+          "maxMs": 0.402
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 16,
+          "meanMs": 2.019,
+          "maxMs": 3.362
+        },
+        "network": {
+          "WorldBaseline": {
+            "packets": 1,
+            "bytes": 134,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "PlayerPresentation": {
+            "packets": 108,
+            "bytes": 27315,
+            "nativeBytes": 0,
+            "presentationBytes": 12303,
+            "maxBytes": 262
+          },
+          "WorldReady": {
+            "packets": 2,
+            "bytes": 268,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "WorldPublish": {
+            "packets": 1,
+            "bytes": 2495,
+            "nativeBytes": 1865,
+            "presentationBytes": 445,
+            "maxBytes": 2495
+          },
+          "WorldPose": {
+            "packets": 209,
+            "bytes": 44450,
+            "nativeBytes": 0,
+            "presentationBytes": 5785,
+            "maxBytes": 630
+          },
+          "WorldCheckpoint": {
+            "packets": 15,
+            "bytes": 30829,
+            "nativeBytes": 28054,
+            "presentationBytes": 0,
+            "maxBytes": 2059
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/motion-28405-3fca26fe/render-motion.json",
+      "sampledSeconds": 4.967,
+      "savedAfterSeconds": 4.98944855,
+      "rows": 7134,
+      "peakConcurrentGlob": 0,
+      "entities": [
+        {
+          "path": "Player Container 0[0]",
+          "frames": 246,
+          "receivedSamples": 80,
+          "duration": 4.967,
+          "movedFrames": 114,
+          "betweenPacketMovedFrames": 42,
+          "clockAdvancedFrames": 231,
+          "clipOrSerialChanges": 12,
+          "animationCorrections": 0
+        },
+        {
+          "path": "MossBone Crawler (5)[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 245,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/MossBone Crawler (8)[0]",
+          "frames": 246,
+          "receivedSamples": 80,
+          "duration": 4.967,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 245,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "MossBone Crawler[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 235,
+          "betweenPacketMovedFrames": 159,
+          "clockAdvancedFrames": 242,
+          "clipOrSerialChanges": 2,
+          "animationCorrections": 2
+        },
+        {
+          "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/MossBone Fly (1)[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 235,
+          "betweenPacketMovedFrames": 160,
+          "clockAdvancedFrames": 243,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 2
+        },
+        {
+          "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/MossBone Fly (2)[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 235,
+          "betweenPacketMovedFrames": 160,
+          "clockAdvancedFrames": 244,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 1
+        },
+        {
+          "path": "MossBone Fly[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 236,
+          "betweenPacketMovedFrames": 159,
+          "clockAdvancedFrames": 244,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 1
+        },
+        {
+          "path": "MossBone Crawler (4)[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 235,
+          "betweenPacketMovedFrames": 159,
+          "clockAdvancedFrames": 241,
+          "clipOrSerialChanges": 4,
+          "animationCorrections": 4
+        },
+        {
+          "path": "MossBone Crawler (3)[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 235,
+          "betweenPacketMovedFrames": 159,
+          "clockAdvancedFrames": 240,
+          "clipOrSerialChanges": 4,
+          "animationCorrections": 4
+        },
+        {
+          "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/MossBone Crawler (9)[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 245,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "MossBone Crawler (6)[0]",
+          "frames": 246,
+          "receivedSamples": 81,
+          "duration": 4.967,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 245,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "MossBone Crawler (1)[0]",
+          "frames": 246,
+          "receivedSamples": 82,
+          "duration": 4.967,
+          "movedFrames": 238,
+          "betweenPacketMovedFrames": 160,
+          "clockAdvancedFrames": 239,
+          "clipOrSerialChanges": 3,
+          "animationCorrections": 3
+        }
+      ],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 23,
+          "meanMs": 3.343,
+          "maxMs": 42.207
+        },
+        "CombatRuntime.Sample": {
+          "calls": 23,
+          "meanMs": 3.648,
+          "maxMs": 48.885
+        },
+        "PresentationCodec.Decode": {
+          "calls": 292,
+          "meanMs": 0.036,
+          "maxMs": 0.112
+        },
+        "PresentationCodec.Encode": {
+          "calls": 54,
+          "meanMs": 0.059,
+          "maxMs": 0.139
+        },
+        "WorldCombat.Tick": {
+          "calls": 284,
+          "meanMs": 0.001,
+          "maxMs": 0.002
+        },
+        "CombatRuntime.Tick": {
+          "calls": 284,
+          "meanMs": 0.036,
+          "maxMs": 0.317
+        },
+        "network": {
+          "PlayerPresentation": {
+            "packets": 54,
+            "bytes": 13598,
+            "nativeBytes": 0,
+            "presentationBytes": 6092,
+            "maxBytes": 260
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/motion-28406-2654eaea/render-motion.json",
+      "sampledSeconds": 4.215,
+      "savedAfterSeconds": 4.24463654,
+      "rows": 6287,
+      "peakConcurrentGlob": 6,
+      "entities": [
+        {
+          "path": "Pilgrim 01 (2)[0]",
+          "frames": 172,
+          "receivedSamples": 55,
+          "duration": 4.215,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 171,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Aspid Collector Scene[0]/Aspid Collector (2)[0]",
+          "frames": 172,
+          "receivedSamples": 55,
+          "duration": 4.215,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 171,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Pilgrim 03[0]",
+          "frames": 172,
+          "receivedSamples": 55,
+          "duration": 4.215,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 171,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Pilgrim 01 (1)[0]",
+          "frames": 172,
+          "receivedSamples": 55,
+          "duration": 4.215,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 171,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Black Thread States Thread Only Variant[0]/Normal World[0]/Pilgrim 03 (1)[0]",
+          "frames": 172,
+          "receivedSamples": 55,
+          "duration": 4.215,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 171,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Enemy Sets[0]/Pilgrim 03 (2)[0]",
+          "frames": 172,
+          "receivedSamples": 55,
+          "duration": 4.215,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 171,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Aspid Collector[0]",
+          "frames": 172,
+          "receivedSamples": 55,
+          "duration": 4.215,
+          "movedFrames": 131,
+          "betweenPacketMovedFrames": 85,
+          "clockAdvancedFrames": 156,
+          "clipOrSerialChanges": 9,
+          "animationCorrections": 20
+        },
+        {
+          "path": "Glob Bullet(Clone)[0]",
+          "frames": 100,
+          "receivedSamples": 36,
+          "duration": 2.606,
+          "movedFrames": 63,
+          "betweenPacketMovedFrames": 37,
+          "clockAdvancedFrames": 93,
+          "clipOrSerialChanges": 4,
+          "animationCorrections": 7
+        },
+        {
+          "path": "Glob Bullet(Clone)[0]",
+          "frames": 66,
+          "receivedSamples": 31,
+          "duration": 2.312,
+          "movedFrames": 59,
+          "betweenPacketMovedFrames": 36,
+          "clockAdvancedFrames": 61,
+          "clipOrSerialChanges": 4,
+          "animationCorrections": 5
+        },
+        {
+          "path": "Glob Bullet(Clone)[1]",
+          "frames": 73,
+          "receivedSamples": 30,
+          "duration": 1.958,
+          "movedFrames": 61,
+          "betweenPacketMovedFrames": 37,
+          "clockAdvancedFrames": 67,
+          "clipOrSerialChanges": 3,
+          "animationCorrections": 4
+        },
+        {
+          "path": "Glob Bullet(Clone)[2]",
+          "frames": 47,
+          "receivedSamples": 17,
+          "duration": 1.223,
+          "movedFrames": 40,
+          "betweenPacketMovedFrames": 26,
+          "clockAdvancedFrames": 45,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 1
+        },
+        {
+          "path": "Glob Bullet(Clone)[3]",
+          "frames": 52,
+          "receivedSamples": 19,
+          "duration": 1.321,
+          "movedFrames": 43,
+          "betweenPacketMovedFrames": 27,
+          "clockAdvancedFrames": 49,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 2
+        },
+        {
+          "path": "Glob Bullet(Clone)[3]",
+          "frames": 43,
+          "receivedSamples": 20,
+          "duration": 1.269,
+          "movedFrames": 40,
+          "betweenPacketMovedFrames": 25,
+          "clockAdvancedFrames": 40,
+          "clipOrSerialChanges": 2,
+          "animationCorrections": 2
+        },
+        {
+          "path": "Player Container 0[0]",
+          "frames": 96,
+          "receivedSamples": 6,
+          "duration": 2.321,
+          "movedFrames": 10,
+          "betweenPacketMovedFrames": 8,
+          "clockAdvancedFrames": 95,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 0
+        }
+      ],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 19,
+          "meanMs": 7.151,
+          "maxMs": 93.854
+        },
+        "CombatRuntime.Sample": {
+          "calls": 19,
+          "meanMs": 7.519,
+          "maxMs": 100.548
+        },
+        "PresentationCodec.Decode": {
+          "calls": 175,
+          "meanMs": 0.052,
+          "maxMs": 0.431
+        },
+        "PresentationCodec.Encode": {
+          "calls": 46,
+          "meanMs": 0.07,
+          "maxMs": 0.24
+        },
+        "WorldCombat.Tick": {
+          "calls": 204,
+          "meanMs": 0.001,
+          "maxMs": 0.001
+        },
+        "CombatRuntime.Tick": {
+          "calls": 204,
+          "meanMs": 0.054,
+          "maxMs": 0.951
+        },
+        "network": {
+          "PlayerPresentation": {
+            "packets": 46,
+            "bytes": 11560,
+            "nativeBytes": 0,
+            "presentationBytes": 5166,
+            "maxBytes": 253
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/native-cog-28408-a9433135/cog-before-handoff-motion.json",
+      "sampledSeconds": 9.989,
+      "savedAfterSeconds": 22.696167,
+      "rows": 962,
+      "peakConcurrentGlob": 0,
+      "entities": [
+        {
+          "path": "Player Container 0[0]",
+          "frames": 481,
+          "receivedSamples": 20,
+          "duration": 9.989,
+          "movedFrames": 36,
+          "betweenPacketMovedFrames": 21,
+          "clockAdvancedFrames": 471,
+          "clipOrSerialChanges": 6,
+          "animationCorrections": 0
+        }
+      ],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 119,
+          "meanMs": 1.568,
+          "maxMs": 16.166
+        },
+        "CombatRuntime.Sample": {
+          "calls": 119,
+          "meanMs": 2.249,
+          "maxMs": 26.182
+        },
+        "PresentationCodec.Encode": {
+          "calls": 543,
+          "meanMs": 0.108,
+          "maxMs": 0.815
+        },
+        "WorldCombat.Tick": {
+          "calls": 2970,
+          "meanMs": 1.355,
+          "maxMs": 43.627
+        },
+        "CombatRuntime.Tick": {
+          "calls": 1485,
+          "meanMs": 1.407,
+          "maxMs": 43.778
+        },
+        "PresentationCodec.Decode": {
+          "calls": 281,
+          "meanMs": 0.049,
+          "maxMs": 0.299
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 1410,
+          "meanMs": 0.887,
+          "maxMs": 37.344
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 105,
+          "meanMs": 2.513,
+          "maxMs": 8.921
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 105,
+          "meanMs": 1.226,
+          "maxMs": 3.5
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 105,
+          "meanMs": 5.93,
+          "maxMs": 16.105
+        },
+        "network": {
+          "PlayerPresentation": {
+            "packets": 281,
+            "bytes": 71030,
+            "nativeBytes": 0,
+            "presentationBytes": 31971,
+            "maxBytes": 261
+          },
+          "EncounterEnter": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterReady": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterPublish": {
+            "packets": 1,
+            "bytes": 141,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 141
+          },
+          "WorldPublish": {
+            "packets": 21,
+            "bytes": 63505,
+            "nativeBytes": 52657,
+            "presentationBytes": 6339,
+            "maxBytes": 4489
+          },
+          "WorldPose": {
+            "packets": 1386,
+            "bytes": 404007,
+            "nativeBytes": 0,
+            "presentationBytes": 108789,
+            "maxBytes": 1575
+          },
+          "WorldCheckpoint": {
+            "packets": 101,
+            "bytes": 255873,
+            "nativeBytes": 234362,
+            "presentationBytes": 0,
+            "maxBytes": 3919
+          },
+          "WorldHitResult": {
+            "packets": 15,
+            "bytes": 2010,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/native-cog-28408-a9433135/cog-finished-motion.json",
+      "sampledSeconds": 1.883,
+      "savedAfterSeconds": 1.89984131,
+      "rows": 86,
+      "peakConcurrentGlob": 0,
+      "entities": [],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 227,
+          "meanMs": 1.711,
+          "maxMs": 16.166
+        },
+        "CombatRuntime.Sample": {
+          "calls": 227,
+          "meanMs": 2.532,
+          "maxMs": 26.182
+        },
+        "PresentationCodec.Encode": {
+          "calls": 1167,
+          "meanMs": 0.157,
+          "maxMs": 3.219
+        },
+        "WorldCombat.Tick": {
+          "calls": 5038,
+          "meanMs": 3.3,
+          "maxMs": 269.773
+        },
+        "CombatRuntime.Tick": {
+          "calls": 2561,
+          "meanMs": 3.313,
+          "maxMs": 269.797
+        },
+        "PresentationCodec.Decode": {
+          "calls": 535,
+          "meanMs": 0.101,
+          "maxMs": 2.707
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 2646,
+          "meanMs": 1.982,
+          "maxMs": 257.245
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 213,
+          "meanMs": 5.557,
+          "maxMs": 87.243
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 213,
+          "meanMs": 2.414,
+          "maxMs": 38.501
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 213,
+          "meanMs": 12.236,
+          "maxMs": 123.975
+        },
+        "network": {
+          "PlayerPresentation": {
+            "packets": 513,
+            "bytes": 129427,
+            "nativeBytes": 0,
+            "presentationBytes": 58120,
+            "maxBytes": 261
+          },
+          "EncounterEnter": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterReady": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterPublish": {
+            "packets": 1,
+            "bytes": 141,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 141
+          },
+          "WorldPublish": {
+            "packets": 21,
+            "bytes": 63505,
+            "nativeBytes": 52657,
+            "presentationBytes": 6339,
+            "maxBytes": 4489
+          },
+          "WorldPose": {
+            "packets": 2625,
+            "bytes": 931492,
+            "nativeBytes": 0,
+            "presentationBytes": 372367,
+            "maxBytes": 1703
+          },
+          "WorldCheckpoint": {
+            "packets": 209,
+            "bytes": 558134,
+            "nativeBytes": 513619,
+            "presentationBytes": 0,
+            "maxBytes": 3998
+          },
+          "WorldHitResult": {
+            "packets": 15,
+            "bytes": 2010,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-b/runs/20261201-220205-335-3ac9c1b7/song04-28407-6297379c/song-finished-motion.json",
+      "sampledSeconds": 9.989,
+      "savedAfterSeconds": 65.80881,
+      "rows": 1256,
+      "peakConcurrentGlob": 0,
+      "entities": [],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 199,
+          "meanMs": 1.975,
+          "maxMs": 8.275
+        },
+        "CombatRuntime.Sample": {
+          "calls": 203,
+          "meanMs": 1.994,
+          "maxMs": 16.082
+        },
+        "PresentationCodec.Decode": {
+          "calls": 495,
+          "meanMs": 0.054,
+          "maxMs": 0.489
+        },
+        "PresentationCodec.Encode": {
+          "calls": 507,
+          "meanMs": 0.067,
+          "maxMs": 0.439
+        },
+        "WorldCombat.Tick": {
+          "calls": 4932,
+          "meanMs": 0.023,
+          "maxMs": 4.689
+        },
+        "CombatRuntime.Tick": {
+          "calls": 2466,
+          "meanMs": 0.088,
+          "maxMs": 4.716
+        },
+        "NativeFsmCheckpoint.Restore": {
+          "calls": 1,
+          "meanMs": 303.076,
+          "maxMs": 303.076
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 207,
+          "meanMs": 0.126,
+          "maxMs": 1.42
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 16,
+          "meanMs": 0.701,
+          "maxMs": 1.525
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 16,
+          "meanMs": 0.261,
+          "maxMs": 0.488
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 16,
+          "meanMs": 1.931,
+          "maxMs": 4.003
+        },
+        "network": {
+          "PlayerPresentation": {
+            "packets": 476,
+            "bytes": 120492,
+            "nativeBytes": 0,
+            "presentationBytes": 54328,
+            "maxBytes": 264
+          },
+          "WorldReady": {
+            "packets": 1,
+            "bytes": 134,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "WorldCheckpoint": {
+            "packets": 16,
+            "bytes": 32895,
+            "nativeBytes": 30063,
+            "presentationBytes": 0,
+            "maxBytes": 2061
+          },
+          "WorldPose": {
+            "packets": 207,
+            "bytes": 43344,
+            "nativeBytes": 0,
+            "presentationBytes": 6705,
+            "maxBytes": 624
+          },
+          "WorldPublish": {
+            "packets": 1,
+            "bytes": 177,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 177
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-a/runs/20261201-222157-060-f7b57ce7/library-28410-aae236e1/library-finished-motion.json",
+      "sampledSeconds": 9.995,
+      "savedAfterSeconds": 46.9326172,
+      "rows": 4324,
+      "peakConcurrentGlob": 0,
+      "entities": [
+        {
+          "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 1[0]/Pilgrim 04 Song[0]",
+          "frames": 190,
+          "receivedSamples": 73,
+          "duration": 4.013,
+          "movedFrames": 183,
+          "betweenPacketMovedFrames": 110,
+          "clockAdvancedFrames": 175,
+          "clipOrSerialChanges": 8,
+          "animationCorrections": 9
+        },
+        {
+          "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 1[0]/Pilgrim 02 Song[0]",
+          "frames": 269,
+          "receivedSamples": 103,
+          "duration": 5.583,
+          "movedFrames": 194,
+          "betweenPacketMovedFrames": 115,
+          "clockAdvancedFrames": 244,
+          "clipOrSerialChanges": 14,
+          "animationCorrections": 14
+        },
+        {
+          "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 1[0]/Song Pilgrim 03[0]",
+          "frames": 145,
+          "receivedSamples": 56,
+          "duration": 3.006,
+          "movedFrames": 62,
+          "betweenPacketMovedFrames": 35,
+          "clockAdvancedFrames": 134,
+          "clipOrSerialChanges": 7,
+          "animationCorrections": 7
+        },
+        {
+          "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 01 Song[0]",
+          "frames": 132,
+          "receivedSamples": 51,
+          "duration": 2.63,
+          "movedFrames": 108,
+          "betweenPacketMovedFrames": 65,
+          "clockAdvancedFrames": 124,
+          "clipOrSerialChanges": 5,
+          "animationCorrections": 5
+        },
+        {
+          "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 2[0]/Pilgrim Stomper Song (1)[0]",
+          "frames": 132,
+          "receivedSamples": 51,
+          "duration": 2.63,
+          "movedFrames": 123,
+          "betweenPacketMovedFrames": 74,
+          "clockAdvancedFrames": 121,
+          "clipOrSerialChanges": 6,
+          "animationCorrections": 7
+        },
+        {
+          "path": "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]/Wave 2[0]/Pilgrim 02 Song[0]",
+          "frames": 132,
+          "receivedSamples": 51,
+          "duration": 2.63,
+          "movedFrames": 113,
+          "betweenPacketMovedFrames": 67,
+          "clockAdvancedFrames": 98,
+          "clipOrSerialChanges": 4,
+          "animationCorrections": 5
+        }
+      ],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 287,
+          "meanMs": 1.722,
+          "maxMs": 10.572
+        },
+        "CombatRuntime.Sample": {
+          "calls": 287,
+          "meanMs": 2.219,
+          "maxMs": 147.729
+        },
+        "PresentationCodec.Encode": {
+          "calls": 1087,
+          "meanMs": 0.077,
+          "maxMs": 0.302
+        },
+        "WorldCombat.Tick": {
+          "calls": 11256,
+          "meanMs": 0.081,
+          "maxMs": 14.569
+        },
+        "CombatRuntime.Tick": {
+          "calls": 3752,
+          "meanMs": 0.635,
+          "maxMs": 47.474
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 2536,
+          "meanMs": 0.068,
+          "maxMs": 1.191
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 194,
+          "meanMs": 1.035,
+          "maxMs": 5.229
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 194,
+          "meanMs": 0.311,
+          "maxMs": 1.773
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 194,
+          "meanMs": 2.385,
+          "maxMs": 11.203
+        },
+        "PresentationCodec.Decode": {
+          "calls": 410,
+          "meanMs": 0.052,
+          "maxMs": 0.474
+        },
+        "network": {
+          "EncounterBaseline": {
+            "packets": 7,
+            "bytes": 1106,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 194
+          },
+          "WorldBaseline": {
+            "packets": 9,
+            "bytes": 1206,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "WorldReady": {
+            "packets": 2,
+            "bytes": 268,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 134
+          },
+          "PlayerPresentation": {
+            "packets": 1965,
+            "bytes": 497026,
+            "nativeBytes": 0,
+            "presentationBytes": 224326,
+            "maxBytes": 263
+          },
+          "WorldPublish": {
+            "packets": 2,
+            "bytes": 5190,
+            "nativeBytes": 3894,
+            "presentationBytes": 879,
+            "maxBytes": 2673
+          },
+          "WorldPose": {
+            "packets": 5099,
+            "bytes": 1255138,
+            "nativeBytes": 0,
+            "presentationBytes": 189866,
+            "maxBytes": 760
+          },
+          "WorldCheckpoint": {
+            "packets": 389,
+            "bytes": 837285,
+            "nativeBytes": 756023,
+            "presentationBytes": 0,
+            "maxBytes": 2251
+          },
+          "WorldSnapshot": {
+            "packets": 6,
+            "bytes": 10284,
+            "nativeBytes": 7231,
+            "presentationBytes": 1732,
+            "maxBytes": 2657
+          },
+          "EncounterReady": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterSnapshot": {
+            "packets": 138,
+            "bytes": 26634,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 193
+          },
+          "EncounterPose": {
+            "packets": 1825,
+            "bytes": 446055,
+            "nativeBytes": 0,
+            "presentationBytes": 174130,
+            "maxBytes": 971
+          },
+          "EncounterCheckpoint": {
+            "packets": 133,
+            "bytes": 304928,
+            "nativeBytes": 285111,
+            "presentationBytes": 0,
+            "maxBytes": 3558
+          },
+          "EncounterEnter": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterPoseBaseline": {
+            "packets": 3,
+            "bytes": 9101,
+            "nativeBytes": 7298,
+            "presentationBytes": 1356,
+            "maxBytes": 4082
+          }
+        }
+      }
+    },
+    {
+      "path": "artifacts/profiles/p36-library-b/runs/20261201-222219-574-701d4da9/library-28410-37454eef/library-finished-motion.json",
+      "sampledSeconds": 9.998,
+      "savedAfterSeconds": 46.9831543,
+      "rows": 3336,
+      "peakConcurrentGlob": 0,
+      "entities": [
+        {
+          "path": "Player Container 0[0]",
+          "frames": 417,
+          "receivedSamples": 0,
+          "duration": 9.998,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 413,
+          "clipOrSerialChanges": 2,
+          "animationCorrections": 0
+        },
+        {
+          "path": "Black Thread States[0]/Normal World[0]/Citadel Bat (1)[0]",
+          "frames": 417,
+          "receivedSamples": 168,
+          "duration": 9.998,
+          "movedFrames": 0,
+          "betweenPacketMovedFrames": 0,
+          "clockAdvancedFrames": 29,
+          "clipOrSerialChanges": 0,
+          "animationCorrections": 3
+        }
+      ],
+      "timing": {
+        "WorldCombat.Sample": {
+          "calls": 264,
+          "meanMs": 1.733,
+          "maxMs": 7.256
+        },
+        "CombatRuntime.Sample": {
+          "calls": 264,
+          "meanMs": 2.237,
+          "maxMs": 135.863
+        },
+        "PresentationCodec.Decode": {
+          "calls": 1060,
+          "meanMs": 0.043,
+          "maxMs": 0.222
+        },
+        "PresentationCodec.Encode": {
+          "calls": 1148,
+          "meanMs": 0.079,
+          "maxMs": 1.549
+        },
+        "WorldCombat.Tick": {
+          "calls": 9654,
+          "meanMs": 0.02,
+          "maxMs": 7.042
+        },
+        "CombatRuntime.Tick": {
+          "calls": 3218,
+          "meanMs": 1.071,
+          "maxMs": 64.236
+        },
+        "ReplicaPresentation.Capture": {
+          "calls": 1933,
+          "meanMs": 1.218,
+          "maxMs": 32.994
+        },
+        "NativeComponentCheckpoint.Capture": {
+          "calls": 142,
+          "meanMs": 1.428,
+          "maxMs": 4.614
+        },
+        "NativePhysicsSubscriptions.Capture": {
+          "calls": 142,
+          "meanMs": 0.466,
+          "maxMs": 6.864
+        },
+        "NativeFsmCheckpoint.Capture": {
+          "calls": 142,
+          "meanMs": 3.051,
+          "maxMs": 12.886
+        },
+        "network": {
+          "PlayerPresentation": {
+            "packets": 629,
+            "bytes": 160970,
+            "nativeBytes": 0,
+            "presentationBytes": 73539,
+            "maxBytes": 263
+          },
+          "EncounterEnter": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterReady": {
+            "packets": 1,
+            "bytes": 129,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 129
+          },
+          "EncounterPublish": {
+            "packets": 69,
+            "bytes": 13317,
+            "nativeBytes": 0,
+            "presentationBytes": 0,
+            "maxBytes": 193
+          },
+          "EncounterPose": {
+            "packets": 1828,
+            "bytes": 446802,
+            "nativeBytes": 0,
+            "presentationBytes": 174430,
+            "maxBytes": 971
+          },
+          "EncounterCheckpoint": {
+            "packets": 133,
+            "bytes": 304928,
+            "nativeBytes": 285111,
+            "presentationBytes": 0,
+            "maxBytes": 3558
+          },
+          "WorldPublish": {
+            "packets": 4,
+            "bytes": 5109,
+            "nativeBytes": 3352,
+            "presentationBytes": 853,
+            "maxBytes": 2388
+          },
+          "WorldPose": {
+            "packets": 101,
+            "bytes": 29749,
+            "nativeBytes": 0,
+            "presentationBytes": 6560,
+            "maxBytes": 760
+          },
+          "WorldCheckpoint": {
+            "packets": 7,
+            "bytes": 13580,
+            "nativeBytes": 11965,
+            "presentationBytes": 0,
+            "maxBytes": 2064
+          }
+        }
+      }
+    }
+  ]
+}

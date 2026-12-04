@@ -1,0 +1,223 @@
+﻿encounter_key,场景,门/障碍对象,控制者,关闭条件,打开条件,事件名,碰撞/镜头,证据,未知项
+enc:Ant_02:4733,Ant_02,Battle Gate Ant,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_04_mid:7130,Ant_04_mid,Battle Gate Ant (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_04_mid:7130,Ant_04_mid,Battle Gate Ant,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_04_mid:7131,Ant_04_mid,Battle Gate Ant (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_04_mid:7131,Ant_04_mid,Battle Gate Ant,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_05b:4669,Ant_05b,Battle Gate Ant,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_05b:4669,Ant_05b,Battle Gate Ant (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_21:4456,Ant_21,Battle Gate Ant,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_21:4456,Ant_21,Battle Gate Ant,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_21:4457,Ant_21,Battle Gate Ant,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ant_21:4457,Ant_21,Battle Gate Ant,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Arborium_07:6597,Arborium_07,Pipe_Vent_Hatch_BG Open,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_18:3102,Bone_18,Battle Gate Bone,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_18:3102,Bone_18,Battle Gate Bone,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_18:3102,Bone_18,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_18:3102,Bone_18,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_18:3103,Bone_18,Battle Gate Bone,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_18:3103,Bone_18,Battle Gate Bone,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_18:3103,Bone_18,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_18:3103,Bone_18,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Bone_East_25:4871,Bone_East_25,Battle Scene[0]/Gates[0]/ant_gate_animated[0],BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Chapel_Wanderer:9613,Chapel_Wanderer,Battle Gate Bone,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Chapel_Wanderer:9613,Chapel_Wanderer,Battle Gate Bone (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Clover_04b:11467,Clover_04b,Battle Gate Clover (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Clover_04b:11467,Clover_04b,Battle Gate Clover (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Cog_05:5844,Cog_05,Battle Gate Cog,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Cog_05:5844,Cog_05,Battle Gate Cog (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Cog_07:6978,Cog_07,Battle Gate Cog (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Cog_07:6978,Cog_07,Battle Gate Cog,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Coral_27:14009,Coral_27,Battle Gate Conch (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Coral_27:14009,Coral_27,Battle Gate Conch (5),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Coral_27:14009,Coral_27,Battle Gate Conch (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Coral_27:14009,Coral_27,Battle Gate Conch (3),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Coral_27:14009,Coral_27,Battle Gate Conch (4),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Dock_03c:14323,Dock_03c,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Dock_03c:14323,Dock_03c,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Dock_03c:14323,Dock_03c,Battle Gate (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Dock_08:6401,Dock_08,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Dock_08:6401,Dock_08,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Dust_03:10937,Dust_03,Battle Gate Dustpens (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Dust_03:10937,Dust_03,Battle Gate Dustpens,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Dust_Chef:6237,Dust_Chef,Battle Parent[0]/Battle Scene[0]/Gates[0]/grey_lever_gate crowcourt01[0],BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Greymoor_04:9723,Greymoor_04,Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Gates[0]/grey_lever_gate[0],BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Greymoor_04:9723,Greymoor_04,Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Gates[0]/grey_lever_gate (1)[0],BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Greymoor_20c:11207,Greymoor_20c,drop bridge,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Hang_04_boss:3245,Hang_04_boss,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Hang_04_boss:3245,Hang_04_boss,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Library_02:12788,Library_02,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Library_02:12788,Library_02,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Library_02:12788,Library_02,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Library_02:12788,Library_02,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Library_02:12789,Library_02,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Library_02:12789,Library_02,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Library_02:12789,Library_02,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Library_02:12789,Library_02,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Ant_Queen:8984,Memory_Ant_Queen,Battle Gate Ant Straight,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (10),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (3),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Top,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (8),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (5),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (11),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (4),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (7),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (9),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (6),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61086,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (10),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (3),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Top,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (8),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (5),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (11),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (4),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (7),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (9),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (6),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61087,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (10),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (3),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Top,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (8),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (5),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (11),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (4),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (7),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (9),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (6),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61088,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (10),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (3),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Top,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (8),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (5),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (11),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (4),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (7),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (9),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (6),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Memory_Coral_Tower:61089,Memory_Coral_Tower,Battle Gate Coral (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Room_CrowCourt:11318,Room_CrowCourt,Battle Scene[0]/Gates[0]/grey_lever_gate crowcourt01[0],BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Room_CrowCourt_02:6807,Room_CrowCourt_02,Battle Gate Bone (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Room_CrowCourt_02:6807,Room_CrowCourt_02,Battle Gate Bone (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Room_CrowCourt_02:6807,Room_CrowCourt_02,Battle Gate Bone (3),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Room_CrowCourt_02:6807,Room_CrowCourt_02,Battle Gate Bone (4),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Room_Forge:12000,Room_Forge,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Room_Forge:12000,Room_Forge,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Shadow_18:6436,Shadow_18,Battle Gate Swamp (3),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Shadow_18:6436,Shadow_18,Battle Gate Swamp (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Shadow_18:6436,Shadow_18,Battle Gate Swamp (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Shadow_18:6436,Shadow_18,Battle Gate Swamp,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Shellwood_01b:10088,Shellwood_01b,Battle Gate Shellwood (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Shellwood_01b:10088,Shellwood_01b,Battle Gate Shellwood,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Shellwood_01b:10088,Shellwood_01b,Battle Gate Shellwood (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16:13301,Slab_16,Battle Gate Slab,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16:13301,Slab_16,Battle Gate Slab (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16:13301,Slab_16,Battle Gate Slab (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16:13301,Slab_16,Battle Gate Slab,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16:13302,Slab_16,Battle Gate Slab,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16:13302,Slab_16,Battle Gate Slab (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16:13302,Slab_16,Battle Gate Slab (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16:13302,Slab_16,Battle Gate Slab,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_16b:3423,Slab_16b,Battle Gate Slab (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_23:6137,Slab_23,Battle Gate Slab (3),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_23:6137,Slab_23,Battle Gate Slab,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_23:6137,Slab_23,Battle Gate Slab (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Slab_23:6137,Slab_23,Battle Gate Slab (2),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Song_04:10803,Song_04,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Song_04:10803,Song_04,Battle Gate (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Tut_03:6135,Tut_03,Battle Gate Mossbone,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Tut_03:6135,Tut_03,Battle Gate Mossbone (1),BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Under_10:4416,Under_10,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Under_10:4416,Under_10,Pipe_Vent_Hatch_BG,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Under_18:10192,Under_18,Battle Gate Understore,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Ward_09:3628,Ward_09,Battle Gate,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=1）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+enc:Weave_03:13790,Weave_03,Battle Gate Mossbone,BG Control / BattleScene.gateFsms,BATTLE START 或本机入场,全部波次结束（openGatesOnEnd=—）,BG CLOSE / BG OPEN / BG QUICK OPEN,camLocks=—,"e-detail, e-bg-gate",
+arena:Ant_19,Ant_19,Battle Gate Ant,BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Ant_19,Ant_19,Battle Gate Ant (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Ant_19,Ant_19,Exit Gate,BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Belltown_Shrine,Belltown_Shrine,Battle Gate (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG OPEN / BATTLE START,—,e-bg-gate,u-gate-scope
+arena:Belltown_Shrine,Belltown_Shrine,Battle Gate (2),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG OPEN / BATTLE START,—,e-bg-gate,u-gate-scope
+arena:Belltown_Shrine,Belltown_Shrine,Battle Gate,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG OPEN / BATTLE START,—,e-bg-gate,u-gate-scope
+arena:Bone_East_18b,Bone_East_18b,Battle Gate Ant Straight (2),BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Bone_East_18b,Bone_East_18b,Battle Gate Ant Straight (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Bone_East_18b,Bone_East_18b,Battle Gate Ant Straight,BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Clover_10,Clover_10,Battle Gate Clover,BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Cog_Dancers,Cog_Dancers,Battle Gate Cog (6),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED,—,e-bg-gate,u-gate-scope
+arena:Cog_Dancers,Cog_Dancers,Battle Gate Cog (5),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED,—,e-bg-gate,u-gate-scope
+arena:Cog_Dancers,Cog_Dancers,Battle Gate Cog (2),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED,—,e-bg-gate,u-gate-scope
+arena:Cog_Dancers,Cog_Dancers,Battle Gate Cog (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED,—,e-bg-gate,u-gate-scope
+arena:Cog_Dancers,Cog_Dancers,Battle Gate Cog (7),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED,—,e-bg-gate,u-gate-scope
+arena:Cog_Dancers,Cog_Dancers,Battle Gate Cog (4),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED,—,e-bg-gate,u-gate-scope
+arena:Cog_Dancers,Cog_Dancers,Battle Gate Cog (3),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED,—,e-bg-gate,u-gate-scope
+arena:Cog_Dancers,Cog_Dancers,Battle Gate Cog,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED,—,e-bg-gate,u-gate-scope
+arena:Coral_11,Coral_11,Battle Gate Conch (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN,—,e-bg-gate,u-gate-scope
+arena:Coral_11,Coral_11,Battle Gate Conch (3),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN,—,e-bg-gate,u-gate-scope
+arena:Coral_11,Coral_11,Battle Gate Conch (2),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN,—,e-bg-gate,u-gate-scope
+arena:Coral_11,Coral_11,Battle Gate Conch,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN,—,e-bg-gate,u-gate-scope
+arena:Dock_09,Dock_09,Battle Gate (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,CLOSE / BG OPEN,—,e-bg-gate,u-gate-scope
+arena:Dock_09,Dock_09,Battle Gate (2),BG Control,BATTLE START / 开场,BOSS 终局或剧情,CLOSE / BG OPEN,—,e-bg-gate,u-gate-scope
+arena:Hang_17b,Hang_17b,Battle Gate,BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Memory_Ant_Queen,Memory_Ant_Queen,Battle Gate Ant Straight,BG Control,BATTLE START / 开场,BOSS 终局或剧情,—,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (10),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (3),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Top,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (8),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (2),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (5),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (11),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (4),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (7),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (9),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (6),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Memory_Coral_Tower,Memory_Coral_Tower,Battle Gate Coral (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BATTLE START / REFIGHT,—,e-bg-gate,u-gate-scope
+arena:Organ_01,Organ_01,Battle Gate,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN,—,e-bg-gate,u-gate-scope
+arena:Organ_01,Organ_01,Battle Gate (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / BG OPEN / BG QUICK OPEN,—,e-bg-gate,u-gate-scope
+arena:Shellwood_18,Shellwood_18,Battle Gate Shellwood,BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / GATE SPIKES,—,e-bg-gate,u-gate-scope
+arena:Shellwood_18,Shellwood_18,Battle Gate Shellwood (1),BG Control,BATTLE START / 开场,BOSS 终局或剧情,BG CLOSE / GATE SPIKES,—,e-bg-gate,u-gate-scope

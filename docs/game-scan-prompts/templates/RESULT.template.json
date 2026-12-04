@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "job_id": "REPLACE_WITH_JOB_ID",
+  "run_id": "REPLACE_WITH_UTC_AND_SUFFIX",
+  "started_utc": null,
+  "finished_utc": null,
+  "scan_mode": "static",
+  "runtime_status": "not_run",
+  "target": {
+    "game_path": null,
+    "game_version": null,
+    "steam_build": null,
+    "unity_version": null,
+    "assembly_path": null,
+    "assembly_sha256": null,
+    "assembly_mvid": null,
+    "baseline_file": "scripts/game-target.json",
+    "baseline_match": null,
+    "version_evidence_ids": []
+  },
+  "repository_inputs": [],
+  "input_manifest": [],
+  "raw_manifest": [],
+  "commands": [],
+  "coverage": {
+    "scope": null,
+    "enumeration_method": null,
+    "candidates_discovered": 0,
+    "processed": 0,
+    "failed": 0,
+    "deferred": 0,
+    "records_emitted": 0,
+    "complete": false,
+    "failures": [],
+    "limits": [],
+    "excluded_scopes": []
+  },
+  "items": [],
+  "evidence": [],
+  "unknowns": [],
+  "policy_questions": [],
+  "runtime_cases": []
+}

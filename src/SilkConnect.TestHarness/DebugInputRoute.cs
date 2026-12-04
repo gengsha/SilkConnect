@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using InControl;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SilkConnect;
+
+// Drives the isolated client's hero action set at InControl's native input tick.
+internal sealed class DebugInputRoute : IDisposable
+{
+    [Flags]
+    private enum Keys
+    {
+        None = 0,
+        Left = 1,
+        Right = 2,
+        Up = 4,
+        Down = 8,
+        Jump = 16,
+        Dash = 32,
+        SuperDash = 64,
+        Evade = 128,
+        Attack = 256,
+        Cast = 512,
+        QuickCast = 1024
+    }
+
+    private readonly struct StepSpec
+    {
+        internal readonly int Milliseconds;
+        internal readonly Keys Held;
+        internal readonly float? StopXGte;
+        internal readonly float? StopXLte;
+        internal StepSpec(int ms, Keys held, float? stopXGte, float? stopXLte) =>
+            (Milliseconds, Held, StopXGte, StopXLte) = (ms, held, stopXGte, stopXLte);
+    }
+
+    private static readonly Dictionary<string, Keys> KeyNames = new(StringComparer.Ordinal)
+    {
+        ["Left"] = Keys.Left, ["Right"] = Keys.Right, ["Up"] = Keys.Up, ["Down"] = Keys.Down,
+        ["Jump"] = Keys.Jump, ["Dash"] = Keys.Dash, ["SuperDash"] = Keys.SuperDash, ["Evade"] = Keys.Evade,
+        ["Attack"] = Keys.Attack, ["Cast"] = Keys.Cast, ["QuickCast"] = Keys.QuickCast
+    };
+
+    private static DebugInputRoute? active;
+    private static readonly System.Reflection.FieldInfo? OwnerEnabledField =
+        AccessTools.Field(typeof(OneAxisInputControl), "ownerEnabled");
+    private readonly Harmony harmony = new("org.silkconnect.debug-input-route");
+    private readonly bool priorSuspendInBackground;
+    private readonly GameManager manager;
+    private readonly HeroController hero;
+    private readonly HeroActions actions;
+    private readonly Dictionary<PlayerAction, Keys> input;
+    private readonly StepSpec[] steps;
+    private readonly Action<OneAxisInputControl, float, ulong> setValue;
+    private readonly JArray trace = new();
+    private readonly int sourceHandle = SceneManager.GetActiveScene().handle;
+    internal readonly string RequestId;
+    internal readonly string SourceScene;
+    internal readonly int SourceVisit;
+    private readonly float startReal = Time.realtimeSinceStartup;
+    private int index = -1;
+    private int ticks;
+    private int applyCalls;
+    private float maxMoveVecAbs;
+    private float maxMoveInputAbs;
+    private int stepTicks;
+    private float stepStarted;
+    private Keys held;
+    private bool released;
+    private bool transition;
+
+    internal DebugInputRoute(GameManager manager, HeroController hero, JArray plan, string requestId, string sourceScene, int sourceVisit)
+    {
+        RequestId = requestId;
+        SourceScene = sourceScene;
+        SourceVisit = sourceVisit;
+        if (active != null) throw new InvalidOperationException("An input route is already active.");
+        this.manager = manager;
+        this.hero = hero;
+        steps = Parse(plan);
+        actions = InputHandler.Instance.inputActions;
+        input = new Dictionary<PlayerAction, Keys>
+        {
+            [actions.Left] = Keys.Left, [actions.Right] = Keys.Right,
+            [actions.Up] = Keys.Up, [actions.Down] = Keys.Down,
+            [actions.Jump] = Keys.Jump, [actions.Dash] = Keys.Dash,
+            [actions.SuperDash] = Keys.SuperDash, [actions.Evade] = Keys.Evade,
+            [actions.Attack] = Keys.Attack, [actions.Cast] = Keys.Cast,
+            [actions.QuickCast] = Keys.QuickCast
+        };
+        setValue = AccessTools.MethodDelegate<Action<OneAxisInputControl, float, ulong>>(
+            AccessTools.Method(typeof(OneAxisInputControl), "SetValue"));
+        priorSuspendInBackground = InputManager.SuspendInBackground;
+        InputManager.SuspendInBackground = false;
+        trace.Add(Sample(hero, "start"));
+        try
+        {
+            harmony.Patch(AccessTools.Method(typeof(PlayerActionSet), "Update"),
+                prefix: new HarmonyMethod(typeof(DebugInputRoute), nameof(BeginTick)));
+            harmony.Patch(AccessTools.Method(typeof(PlayerAction), "UpdateBindings"),
+                prefix: new HarmonyMethod(typeof(DebugInputRoute), nameof(ApplyInput)));
+            active = this;
+        }
+        catch
+        {
+            InputManager.SuspendInBackground = priorSuspendInBackground;
+            harmony.UnpatchSelf();
+            throw;
+        }
+    }
+
+    private static StepSpec[] Parse(JArray plan)
+    {
+        if (plan.Count is < 1 or > 32) throw new ArgumentException("Input route needs 1 to 32 steps.");
+        var steps = new StepSpec[plan.Count];
+        int total = 0;
+        for (int i = 0; i < plan.Count; i++)
+        {
+            if (plan[i] is not JObject item || item["ms"]?.Type != JTokenType.Integer ||
+                item.Value<long>("ms") is not (>= 40 and <= 5000) || item["keys"] is not JArray keys)
+                throw new ArgumentException($"Input route step {i + 1} needs ms from 40 to 5000 and a keys array.");
+
+            Keys held = Keys.None;
+            foreach (var key in keys)
+            {
+                if (key.Type != JTokenType.String || key.Value<string>() is not { } name ||
+                    !KeyNames.TryGetValue(name, out var mask) || (held & mask) != 0)
+                    throw new ArgumentException($"Input route step {i + 1} contains an unknown or duplicate key.");
+                held |= mask;
+            }
+            if ((held & (Keys.Left | Keys.Right)) == (Keys.Left | Keys.Right) ||
+                (held & (Keys.Up | Keys.Down)) == (Keys.Up | Keys.Down))
+                throw new ArgumentException($"Input route step {i + 1} contains opposite directions.");
+
+            int duration = item.Value<int>("ms");
+            total += duration;
+            float? stopXGte = item["stopWhen"]?["xGte"]?.Value<float?>();
+            float? stopXLte = item["stopWhen"]?["xLte"]?.Value<float?>();
+            steps[i] = new StepSpec(duration, held, stopXGte, stopXLte);
+        }
+        if (total > 15000) throw new ArgumentException("Input route duration exceeds 15 seconds.");
+        return steps;
+    }
+
+    private static void BeginTick(PlayerActionSet __instance)
+    {
+        if (active is { } route && ReferenceEquals(route.actions, __instance)) route.Advance();
+    }
+
+    private void Advance()
+    {
+        if (hero == null || hero.cState.dead || SceneManager.GetActiveScene().handle != sourceHandle || manager.IsInSceneTransition)
+        {
+            transition |= manager.IsInSceneTransition || SceneManager.GetActiveScene().handle != sourceHandle;
+            held = Keys.None;
+            released = true;
+            return;
+        }
+        if (released || !actions.Enabled) return;
+
+        float now = Time.time;
+        bool stepStopped = false;
+        if (index >= 0)
+        {
+            var cur = steps[index];
+            float x = hero.transform.position.x;
+            if ((cur.StopXGte.HasValue && x >= cur.StopXGte.Value) ||
+                (cur.StopXLte.HasValue && x <= cur.StopXLte.Value))
+                stepStopped = true;
+        }
+
+        if (index == -1 || stepStopped || now - stepStarted >= steps[index].Milliseconds / 1000f)
+        {
+            if (index >= 0) trace.Add(StepSample(index, held, now));
+            if (++index == steps.Length)
+            {
+                held = Keys.None;
+                released = true;
+                return;
+            }
+            stepStarted = now;
+            stepTicks = 0;
+            held = steps[index].Held;
+        }
+        ticks++;
+        stepTicks++;
+        float mv = Mathf.Abs(actions.MoveVector.X);
+        if (mv > maxMoveVecAbs) maxMoveVecAbs = mv;
+        float mi = Mathf.Abs(hero.move_input);
+        if (mi > maxMoveInputAbs) maxMoveInputAbs = mi;
+    }
+
+    private static bool ApplyInput(PlayerAction __instance, ulong __0, float __1)
+    {
+        if (active is not { } route || !route.actions.Enabled || !route.input.TryGetValue(__instance, out var key)) return true;
+        route.applyCalls++;
+        route.setValue(__instance, (route.held & key) != 0 ? 1f : 0f, __0);
+        __instance.Commit();
+        // PlayerAction.UpdateBindings normally updates ownerEnabled after Commit(); keep it synced so
+        // OneAxisInputControl.EnabledInHierarchy stays true right after scene loads or pauses.
+        OwnerEnabledField?.SetValue(__instance, route.actions.Enabled);
+        return false;
+    }
+
+    internal string? Observe(HeroController? currentHero, string scene, int visit, bool ready)
+    {
+        bool leftSource = scene != SourceScene || visit != SourceVisit || SceneManager.GetActiveScene().handle != sourceHandle;
+        transition |= leftSource || manager.IsInSceneTransition;
+        if (transition && leftSource && ready) return "entered";
+        if (!transition && (hero == null || hero.cState.dead || !ReferenceEquals(hero, currentHero))) return "heroUnavailable";
+        if (Time.realtimeSinceStartup - startReal >= 23f) return "timeout";
+        if (!transition && released && ready) return "finished";
+        return null;
+    }
+
+    private JObject StepSample(int stepIndex, Keys stepKeys, float now)
+    {
+        var sample = Sample(hero, "step");
+        sample["index"] = stepIndex + 1;
+        sample["keys"] = new JArray(KeyNames.Where(entry => (stepKeys & entry.Value) != 0).Select(entry => entry.Key));
+        sample["elapsedMs"] = Mathf.RoundToInt((now - stepStarted) * 1000);
+        sample["inputTicks"] = stepTicks;
+        return sample;
+    }
+
+    private static JObject Sample(HeroController? hero, string phase)
+    {
+        var sample = new JObject { ["phase"] = phase };
+        if (hero == null) return sample;
+        var position = hero.transform.position;
+        sample["x"] = position.x;
+        sample["y"] = position.y;
+        sample["grounded"] = hero.cState.onGround;
+        return sample;
+    }
+
+    internal JObject Report(string outcome, string scene, int visit, int? slot, HeroController? currentHero)
+    {
+        if (!released && index >= 0) trace.Add(StepSample(index, held, Time.time));
+        var report = Sample(currentHero, outcome);
+        report["scene"] = scene;
+        report["visit"] = visit;
+        report["slot"] = slot;
+        report["inputTicks"] = ticks;
+        report["applyCalls"] = applyCalls;
+        report["maxMoveVecAbs"] = maxMoveVecAbs;
+        report["maxMoveInputAbs"] = maxMoveInputAbs;
+        report["heroState"] = currentHero != null ? currentHero.hero_state.ToString() : null;
+        report["acceptingInput"] = currentHero != null && currentHero.acceptingInput;
+        report["actionsEnabled"] = actions.Enabled;
+        report["transition"] = transition;
+        report["trace"] = trace;
+        var gate = currentHero != null ? currentHero.sceneEntryGate : null;
+        if (gate != null && gate.gameObject.scene.handle == SceneManager.GetActiveScene().handle) report["gate"] = gate.name;
+        return report;
+    }
+
+    public void Dispose()
+    {
+        if (ReferenceEquals(active, this)) active = null;
+        InputManager.SuspendInBackground = priorSuspendInBackground;
+        harmony.UnpatchSelf();
+    }
+}

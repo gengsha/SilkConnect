@@ -1,0 +1,4166 @@
+{
+  "schema_version": 1,
+  "job_id": "05-encounters-bosses",
+  "run_id": "20261130T160429Z-3c2ed91d",
+  "started_utc": "2026-11-30T16:04:00Z",
+  "finished_utc": "2026-11-30T16:35:00Z",
+  "scan_mode": "static",
+  "runtime_status": "not_run",
+  "target": {
+    "game_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "game_version": "1.0.30000",
+    "steam_build": "22479045",
+    "unity_version": "6000.0.50f1-uum-100966-branch1",
+    "assembly_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+    "assembly_sha256": "70713bb2b1f1b0c4c6b7007fa6a8446cf79818cb5e308c48c094c4d1de7114bb",
+    "assembly_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+    "baseline_file": "scripts/game-target.json",
+    "baseline_match": true,
+    "version_evidence_ids": [
+      "e-target",
+      "e-version"
+    ]
+  },
+  "repository_inputs": [
+    {
+      "path": "src/SilkConnect/Combat/EncounterCatalog.cs",
+      "sha256": "78ae4113df3655b9b12f3d44715e39e942fa9f214576bb6db93283688118a0e9",
+      "symbol": "EncounterCatalog.definitions",
+      "line": 96
+    },
+    {
+      "path": "scripts/silksong_encounters.py",
+      "sha256": "bb50ee36ea792b3167844c58aab06d321899d5d95101fed0013ca43e12838512",
+      "symbol": "scan",
+      "line": 33
+    }
+  ],
+  "input_manifest": [
+    {
+      "path": "AGENTS.md",
+      "kind": "policy",
+      "sha256": "cc2c5242dc3e438b617819e1395b4625d8c06c5154b6696f0b20c58f32e11031",
+      "bytes": 1602
+    },
+    {
+      "path": "docs/TODO.md",
+      "kind": "policy",
+      "sha256": "a344b56d6c4a5d5ea442515734bd17f143aac7372d18bad411104179f8ac7207",
+      "bytes": 40024
+    },
+    {
+      "path": "scripts/game-target.json",
+      "kind": "baseline",
+      "sha256": "e84025ae87c606eeb868a3481a0c416f72ac846dbd7bb2111c1fca9057fe0569",
+      "bytes": 1434
+    },
+    {
+      "path": "scripts/silksong_encounters.py",
+      "kind": "tool",
+      "sha256": "bb50ee36ea792b3167844c58aab06d321899d5d95101fed0013ca43e12838512",
+      "bytes": 4964
+    },
+    {
+      "path": "scripts/silksong_assets.py",
+      "kind": "tool",
+      "sha256": "5149ba649582edca66a08f12d6697fbce08d012c4b0efa05aeed37868ed1b3ea",
+      "bytes": 22823
+    },
+    {
+      "path": "scripts/Read-GameIL.ps1",
+      "kind": "tool",
+      "sha256": "31bed0f32e71cb207d51368d0a8524ab92d1b93a676f0e40fd3d936b083c4785",
+      "bytes": 8339
+    },
+    {
+      "path": "src/SilkConnect/Combat/EncounterCatalog.cs",
+      "kind": "repository-implementation",
+      "sha256": "78ae4113df3655b9b12f3d44715e39e942fa9f214576bb6db93283688118a0e9",
+      "bytes": 5626
+    },
+    {
+      "path": "src/SilkConnect/Combat/BattleEncounter.cs",
+      "kind": "repository-implementation",
+      "sha256": "c3f20596db368220c855451d3bd83c00709855bf7685892b522dc66d2f87cedc",
+      "bytes": 39995
+    },
+    {
+      "path": "src/SilkConnect/Combat/EncounterLedger.cs",
+      "kind": "repository-implementation",
+      "sha256": "eabe2e178a0875d175ad1430d17b2667a4637d40db3560a0a45503566fb2c5d9",
+      "bytes": 7995
+    },
+    {
+      "path": "src/SilkConnect/Combat/SceneCombatLedger.cs",
+      "kind": "repository-implementation",
+      "sha256": "9baaa437b62a902d2a9ec9e6a5186501141422338f5bef84b623fbb5ea17bde2",
+      "bytes": 4518
+    }
+  ],
+  "raw_manifest": [
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/boss-arenas.jsonl",
+      "sha256": "e6977e83f87080bd510ae874a45174bbef6025884c8cd93ff0f8340c648ecd05",
+      "bytes": 70808
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Build-Results.py",
+      "sha256": "35712fefccdfb3434d03563e19447efad5c46b8c8c05928cb819d16403d2d00e",
+      "bytes": 34367
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/combat-inventory.jsonl",
+      "sha256": "7b7d54ba99092408a52d7e3de5edfb8062afaf0d3585e3c462d7cfcbbf8d557f",
+      "bytes": 80666
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Decode-Fsm.py",
+      "sha256": "e1901e935a18000af51fc214da16b17577931eecc603dc5bf386569d2b74df11",
+      "bytes": 6474
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-detail.json",
+      "sha256": "128ad05d4ba390924eeb3d5dced64ac51d22486f1d9550131b36182aa63690d5",
+      "bytes": 3182974
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-stock.json",
+      "sha256": "20b85e3379514a605548ef5d1e173babaff44baf56a2775d6179a7b646226ddc",
+      "bytes": 109247
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-stock.log",
+      "sha256": "7df682e598a0f61c2ac1d9389d7ca02baf5cd6c28bfc4a04e49805bb2819d546",
+      "bytes": 115
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Extract-Encounters.py",
+      "sha256": "1376a3d9b4a12c7fe7f39ff3ee4c420c6cf18ed590e11accc6b1558fcc42c298",
+      "bytes": 9975
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fields-gate-battle.txt",
+      "sha256": "6a96f489ac797146a83670fe012b0f6a6944844e478224ee72d3b45993be7b25",
+      "bytes": 2558
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fields-healthmanager-battlescene.txt",
+      "sha256": "282f44071a94908d111e5b74d3fe231b84e1a204d0d6d7a3a5d05c3bccc63fee",
+      "bytes": 8682
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-belltown-shrine.txt",
+      "sha256": "ec0691721f2594dbd7cc40290b7bc9693a4c482e7572b4f20e3a2bd9d66b2bad",
+      "bytes": 8509
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-cog-dancers.txt",
+      "sha256": "68caf8cc2a7d05c0f3872cc147de6ec0c215614a73356ffc18dee113b7ecd54d",
+      "bytes": 58403
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-coraljudge.txt",
+      "sha256": "544379f81fd0febe9ebad4b91139300d5d12bada3656252f3fe545f20a2889a6",
+      "bytes": 26381
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-ward02boss.txt",
+      "sha256": "ddd97bd21696afd67c34b475436e9856651eb601c54a62d9c25e6e15f678611e",
+      "bytes": 18206
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/il-battlewave-init.txt",
+      "sha256": "988bdaa6c4ecab8500a5dccedfd0cfbb24231c1e641a2905579a42c8a9480e02",
+      "bytes": 4190
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Inspect-Under07c-Health.py",
+      "sha256": "9af6a38c21ec3914f8340e3eeb1bd68d6858bef5982e042a54812182e728c0b9",
+      "bytes": 3144
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/inspect-under07c-health.txt",
+      "sha256": "7ecb054d12ea9e7b66347cac2ecf10f7ea75f0958481a4064ae6f888b74e64ab",
+      "bytes": 1261
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Inspect-Under07c.py",
+      "sha256": "9718f3c9828eba09c9f4069cc0de346b0a0c433f3b58745eddc5454ff33f37ba",
+      "bytes": 3371
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/inspect-under07c.txt",
+      "sha256": "5d1bd30f784ac6e028e05763bb4311e4ab43d97c8599a16c2eaddf1da4818948",
+      "bytes": 1271
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Inventory-BossArenas.py",
+      "sha256": "e9170b643b2bff4a7a41c43fd0bbd3bd7b426a7af186ad56322d35df60ea4d22",
+      "bytes": 2887
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/Inventory-Combat.py",
+      "sha256": "948191dd027a208eee3b088371c8ce73447d4dd418657cb82f529ba9ae11c8c9",
+      "bytes": 3520
+    },
+    {
+      "path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/test-extract.json",
+      "sha256": "4e804e4e8e727d044141efd2d91d37d1d959f957b9efb98f2f4857d32a16d867",
+      "bytes": 185827
+    }
+  ],
+  "commands": [
+    {
+      "utc": "2026-11-30T16:05:00Z",
+      "executable": "python",
+      "arguments": [
+        "scripts/silksong_encounters.py",
+        "--game-path",
+        "<install>",
+        "--output",
+        "raw/encounters-stock.json"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "encounters-stock.json"
+    },
+    {
+      "utc": "2026-11-30T16:07:00Z",
+      "executable": "python",
+      "arguments": [
+        "Inventory-Combat.py",
+        "--out",
+        "raw/combat-inventory.jsonl"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "combat-inventory.jsonl"
+    },
+    {
+      "utc": "2026-11-30T16:10:00Z",
+      "executable": "python",
+      "arguments": [
+        "Extract-Encounters.py",
+        "--workers",
+        "2",
+        "--scene",
+        "<49 scenes>"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "encounters-detail.json"
+    },
+    {
+      "utc": "2026-11-30T16:11:00Z",
+      "executable": "python",
+      "arguments": [
+        "Inventory-BossArenas.py",
+        "--out",
+        "raw/boss-arenas.jsonl"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "boss-arenas.jsonl"
+    },
+    {
+      "utc": "2026-11-30T16:12:00Z",
+      "executable": "python",
+      "arguments": [
+        "Decode-Fsm.py",
+        "--scene",
+        "Cog_Dancers",
+        "--object-id",
+        "5640"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "fsm-cog-dancers.txt"
+    },
+    {
+      "utc": "2026-11-30T16:12:30Z",
+      "executable": "python",
+      "arguments": [
+        "Decode-Fsm.py",
+        "--scene",
+        "Ward_02_boss",
+        "--object-id",
+        "1093"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "fsm-ward02boss.txt"
+    },
+    {
+      "utc": "2026-11-30T16:13:00Z",
+      "executable": "python",
+      "arguments": [
+        "Decode-Fsm.py",
+        "--scene",
+        "Coral_Judge_Arena",
+        "--object-id",
+        "4466"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "fsm-coraljudge.txt"
+    },
+    {
+      "utc": "2026-11-30T16:13:30Z",
+      "executable": "python",
+      "arguments": [
+        "Decode-Fsm.py",
+        "--scene",
+        "Belltown_Shrine",
+        "--object-id",
+        "5669"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "fsm-belltown-shrine.txt"
+    }
+  ],
+  "coverage": {
+    "scope": "战斗生命周期：59 序列化 BattleScene 控制器 + 19 Boss 场景 FSM + 14 跨房连战链 + 78 场景内触发对象",
+    "enumeration_method": "重跑 silksong_encounters.py 枚举序列化控制器；共享索引按 fsm/GO 名筛 Boss Scene；逐控制器解析波次子物体与门",
+    "candidates_discovered": 170,
+    "processed": 146,
+    "failed": 0,
+    "deferred": 24,
+    "records_emitted": 79,
+    "complete": false,
+    "failures": [],
+    "limits": [
+      "触发盒与可达路线未逐场核对（只记录 TransitionPoint 目标）",
+      "Boss 场景的阶段 Spawn 未逐项展开，奖励归属留给 08",
+      "BG Control 门的碰撞体与接收者未逐个绑定",
+      "跨房连战只识别到 Song_XX/Hang_XX 的 BattleSceneEnemy 引用，未建立完整上下房间链"
+    ],
+    "excluded_scopes": [
+      "任务效果（01）",
+      "剧情前置（06）",
+      "奖励明细（08）",
+      "实机可通行验收"
+    ],
+    "scopes": [
+      {
+        "scope": "序列化 BattleScene 控制器",
+        "candidates": 59,
+        "processed": 59,
+        "failed": 0,
+        "deferred": 0,
+        "complete": true
+      },
+      {
+        "scope": "Boss 场景 FSM（非 BattleScene）",
+        "candidates": 19,
+        "processed": 19,
+        "failed": 0,
+        "deferred": 0,
+        "complete": false
+      },
+      {
+        "scope": "跨房连战链",
+        "candidates": 14,
+        "processed": 0,
+        "failed": 0,
+        "deferred": 14,
+        "complete": false
+      },
+      {
+        "scope": "场景内触发对象（Alert Range/Entry）",
+        "candidates": 78,
+        "processed": 68,
+        "failed": 0,
+        "deferred": 10,
+        "complete": false
+      }
+    ],
+    "record_count_note": "items/CSV 79 = 59 BattleScene 控制器 + 19 Boss 场景 + 1 对照摘要；14 个跨房连战链与 10 个触发对象 deferred，未生成 item。"
+  },
+  "items": [
+    {
+      "stable_id": "enc:Ant_02:4733",
+      "title": "Ant_02 · BattleScene 控制器 4733",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Ant_02",
+        "controller": "4733 Battle Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Bone Hunter Throw"
+        ],
+        "enemy_count": 1,
+        "gates": [],
+        "gate_children": 8,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Ant_04_mid:7130",
+      "title": "Ant_04_mid · BattleScene 控制器 7130",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Ant_04_mid",
+        "controller": "7130 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Battle Scene Black Thread[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Bone Hunter",
+          "Bone Hunter Child",
+          "Bone Hunter Fly (6)",
+          "Bone Hunter Fly (1)",
+          "Bone Hunter",
+          "Bone Hunter Fly (5)"
+        ],
+        "enemy_count": 6,
+        "gates": [],
+        "gate_children": 8,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Ant_04_mid:7131",
+      "title": "Ant_04_mid · BattleScene 控制器 7131",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Ant_04_mid",
+        "controller": "7131 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+        "waves": 5,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Bone Hunter",
+          "Bone Hunter Buzzer (2)",
+          "Bone Hunter Buzzer (3)",
+          "Bone Hunter Fly (3)",
+          "Bone Hunter Child",
+          "Bone Hunter Child",
+          "Bone Hunter Child (1)",
+          "Bone Hunter",
+          "Bone Hunter Fly (2)"
+        ],
+        "enemy_count": 9,
+        "gates": [],
+        "gate_children": 16,
+        "completion_flag": "ant04_battleCompleted",
+        "markers": {
+          "setPDBoolOnEnd": "ant04_battleCompleted",
+          "battleEndEventRegister": "FORUM BATTLE END",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Ant_05b:4669",
+      "title": "Ant_05b · BattleScene 控制器 4669",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Ant_05b",
+        "controller": "4669 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Bone Hunter Child",
+          "Bone Hunter Child (1)",
+          "Bone Hunter Tiny",
+          "Bone Hunter Tiny (1)",
+          "Bone Hunter Buzzer (1)",
+          "Bone Hunter Buzzer (2)",
+          "Bone Hunter Child",
+          "Bone Hunter Buzzer (2)"
+        ],
+        "enemy_count": 8,
+        "gates": [],
+        "gate_children": 18,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1,
+          "toggleWavesAwake": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Ant_08:9602",
+      "title": "Ant_08 · BattleScene 控制器 9602",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Ant_08",
+        "controller": "9602 Battle Scene[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Bone Hunter",
+          "Bone Hunter Tiny (1)",
+          "Bone Hunter Child (1)",
+          "Bone Hunter Fly",
+          "Bone Hunter Buzzer",
+          "Bone Hunter Tiny (3)",
+          "Bone Hunter Child (2)",
+          "Bone Hunter Buzzer (2)",
+          "Bone Hunter Tiny (4)",
+          "Bone Hunter Tiny (5)",
+          "Bone Hunter (1)",
+          "Bone Hunter (1)",
+          "Bone Hunter Fly (1)",
+          "Bone Hunter Child (4)",
+          "Bone Hunter Buzzer (2)",
+          "Bone Hunter Throw",
+          "Bone Hunter Tiny (1)",
+          "Bone Hunter Tiny (3)"
+        ],
+        "enemy_count": 18,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "",
+        "markers": {
+          "battleEndEventRegister": "BATTLE END",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Ant_21:4456",
+      "title": "Ant_21 · BattleScene 控制器 4456",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Ant_21",
+        "controller": "4456 Battle Scene Control[0]/Battle Scene Init[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Bone Hunter Fly",
+          "Bone Hunter Throw"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 8,
+        "completion_flag": "ant21_InitBattleCompleted",
+        "markers": {
+          "setPDBoolOnEnd": "ant21_InitBattleCompleted",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Ant_21:4457",
+      "title": "Ant_21 · BattleScene 控制器 4457",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Ant_21",
+        "controller": "4457 Battle Scene Control[0]/Battle Scene Extra[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Bone Hunter Fly",
+          "Bone Hunter Fly (1)"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 8,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Arborium_07:6597",
+      "title": "Arborium_07 · BattleScene 控制器 6597",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Arborium_07",
+        "controller": "6597 Battle Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Arborium Keeper",
+          "Arborium Keeper (1)"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Arborium_11:8121",
+      "title": "Arborium_11 · BattleScene 控制器 8121",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Arborium_11",
+        "controller": "8121 Merchant Quest Parent[0]/Quest Active[0]/Battle Scene[0]",
+        "waves": 2,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0
+        ],
+        "enemies": [
+          "Citadel Bat Large",
+          "Citadel Bat",
+          "Citadel Bat (1)",
+          "Citadel Bat",
+          "Citadel Bat (1)",
+          "Citadel Bat Large",
+          "Citadel Bat Large (1)"
+        ],
+        "enemy_count": 7,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Bone_01:11488",
+      "title": "Bone_01 · BattleScene 控制器 11488",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Bone_01",
+        "controller": "11488 Battle Scene[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Bone Flyer (1)",
+          "Bone Goomba",
+          "Bone Goomba (1)",
+          "Bone Flyer (3)",
+          "Bone Flyer (4)",
+          "Bone Goomba Large (1)"
+        ],
+        "enemy_count": 6,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Bone_18:3102",
+      "title": "Bone_18 · BattleScene 控制器 3102",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Bone_18",
+        "controller": "3102 Quest Scene[0]/Final Encounter[0]/Battle Scene[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Pilgrim 05",
+          "Pilgrim Fly",
+          "Pilgrim 03",
+          "Pilgrim 01",
+          "Pilgrim 03"
+        ],
+        "enemy_count": 5,
+        "gates": [],
+        "gate_children": 11,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Bone_18:3103",
+      "title": "Bone_18 · BattleScene 控制器 3103",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Bone_18",
+        "controller": "3103 Black Thread States[0]/Black Thread World[0]/Battle Scene[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Pilgrim 05",
+          "Pilgrim Fly",
+          "Pilgrim 03",
+          "Pilgrim 01",
+          "Pilgrim 03"
+        ],
+        "enemy_count": 5,
+        "gates": [],
+        "gate_children": 11,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Bone_East_25:4871",
+      "title": "Bone_East_25 · BattleScene 控制器 4871",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Bone_East_25",
+        "controller": "4871 Battle Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Bone Hunter Throw"
+        ],
+        "enemy_count": 1,
+        "gates": [
+          "Battle Scene[0]/Gates[0]/ant_gate_animated[0]"
+        ],
+        "gate_children": 5,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Bone_East_LavaChallenge:10839",
+      "title": "Bone_East_LavaChallenge · BattleScene 控制器 10839",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Bone_East_LavaChallenge",
+        "controller": "10839 Battle Scene[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Bone Flyer (2)",
+          "Bone Flyer (3)",
+          "Bone Spitter",
+          "Bone Circler Vicious",
+          "Bone Circler Vicious (1)",
+          "Bone Spitter",
+          "Bone Spitter (1)"
+        ],
+        "enemy_count": 7,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "",
+        "markers": {
+          "battleStartEventRegister": "BATTLE START",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Bone_Steel_Servant:3775",
+      "title": "Bone_Steel_Servant · BattleScene 控制器 3775",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Bone_Steel_Servant",
+        "controller": "3775 Steel Servant Scene[0]/Battle Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Abyss Mass"
+        ],
+        "enemy_count": 1,
+        "gates": [],
+        "gate_children": 35,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Chapel_Wanderer:9613",
+      "title": "Chapel_Wanderer · BattleScene 控制器 9613",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Chapel_Wanderer",
+        "controller": "9613 Battle Scene[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Pilgrim Fly",
+          "Pilgrim 01",
+          "Pilgrim 03",
+          "Pilgrim Fly",
+          "Pilgrim 02",
+          "Pilgrim 04",
+          "Pilgrim StaffWielder",
+          "Pilgrim 02",
+          "Pilgrim 04",
+          "Pilgrim Fly"
+        ],
+        "enemy_count": 10,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Clover_04b:11467",
+      "title": "Clover_04b · BattleScene 控制器 11467",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Clover_04b",
+        "controller": "11467 Battle Scene[0]",
+        "waves": 7,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        "enemies": [
+          "Grasshopper Slasher (1)",
+          "Grasshopper Slasher (2)",
+          "Grasshopper Child (1)",
+          "Grasshopper Fly",
+          "Grasshopper Child",
+          "Grasshopper Slasher (1)",
+          "Grasshopper Fly"
+        ],
+        "enemy_count": 7,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "aspid06_battleComplete",
+        "markers": {
+          "setPDBoolOnEnd": "aspid06_battleComplete",
+          "battleStartEventRegister": "BATTLE SCENE START",
+          "battleEndEventRegister": "CLOVER BATTLE END",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Cog_05:5844",
+      "title": "Cog_05 · BattleScene 控制器 5844",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Cog_05",
+        "controller": "5844 Battle Scene[0]",
+        "waves": 6,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Song Automaton 01",
+          "Song Automaton 01 (1)",
+          "Song Automaton Fly Spike",
+          "Song Automaton Fly Spike (1)",
+          "Song Automaton Fly Spike (2)",
+          "Song Automaton 02",
+          "Song Automaton Fly",
+          "Song Automaton Fly (2)",
+          "Song Automaton 01",
+          "Song Automaton Shield",
+          "Song Automaton Fly",
+          "Song Automaton Fly (1)",
+          "Song Automaton Shield"
+        ],
+        "enemy_count": 13,
+        "gates": [],
+        "gate_children": 14,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Cog_07:6978",
+      "title": "Cog_07 · BattleScene 控制器 6978",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Cog_07",
+        "controller": "6978 Battle Scene Test[0]/Battle Scene[0]",
+        "waves": 2,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0
+        ],
+        "enemies": [
+          "Song Automaton Ball L",
+          "Song Automaton Ball R"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 14,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Cog_10_Destroyed:7869",
+      "title": "Cog_10_Destroyed · BattleScene 控制器 7869",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Cog_10_Destroyed",
+        "controller": "7869 Battle Scene[0]",
+        "waves": 2,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0
+        ],
+        "enemies": [
+          "Understore Small",
+          "Understore Poker",
+          "Understore Heavy (1)",
+          "Understore Thrower"
+        ],
+        "enemy_count": 4,
+        "gates": [],
+        "gate_children": 9,
+        "completion_flag": "completedCog10_abyssBattle",
+        "markers": {
+          "setPDBoolOnEnd": "completedCog10_abyssBattle",
+          "battleStartEventRegister": "TENSION END",
+          "battleEndEventRegister": "BATTLE END",
+          "openGatesOnEnd": 1,
+          "disableActiveBeforeBattleAtEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Coral_27:14009",
+      "title": "Coral_27 · BattleScene 控制器 14009",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Coral_27",
+        "controller": "14009 Battle Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Coral Conch Driller Giant Solo"
+        ],
+        "enemy_count": 1,
+        "gates": [],
+        "gate_children": 5,
+        "completion_flag": "defeatedCoralDrillerSolo",
+        "markers": {
+          "setPDBoolOnEnd": "defeatedCoralDrillerSolo",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Dock_03c:14323",
+      "title": "Dock_03c · BattleScene 控制器 14323",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Dock_03c",
+        "controller": "14323 Battle Scene[0]",
+        "waves": 5,
+        "wave_thresholds_remainingEnemyToEnd": [
+          2,
+          0,
+          1,
+          0,
+          0
+        ],
+        "enemies": [
+          "Dock Worker",
+          "Shield Dockworker",
+          "Dock Flyer",
+          "Dock Bomber",
+          "Shield Dockworker (1)",
+          "Dock Charger",
+          "Dock Flyer",
+          "Dock Bomber",
+          "Dock Bomber (1)"
+        ],
+        "enemy_count": 9,
+        "gates": [],
+        "gate_children": 15,
+        "completion_flag": "",
+        "markers": {
+          "battleStartEventRegister": "ALARM RING",
+          "battleEndEventRegister": "ALARM END",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Dock_08:6401",
+      "title": "Dock_08 · BattleScene 控制器 6401",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Dock_08",
+        "controller": "6401 Battle Scene[0]",
+        "waves": 7,
+        "wave_thresholds_remainingEnemyToEnd": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          2,
+          0
+        ],
+        "enemies": [
+          "Dock Worker",
+          "Bone Flyer",
+          "Bone Flyer (1)",
+          "Dock Flyer",
+          "Pilgrim 02",
+          "Bone Flyer",
+          "Bone Flyer (1)",
+          "Dock Flyer (1)",
+          "Shield Dockworker",
+          "Bone Flyer",
+          "Bone Flyer",
+          "Bone Flyer (1)",
+          "Bone Flyer",
+          "Bone Flyer (1)"
+        ],
+        "enemy_count": 14,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Dust_03:10937",
+      "title": "Dust_03 · BattleScene 控制器 10937",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Dust_03",
+        "controller": "10937 Battle Control[0]/Battle Scene[0]",
+        "waves": 7,
+        "wave_thresholds_remainingEnemyToEnd": [
+          3,
+          3,
+          4,
+          3,
+          3,
+          3,
+          0
+        ],
+        "enemies": [
+          "Roachfeeder Short",
+          "Dustroach",
+          "Roachfeeder Short",
+          "Dustroach",
+          "Roachfeeder Short",
+          "Dustroach"
+        ],
+        "enemy_count": 6,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "dust03_battleCompleted",
+        "markers": {
+          "setPDBoolOnEnd": "dust03_battleCompleted",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Dust_11:11042",
+      "title": "Dust_11 · BattleScene 控制器 11042",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Dust_11",
+        "controller": "11042 Steel Soul States[0]/Regular[0]/NPC Control[0]/Act 3 Thread Cores[0]/Battle Scene Act3[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Black_Thread_Core",
+          "Black_Thread_Core (1)"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "silkFarmAbyssCoresCleared",
+        "markers": {
+          "setPDBoolOnEnd": "silkFarmAbyssCoresCleared",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Dust_11:11043",
+      "title": "Dust_11 · BattleScene 控制器 11043",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Dust_11",
+        "controller": "11043 Steel Soul States[0]/Regular[0]/NPC Control[0]/Battle Scene 1[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Dustroach",
+          "Dustroach (1)"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "silkFarmBattle1_complete",
+        "markers": {
+          "setPDBoolOnEnd": "silkFarmBattle1_complete",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Dust_Chef:6237",
+      "title": "Dust_Chef · BattleScene 控制器 6237",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Dust_Chef",
+        "controller": "6237 Battle Parent[0]/Battle Scene[0]",
+        "waves": 2,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0
+        ],
+        "enemies": [
+          "Roachkeeper Chef Tiny",
+          "Roachkeeper Chef Tiny (1)",
+          "Roachkeeper Chef (1)"
+        ],
+        "enemy_count": 3,
+        "gates": [
+          "Battle Parent[0]/Battle Scene[0]/Gates[0]/grey_lever_gate crowcourt01[0]"
+        ],
+        "gate_children": 8,
+        "completion_flag": "defeatedRoachkeeperChef",
+        "markers": {
+          "setPDBoolOnEnd": "defeatedRoachkeeperChef",
+          "battleStartEventRegister": "BG CLOSE",
+          "battleEndEventRegister": "BG OPEN",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Greymoor_04:9723",
+      "title": "Greymoor_04 · BattleScene 控制器 9723",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Greymoor_04",
+        "controller": "9723 Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]",
+        "waves": 2,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0
+        ],
+        "enemies": [
+          "Farmer Catcher (1)",
+          "Farmer Catcher (2)",
+          "Farmer Centipede"
+        ],
+        "enemy_count": 3,
+        "gates": [
+          "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Gates[0]/grey_lever_gate[0]",
+          "Black Thread States Thread Only Variant[0]/Normal World[0]/Battle Scene[0]/Gates[0]/grey_lever_gate (1)[0]"
+        ],
+        "gate_children": 12,
+        "completion_flag": "greymoor_04_battleCompleted",
+        "markers": {
+          "setPDBoolOnEnd": "greymoor_04_battleCompleted",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Greymoor_04:9724",
+      "title": "Greymoor_04 · BattleScene 控制器 9724",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Greymoor_04",
+        "controller": "9724 Black Thread States Thread Only Variant[0]/Black Thread World[0]/Black Thread Battle Scene[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Farmer Catcher (1)",
+          "Farmer Catcher (2)",
+          "Roachfeeder Short",
+          "Farmer Catcher (3)",
+          "Farmer Centipede",
+          "Farmer Centipede (1)"
+        ],
+        "enemy_count": 6,
+        "gates": [],
+        "gate_children": 9,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Greymoor_20c:11207",
+      "title": "Greymoor_20c · BattleScene 控制器 11207",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Greymoor_20c",
+        "controller": "11207 Battle Scene[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Farmer Scissors (1)",
+          "Farmer Catcher",
+          "Farmer Catcher (1)",
+          "Farmer Centipede",
+          "Farmer Scissors",
+          "Farmer Scissors (1)"
+        ],
+        "enemy_count": 6,
+        "gates": [],
+        "gate_children": 34,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Hang_04:4063",
+      "title": "Hang_04 · BattleScene 控制器 4063",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Hang_04",
+        "controller": "4063 Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Song Heavy Sentry",
+          "Song Administrator"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 4,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1,
+          "disableActiveBeforeBattleAtEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Hang_04_boss:3245",
+      "title": "Hang_04_boss · BattleScene 控制器 3245",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Hang_04_boss",
+        "controller": "3245 Battle Scene[0]",
+        "waves": 14,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          2,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Song Reed",
+          "Song Pilgrim 01",
+          "Song Pilgrim 03",
+          "Song Pilgrim 03 (2)",
+          "Song Pilgrim 03 (3)",
+          "Pilgrim 03 Song",
+          "Song Reed (1)",
+          "Song Handmaiden",
+          "Song Administrator",
+          "Song Administrator (1)",
+          "Song Handmaiden",
+          "Song Pilgrim Maestro",
+          "Song Pilgrim Maestro (1)",
+          "Song Heavy Sentry",
+          "Song Reed (2)",
+          "Song Reed (3)",
+          "Pilgrim 03 Song",
+          "Song Pilgrim 03 (2)",
+          "Pilgrim 03 Song",
+          "Pilgrim 03 Song (1)",
+          "Song Handmaiden",
+          "Pilgrim 03 Song (1)",
+          "Song Administrator",
+          "Song Administrator (1)",
+          "Song Pilgrim Maestro",
+          "Song Reed",
+          "Song Heavy Sentry (2)",
+          "Song Heavy Sentry (3)"
+        ],
+        "enemy_count": 28,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "hang04Battle",
+        "markers": {
+          "setPDBoolOnEnd": "hang04Battle",
+          "battleStartEventRegister": "FORUM BATTLE START",
+          "battleEndEventRegister": "FORUM BATTLE END",
+          "toggleWavesAwake": 1,
+          "dontDisableCamlocksOnEnd": 1
+        },
+        "phase_note": "14 波 28 敌，单控制器；无独立 Boss FSM，靠 BattleScene 自身推进",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Library_02:12788",
+      "title": "Library_02 · BattleScene 控制器 12788",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Library_02",
+        "controller": "12788 GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]",
+        "waves": 6,
+        "wave_thresholds_remainingEnemyToEnd": [
+          3,
+          3,
+          3,
+          3,
+          0,
+          0
+        ],
+        "enemies": [
+          "Song Scholar Acolyte",
+          "Song Scholar Acolyte (1)",
+          "Song Scholar Acolyte (2)",
+          "Song Scholar Acolyte (3)",
+          "Song Scholar Acolyte",
+          "Song Scholar Acolyte",
+          "Song Scholar Acolyte",
+          "Song Scholar Acolyte",
+          "Scholar",
+          "Scholar (1)"
+        ],
+        "enemy_count": 10,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "completedLibraryAcolyteBattle",
+        "markers": {
+          "setPDBoolOnEnd": "completedLibraryAcolyteBattle",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "同场两个控制器（Acolyte 6 波、主战 5 波），各自 setPDBoolOnEnd；Acolyte 波 2-5 需剩 3 敌，主战末波需剩 1",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Library_02:12789",
+      "title": "Library_02 · BattleScene 控制器 12789",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Library_02",
+        "controller": "12789 GameObject[0]/Battle Scene Control[0]/Battle Scene[0]",
+        "waves": 5,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Song Pilgrim 03",
+          "Pilgrim 04 Song",
+          "Pilgrim 02 Song",
+          "Pilgrim Stomper Song (1)",
+          "Pilgrim 01 Song",
+          "Pilgrim 02 Song",
+          "Song Reed",
+          "Pilgrim 03 Song",
+          "Pilgrim 04 Song",
+          "Song Pilgrim 03 (1)",
+          "Pilgrim 01 Song",
+          "Pilgrim 04 Song",
+          "Pilgrim 03 Song",
+          "Scholar"
+        ],
+        "enemy_count": 14,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "completedLibraryEntryBattle",
+        "markers": {
+          "setPDBoolOnEnd": "completedLibraryEntryBattle",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "同场两个控制器（Acolyte 6 波、主战 5 波），各自 setPDBoolOnEnd；Acolyte 波 2-5 需剩 3 敌，主战末波需剩 1",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Memory_Ant_Queen:8984",
+      "title": "Memory_Ant_Queen · BattleScene 控制器 8984",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Memory_Ant_Queen",
+        "controller": "8984 Boss Scene[0]/Battle Scene[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "enemies": [
+          "Bone Hunter",
+          "Bone Hunter Child",
+          "Bone Hunter Child (1)",
+          "Bone Hunter Fly",
+          "Bone Hunter (1)",
+          "Bone Hunter Fly Chief",
+          "Bone Hunter Fly Chief (1)"
+        ],
+        "enemy_count": 7,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "BattleScene 4 波 + Boss Scene End Memory",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Memory_Coral_Tower:61086",
+      "title": "Memory_Coral_Tower · BattleScene 控制器 61086",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Memory_Coral_Tower",
+        "controller": "61086 Battle Scenes[0]/Battle Scene Chamber 2[0]",
+        "waves": 14,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          1,
+          2,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Coral Hunter",
+          "Coral Hunter (1)",
+          "Coral Warrior (1)",
+          "Coral Warrior",
+          "Coral Flyer",
+          "Coral Big Jellyfish",
+          "Coral Conch Shooter Heavy",
+          "Coral Conch Shooter Heavy (1)",
+          "Coral Flyer Throw",
+          "Coral Flyer",
+          "Coral Brawler",
+          "Coral Swimmer Fat",
+          "Coral Swimmer Fat (1)",
+          "Coral Swimmer Fat (2)",
+          "Coral Spike Swimmer",
+          "Coral Spike Swimmer (1)",
+          "Coral Flyer Throw (1)",
+          "Coral Conch Driller",
+          "Coral Conch Driller (1)",
+          "Coral Brawler",
+          "Coral Brawler (1)"
+        ],
+        "enemy_count": 21,
+        "gates": [],
+        "gate_children": 28,
+        "completion_flag": "",
+        "markers": {
+          "battleEndEventRegister": "BATTLE END",
+          "dontDisableCamlocksOnEnd": 1
+        },
+        "phase_note": "4 个 Chamber 控制器（8/11/14/23 波）+ Boss Scene 的 BATTLE START REFIGHT 分支",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Memory_Coral_Tower:61087",
+      "title": "Memory_Coral_Tower · BattleScene 控制器 61087",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Memory_Coral_Tower",
+        "controller": "61087 Battle Scenes[0]/Battle Scene Chamber 3[0]",
+        "waves": 23,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          2,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "enemies": [
+          "Coral Hunter",
+          "Coral Warrior",
+          "Coral Warrior (1)",
+          "Coral Flyer Throw",
+          "Coral Flyer",
+          "Coral Conch Driller (1)",
+          "Coral Conch Driller",
+          "Coral Warrior",
+          "Coral Warrior (1)",
+          "Coral Big Jellyfish",
+          "Coral Bubble Brute",
+          "Coral Swimmer Fat",
+          "Coral Swimmer Fat (2)",
+          "Coral Swimmer Fat (1)",
+          "Coral Poke Swimmer",
+          "Coral Poke Swimmer (1)",
+          "Coral Brawler",
+          "Coral Hunter",
+          "Coral Swimmer Fat",
+          "Coral Swimmer Fat (2)",
+          "Coral Swimmer Fat (3)",
+          "Coral Swimmer Fat (1)",
+          "Coral Spike Swimmer",
+          "Coral Flyer Throw",
+          "Coral Brawler",
+          "Coral Flyer",
+          "Coral Bubble Brute",
+          "Coral Warrior (1)",
+          "Coral Hunter",
+          "Coral Hunter (1)",
+          "Coral Warrior",
+          "Coral Big Jellyfish",
+          "Coral Big Jellyfish (1)"
+        ],
+        "enemy_count": 33,
+        "gates": [],
+        "gate_children": 28,
+        "completion_flag": "",
+        "markers": {
+          "battleStartEventRegister": "BATTLE 3 START",
+          "battleEndEventRegister": "BATTLE END",
+          "dontDisableCamlocksOnEnd": 1
+        },
+        "phase_note": "4 个 Chamber 控制器（8/11/14/23 波）+ Boss Scene 的 BATTLE START REFIGHT 分支",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Memory_Coral_Tower:61088",
+      "title": "Memory_Coral_Tower · BattleScene 控制器 61088",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Memory_Coral_Tower",
+        "controller": "61088 Battle Scenes[0]/Battle Scene Chamber 4[0]",
+        "waves": 11,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          1,
+          1,
+          1,
+          0,
+          2,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Coral Warrior",
+          "Coral Warrior (1)",
+          "Coral Flyer Throw",
+          "Coral Bubble Brute",
+          "Coral Hunter",
+          "Coral Poke Swimmer",
+          "Coral Poke Swimmer (1)",
+          "Coral Spike Swimmer (1)",
+          "Coral Swimmer Fat",
+          "Coral Swimmer Fat (1)",
+          "Coral Conch Shooter Heavy",
+          "Coral Conch Shooter Heavy (1)",
+          "Coral Big Jellyfish",
+          "Coral Warrior (1)",
+          "Coral Hunter",
+          "Coral Flyer",
+          "Coral Flyer Throw",
+          "Coral Warrior (1)"
+        ],
+        "enemy_count": 18,
+        "gates": [],
+        "gate_children": 14,
+        "completion_flag": "",
+        "markers": {
+          "dontDisableCamlocksOnEnd": 1
+        },
+        "phase_note": "4 个 Chamber 控制器（8/11/14/23 波）+ Boss Scene 的 BATTLE START REFIGHT 分支",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Memory_Coral_Tower:61089",
+      "title": "Memory_Coral_Tower · BattleScene 控制器 61089",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Memory_Coral_Tower",
+        "controller": "61089 Battle Scenes[0]/Battle Scene Chamber 1[0]",
+        "waves": 8,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          1,
+          0,
+          1,
+          3,
+          1,
+          1,
+          0
+        ],
+        "enemies": [
+          "Coral Warrior (1)",
+          "Coral Warrior",
+          "Coral Flyer Throw",
+          "Coral Warrior",
+          "Coral Conch Driller",
+          "Coral Conch Driller (1)",
+          "Coral Conch Driller (2)",
+          "Coral Swimmer Fat",
+          "Coral Swimmer Fat (1)",
+          "Coral Swimmer Fat (4)",
+          "Coral Swimmer Fat (2)",
+          "Coral Swimmer Fat (3)",
+          "Coral Flyer",
+          "Coral Warrior (1)",
+          "Coral Flyer",
+          "Coral Warrior",
+          "Coral Flyer Throw"
+        ],
+        "enemy_count": 17,
+        "gates": [],
+        "gate_children": 28,
+        "completion_flag": "",
+        "markers": {
+          "dontDisableCamlocksOnEnd": 1
+        },
+        "phase_note": "4 个 Chamber 控制器（8/11/14/23 波）+ Boss Scene 的 BATTLE START REFIGHT 分支",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Room_CrowCourt:11318",
+      "title": "Room_CrowCourt · BattleScene 控制器 11318",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Room_CrowCourt",
+        "controller": "11318 Battle Scene[0]",
+        "waves": 5,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Crowman Dagger",
+          "Crow (1)",
+          "Crow (1)",
+          "Crow (2)",
+          "Crowman",
+          "Crow (1)",
+          "Crow (1)",
+          "Crow (2)",
+          "Crow (3)",
+          "Crowman (1)",
+          "Crowman Dagger (1)"
+        ],
+        "enemy_count": 11,
+        "gates": [
+          "Battle Scene[0]/Gates[0]/grey_lever_gate crowcourt01[0]"
+        ],
+        "gate_children": 46,
+        "completion_flag": "",
+        "markers": {
+          "battleStartEventRegister": "CROW BATTLE START",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Room_CrowCourt_02:6807",
+      "title": "Room_CrowCourt_02 · BattleScene 控制器 6807",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Room_CrowCourt_02",
+        "controller": "6807 Battle Scene[0]",
+        "waves": 6,
+        "wave_thresholds_remainingEnemyToEnd": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Crowman Juror",
+          "Crowman Dagger Juror",
+          "Crowman Juror Tiny",
+          "Crowman Juror Tiny (1)",
+          "Crowman Dagger Juror",
+          "Crowman Dagger Juror (1)",
+          "Crowman Juror Tiny",
+          "Crowman Juror Tiny (1)",
+          "Crowman Juror (1)",
+          "Crowman Juror (2)",
+          "Crawfather"
+        ],
+        "enemy_count": 11,
+        "gates": [],
+        "gate_children": 1,
+        "completion_flag": "defeatedCrowCourt",
+        "markers": {
+          "setPDBoolOnEnd": "defeatedCrowCourt",
+          "battleEndEventRegister": "OPEN GATES",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Room_Forge:12000",
+      "title": "Room_Forge · BattleScene 控制器 12000",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Room_Forge",
+        "controller": "12000 Battle Scene[0]",
+        "waves": 5,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Dock Flyer",
+          "Dock Worker",
+          "Shield Dockworker",
+          "Dock Flyer",
+          "Dock Flyer (1)",
+          "Dock Flyer",
+          "Shield Dockworker",
+          "Shield Dockworker",
+          "Dock Worker"
+        ],
+        "enemy_count": 9,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "",
+        "markers": {
+          "battleStartEventRegister": "ALARM RING",
+          "battleEndEventRegister": "ALARM END",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Shadow_18:6436",
+      "title": "Shadow_18 · BattleScene 控制器 6436",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Shadow_18",
+        "controller": "6436 Battle Scene[0]",
+        "waves": 6,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Swamp Muckman (1)",
+          "Swamp Muckman (2)",
+          "Swamp Muckman Tall",
+          "Swamp Muckman Tall (1)",
+          "Swamp Mosquito",
+          "Swamp Mosquito (1)",
+          "Swamp Mosquito (2)",
+          "Swamp Muckman Tall",
+          "Swamp Muckman (2)",
+          "Swamp Muckman Tall",
+          "Swamp Mosquito",
+          "Swamp Mosquito (2)",
+          "Swamp Shaman"
+        ],
+        "enemy_count": 13,
+        "gates": [],
+        "gate_children": 24,
+        "completion_flag": "DefeatedSwampShaman",
+        "markers": {
+          "setPDBoolOnEnd": "DefeatedSwampShaman",
+          "battleStartEventRegister": "TENSION END"
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Shadow_28:2498",
+      "title": "Shadow_28 · BattleScene 控制器 2498",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Shadow_28",
+        "controller": "2498 Rosary Thief Control[0]/Flea Rescue Scene[0]/Battle Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Rosary Thief",
+          "Rosary Thief (2)"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Shellgrave:4060",
+      "title": "Shellgrave · BattleScene 控制器 4060",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Shellgrave",
+        "controller": "4060 Event Control[0]/Plinney Rescue Scene[0]/Battle Scene[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Pilgrim 03 (1)",
+          "Pilgrim 01",
+          "Pilgrim 01",
+          "Pilgrim BellThrower",
+          "Pilgrim 02",
+          "Pilgrim 03",
+          "Pilgrim 02",
+          "Pilgrim StaffWielder"
+        ],
+        "enemy_count": 8,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "savedPlinney",
+        "markers": {
+          "setPDBoolOnEnd": "savedPlinney",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Shellwood_01b:10088",
+      "title": "Shellwood_01b · BattleScene 控制器 10088",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Shellwood_01b",
+        "controller": "10088 Battle Scene[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Flower Drifter",
+          "Flower Drifter (1)",
+          "Stick Insect",
+          "Stick Insect Charger",
+          "Flower Drifter",
+          "Stick Insect",
+          "Stick Insect Charger"
+        ],
+        "enemy_count": 7,
+        "gates": [],
+        "gate_children": 21,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Slab_16:13301",
+      "title": "Slab_16 · BattleScene 控制器 13301",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Slab_16",
+        "controller": "13301 Event Control[0]/Battle Cloakless Scene[0]",
+        "waves": 6,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Slab Fly Mid (1)",
+          "Slab Fly Large",
+          "Slab Fly Small (1)",
+          "Slab Fly Mid (1)",
+          "Slab Fly Small (2)",
+          "Slab Fly Small (1)",
+          "Slab Fly Small (2)",
+          "Slab Fly Small (3)",
+          "Slab Fly Small (4)",
+          "Slab Fly Mid",
+          "Slab Fly Large"
+        ],
+        "enemy_count": 11,
+        "gates": [],
+        "gate_children": 3,
+        "completion_flag": "",
+        "markers": {
+          "setExtraPDBoolOnEnd": "slab_cloak_battle_completed",
+          "openGatesOnEnd": 1,
+          "skipSaveIfPlayerIsDead": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Slab_16:13302",
+      "title": "Slab_16 · BattleScene 控制器 13302",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Slab_16",
+        "controller": "13302 Event Control[0]/Battle Cloaked Scene[0]",
+        "waves": 5,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Slab Fly Mid (1)",
+          "Slab Fly Large",
+          "Slab Fly Mid (2)",
+          "Slab Fly Mid (1)",
+          "Slab Fly Small (1)",
+          "Slab Fly Small (2)",
+          "Slab Fly Small (3)",
+          "Slab Fly Small (4)",
+          "Slab Fly Large (1)",
+          "Slab Fly Large (2)"
+        ],
+        "enemy_count": 10,
+        "gates": [],
+        "gate_children": 2,
+        "completion_flag": "slab_cloak_battle_completed",
+        "markers": {
+          "setPDBoolOnEnd": "slab_cloak_battle_completed",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per controller attempt"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Slab_16b:3423",
+      "title": "Slab_16b · BattleScene 控制器 3423",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Slab_16b",
+        "controller": "3423 Broodmother Scene Control[0]/Broodmother Scene[0]/Battle Scene Broodmother[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Slab Fly Small Fresh (6)",
+          "Slab Fly Small Fresh (8)",
+          "Slab Fly Small Fresh (7)",
+          "Slab Fly Small Fresh (9)",
+          "Slab Fly Mid",
+          "Slab Fly Small Fresh",
+          "Slab Fly Small Fresh (1)",
+          "Slab Fly Small Fresh (2)",
+          "Slab Fly Large",
+          "Slab Fly Small Fresh (3)",
+          "Slab Fly Small Fresh (4)",
+          "Slab Fly Small Fresh (5)",
+          "Slab Fly Broodmother"
+        ],
+        "enemy_count": 13,
+        "gates": [],
+        "gate_children": 2,
+        "completion_flag": "defeatedBroodMother",
+        "markers": {
+          "setPDBoolOnEnd": "defeatedBroodMother",
+          "battleStartEventRegister": "BATTLE START",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Slab_23:6137",
+      "title": "Slab_23 · BattleScene 控制器 6137",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Slab_23",
+        "controller": "6137 Battle Scene[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Slab Fly Mid",
+          "Slab Fly Small (1)",
+          "Slab Fly Small (2)",
+          "Slab Fly Small (4)",
+          "Slab Fly Small (5)",
+          "Slab Fly Small (6)",
+          "Slab Fly Small (7)",
+          "Slab Fly Mid",
+          "Slab Fly Mid (1)"
+        ],
+        "enemy_count": 9,
+        "gates": [],
+        "gate_children": 4,
+        "completion_flag": "",
+        "markers": {
+          "setExtraPDBoolOnEnd": "visitedUpperSlab",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Song_04:10803",
+      "title": "Song_04 · BattleScene 控制器 10803",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Song_04",
+        "controller": "10803 Black Thread States[0]/Normal World[0]/Scene States[0]/Battle Scene[0]",
+        "waves": 5,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "enemies": [
+          "Song Reed",
+          "Song Pilgrim 03",
+          "Pilgrim 01 Song (1)",
+          "Pilgrim 04 Song",
+          "Song Handmaiden",
+          "Song Pilgrim 03",
+          "Pilgrim 03 Song",
+          "Song Reed",
+          "Song Reed (1)",
+          "Song Handmaiden"
+        ],
+        "enemy_count": 10,
+        "gates": [],
+        "gate_children": 10,
+        "completion_flag": "song_04_battleCompleted",
+        "markers": {
+          "setPDBoolOnEnd": "song_04_battleCompleted",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Song_07:3580",
+      "title": "Song_07 · BattleScene 控制器 3580",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Song_07",
+        "controller": "3580 City Merchant Scene[0]/Scene[0]/Battle Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Song Pilgrim 03",
+          "Song Pilgrim 01"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "",
+        "markers": {
+          "battleStartEventRegister": "BATTLE START",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Tut_03:6135",
+      "title": "Tut_03 · BattleScene 控制器 6135",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Tut_03",
+        "controller": "6135 Black Thread States[0]/Normal World[0]/Battle Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Mossbone Mother"
+        ],
+        "enemy_count": 1,
+        "gates": [],
+        "gate_children": 8,
+        "completion_flag": "",
+        "markers": {
+          "battleEndEventRegister": "BATTLE SCENE ENDED",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Under_07:4713",
+      "title": "Under_07 · BattleScene 控制器 4713",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Under_07",
+        "controller": "4713 Battle Scene[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "enemies": [
+          "Understore Heavy",
+          "Understore Thrower",
+          "Understore Heavy",
+          "Understore Poker"
+        ],
+        "enemy_count": 4,
+        "gates": [],
+        "gate_children": 45,
+        "completion_flag": "under07_battleCompleted",
+        "markers": {
+          "setPDBoolOnEnd": "under07_battleCompleted",
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Under_07c:7384",
+      "title": "Under_07c · BattleScene 控制器 7384",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Under_07c",
+        "controller": "7384 Battle Scene[0]",
+        "waves": 4,
+        "wave_thresholds_remainingEnemyToEnd": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "enemies": [],
+        "enemy_count": 0,
+        "gates": [],
+        "gate_children": 0,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "4 波但静态无敌人子物体：可能全部运行期生成",
+        "ranking_boundary": "one ledger per encounter",
+        "empty_arena": true,
+        "empty_arena_reason": "四波无 Transform 子物体；场景无 BattleSceneEnemy；6 个普通敌人的 battleScene 为 null；无 CreateObject/敌人生成动作；场景无完成布尔，只有 3 个门通向 Under_02/Under_07/Under_07b"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-under07c",
+        "e-under07c-2"
+      ],
+      "unknown_ids": [
+        "u-under07c"
+      ]
+    },
+    {
+      "stable_id": "enc:Under_10:4416",
+      "title": "Under_10 · BattleScene 控制器 4416",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Under_10",
+        "controller": "4416 Battle Scene[0]",
+        "waves": 5,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Understore Thrower",
+          "Understore Small",
+          "Understore Poker",
+          "Pilgrim Staff Understore",
+          "Pilgrim 03 Understore",
+          "Understore Heavy (1)",
+          "Understore Thrower",
+          "Understore Heavy (1)",
+          "Understore Thrower (1)",
+          "Understore Poker (1)"
+        ],
+        "enemy_count": 10,
+        "gates": [],
+        "gate_children": 19,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1,
+          "disableActiveBeforeBattleAtEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Under_18:10192",
+      "title": "Under_18 · BattleScene 控制器 10192",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Under_18",
+        "controller": "10192 Battle Scene[0]",
+        "waves": 7,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Pilgrim 03 Understore",
+          "Pilgrim Staff Understore",
+          "Understore Automaton EX",
+          "Understore Automaton EX (1)",
+          "Understore Thrower",
+          "Understore Poker",
+          "Understore Automaton EX (1)",
+          "Understore Heavy",
+          "Understore Automaton EX",
+          "Understore Automaton EX (1)"
+        ],
+        "enemy_count": 10,
+        "gates": [],
+        "gate_children": 21,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Ward_09:3628",
+      "title": "Ward_09 · BattleScene 控制器 3628",
+      "status": "observed",
+      "facts": {
+        "class": "battlescene",
+        "scene": "Ward_09",
+        "controller": "3628 Sherma Rescue Scene[0]/Activation Folder[0]/Battle Scene[0]",
+        "waves": 3,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0,
+          0,
+          0
+        ],
+        "enemies": [
+          "Song Pilgrim 02",
+          "Song Creeper",
+          "Song Creeper (1)",
+          "Song Pilgrim 02",
+          "Song Pilgrim 02 (1)"
+        ],
+        "enemy_count": 5,
+        "gates": [],
+        "gate_children": 5,
+        "completion_flag": "",
+        "markers": {
+          "openGatesOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "enc:Weave_03:13790",
+      "title": "Weave_03 · BattleScene 控制器 13790",
+      "status": "observed",
+      "facts": {
+        "class": "single-wave-battlescene",
+        "scene": "Weave_03",
+        "controller": "13790 Boss Scene[0]",
+        "waves": 1,
+        "wave_thresholds_remainingEnemyToEnd": [
+          0
+        ],
+        "enemies": [
+          "Mossbone Mother A",
+          "Mossbone Mother B"
+        ],
+        "enemy_count": 2,
+        "gates": [],
+        "gate_children": 4,
+        "completion_flag": "",
+        "markers": {
+          "battleEndEventRegister": "BATTLE SCENE ENDED",
+          "finalEnemyKillEventRegister": "BOSS BATTLE END",
+          "dontDisableCamlocksOnEnd": 1
+        },
+        "phase_note": "",
+        "ranking_boundary": "one ledger per encounter"
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-detail",
+        "e-battlewave-il"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Ant_19",
+      "title": "Ant_19 · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Ant_19",
+        "controllers": [
+          {
+            "pathId": "14772",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 7
+          }
+        ],
+        "completion_flag": "",
+        "phase": "",
+        "reward": "",
+        "gate_event": "",
+        "gates": [
+          {
+            "pathId": "14730",
+            "object": "Battle Gate Ant"
+          },
+          {
+            "pathId": "14787",
+            "object": "Battle Gate Ant (1)"
+          },
+          {
+            "pathId": "14832",
+            "object": "Exit Gate"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Belltown_Shrine",
+      "title": "Belltown_Shrine · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Belltown_Shrine",
+        "controllers": [
+          {
+            "pathId": "5669",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 21
+          }
+        ],
+        "completion_flag": "spinnerDefeated",
+        "phase": "Check State 读 spinnerDefeated/encounteredSpinner；Sequence End 置 spinnerDefeated=1 + 成就 DEFEATED_WIDOW；之后 Has Needolin? 分支",
+        "reward": "成就 DEFEATED_WIDOW；缺针琴时进入 Start Needolin Quest",
+        "gate_event": "BG OPEN / BATTLE START",
+        "gates": [
+          {
+            "pathId": "5661",
+            "object": "Battle Gate (1)"
+          },
+          {
+            "pathId": "5690",
+            "object": "Battle Gate (2)"
+          },
+          {
+            "pathId": "5706",
+            "object": "Battle Gate"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate",
+        "e-shrine"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Bone_05_boss",
+      "title": "Bone_05_boss · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Bone_05_boss",
+        "controllers": [
+          {
+            "pathId": "844",
+            "object": "Boss Scene",
+            "fsm": "Battle End",
+            "states": 5
+          },
+          {
+            "pathId": "847",
+            "object": "Boss Scene",
+            "fsm": "Return State",
+            "states": 3
+          }
+        ],
+        "completion_flag": "",
+        "phase": "",
+        "reward": "",
+        "gate_event": "",
+        "gates": [],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Bone_East_08",
+      "title": "Bone_East_08 · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Bone_East_08",
+        "controllers": [
+          {
+            "pathId": "8745",
+            "object": "Boss Scene",
+            "fsm": "Camera Control",
+            "states": 9
+          },
+          {
+            "pathId": "8746",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 13
+          }
+        ],
+        "completion_flag": "defeatedSongGolem",
+        "phase": "Boss Scene Control 13 状态 + Camera Control 9 状态；ACTIVATE GOLEM 后进入 Boss，End 后 Activate R…",
+        "reward": "—",
+        "gate_event": "BG OPEN / CAM START",
+        "gates": [],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Bone_East_08_boss_golem",
+      "title": "Bone_East_08_boss_golem · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Bone_East_08_boss_golem",
+        "controllers": [
+          {
+            "pathId": "250",
+            "object": "Boss Scene",
+            "fsm": "Pre build",
+            "states": 1
+          }
+        ],
+        "completion_flag": "",
+        "phase": "",
+        "reward": "",
+        "gate_event": "",
+        "gates": [],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Bone_East_18b",
+      "title": "Bone_East_18b · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Bone_East_18b",
+        "controllers": [
+          {
+            "pathId": "15528",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 12
+          }
+        ],
+        "completion_flag": "",
+        "phase": "",
+        "reward": "",
+        "gate_event": "",
+        "gates": [
+          {
+            "pathId": "16274",
+            "object": "Battle Gate Ant Straight (2)"
+          },
+          {
+            "pathId": "16275",
+            "object": "Battle Gate Ant Straight (1)"
+          },
+          {
+            "pathId": "16276",
+            "object": "Battle Gate Ant Straight"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Clover_10",
+      "title": "Clover_10 · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Clover_10",
+        "controllers": [
+          {
+            "pathId": "11701",
+            "object": "Boss Scene",
+            "fsm": "Scene End",
+            "states": 2
+          }
+        ],
+        "completion_flag": "",
+        "phase": "",
+        "reward": "",
+        "gate_event": "",
+        "gates": [
+          {
+            "pathId": "11982",
+            "object": "Battle Gate Clover"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Cog_Dancers",
+      "title": "Cog_Dancers · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Cog_Dancers",
+        "controllers": [
+          {
+            "pathId": "5640",
+            "object": "Boss Scene",
+            "fsm": "Sequence",
+            "states": 54
+          }
+        ],
+        "completion_flag": "defeatedCogworkDancers",
+        "phase": "Check 读 defeatedCogworkDancers；未击败时 BATTLE START 触发 Gates Close，BATTLE END 后 Wait 置 defeatedCogworkDancers=1 并发成就 DEFEATED_COGWORK_DANCERS，随后进入升降机/捷径段",
+        "reward": "成就 DEFEATED_COGWORK_DANCERS；胜利后开捷径与升降机",
+        "gate_event": "BG CLOSE / BG OPEN / BG QUICK OPEN / GATE OPENED",
+        "gates": [
+          {
+            "pathId": "5888",
+            "object": "Battle Gate Cog (6)"
+          },
+          {
+            "pathId": "5889",
+            "object": "Battle Gate Cog (5)"
+          },
+          {
+            "pathId": "5890",
+            "object": "Battle Gate Cog (2)"
+          },
+          {
+            "pathId": "5891",
+            "object": "Battle Gate Cog (1)"
+          },
+          {
+            "pathId": "5892",
+            "object": "Battle Gate Cog (7)"
+          },
+          {
+            "pathId": "5893",
+            "object": "Battle Gate Cog (4)"
+          },
+          {
+            "pathId": "5894",
+            "object": "Battle Gate Cog (3)"
+          },
+          {
+            "pathId": "5895",
+            "object": "Battle Gate Cog"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate",
+        "e-cog"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Coral_11",
+      "title": "Coral_11 · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Coral_11",
+        "controllers": [
+          {
+            "pathId": "5517",
+            "object": "Boss Scene",
+            "fsm": "Boss AI",
+            "states": 18
+          },
+          {
+            "pathId": "5518",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 19
+          },
+          {
+            "pathId": "5519",
+            "object": "Boss Scene",
+            "fsm": "needolin_capture_timer",
+            "states": 3
+          }
+        ],
+        "completion_flag": "defeatedCoralDrillers / defeatedCoralDrillerSolo",
+        "phase": "同场 Boss AI/Control/needolin 三个 FSM；BATTLE START G/L/R 三处开场；BG CLOSE/OPEN 由 Control 发",
+        "reward": "—",
+        "gate_event": "BG CLOSE / BG OPEN",
+        "gates": [
+          {
+            "pathId": "6141",
+            "object": "Battle Gate Conch (1)"
+          },
+          {
+            "pathId": "6142",
+            "object": "Battle Gate Conch (3)"
+          },
+          {
+            "pathId": "6143",
+            "object": "Battle Gate Conch (2)"
+          },
+          {
+            "pathId": "6144",
+            "object": "Battle Gate Conch"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Coral_Judge_Arena",
+      "title": "Coral_Judge_Arena · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Coral_Judge_Arena",
+        "controllers": [
+          {
+            "pathId": "4466",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 40
+          },
+          {
+            "pathId": "4471",
+            "object": "Boss Scene",
+            "fsm": "Needolin Scene",
+            "states": 4
+          }
+        ],
+        "completion_flag": "defeatedLastJudge",
+        "phase": "AlertRange 进入后 CheckHeroPerformanceRegion 触发 NEEDOLIN / DO NEEDOLIN SCENE；Needolin Scene/Needolin Lock 独立分支；REFIGHT 事件重战",
+        "reward": "线轴碎片（首领对话）见 04 任务",
+        "gate_event": "START GATE / BLACK THREAD GATE OPEN",
+        "gates": [],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate",
+        "e-judge"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Dock_09",
+      "title": "Dock_09 · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Dock_09",
+        "controllers": [
+          {
+            "pathId": "5343",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 21
+          },
+          {
+            "pathId": "5345",
+            "object": "Boss Scene",
+            "fsm": "Music End",
+            "states": 4
+          }
+        ],
+        "completion_flag": "defeatedDockForemen",
+        "phase": "Control 21 状态：Battle Ready→Arena Start→Slasher→送小怪→升级投手→岩浆阶段；END 另由 Music End FSM 收尾",
+        "reward": "—",
+        "gate_event": "CLOSE / BG OPEN",
+        "gates": [
+          {
+            "pathId": "5295",
+            "object": "Battle Gate (1)"
+          },
+          {
+            "pathId": "5346",
+            "object": "Battle Gate (2)"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Hang_17b",
+      "title": "Hang_17b · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Hang_17b",
+        "controllers": [
+          {
+            "pathId": "3789",
+            "object": "Boss Scene - To Additive Load",
+            "fsm": "Control",
+            "states": 6
+          }
+        ],
+        "completion_flag": "",
+        "phase": "",
+        "reward": "",
+        "gate_event": "",
+        "gates": [
+          {
+            "pathId": "3708",
+            "object": "Battle Gate"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Memory_Ant_Queen",
+      "title": "Memory_Ant_Queen · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Memory_Ant_Queen",
+        "controllers": [
+          {
+            "pathId": "8753",
+            "object": "Boss Scene",
+            "fsm": "End Memory",
+            "states": 2
+          }
+        ],
+        "completion_flag": "defeatedAntQueen",
+        "phase": "BattleScene 4 波 + Boss Scene End Memory",
+        "reward": "—",
+        "gate_event": "—",
+        "gates": [
+          {
+            "pathId": "9263",
+            "object": "Battle Gate Ant Straight"
+          }
+        ],
+        "has_battlescene": true,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Memory_Coral_Tower",
+      "title": "Memory_Coral_Tower · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Memory_Coral_Tower",
+        "controllers": [
+          {
+            "pathId": "59743",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 12
+          }
+        ],
+        "completion_flag": "defeatedCoralKing",
+        "phase": "4 个 Chamber 控制器（8/11/14/23 波）+ Boss Scene 的 BATTLE START REFIGHT 分支",
+        "reward": "记忆场景，胜利后 Exit Memory",
+        "gate_event": "BATTLE START / REFIGHT",
+        "gates": [
+          {
+            "pathId": "59757",
+            "object": "Battle Gate Coral"
+          },
+          {
+            "pathId": "59770",
+            "object": "Battle Gate Coral (10)"
+          },
+          {
+            "pathId": "59776",
+            "object": "Battle Gate Coral (3)"
+          },
+          {
+            "pathId": "59785",
+            "object": "Battle Gate Top"
+          },
+          {
+            "pathId": "59805",
+            "object": "Battle Gate Coral (8)"
+          },
+          {
+            "pathId": "59809",
+            "object": "Battle Gate Coral (2)"
+          },
+          {
+            "pathId": "59832",
+            "object": "Battle Gate Coral (1)"
+          },
+          {
+            "pathId": "59838",
+            "object": "Battle Gate Coral"
+          },
+          {
+            "pathId": "59853",
+            "object": "Battle Gate Coral"
+          },
+          {
+            "pathId": "59866",
+            "object": "Battle Gate Coral"
+          },
+          {
+            "pathId": "59869",
+            "object": "Battle Gate Coral (1)"
+          },
+          {
+            "pathId": "59880",
+            "object": "Battle Gate Coral (5)"
+          },
+          {
+            "pathId": "59894",
+            "object": "Battle Gate Coral (11)"
+          },
+          {
+            "pathId": "59914",
+            "object": "Battle Gate Coral (4)"
+          },
+          {
+            "pathId": "59977",
+            "object": "Battle Gate Coral (7)"
+          },
+          {
+            "pathId": "60019",
+            "object": "Battle Gate Coral (9)"
+          },
+          {
+            "pathId": "60033",
+            "object": "Battle Gate Coral (1)"
+          },
+          {
+            "pathId": "60069",
+            "object": "Battle Gate Coral"
+          },
+          {
+            "pathId": "60112",
+            "object": "Battle Gate Coral (6)"
+          },
+          {
+            "pathId": "60122",
+            "object": "Battle Gate Coral (1)"
+          }
+        ],
+        "has_battlescene": true,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Organ_01",
+      "title": "Organ_01 · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Organ_01",
+        "controllers": [
+          {
+            "pathId": "19415",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 12
+          }
+        ],
+        "completion_flag": "defeatedPhantom",
+        "phase": "Boss Scene Control 12 状态（Organ Hit/Note、Start Battle、End Note）",
+        "reward": "—",
+        "gate_event": "BG CLOSE / BG OPEN / BG QUICK OPEN",
+        "gates": [
+          {
+            "pathId": "19454",
+            "object": "Battle Gate"
+          },
+          {
+            "pathId": "19629",
+            "object": "Battle Gate (1)"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Shellwood_11b_Memory",
+      "title": "Shellwood_11b_Memory · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Shellwood_11b_Memory",
+        "controllers": [
+          {
+            "pathId": "6360",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 15
+          },
+          {
+            "pathId": "6363",
+            "object": "Boss Scene",
+            "fsm": "Scene End",
+            "states": 2
+          }
+        ],
+        "completion_flag": "defeatedFlowerQueen",
+        "phase": "Shellwood_11b_Memory Boss Scene 15 状态（Enter 1/2、Scream、Floor Break、Roof Up、Boss Down、Final Break、Defeated）",
+        "reward": "—",
+        "gate_event": "BG CLOSE / BG OPEN",
+        "gates": [],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Shellwood_18",
+      "title": "Shellwood_18 · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Shellwood_18",
+        "controllers": [
+          {
+            "pathId": "10467",
+            "object": "Boss Scene",
+            "fsm": "Battle Control",
+            "states": 8
+          }
+        ],
+        "completion_flag": "defeatedSplinterQueen",
+        "phase": "Battle Control 8 状态（BATTLE START→BG CLOSE→GATE SPIKES DESTROY/REMOVE→defeatedSplinterQueen）",
+        "reward": "—",
+        "gate_event": "BG CLOSE / GATE SPIKES",
+        "gates": [
+          {
+            "pathId": "10441",
+            "object": "Battle Gate Shellwood"
+          },
+          {
+            "pathId": "10487",
+            "object": "Battle Gate Shellwood (1)"
+          }
+        ],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Slab_10b",
+      "title": "Slab_10b · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Slab_10b",
+        "controllers": [
+          {
+            "pathId": "3465",
+            "object": "Boss Scene",
+            "fsm": "Lingering Effects",
+            "states": 2
+          },
+          {
+            "pathId": "3468",
+            "object": "Boss Scene",
+            "fsm": "Outro",
+            "states": 5
+          }
+        ],
+        "completion_flag": "",
+        "phase": "",
+        "reward": "",
+        "gate_event": "",
+        "gates": [],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "arena:Ward_02_boss",
+      "title": "Ward_02_boss · Boss 场景控制器（非 BattleScene）",
+      "status": "observed",
+      "facts": {
+        "class": "boss-arena-fsm",
+        "scene": "Ward_02_boss",
+        "controllers": [
+          {
+            "pathId": "1093",
+            "object": "Boss Scene",
+            "fsm": "Control",
+            "states": 42
+          }
+        ],
+        "completion_flag": "wardBossDefeated",
+        "phase": "P1 Husk→P2 Twin Slammers→P3 长矛/召唤阶段→Boss Phase 3→Death Steam→Death Explode→Silk Heart→Battle End",
+        "reward": "SILK HEART APPEAR（丝之心）；Open Gate 发 WARD TRAPDOOR OPEN",
+        "gate_event": "WARD TRAPDOOR OPEN",
+        "gates": [],
+        "has_battlescene": false,
+        "ranking_boundary": "phase does not close ledger; only final victory does"
+      },
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-bg-gate",
+        "e-ward"
+      ],
+      "unknown_ids": []
+    },
+    {
+      "stable_id": "compare:repo-catalog",
+      "title": "现有 EncounterCatalog 覆盖与原生目录差异",
+      "status": "derived",
+      "facts": {
+        "repo_definitions": 4,
+        "repo_scenes": 3,
+        "battlescene_controllers": 59,
+        "boss_arena_scenes": 19,
+        "missing_multi_controller_scenes": [
+          "Ant_04_mid",
+          "Ant_21",
+          "Bone_18",
+          "Dust_11",
+          "Greymoor_04",
+          "Memory_Coral_Tower",
+          "Slab_16"
+        ],
+        "observations": [
+          "仓库只登记 Song_04、Chapel_Wanderer、Library_02(Acolyte+Entry)，其余 46 个 BattleScene 场景未入目录",
+          "Boss 竞技场（Cog_Dancers、Ward_02_boss、Belltown_Shrine、Coral_Judge_Arena 等）完全不经过 BattleScene，需要按 Boss Scene FSM 建模",
+          "原生门由 'Battle Gate …' 的 BG Control FSM 承担，BattleScene 只发 BG CLOSE/BG OPEN 事件；不是通用 CLOSE/OPEN"
+        ]
+      },
+      "evidence_ids": [
+        "e-stock",
+        "e-arena-inventory",
+        "e-bg-gate"
+      ],
+      "unknown_ids": [
+        "u-gate-scope"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "e-target",
+      "status": "observed",
+      "input_path": "scripts/game-target.json",
+      "input_sha256": "e84025ae87c606eeb868a3481a0c416f72ac846dbd7bb2111c1fca9057fe0569",
+      "location": {
+        "file": "scripts/game-target.json"
+      },
+      "observation": "基线：gameVersion 1.0.30000、build 22479045、MVID d16b7df8-836a-4f56-9471-1c32983a4eee；本轮程序集哈希实测一致（见 target 字段）。",
+      "raw_path": "scripts/game-target.json"
+    },
+    {
+      "evidence_id": "e-stock",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-stock.log",
+      "input_sha256": "7df682e598a0f61c2ac1d9389d7ca02baf5cd6c28bfc4a04e49805bb2819d546",
+      "location": {
+        "scanner": "scripts/silksong_encounters.py",
+        "scenes": 590
+      },
+      "observation": "重跑既有扫描器：590 个场景包枚举出 59 个序列化 BattleScene 控制器，按波数 1:14、2:5、3:9、4:9、5:8、6:5、7:4、8:1、11:1、14:2、23:1；多波 45 个。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-stock.log"
+    },
+    {
+      "evidence_id": "e-detail",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-detail.json",
+      "input_sha256": "128ad05d4ba390924eeb3d5dced64ac51d22486f1d9550131b36182aa63690d5",
+      "location": {
+        "scanner": "Extract-Encounters.py",
+        "scenes": 49,
+        "controllers": 59
+      },
+      "observation": "逐控制器解析：波次 Transform 子物体（BattleWave 运行期由子物体构建 enemies）、HealthManager hp、Gates 子物体、gateFsms、终点布尔与事件注册名。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/encounters-detail.json"
+    },
+    {
+      "evidence_id": "e-battlewave-il",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/il-battlewave-init.txt",
+      "input_sha256": "988bdaa6c4ecab8500a5dccedfd0cfbb24231c1e641a2905579a42c8a9480e02",
+      "location": {
+        "type": "BattleWave",
+        "method": "Init / UpdateChildInfo",
+        "il_offset": "IL_002E-IL_005E"
+      },
+      "observation": "BattleWave.Init 用 GetComponentsInChildren<BattleSceneEnemy>() 填 enemies，并 UpdateChildInfo() 从 transform 子物体重建 children；静态序列化的 children 列表因此为空，必须按子物体枚举。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/il-battlewave-init.txt"
+    },
+    {
+      "evidence_id": "e-battlescene-fields",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fields-healthmanager-battlescene.txt",
+      "input_sha256": "282f44071a94908d111e5b74d3fe231b84e1a204d0d6d7a3a5d05c3bccc63fee",
+      "location": {
+        "type": "BattleScene",
+        "field": "waves/gates/endScene/gateFsms/setPDBoolOnEnd/…"
+      },
+      "observation": "BattleScene 序列化字段含 waves、gates、camLocks、endScene、gateFsms、setPDBoolOnEnd/setExtraPDBoolOnEnd、battleStartEventRegister、finalEnemyKillEventRegister、battleEndEventRegister、openGatesOnEnd、toggleWavesAwake 等。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fields-healthmanager-battlescene.txt"
+    },
+    {
+      "evidence_id": "e-gate-fields",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fields-gate-battle.txt",
+      "input_sha256": "6a96f489ac797146a83670fe012b0f6a6944844e478224ee72d3b45993be7b25",
+      "location": {
+        "type": "Gate / TempGate / TimelineGate / BattleSceneEnemy / BattleWave",
+        "field": "openAnim/closeAnim/startState/onOpen/onClose/pdBool"
+      },
+      "observation": "Gate 由动画状态 startState/openAnim/closeAnim 与 UnityEvent 驱动；TempGate 另有 brokenPDBool 与 persistent 读取；BattleSceneEnemy 记录 exclude/fsms/alertRanges。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fields-gate-battle.txt"
+    },
+    {
+      "evidence_id": "e-arena-inventory",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/boss-arenas.jsonl",
+      "input_sha256": "e6977e83f87080bd510ae874a45174bbef6025884c8cd93ff0f8340c648ecd05",
+      "location": {
+        "index": "artifacts/game-scans/_shared-index/scenes-22479045.sqlite",
+        "filter": "fsm_name like '%Boss%' or game_object like 'Boss Scene%'"
+      },
+      "observation": "共享索引中 23 个场景、51 个 Boss 命名 FSM；其中 17 个场景存在 GameObject 'Boss Scene' 控制器（27 个），不依赖 BattleScene。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/boss-arenas.jsonl"
+    },
+    {
+      "evidence_id": "e-cog",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-cog-dancers.txt",
+      "input_sha256": "68caf8cc2a7d05c0f3872cc147de6ec0c215614a73356ffc18dee113b7ecd54d",
+      "location": {
+        "scene": "Cog_Dancers",
+        "path_id": "5640",
+        "fsm": "Sequence",
+        "state": "Check / Undefeated / Gates Close / Wait"
+      },
+      "observation": "Check 读 defeatedCogworkDancers；未击败时 BATTLE START→Gates Close；BATTLE END 后 Wait 置 defeatedCogworkDancers=1 与成就 DEFEATED_COGWORK_DANCERS；之后进入升降机与捷径段。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-cog-dancers.txt"
+    },
+    {
+      "evidence_id": "e-ward",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-ward02boss.txt",
+      "input_sha256": "ddd97bd21696afd67c34b475436e9856651eb601c54a62d9c25e6e15f678611e",
+      "location": {
+        "scene": "Ward_02_boss",
+        "path_id": "1093",
+        "fsm": "Control",
+        "state": "Boss Phase 3 / Death Steam / Silk Heart / Battle End / Open Gate"
+      },
+      "observation": "终局链：Boss Phase 3→DEATH STEAM→Death Steam→DEATH EXPLODE→Death Explode→Silk Heart（SILK HEART APPEAR）→Battle End（wardBossDefeated=1）→Open Gate（WARD TRAPDOOR OPEN）；中间 P2/P3 只换阶段不写完成标记。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-ward02boss.txt"
+    },
+    {
+      "evidence_id": "e-shrine",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-belltown-shrine.txt",
+      "input_sha256": "ec0691721f2594dbd7cc40290b7bc9693a4c482e7572b4f20e3a2bd9d66b2bad",
+      "location": {
+        "scene": "Belltown_Shrine",
+        "path_id": "5669",
+        "fsm": "Control",
+        "state": "Sequence End / Has Needolin? / Start Needolin Quest"
+      },
+      "observation": "首胜写 spinnerDefeated=1 + 成就 DEFEATED_WIDOW；随后 Has Needolin? 判断 hasNeedolin：没有则进入 Start Needolin Quest，已有则走 Already Has Needolin。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-belltown-shrine.txt"
+    },
+    {
+      "evidence_id": "e-judge",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-coraljudge.txt",
+      "input_sha256": "544379f81fd0febe9ebad4b91139300d5d12bada3656252f3fe545f20a2889a6",
+      "location": {
+        "scene": "Coral_Judge_Arena",
+        "path_id": "4466",
+        "fsm": "Control",
+        "state": "Needolin Scene / Needolin Lock / Start Gate"
+      },
+      "observation": "审判场用 CheckHeroPerformanceRegion 区分 NEEDOLIN / DO NEEDOLIN SCENE；Needolin Scene 与 Needolin Lock 独立分支，另发 START GATE / BLACK THREAD GATE OPEN。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-coraljudge.txt"
+    },
+    {
+      "evidence_id": "e-under07c",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/inspect-under07c.txt",
+      "input_sha256": "5d1bd30f784ac6e028e05763bb4311e4ab43d97c8599a16c2eaddf1da4818948",
+      "location": {
+        "scene": "Under_07c",
+        "path_id": "7384",
+        "objects": "Battle Scene[0]/Wave 1..4[0]"
+      },
+      "observation": "四波 Wave 的 Transform childCount 均为 0；Battle Scene 子物体只有 CamLocks/Gates/Wave 1-4/No_clamber_collider；Gates 与 CamLocks 也无子物体。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/inspect-under07c.txt"
+    },
+    {
+      "evidence_id": "e-under07c-2",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/inspect-under07c-health.txt",
+      "input_sha256": "7ecb054d12ea9e7b66347cac2ecf10f7ea75f0958481a4064ae6f888b74e64ab",
+      "location": {
+        "scene": "Under_07c",
+        "objects": "Citadel Bat x4 / Pilgrim 03 Understore / Mite Heavy (2)"
+      },
+      "observation": "场景内 6 个 HealthManager（hp 25/25/25/25/27/25）的 battleScene 字段全部为 null，且场景不存在 BattleSceneEnemy 组件；没有 CreateObject 动作，SpawnObjectFromGlobalPool 只出现在受击特效与破墙。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/inspect-under07c-health.txt"
+    },
+    {
+      "evidence_id": "e-bg-gate",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-cog-dancers.txt",
+      "input_sha256": "68caf8cc2a7d05c0f3872cc147de6ec0c215614a73356ffc18dee113b7ecd54d",
+      "location": {
+        "scene": "Cog_Dancers",
+        "object": "Battle Gate Cog*",
+        "fsm": "BG Control",
+        "state": "Opened / Close 1 / Close 2 / Open / Quick Close / Quick Open / Destroy"
+      },
+      "observation": "竞技场门由名为 'Battle Gate …' 的对象上的 'BG Control' FSM 控制；控制器只发 BG CLOSE/BG OPEN/BG QUICK OPEN/BG QUICK CLOSE 等事件，不直接操作碰撞。",
+      "raw_path": "artifacts/game-scans/05-encounters-bosses/20261130T160429Z-3c2ed91d/raw/fsm-cog-dancers.txt"
+    },
+    {
+      "evidence_id": "e-index-readme",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/_shared-index/README.md",
+      "input_sha256": "bb813b22380ffab8d13862a53e341757f7b6267ee2674b74b78ee06baf86cec4",
+      "location": {
+        "index": "artifacts/game-scans/_shared-index/README.md"
+      },
+      "observation": "共享索引构建于同一安装与程序集（build 22479045、MVID 一致），只读复用；flags 表为启发式子集，标记检索以 scene-strings 为准。",
+      "raw_path": "artifacts/game-scans/_shared-index/README.md"
+    },
+    {
+      "evidence_id": "e-version",
+      "status": "observed",
+      "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\globalgamemanagers",
+      "input_sha256": "6B68A9CAFD0856EFC8357AF92F939E80564C361F77FB2C61AB067BB59356DA49",
+      "location": {
+        "game_file": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\globalgamemanagers",
+        "version_string": "1.0.30000",
+        "byte_offset": 1828,
+        "unity_version": "6000.0.50f1-uum-100966-branch1"
+      },
+      "observation": "实测读取 Hollow Knight Silksong_Data/globalgamemanagers（SHA-256 6B68A9CAFD0856EFC8357AF92F939E80564C361F77FB2C61AB067BB59356DA49），在偏移 1828 处找到版本字符串 \"1.0.30000\"；同文件读取 Unity 版本 6000.0.50f1-uum-100966-branch1。",
+      "raw_path": null
+    }
+  ],
+  "unknowns": [
+    {
+      "unknown_id": "u-under07c",
+      "question": "Under_07c 的空壳 BattleScene 是遗留还是为某个变体预留",
+      "reason": "静态已确认四波无子物体、无 BattleSceneEnemy、无生成动作、无完成布尔；但无法判定作者意图（同房间 6 个普通敌人未挂接）",
+      "evidence_ids": [
+        "e-under07c",
+        "e-under07c-2"
+      ],
+      "next_probe": "实机进入 Under_07c 观察 Waker 触发后 Battle Scene 是否自禁用；再比对 Under_07（有 under07_battleCompleted 与 4 个真实波次）"
+    },
+    {
+      "unknown_id": "u-gate-scope",
+      "question": "BG Control 门的碰撞归属与 authority",
+      "reason": "只确认门对象与 FSM 状态名，未逐个绑定 Collider2D 与发送者",
+      "evidence_ids": [
+        "e-bg-gate"
+      ],
+      "next_probe": "对 Cog_Dancers/Belltown_Shrine 的 Battle Gate 对象读 typetree 的碰撞体与 SendEvent 目标"
+    },
+    {
+      "unknown_id": "u-entry-range",
+      "question": "各场启用触发盒的权威身份（AlertRange vs Collider）",
+      "reason": "除 Library_02 的 'Battle Start Range' 外未逐个核对",
+      "evidence_ids": [
+        "e-detail"
+      ],
+      "next_probe": "对每场读取 BattleScene 的 boxCollider2D/polygonCollider2D 与 alert 对象"
+    },
+    {
+      "unknown_id": "u-multicontroller-route",
+      "question": "同场双控制器的路由规则",
+      "reason": "Library_02/Ant_21/Bone_18 等有两个控制器，但是否互斥未验证",
+      "evidence_ids": [
+        "e-detail"
+      ],
+      "next_probe": "实机在 Library_02 分别触发两个控制器"
+    },
+    {
+      "unknown_id": "u-boss-reward",
+      "question": "Boss 奖励与永久变化的完整清单",
+      "reason": "本轮只记录可见的成就、完成布尔与开门事件；奖励归属交给 08",
+      "evidence_ids": [
+        "e-cog",
+        "e-ward"
+      ],
+      "next_probe": "按 08 的来源表逐 Boss 核对发奖"
+    }
+  ],
+  "policy_questions": [
+    {
+      "question_id": "q-boss-ledger",
+      "question": "阶段 Boss 的伤害榜边界",
+      "options": [
+        "整个 Boss（含 P2/P3）一榜",
+        "每个阶段一榜",
+        "只在最终胜利结算"
+      ],
+      "evidence_ids": [
+        "e-ward",
+        "e-cog"
+      ]
+    },
+    {
+      "question_id": "q-arena-model",
+      "question": "是否把非 BattleScene 的 Boss 场景纳入通用战斗模型",
+      "options": [
+        "按 Boss Scene FSM 单独适配",
+        "只做门/终局信号，其余本地",
+        "暂不接入"
+      ],
+      "evidence_ids": [
+        "e-arena-inventory",
+        "e-shrine"
+      ]
+    },
+    {
+      "question_id": "q-gate-filter",
+      "question": "BG 门事件的重放过滤粒度",
+      "options": [
+        "按本机是否入场过滤 BG CLOSE",
+        "按发送者+接收者过滤",
+        "全部放行本地门"
+      ],
+      "evidence_ids": [
+        "e-bg-gate"
+      ]
+    }
+  ],
+  "runtime_cases": [
+    {
+      "case_id": "r-library02-two",
+      "preconditions": "Library_02 隔离档，两个控制器均未完成",
+      "native_entry": "Battle Start Range / 原生入口",
+      "steps": [
+        "触发 Acolyte 战",
+        "完成后再触发 Entry 战",
+        "读档重进"
+      ],
+      "observations": [
+        "两控制器各自结算",
+        "门与提示不串场"
+      ],
+      "evidence_ids": [
+        "e-detail"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "r-ward-phase",
+      "preconditions": "Ward_02_boss 未击败",
+      "native_entry": "Arena Start",
+      "steps": [
+        "打完 P1/P2",
+        "在 P3 观察是否提前放行",
+        "击败并拾取丝之心"
+      ],
+      "observations": [
+        "P2/P3 不写完成标记",
+        "只最终胜利开 WARD TRAPDOOR"
+      ],
+      "evidence_ids": [
+        "e-ward"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "r-cog-gates",
+      "preconditions": "Cog_Dancers 未击败",
+      "native_entry": "BATTLE START",
+      "steps": [
+        "开战后观察 BG CLOSE",
+        "胜利后观察开门与升降机"
+      ],
+      "observations": [
+        "门只关本机",
+        "胜利后捷径可用"
+      ],
+      "evidence_ids": [
+        "e-cog",
+        "e-bg-gate"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "r-shrine-needolin",
+      "preconditions": "Belltown_Shrine 首胜前无针琴",
+      "native_entry": "Spinner 对话后 BATTLE START",
+      "steps": [
+        "击败 Spinner",
+        "观察 Has Needolin? 分支",
+        "回去取针琴再回访"
+      ],
+      "observations": [
+        "spinnerDefeated 只写一次",
+        "针琴任务可继续"
+      ],
+      "evidence_ids": [
+        "e-shrine"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "r-hang04-waves",
+      "preconditions": "Hang_04_boss 未完成",
+      "native_entry": "原生入口",
+      "steps": [
+        "打到中段",
+        "迟到玩家入场",
+        "观察 14 波续接"
+      ],
+      "observations": [
+        "波次与敌人身份一致"
+      ],
+      "evidence_ids": [
+        "e-detail"
+      ],
+      "status": "not_run"
+    }
+  ]
+}

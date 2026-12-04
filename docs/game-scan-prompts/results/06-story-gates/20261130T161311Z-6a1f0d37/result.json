@@ -1,0 +1,3924 @@
+{
+  "schema_version": 1,
+  "job_id": "06-story-gates",
+  "run_id": "20261130T161311Z-6a1f0d37",
+  "started_utc": "2026-11-30T16:13:11Z",
+  "finished_utc": "2026-11-30T16:39:57Z",
+  "scan_mode": "static",
+  "runtime_status": "not_run",
+  "target": {
+    "game_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "game_version": "1.0.30000",
+    "steam_build": "22479045",
+    "unity_version": "6000.0.50f1-uum-100966-branch1",
+    "assembly_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+    "assembly_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+    "assembly_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+    "baseline_file": "scripts/game-target.json",
+    "baseline_match": true,
+    "version_evidence_ids": [
+      "06-story-gates:e0065"
+    ]
+  },
+  "repository_inputs": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "CC2C5242DC3E438B617819E1395B4625D8C06C5154B6696F0B20C58F32E11031"
+    },
+    {
+      "path": "docs/game-scan-prompts/00-COMMON.md",
+      "sha256": "41BE6B9BBAA67A2DF44DD63A8F823ABB74A925CA4CF8F0A5FABF7209CB5F0FE2"
+    },
+    {
+      "path": "docs/game-scan-prompts/06-STORY-GATES.md",
+      "sha256": "4842946BFAC2F9545B1AC791355014FB7BD995CD7770DD0BFF2FF3BC6FC4E3AE"
+    },
+    {
+      "path": "docs/game-scan-prompts/templates/REPORT.template.md",
+      "sha256": "81BC8A02B453E714F621426093CF7176FF1E03B34A7333AB172EF93D028C80C4"
+    },
+    {
+      "path": "docs/game-scan-prompts/templates/RESULT.template.json",
+      "sha256": "EF6C7FBCC3F82DB2555FA283570E4397E79CE056A6A299103ECF58598E7202A2"
+    },
+    {
+      "path": "docs/TODO.md",
+      "sha256": "A344B56D6C4A5D5EA442515734BD17F143AAC7372D18BAD411104179F8AC7207"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/02-abilities-crests/20261130T153814Z-4b8e2d15/unlocks.csv",
+      "sha256": "AED3BD449AE6475C74C795AD3345BBD237CB8F9B8B1C6DFB32379DACD6C3D0CD"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/02-abilities-crests/20261130T153814Z-4b8e2d15/grant-readers.csv",
+      "sha256": "85C6E77E3A8C6C1CA4032315A5BD731AF4669035FCBFE1BA1F450444C8DE8247"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/03-maps-transport-benches/20261130T153814Z-c6d9e042/facilities.csv",
+      "sha256": "AED06F818B61EBB109FCDE13E3F5E1403CEA600D8506CE31BA430A75704D61BD"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/03-maps-transport-benches/20261130T153814Z-c6d9e042/facilities-runtime.csv",
+      "sha256": "BF0BB4C2D88D6336783CBCEFD5993A47322A8E4F296BA37A5A142D13828420A4"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/01-quests/20261130T153814Z-7f3c9a21/quests.csv",
+      "sha256": "78CC9BD5C8D11E20767164137287C43F523F43E117F901A2EB7ABE3CBA225700"
+    },
+    {
+      "path": "src/SilkConnect/Progress/ProgressCatalog.cs",
+      "sha256": "1D4E09B580A76E213BA71A5E0AF840EDE513A4D2B051B7D45E8EF3114DBE4D33"
+    },
+    {
+      "path": "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+      "sha256": "73562541C17A5A63C532287AA797CAED73660DF1347497D9F8951581B34DB41E"
+    },
+    {
+      "path": "src/SilkConnect/Progress/ProgressRuntime.cs",
+      "sha256": "3957B5E2B4FAB243F4D7843757B224B0B2D42EF789DFA80EF647041E625A3216"
+    },
+    {
+      "path": "src/SilkConnect/Progress/DivingBellKeyProgress.cs",
+      "sha256": "E23274EC130C260293FBF7C02F155571F6263E9C083ACD1303C9C89826599691"
+    },
+    {
+      "path": "scripts/game-target.json",
+      "sha256": "E84025AE87C606EEB868A3481A0C416F72AC846DBD7BB2111C1FCA9057FE0569"
+    }
+  ],
+  "input_manifest": [
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "bytes": 7004160,
+      "kind": "game_assembly"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/globalgamemanagers",
+      "sha256": "6B68A9CAFD0856EFC8357AF92F939E80564C361F77FB2C61AB067BB59356DA49",
+      "bytes": 322244,
+      "kind": "game_data"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/appmanifest_1030300.acf",
+      "sha256": "ED1F8630B406C185306044B0E12BC733A0DCAA3327D530C6C859B230DC7870B8",
+      "bytes": 848,
+      "kind": "steam_manifest"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/abyss_03.bundle",
+      "sha256": "E19D99893868BFF4629D8B8B9544736BFDB0E9D6F2E64A88AD0196BB08633AD3",
+      "bytes": 2770672,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/abyss_08.bundle",
+      "sha256": "6AD39A233103908A175581ECA9503E8595DF420D22D0E05D72AA4DEAC0D7A9FB",
+      "bytes": 5558384,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/aqueduct_04.bundle",
+      "sha256": "F61F059B337651DCA8B57A569404BD4D0B388C8D816CD2DEF547217EA2945FC1",
+      "bytes": 6524624,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/belltown_shrine.bundle",
+      "sha256": "4A3406F311B20F2C703FCDBC506F31794D641236E0CD37303BD080F946617317",
+      "bytes": 3826256,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_05.bundle",
+      "sha256": "F50A4654B6C8E88DBA8FBDB0074FAB4AAF739E52DE80AE5282FF8D3CCD36834C",
+      "bytes": 2883632,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_05_boss.bundle",
+      "sha256": "5E4295A07D74EA256169E6E9BD95B33D5B81ED2CEE92FE4DC08004E54964FDFF",
+      "bytes": 2038736,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_east_04c.bundle",
+      "sha256": "0A511D3C58FAE65CCD74FF01C7BE1CE4F989AD21E531AD19DEC511732F196A42",
+      "bytes": 1763824,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bonetown.bundle",
+      "sha256": "689E55F0400E7FD2DCD03DA2D8A1CA6402214833F22FDF51EF02433BCEDACD47",
+      "bytes": 10090784,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cog_09.bundle",
+      "sha256": "F8A3D74CEC34EB24511DE9AC79642511EB717323731E660F55A2E86D8A0DA814",
+      "bytes": 4303536,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cog_dancers.bundle",
+      "sha256": "AEA22A2F51C3934B9237B2E432DF17358D5FD80A135C8F670C151544023BE6B8",
+      "bytes": 2860768,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_03.bundle",
+      "sha256": "927A2007CAA5BF59A4E012B9B5CFEF1CABA8F5E6B5ABD84F969B372CEAB3AE21",
+      "bytes": 5238400,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_10.bundle",
+      "sha256": "EE7CAE00E49499D7BB6F889D26AFE0DC4C5349A933AF6D323A8C8C875D290721",
+      "bytes": 2297504,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_19.bundle",
+      "sha256": "E82A26C964D1221C2A376F452CE0ED6DBFF368D1D6C1B52D97F010C4B025424A",
+      "bytes": 6853360,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_38.bundle",
+      "sha256": "CC3D609F34EA5AE0F62E024639F909616346B712DF9AA5F902B7AD767738073C",
+      "bytes": 6544992,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_judge_arena.bundle",
+      "sha256": "11CA8EFFDE8301745C8F32D901F6BC7C79CECD706D5047146B7F70CFE7469217",
+      "bytes": 4385312,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+      "sha256": "8431D7F0CC7275CEFFED7D8AF4CAD216948DED98093F922E66C8C2933DBA84D8",
+      "bytes": 8779360,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03_destroyed.bundle",
+      "sha256": "CE9F638569365FDE99F25C8682E182BC9C51F2DCD26C143CA796EF36DD0F6AB9",
+      "bytes": 3551328,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+      "sha256": "EC213D3D670FBDEB4B7178816DA58CDE76C7BD483AAD05B65E397956720FCBC9",
+      "bytes": 1732736,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/greymoor_05.bundle",
+      "sha256": "6F26A57CD6E36A68001885F16A9F636A9F0C8C485BDEAAC93A8B614872FDF4E9",
+      "bytes": 5520032,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/hang_12.bundle",
+      "sha256": "380A1ED623F479442F453CD8B3D5E15AA5A5B9948AE9FDC9DD50B14CC1A2586D",
+      "bytes": 1420784,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/library_08.bundle",
+      "sha256": "96AAADC485015FD950179BECEBDD402078F0583AA13DB1F3158B33B03BA63E94",
+      "bytes": 3559744,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/library_10.bundle",
+      "sha256": "E2E6AE659A5160B16E32D4B1521C49CD8481E47F838B0554C53646A03A0A5268",
+      "bytes": 3034704,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/memory_needolin.bundle",
+      "sha256": "31E15E4198AF6BC926506BD52880D4CA85E6088F5C7A2CB737CB6D7FD9DA017F",
+      "bytes": 9988480,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell.bundle",
+      "sha256": "DE059D1909E95714226EBAAE73D697D737D42964A923D339A274B80B79DDC515",
+      "bytes": 875280,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell_abyss.bundle",
+      "sha256": "4D1EA0B47F7E58A0C95418AF95292B59BA102FF08577CFFEDDFFEB89E877AF22",
+      "bytes": 901808,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell_abyss_fixed.bundle",
+      "sha256": "65DC749981866F6B545D744EF6E59E03AA5C87193063142B8720D2F840BCB32B",
+      "bytes": 883136,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_forge.bundle",
+      "sha256": "33007895451B4354CE95BB8C00BA6C5A307CCFB3071CAB8CBC9BCEFCA147BCE1",
+      "bytes": 6967648,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/shadow_21.bundle",
+      "sha256": "C469312E9D3F09FDEBCF2849E09827EE5EFE83724628A03BC1467AF0BD22C617",
+      "bytes": 2881440,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_03.bundle",
+      "sha256": "8BF494A4788E1C16AA826F62166F85B008FDC39C1FFCB6B414C84A4DBEB184F8",
+      "bytes": 5620640,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+      "sha256": "1C5C35E9F895F378DB46FC971D78CB7DC962C3801253A2E949FFF3CB166BDDA9",
+      "bytes": 10276320,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_25.bundle",
+      "sha256": "3223BE98891BF674CCD9F41B732C48EF49471F867ED7CF2FC92D9D3216CB0B5F",
+      "bytes": 5416544,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_enclave.bundle",
+      "sha256": "F783FC9BB7E760A4E7EB3C30DC56E70D7F498B9CB23A6BD9C8F0B1369D6A46B2",
+      "bytes": 4007648,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_tower_01.bundle",
+      "sha256": "0912802E8A40FA28515022D90E28372D36BA9C7E3B69D16B94229F34073CE74D",
+      "bytes": 4711408,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_tower_destroyed.bundle",
+      "sha256": "AAF7F5BECFA0E7F3EA1E4AFE4F2F770D3C9F74B71019F9E3B6BE65D32368A59D",
+      "bytes": 4003392,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/tube_hub.bundle",
+      "sha256": "AE56E115979AB747BAD8DA47D5B5DB98C4CF8A5A9DB3B87DD09E75827D674D1E",
+      "bytes": 7407712,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/under_17.bundle",
+      "sha256": "25A3483A4BDEA07F44E03EDEA0B611B94B3622890E976E4932FF6A7174B44663",
+      "bytes": 3547360,
+      "kind": "scene_bundle"
+    },
+    {
+      "path": "artifacts/game-scans/_shared-index/scenes-22479045.sqlite",
+      "sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+      "bytes": 59408384,
+      "kind": "shared_index"
+    },
+    {
+      "path": "artifacts/game-scans/_shared-index/fsm-states-22479045.sqlite",
+      "sha256": "3978CF9A208F94E73BD81D7375254603D74325E793EC2A35DB4C03460820F48C",
+      "bytes": 371138560,
+      "kind": "shared_index"
+    },
+    {
+      "path": "artifacts/game-scans/_shared-index/scene-strings-22479045.sqlite",
+      "sha256": "B598511723DC1C93E297284AE52A41A804D4E34D2408F229FE82DC691F4A671F",
+      "bytes": 1417580544,
+      "kind": "shared_index"
+    },
+    {
+      "path": "artifacts/game-scans/_shared-index/il-string-literals.jsonl",
+      "sha256": "7A3EAA78FEA9241F9B57B78DE7FD906D9AA86E9A02F854433BDD8DCA843AE667",
+      "bytes": 2876239,
+      "kind": "shared_index"
+    },
+    {
+      "path": "artifacts/game-scans/_shared-index/playerdata-fields.json",
+      "sha256": "A3636F454B2951D4D9256F25C57D353321FAC180A12131B231974D56ED720D95",
+      "bytes": 68591,
+      "kind": "shared_index"
+    },
+    {
+      "path": "artifacts/game-scans/_shared-index/README.md",
+      "sha256": "BB813B22380FFAB8D13862A53E341757F7B6267EE2674B74B78EE06BAF86CEC4",
+      "bytes": 3128,
+      "kind": "shared_index"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "CC2C5242DC3E438B617819E1395B4625D8C06C5154B6696F0B20C58F32E11031",
+      "bytes": 1602,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/00-COMMON.md",
+      "sha256": "41BE6B9BBAA67A2DF44DD63A8F823ABB74A925CA4CF8F0A5FABF7209CB5F0FE2",
+      "bytes": 9409,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/06-STORY-GATES.md",
+      "sha256": "4842946BFAC2F9545B1AC791355014FB7BD995CD7770DD0BFF2FF3BC6FC4E3AE",
+      "bytes": 3407,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/templates/REPORT.template.md",
+      "sha256": "81BC8A02B453E714F621426093CF7176FF1E03B34A7333AB172EF93D028C80C4",
+      "bytes": 1789,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/templates/RESULT.template.json",
+      "sha256": "EF6C7FBCC3F82DB2555FA283570E4397E79CE056A6A299103ECF58598E7202A2",
+      "bytes": 982,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/TODO.md",
+      "sha256": "A344B56D6C4A5D5EA442515734BD17F143AAC7372D18BAD411104179F8AC7207",
+      "bytes": 40024,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/02-abilities-crests/20261130T153814Z-4b8e2d15/unlocks.csv",
+      "sha256": "AED3BD449AE6475C74C795AD3345BBD237CB8F9B8B1C6DFB32379DACD6C3D0CD",
+      "bytes": 28678,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/02-abilities-crests/20261130T153814Z-4b8e2d15/grant-readers.csv",
+      "sha256": "85C6E77E3A8C6C1CA4032315A5BD731AF4669035FCBFE1BA1F450444C8DE8247",
+      "bytes": 51740,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/03-maps-transport-benches/20261130T153814Z-c6d9e042/facilities.csv",
+      "sha256": "AED06F818B61EBB109FCDE13E3F5E1403CEA600D8506CE31BA430A75704D61BD",
+      "bytes": 56266,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/03-maps-transport-benches/20261130T153814Z-c6d9e042/facilities-runtime.csv",
+      "sha256": "BF0BB4C2D88D6336783CBCEFD5993A47322A8E4F296BA37A5A142D13828420A4",
+      "bytes": 54998,
+      "kind": "repository_input"
+    },
+    {
+      "path": "docs/game-scan-prompts/results/01-quests/20261130T153814Z-7f3c9a21/quests.csv",
+      "sha256": "78CC9BD5C8D11E20767164137287C43F523F43E117F901A2EB7ABE3CBA225700",
+      "bytes": 85184,
+      "kind": "repository_input"
+    },
+    {
+      "path": "src/SilkConnect/Progress/ProgressCatalog.cs",
+      "sha256": "1D4E09B580A76E213BA71A5E0AF840EDE513A4D2B051B7D45E8EF3114DBE4D33",
+      "bytes": 38744,
+      "kind": "repository_input"
+    },
+    {
+      "path": "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+      "sha256": "73562541C17A5A63C532287AA797CAED73660DF1347497D9F8951581B34DB41E",
+      "bytes": 966,
+      "kind": "repository_input"
+    },
+    {
+      "path": "src/SilkConnect/Progress/ProgressRuntime.cs",
+      "sha256": "3957B5E2B4FAB243F4D7843757B224B0B2D42EF789DFA80EF647041E625A3216",
+      "bytes": 34800,
+      "kind": "repository_input"
+    },
+    {
+      "path": "src/SilkConnect/Progress/DivingBellKeyProgress.cs",
+      "sha256": "E23274EC130C260293FBF7C02F155571F6263E9C083ACD1303C9C89826599691",
+      "bytes": 2422,
+      "kind": "repository_input"
+    },
+    {
+      "path": "scripts/game-target.json",
+      "sha256": "E84025AE87C606EEB868A3481A0C416F72AC846DBD7BB2111C1FCA9057FE0569",
+      "bytes": 1434,
+      "kind": "repository_input"
+    }
+  ],
+  "raw_manifest": [
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-story-scenes.json",
+      "sha256": "D55BF9A90425634D1318E75F6AD159EAA58418EEA2DF3B5853AE4884B2914080",
+      "bytes": 15046954,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-Ending-types.txt",
+      "sha256": "184D41FFD4A3C0A3F63FF3F7FF637EE06312A2E1FDD64CCFFCF1A7CAD35C5D1F",
+      "bytes": 388,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-GameManager-story.txt",
+      "sha256": "21114C9E5DB2666F17A7FF1D7A2F50015064EBA7BABC2E73309770B6EC57AF4B",
+      "bytes": 169880,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-HeroSlabCapture-ApplyCaptured.txt",
+      "sha256": "60B97CD9468B7FABA2901D24F3F53C31A6A4CD3AB6FFE81E33968436E24E87CB",
+      "bytes": 1229,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-HeroSlabCapture-signatures.txt",
+      "sha256": "81BCDB357C77ABD73F8A227FF93CE41A38E03CCD883444C488E05D84468C9AA4",
+      "bytes": 49,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-PlayerData-fields.txt",
+      "sha256": "32B85393F6D962102CD62CBFD4DB451636AE42AF06955FBF210F86AC20DCF1F4",
+      "bytes": 66990,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-PlayerData-save.txt",
+      "sha256": "31221053727DFA889424E6137E70256BE6274C5CF01C818F6879F4F67CCF3DF8",
+      "bytes": 4763,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-support-types-sigs.txt",
+      "sha256": "50909D96840958B75BC719BE75D2D0E69B69D5AB5C817FFEB173F64771104F16",
+      "bytes": 8848,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/input-hashes.json",
+      "sha256": "111B472847AF11CC0EF0E4190A5BA3F27AB788007DE26E8C2C3104CBC14CB9C8",
+      "bytes": 15833,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-fields.json",
+      "sha256": "FD23665EF60A56ECF1C610DBD41BE85C046219F269B2AE677E8199515DC717FC",
+      "bytes": 64122,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json",
+      "sha256": "91D22FB81E1E811E31154F0915C8B87B8BA9A5EBFEFB3EFDFDD11EE2E377EED1",
+      "bytes": 74253,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/test-fieldrefs.json",
+      "sha256": "883AED620A0ED53BDB311CD60F466DB5FCAC7665E55E4066FB8477D8DE54F06F",
+      "bytes": 536,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-CurrencyManager__TempStoreCurrency.json",
+      "sha256": "A7710864973AC79A02B63864BC3032BAC3D5F3DFC150167F63763B4646DBE8C4",
+      "bytes": 438,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-DeliveryQuestItem__BreakAllNoEffects.json",
+      "sha256": "7CC404B0D484AA5350FB2EE8C88023A4A633DD5B3051B277812EB2DE1BA9AD38",
+      "bytes": 433,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-EndingSequence__.json",
+      "sha256": "39B5D85A09B2E22F31494471850C99FB55131629EE4D7A495E2256E48A90F2AC",
+      "bytes": 399,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-GameManager__SetDeathRespawnSimple.json",
+      "sha256": "DC6A3473DB566E586A1FF71CFC828F2AE96BFCFA77A5D7CA996F424A6DE2A0CD",
+      "bytes": 907,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-GameManager__StartAct3.json",
+      "sha256": "3C0743E5AD6269BFC4F139E8F757D8ABD7AA5470BE586BBCA95F2A97C621A395",
+      "bytes": 290,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-GameManager__StartBlackThreadWorld.json",
+      "sha256": "017DD7AD5D93FFB190F585DF69FC691E47992D5DD0CA64D308D665B32814B691",
+      "bytes": 138,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-HeroSlabCapture__ApplyCaptured.json",
+      "sha256": "AC21D20AC5FAD866926BD343471CF036A53F298A63DB30537288DD1ACEC319F4",
+      "bytes": 134,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-SetEndingCompleted__OnEnter.json",
+      "sha256": "F27A25A58E253FE185C622ADFFABCDB8161A63BC57DEF1ABC08E389FC9167DE9",
+      "bytes": 131,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fieldrefs/fieldrefs-all.json",
+      "sha256": "1A2AE5C94C01BD6105B9DE6CCAF99FFDE5237FEC8029FBBEEE3D54F7D8578676",
+      "bytes": 50413,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json",
+      "sha256": "9125088C532E33F68A5A0973BEAE93BC5FC5F82FB093A38972A9410E2A7E04E7",
+      "bytes": 610453,
+      "kind": "raw_output"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/analyze_fsm.py",
+      "sha256": "E6730AB1124BCA6D75FD5C772629677845BA9BFD105A3198B7729871B6EFA32C",
+      "bytes": 1132,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/build_result.py",
+      "sha256": "6AD6B3187757CD4E68BBE0E1B50044CB573CFC0381349AE1FFBD99EBE983D52A",
+      "bytes": 46346,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/dump_fsm.py",
+      "sha256": "083FF8D6AE8FCEBEA342FE84FB02A563FF057943D382738D5596CAC645911465",
+      "bytes": 1232,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/dump_strings.py",
+      "sha256": "2E748E9007D7BF55C84C3C38CFEACB1133737DA13606CAB3DCC8D14B694DB7F5",
+      "bytes": 1694,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/extract_fsm_detail.py",
+      "sha256": "58E52B0F62E3E5E4905A1BC5258179A24E153008CC4359C309D597B63F3EA707",
+      "bytes": 4030,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/list-types.ps1",
+      "sha256": "832D4907DF34BDF9DA13506301D0839B55A5C8991FB57967A936A35CE887AAB4",
+      "bytes": 539,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/prep_hashes.py",
+      "sha256": "300C68295B139DC8286AC53A72DC8DFF17F7DED285970F49704417740A3A0033",
+      "bytes": 2730,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/probe_actiondata.py",
+      "sha256": "A4454F0DD2F73D71443114BC94D5F6A3FB278EA1C1312DE6B6FDCD8FED4CA4A7",
+      "bytes": 783,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/run-callers.ps1",
+      "sha256": "15F4991C1209F37B19607FA0C951A5C1411A99D356AD35E4E9A03790D3DAB20C",
+      "bytes": 791,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/run-fieldrefs.ps1",
+      "sha256": "68E112CBB61AA7A4C34CF34BCA013C7D0D68E132EB1AB6414D53BBBA6378F017",
+      "bytes": 1937,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/run-il-1.ps1",
+      "sha256": "7481FA555E6AE120354384993E0E20F5A3EA84C56062EF1830C1ACFFDEB29353",
+      "bytes": 769,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/run-il-2.ps1",
+      "sha256": "3D5190FC061DABAA42BCFC902B34CEBC9736020731B2AF70E3B8D6A9B6109EA1",
+      "bytes": 1141,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/story_csv.py",
+      "sha256": "4C59E995BCA7F40005C77D5E7EC9C23E28D3D5FAB25479162E91FF6C9BF5DD2B",
+      "bytes": 22148,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/story_evidence.py",
+      "sha256": "20FAF770B853AFDA07B630AAB0929BAF05E75F434A85AEBF4825FA361674F7B6",
+      "bytes": 26974,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/story_items.py",
+      "sha256": "D4B567D4B15D078ADEB25C1B8AD9B4608B9717CC70F1BA786154EE4D2505044C",
+      "bytes": 25107,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/__pycache__/story_csv.cpython-313.pyc",
+      "sha256": "3E080BF08909C69A5853E4BCD7D3CA20EDF133083F6819F5F48E667D78250E7F",
+      "bytes": 29031,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/__pycache__/story_evidence.cpython-313.pyc",
+      "sha256": "201ACD8530529D3DA8DA4159D1459D5C22080576402FB3E0CC5CFDE2E9F5D58E",
+      "bytes": 31062,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/__pycache__/story_items.cpython-313.pyc",
+      "sha256": "B5AFCEDEA85823430E312BABCE0F69F6827CABAC916C3A66330BF4571E701668",
+      "bytes": 23820,
+      "kind": "script"
+    },
+    {
+      "path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/validation-report.json",
+      "sha256": "5E8A08E47BB49C04764D72706DEDCB1524AD468363D5BCA73BB93B0D8B3B668B",
+      "bytes": 2066,
+      "kind": "raw_output"
+    }
+  ],
+  "commands": [
+    {
+      "utc": "2026-11-30T16:14:40Z",
+      "executable": "python",
+      "arguments": [
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/dump_strings.py"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-fields.json"
+    },
+    {
+      "utc": "2026-11-30T16:14:46Z",
+      "executable": "python",
+      "arguments": [
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/dump_fsm.py"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-story-scenes.json"
+    },
+    {
+      "utc": "2026-11-30T16:21:20Z",
+      "executable": "python",
+      "arguments": [
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/extract_fsm_detail.py"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "utc": "2026-11-30T16:15:30Z",
+      "executable": "powershell",
+      "arguments": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/run-il-1.ps1"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-HeroSlabCapture-ApplyCaptured.txt"
+    },
+    {
+      "utc": "2026-11-30T16:19:05Z",
+      "executable": "powershell",
+      "arguments": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/run-il-2.ps1"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-GameManager-story.txt"
+    },
+    {
+      "utc": "2026-11-30T16:18:11Z",
+      "executable": "powershell",
+      "arguments": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/run-fieldrefs.ps1"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fieldrefs/fieldrefs-all.json"
+    },
+    {
+      "utc": "2026-11-30T16:19:40Z",
+      "executable": "powershell",
+      "arguments": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/run-callers.ps1"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-HeroSlabCapture__ApplyCaptured.json"
+    },
+    {
+      "utc": "2026-11-30T16:33:35Z",
+      "executable": "python",
+      "arguments": [
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/scripts/prep_hashes.py"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/input-hashes.json"
+    },
+    {
+      "utc": "2026-11-30T16:40:46Z",
+      "executable": "python",
+      "arguments": [
+        "artifacts/game-scans/_shared-tools/validate_scan_result.py",
+        "--result",
+        "docs/game-scan-prompts/results/06-story-gates/20261130T161311Z-6a1f0d37/result.json",
+        "--raw",
+        "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37",
+        "--csv",
+        "docs/game-scan-prompts/results/06-story-gates/20261130T161311Z-6a1f0d37/story-transitions.csv",
+        "--report",
+        "docs/game-scan-prompts/results/06-story-gates/20261130T161311Z-6a1f0d37/report.md"
+      ],
+      "exit_code": 0,
+      "raw_output_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/validation-report.json"
+    }
+  ],
+  "coverage": {
+    "scope": "6 条剧情流程（潜水钟/高跳、罪石牢狱、针琴、三乐章/升降机、摇篮/第三幕、首胜地形）",
+    "enumeration_method": "本轮 bundle 重新定位：scenes-22479045/fsm-states/scene-strings 只读索引筛选 + silksong_assets open_scene_bundle typetree + Read-GameIL FieldRefs/Callers/Type；现场枚举 73 个对象、60 个字段、13 个 CIL 方法。",
+    "candidates_discovered": 158,
+    "processed": 152,
+    "failed": 0,
+    "deferred": 6,
+    "records_emitted": 32,
+    "complete": false,
+    "failures": [],
+    "limits": [
+      "6 个延迟候选为写入点枚举未穷尽：HasSlabKeyA、HasSlabKeyB、HasMelodyArchitect、HasMelodyConductor、HasMelodyLibrarian、defeatedLastJudge（外部任务/物品资产与动态 boolName 未解析）。",
+      "SetPlayerDataBool/SetPlayerDataVariable 的 boolName 若来自 FSM 变量或 FsmObject，其运行期值无法仅凭字符串索引证明；CIL 无写入不代表无写入。",
+      "结局 A/B/C/D 的 ChangeToScene 参数、Cog_Dancers/Belltown 的 BeginQuestV2 Quest 对象、'Key Item'/'Dock Key' ItemData 资产未解析。",
+      "所有结论为静态；未启动游戏、未运行双端测试、未读取真实存档。"
+    ],
+    "excluded_scopes": [
+      "01-quests 任务链细节",
+      "02-abilities-crests 能力资产细节",
+      "05-encounters-bosses 战斗物理门",
+      "07-death-rescue-primitives",
+      "08-rewards-shops-crafting"
+    ],
+    "record_count_note": "items 为 32 条状态转换记录（与 story-transitions.csv 1:1）；另有 6 条流程级汇总保存在 flow_summaries。records_emitted=32 小于 candidates_discovered=158，因为候选按对象/字段/CIL 计数。"
+  },
+  "items": [
+    {
+      "stable_id": "story.transition.db01",
+      "title": "diving_bell / pre-repair talk / Idle->Post Ver?->Given Key?->Talk Key->Give Key",
+      "status": "processed",
+      "facts": {
+        "flow_key": "diving_bell",
+        "phase": "pre-repair talk",
+        "preconditions": "hasSuperJump=false; BallowGivenKey=false; BallowMovedToDivingBell=false",
+        "scene_or_entry": "Dock_12/door1",
+        "object_path_ids": "3255/3368",
+        "object_fsm": "Dialogue/Normal World Dialogue",
+        "state_path": "Idle->Post Ver?->Given Key?->Talk Key->Give Key",
+        "trigger": "INTERACT",
+        "reads": "hasSuperJump(11); BallowGivenKey(7)",
+        "writes": "BallowGivenKey=true; CollectableItemCollect(Dock Key)(8)",
+        "grant_consume": "Dock Key 发放",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "End->Idle",
+        "early_shared_branch": "hasSuperJump 已 true 时 Post Ver? 走 Post 分支，不给钥匙",
+        "anomaly_criteria": "BallowGivenKey=true 但无钥匙物品/反之",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(SilkSoar)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+          "src/SilkConnect/Progress/DivingBellKeyProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0001",
+        "06-story-gates:e0002"
+      ],
+      "unknown_ids": [
+        "u008"
+      ]
+    },
+    {
+      "stable_id": "story.transition.db02",
+      "title": "diving_bell / Ballow move / Fade Down and Disappear",
+      "status": "processed",
+      "facts": {
+        "flow_key": "diving_bell",
+        "phase": "Ballow move",
+        "preconditions": "Forge Daughter/Worker 任务推进",
+        "scene_or_entry": "Room_Forge",
+        "object_path_ids": "12393",
+        "object_fsm": "Dialogue",
+        "state_path": "Fade Down and Disappear",
+        "trigger": "任务对话结束",
+        "reads": "BallowMovedToDivingBell(43/56/63 read)",
+        "writes": "BallowMovedToDivingBell=true; BeginQuestV2(15)",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Dock_12 trapdoor active; Ballow NPC hidden",
+        "early_shared_branch": "共享不会写此旗标",
+        "anomaly_criteria": "旗标 true 但 NPC/陷阱门仍按旧位置",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(SilkSoar)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+          "src/SilkConnect/Progress/DivingBellKeyProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0006",
+        "06-story-gates:e0003",
+        "06-story-gates:e0004",
+        "06-story-gates:e0005"
+      ],
+      "unknown_ids": [
+        "u008"
+      ]
+    },
+    {
+      "stable_id": "story.transition.db03",
+      "title": "diving_bell / descend route / Going Down",
+      "status": "processed",
+      "facts": {
+        "flow_key": "diving_bell",
+        "phase": "descend route",
+        "preconditions": "BallowMovedToDivingBell 已 true",
+        "scene_or_entry": "Room_Diving_Bell/left1; Abyss_03",
+        "object_path_ids": "432; 410",
+        "object_fsm": "Sequence",
+        "state_path": "Going Down",
+        "trigger": "钟内坐椅/下潜",
+        "reads": "hasSuperJump(15)",
+        "writes": "Is Fixed; Target Scene; Target Door",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Room_Diving_Bell_Abyss/door_wakeOnGround 或 Fixed/door_cinematicEnd",
+        "early_shared_branch": "hasSuperJump=true 直接选 Fixed",
+        "anomaly_criteria": "进入 gate 与 hasSuperJump 不一致",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(SilkSoar)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+          "src/SilkConnect/Progress/DivingBellKeyProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0007",
+        "06-story-gates:e0008",
+        "06-story-gates:e0013"
+      ],
+      "unknown_ids": [
+        "u008"
+      ]
+    },
+    {
+      "stable_id": "story.transition.db04",
+      "title": "diving_bell / first wake / Set Respawn/Save",
+      "status": "processed",
+      "facts": {
+        "flow_key": "diving_bell",
+        "phase": "first wake",
+        "preconditions": "从 door_wakeOnGround 进入",
+        "scene_or_entry": "Room_Diving_Bell_Abyss",
+        "object_path_ids": "298",
+        "object_fsm": "Dialogue",
+        "state_path": "Set Respawn/Save",
+        "trigger": "FINISH ENTRY",
+        "reads": "visitedAbyss; hasSuperJump",
+        "writes": "SetDeathRespawnMarker; SaveGame",
+        "grant_consume": "none",
+        "save_point": "SaveGame(6)",
+        "respawn_world_change": "respawn=Abyss_08 醒来点",
+        "next_native_node": "End 2->Idle",
+        "early_shared_branch": "hasSuperJump 提前为 true 时不会走此门",
+        "anomaly_criteria": "进入过 Abyss 但无 SaveGame/复活点",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(SilkSoar)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+          "src/SilkConnect/Progress/DivingBellKeyProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0009",
+        "06-story-gates:e0012"
+      ],
+      "unknown_ids": [
+        "u008"
+      ]
+    },
+    {
+      "stable_id": "story.transition.db05",
+      "title": "diving_bell / shrine grant / Collected Check->End",
+      "status": "processed",
+      "facts": {
+        "flow_key": "diving_bell",
+        "phase": "shrine grant",
+        "preconditions": "hasSuperJump=false 且到达神龛",
+        "scene_or_entry": "Abyss_08",
+        "object_path_ids": "8890",
+        "object_fsm": "Inspection",
+        "state_path": "Collected Check->End",
+        "trigger": "神龛交互+绑定",
+        "reads": "hasSuperJump(21)",
+        "writes": "hasSuperJump=true(12); ReportToolUnlocked; SetBenchRespawn; SaveGameV2(31)",
+        "grant_consume": "能力授予",
+        "save_point": "SaveGameV2(31)",
+        "respawn_world_change": "SetBenchRespawn; SHRINE SEQUENCE END",
+        "next_native_node": "Abyss_08 8675 Tendrils Up",
+        "early_shared_branch": "hasSuperJump 已 true -> Ability Collected 跳过",
+        "anomaly_criteria": "跳过授予/保存/SEQUENCE END",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(SilkSoar)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+          "src/SilkConnect/Progress/DivingBellKeyProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0010",
+        "06-story-gates:e0011",
+        "06-story-gates:e0014"
+      ],
+      "unknown_ids": [
+        "u008"
+      ]
+    },
+    {
+      "stable_id": "story.transition.db06",
+      "title": "diving_bell / escape / Idle->Drag In->Set Completed",
+      "status": "processed",
+      "facts": {
+        "flow_key": "diving_bell",
+        "phase": "escape",
+        "preconditions": "神龛完成或从 Abyss_08 重生",
+        "scene_or_entry": "Abyss_08",
+        "object_path_ids": "8675",
+        "object_fsm": "Control",
+        "state_path": "Idle->Drag In->Set Completed",
+        "trigger": "SHRINE SEQUENCE END / HERO RESPAWNING HERE",
+        "reads": "hasSuperJump; respawnScene; completedSuperJumpSequence(6)",
+        "writes": "completedSuperJumpSequence=true; SetDeathRespawn(SequenceEnd)(11)",
+        "grant_consume": "none",
+        "save_point": "SaveGame(11)",
+        "respawn_world_change": "respawn=Abyss_08 SequenceEnd",
+        "next_native_node": "Stay Inert/Shrine Completed",
+        "early_shared_branch": "若神龛被跳过，事件可能不触发（unknown）",
+        "anomaly_criteria": "completedSuperJumpSequence=true 但复活点未更新",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(SilkSoar)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+          "src/SilkConnect/Progress/DivingBellKeyProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0012",
+        "06-story-gates:e0011"
+      ],
+      "unknown_ids": [
+        "u008"
+      ]
+    },
+    {
+      "stable_id": "story.transition.sl01",
+      "title": "slab_prison / capture / Stomp->Catch Start->...->Start Caged Sequence(47)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "slab_prison",
+        "phase": "capture",
+        "preconditions": "被大型笼子 Stomp 抓住",
+        "scene_or_entry": "Bone_East_04c/Greymoor_05/Shadow_21",
+        "object_path_ids": "2767/10462/4377",
+        "object_fsm": "Black Wipe Control",
+        "state_path": "Stomp->Catch Start->...->Start Caged Sequence(47)",
+        "trigger": "CATCH",
+        "reads": "none",
+        "writes": "disableSilkAbilities/Inventory/SaveQuit/Pause; CallStaticMethod ApplyCaptured; BeginSceneTransition",
+        "grant_consume": "捕获",
+        "save_point": "none",
+        "respawn_world_change": "移至 Slab_03/door_slabCaged",
+        "next_native_node": "Slab_03/door_slabCaged",
+        "early_shared_branch": "共享装备不阻止捕获，临时态覆盖",
+        "anomaly_criteria": "捕获未发生/转换失败",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（TempStoryState/剧情条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0018",
+        "06-story-gates:e0019",
+        "06-story-gates:e0017"
+      ],
+      "unknown_ids": [
+        "u001",
+        "u002",
+        "u009",
+        "u010",
+        "u012"
+      ]
+    },
+    {
+      "stable_id": "story.transition.sl02",
+      "title": "slab_prison / ApplyCaptured / IL_0005-004E",
+      "status": "processed",
+      "facts": {
+        "flow_key": "slab_prison",
+        "phase": "ApplyCaptured",
+        "preconditions": "抓捕状态 47",
+        "scene_or_entry": "CIL",
+        "object_path_ids": "HeroSlabCapture",
+        "object_fsm": "ApplyCaptured",
+        "state_path": "IL_0005-004E",
+        "trigger": "CallStaticMethod",
+        "reads": "PlayerData.respawnScene",
+        "writes": "TempStoreCurrency; CloaklessCrest AutoEquip; respawnScene=Slab_03; mapZone=7; BreakAllNoEffects",
+        "grant_consume": "货币暂存/临时换装/任务物品清理",
+        "save_point": "no SaveGame",
+        "respawn_world_change": "Caged Respawn Marker + Slab_03",
+        "next_native_node": "Slab_03/door_slabCaged",
+        "early_shared_branch": "若共享装备注入在捕获后，OnBeforeSave 交换规则介入",
+        "anomaly_criteria": "respawn 非 Slab_03 或 CurrentCrestID!=Cloakless",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（TempStoryState/剧情条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0016",
+        "06-story-gates:e0027"
+      ],
+      "unknown_ids": [
+        "u001",
+        "u002",
+        "u009",
+        "u010",
+        "u012"
+      ]
+    },
+    {
+      "stable_id": "story.transition.sl03",
+      "title": "slab_prison / wake/cell branch / Idle",
+      "status": "processed",
+      "facts": {
+        "flow_key": "slab_prison",
+        "phase": "wake/cell branch",
+        "preconditions": "已在 Slab_03 被捕态",
+        "scene_or_entry": "Slab_16",
+        "object_path_ids": "12772",
+        "object_fsm": "Event Control",
+        "state_path": "Idle",
+        "trigger": "进入 Slab_16",
+        "reads": "slab_cloak_battle_completed; Is Cloakless; defeatedBroodMother",
+        "writes": "activate Battle Cloaked/Cloakless/Completed",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Battle Cloaked/Cloakless/Completed",
+        "early_shared_branch": "completed=false 时仍按披风分支重开",
+        "anomaly_criteria": "completed 与披风/战斗状态不一致",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（TempStoryState/剧情条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0021",
+        "06-story-gates:e0028"
+      ],
+      "unknown_ids": [
+        "u001",
+        "u002",
+        "u009",
+        "u010",
+        "u012"
+      ]
+    },
+    {
+      "stable_id": "story.transition.sl04",
+      "title": "slab_prison / guard battle / Attack End->Return to Cloakless",
+      "status": "processed",
+      "facts": {
+        "flow_key": "slab_prison",
+        "phase": "guard battle",
+        "preconditions": "进入 Slab_16 战斗",
+        "scene_or_entry": "Slab_16",
+        "object_path_ids": "12845",
+        "object_fsm": "Start Inspect",
+        "state_path": "Attack End->Return to Cloakless",
+        "trigger": "INTERACT",
+        "reads": "slab_cloak_battle_encountered; slab_cloak_battle_completed",
+        "writes": "ResetPreviousCrest; PreviousCrestID; cloakOdour_slabFly; RestoreTempStoredCurrency; slab_cloak_battle_completed=false",
+        "grant_consume": "取回装备/货币",
+        "save_point": "BossScene end sets completed=true",
+        "respawn_world_change": "CurrentCrestID restored",
+        "next_native_node": "Battle End",
+        "early_shared_branch": "共享装备被本地临时态覆盖后由此恢复",
+        "anomaly_criteria": "completed 最终值不明；CrestID 未恢复",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（TempStoryState/剧情条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0022",
+        "06-story-gates:e0023",
+        "06-story-gates:e0027"
+      ],
+      "unknown_ids": [
+        "u001",
+        "u002",
+        "u009",
+        "u010",
+        "u012"
+      ]
+    },
+    {
+      "stable_id": "story.transition.sl05",
+      "title": "slab_prison / jail gate / Idle->Open",
+      "status": "processed",
+      "facts": {
+        "flow_key": "slab_prison",
+        "phase": "jail gate",
+        "preconditions": "slab_cloak_gate_reopened=false",
+        "scene_or_entry": "Slab_16",
+        "object_path_ids": "12942",
+        "object_fsm": "Control",
+        "state_path": "Idle->Open",
+        "trigger": "TINK DOWN",
+        "reads": "slab_cloak_gate_reopened",
+        "writes": "slab_cloak_gate_reopened=true",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "gate Open",
+        "next_native_node": "Idle",
+        "early_shared_branch": "共享不影响",
+        "anomaly_criteria": "gate_reopened=false 但已离开",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（TempStoryState/剧情条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0024"
+      ],
+      "unknown_ids": [
+        "u001",
+        "u002",
+        "u009",
+        "u010",
+        "u012"
+      ]
+    },
+    {
+      "stable_id": "story.transition.sl06",
+      "title": "slab_prison / slab key lock / Has Key?->Map Bool To Key->Set PD Bool->Unlock",
+      "status": "processed",
+      "facts": {
+        "flow_key": "slab_prison",
+        "phase": "slab key lock",
+        "preconditions": "对应 HasSlabKeyX 已 true",
+        "scene_or_entry": "Slab_03/05/14/15/16/21/23",
+        "object_path_ids": "14248/14249 等",
+        "object_fsm": "Slab Lock",
+        "state_path": "Has Key?->Map Bool To Key->Set PD Bool->Unlock",
+        "trigger": "INTERACT/YES",
+        "reads": "HasSlabKeyA/B/C",
+        "writes": "HasSlabKeyX=true (Set PD Bool)",
+        "grant_consume": "Key Item 校验（DialogueYesNoItemV3）",
+        "save_point": "none",
+        "respawn_world_change": "gate Open",
+        "next_native_node": "Unlock Finish",
+        "early_shared_branch": "A/B/C 独立，不能合并",
+        "anomaly_criteria": "有键物品但 HasSlabKeyX=false",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（TempStoryState/剧情条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0025"
+      ],
+      "unknown_ids": [
+        "u001",
+        "u002",
+        "u009",
+        "u010",
+        "u012"
+      ]
+    },
+    {
+      "stable_id": "story.transition.sl07",
+      "title": "slab_prison / Aqueduct key / pickup",
+      "status": "processed",
+      "facts": {
+        "flow_key": "slab_prison",
+        "phase": "Aqueduct key",
+        "preconditions": "HasSlabKeyC=false",
+        "scene_or_entry": "Aqueduct_04",
+        "object_path_ids": "9477/9345",
+        "object_fsm": "PersistentBoolItem/DeactivateIfPlayerdataTrue",
+        "state_path": "pickup",
+        "trigger": "拾取 Slab Key",
+        "reads": "HasSlabKeyC(9345)",
+        "writes": "itemData.ID='Collectable Item Pickup Slab Key'; SceneName='Aueduct_04'",
+        "grant_consume": "Slab Key 物品",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "none",
+        "early_shared_branch": "共享 Slab Key 是否写入 HasSlabKeyC 未证明",
+        "anomaly_criteria": "拾取后 HasSlabKeyC 仍 false",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（TempStoryState/剧情条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0026"
+      ],
+      "unknown_ids": [
+        "u001",
+        "u002",
+        "u009",
+        "u010",
+        "u012"
+      ]
+    },
+    {
+      "stable_id": "story.transition.nd01",
+      "title": "belltown_needolin / boss first kill / Final Bind Burst(148)->Fade(149)->Get Needolin(151)->To Memory Scene(150)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "belltown_needolin",
+        "phase": "boss first kill",
+        "preconditions": "spinnerDefeated=false",
+        "scene_or_entry": "Belltown_Shrine",
+        "object_path_ids": "5979",
+        "object_fsm": "Spinner Boss",
+        "state_path": "Final Bind Burst(148)->Fade(149)->Get Needolin(151)->To Memory Scene(150)",
+        "trigger": "boss death",
+        "reads": "hasNeedolin(148 写前)",
+        "writes": "hasNeedolin=true; spinnerDefeated=true; RecordJournalKillV2",
+        "grant_consume": "针琴授予",
+        "save_point": "none in scene",
+        "respawn_world_change": "none",
+        "next_native_node": "Memory_Needolin/door_wakeOnGround",
+        "early_shared_branch": "hasNeedolin 提前 true 仍会重复写 true 并进 Memory",
+        "anomaly_criteria": "spinnerDefeated=true 但 hasNeedolin=false",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(Needolin)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0029"
+      ],
+      "unknown_ids": [
+        "u005"
+      ]
+    },
+    {
+      "stable_id": "story.transition.nd02",
+      "title": "belltown_needolin / post-boss branch / Check State->Sequence End->Has Needolin?",
+      "status": "processed",
+      "facts": {
+        "flow_key": "belltown_needolin",
+        "phase": "post-boss branch",
+        "preconditions": "spinnerDefeated=true",
+        "scene_or_entry": "Belltown_Shrine",
+        "object_path_ids": "5669",
+        "object_fsm": "Boss Scene",
+        "state_path": "Check State->Sequence End->Has Needolin?",
+        "trigger": "返回 Boss Scene",
+        "reads": "spinnerDefeated; encounteredSpinner; hasNeedolin",
+        "writes": "spinnerDefeated=true; EndQuest",
+        "grant_consume": "任务分支",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Start Needolin Quest / Already Has Needolin",
+        "early_shared_branch": "hasNeedolin=true -> Already Has Needolin 跳过接取",
+        "anomaly_criteria": "任务未接取但 hasNeedolin=true",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(Needolin)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0030"
+      ],
+      "unknown_ids": [
+        "u005"
+      ]
+    },
+    {
+      "stable_id": "story.transition.me01",
+      "title": "melody_lift / enclave check / Check",
+      "status": "processed",
+      "facts": {
+        "flow_key": "melody_lift",
+        "phase": "enclave check",
+        "preconditions": "defeatedLaceTower 任意",
+        "scene_or_entry": "Song_Enclave",
+        "object_path_ids": "7847",
+        "object_fsm": "Met State",
+        "state_path": "Check",
+        "trigger": "进入 Enclave",
+        "reads": "HasMelodyArchitect/Conductor/Librarian",
+        "writes": "Disable Self/Disable FSM",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Idle",
+        "early_shared_branch": "三项独立读取",
+        "anomaly_criteria": "两/三旗标不一致",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无旋律条目；任务链见 01-quests）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0032"
+      ],
+      "unknown_ids": [
+        "u003",
+        "u004"
+      ]
+    },
+    {
+      "stable_id": "story.transition.me02",
+      "title": "melody_lift / architect melody / Melody Quest?/Melody Gained Convo?",
+      "status": "processed",
+      "facts": {
+        "flow_key": "melody_lift",
+        "phase": "architect melody",
+        "preconditions": "HasMelodyArchitect 任意",
+        "scene_or_entry": "Under_17",
+        "object_path_ids": "8906",
+        "object_fsm": "Behaviour",
+        "state_path": "Melody Quest?/Melody Gained Convo?",
+        "trigger": "与 Architect 对话",
+        "reads": "HasMelodyArchitect; ArchitectMentionedMelody; return seen/queued",
+        "writes": "MetArchitect/Act3/MelodyReturn flags",
+        "grant_consume": "对话",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "对话分支",
+        "early_shared_branch": "仅读，不授予",
+        "anomaly_criteria": "有旗标但 NPC 仍索要",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无旋律条目；任务链见 01-quests）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0033"
+      ],
+      "unknown_ids": [
+        "u003",
+        "u004"
+      ]
+    },
+    {
+      "stable_id": "story.transition.me03",
+      "title": "melody_lift / conductor melody / Check Learned Melody",
+      "status": "processed",
+      "facts": {
+        "flow_key": "melody_lift",
+        "phase": "conductor melody",
+        "preconditions": "HasMelodyConductor 任意",
+        "scene_or_entry": "Hang_12",
+        "object_path_ids": "3283",
+        "object_fsm": "Dialogue",
+        "state_path": "Check Learned Melody",
+        "trigger": "与 Conductor 对话",
+        "reads": "HasMelodyConductor",
+        "writes": "OverrideNeedolinLoop.SetReverseSync",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Idle Voice",
+        "early_shared_branch": "仅读不授予",
+        "anomaly_criteria": "有旗标但未学旋律",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无旋律条目；任务链见 01-quests）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0034"
+      ],
+      "unknown_ids": [
+        "u003",
+        "u004"
+      ]
+    },
+    {
+      "stable_id": "story.transition.me04",
+      "title": "melody_lift / librarian melody / Melody NoPlay Dlg/Ask Melody",
+      "status": "processed",
+      "facts": {
+        "flow_key": "melody_lift",
+        "phase": "librarian melody",
+        "preconditions": "HasMelodyLibrarian 任意",
+        "scene_or_entry": "Library_08",
+        "object_path_ids": "8972",
+        "object_fsm": "Dialogue",
+        "state_path": "Melody NoPlay Dlg/Ask Melody",
+        "trigger": "与 Librarian 对话",
+        "reads": "HasMelodyLibrarian; LibrarianAskedForMelody",
+        "writes": "LibrarianAskedForMelody=true",
+        "grant_consume": "对话",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Dlg End",
+        "early_shared_branch": "仅读不授予",
+        "anomaly_criteria": "有旗标但任务仍在索要",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无旋律条目；任务链见 01-quests）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0035"
+      ],
+      "unknown_ids": [
+        "u003",
+        "u004"
+      ]
+    },
+    {
+      "stable_id": "story.transition.me05",
+      "title": "melody_lift / lift unlock / Check->Defeated->Break Lock Pt2(51)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "melody_lift",
+        "phase": "lift unlock",
+        "preconditions": "defeatedCogworkDancers=false",
+        "scene_or_entry": "Cog_Dancers/door_arriveFromTower",
+        "object_path_ids": "5640",
+        "object_fsm": "Sequence",
+        "state_path": "Check->Defeated->Break Lock Pt2(51)",
+        "trigger": "boss defeat",
+        "reads": "defeatedCogworkDancers; UnlockedMelodyLift",
+        "writes": "UnlockedMelodyLift=true(51); QueueSaveGameV2; BeginQuestV2",
+        "grant_consume": "升降机解锁",
+        "save_point": "QueueSaveGameV2(51)",
+        "respawn_world_change": "shortcut gate open",
+        "next_native_node": "Gates Opened/Opened 2",
+        "early_shared_branch": "Lift 提前 true -> Gates Opened 跳过演出",
+        "anomaly_criteria": "Lift=true 但捷径未开",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无旋律条目；任务链见 01-quests）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0036"
+      ],
+      "unknown_ids": [
+        "u003",
+        "u004"
+      ]
+    },
+    {
+      "stable_id": "story.transition.me06",
+      "title": "melody_lift / lift return / Not Returning/Start Active",
+      "status": "processed",
+      "facts": {
+        "flow_key": "melody_lift",
+        "phase": "lift return",
+        "preconditions": "MelodyLiftCanReturn 任意",
+        "scene_or_entry": "Song_Tower_01/door_cutsceneEndLaceTower",
+        "object_path_ids": "2732; Tube_Hub 10644",
+        "object_fsm": "Travel Control/SetPlayerDataBool",
+        "state_path": "Not Returning/Start Active",
+        "trigger": "进入塔",
+        "reads": "MelodyLiftCanReturn",
+        "writes": "SetPlayerDataBool(MelodyLiftCanReturn)",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Lift Active",
+        "early_shared_branch": "共享升降机状态未定义",
+        "anomaly_criteria": "往返后旗标不一致",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无旋律条目；任务链见 01-quests）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0037"
+      ],
+      "unknown_ids": [
+        "u003",
+        "u004"
+      ]
+    },
+    {
+      "stable_id": "story.transition.cr01",
+      "title": "cradle_act3 / snare ready / Wish Granted(36)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "cradle_act3",
+        "phase": "snare ready",
+        "preconditions": "Caretaker 任务可完成",
+        "scene_or_entry": "Song_Enclave",
+        "object_path_ids": "7925",
+        "object_fsm": "Dialogue",
+        "state_path": "Wish Granted(36)",
+        "trigger": "交付任务",
+        "reads": "soulSnareReady(38)",
+        "writes": "soulSnareReady=true; ClearGenericQuests; EndQuest",
+        "grant_consume": "任务完成",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Snare Complete Prepare",
+        "early_shared_branch": "共享 soulSnareReady 会跳过本地任务",
+        "anomaly_criteria": "soulSnareReady=true 但任务未完成",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无结局条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs（仅能力 receipt）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0040"
+      ],
+      "unknown_ids": [
+        "u006",
+        "u007"
+      ]
+    },
+    {
+      "stable_id": "story.transition.cr02",
+      "title": "cradle_act3 / cradle path / Path Check(52)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "cradle_act3",
+        "phase": "cradle path",
+        "preconditions": "soulSnareReady 任意",
+        "scene_or_entry": "Cradle_03",
+        "object_path_ids": "10976",
+        "object_fsm": "Death Sequence",
+        "state_path": "Path Check(52)",
+        "trigger": "进入终局死亡",
+        "reads": "soulSnareReady; UnlockSilkFinalCutscene",
+        "writes": "UnlockSilkFinalCutscene=true(15)",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "To End Cinematic A/B/C",
+        "early_shared_branch": "soulSnareReady=true -> EMBRACE/Ending B 分支",
+        "anomaly_criteria": "结局与世界版本不一致",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无结局条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs（仅能力 receipt）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0041",
+        "06-story-gates:e0042",
+        "06-story-gates:e0043"
+      ],
+      "unknown_ids": [
+        "u006",
+        "u007"
+      ]
+    },
+    {
+      "stable_id": "story.transition.cr03",
+      "title": "cradle_act3 / ending C act3 / To End Cinematic C(51)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "cradle_act3",
+        "phase": "ending C act3",
+        "preconditions": "走 Needolin/Soul Snare 链",
+        "scene_or_entry": "Cradle_03",
+        "object_path_ids": "10976",
+        "object_fsm": "Death Sequence",
+        "state_path": "To End Cinematic C(51)",
+        "trigger": "Needolin 分支完成",
+        "reads": "soulSnareReady; CompletedEndings",
+        "writes": "SetEndingCompleted(ENDING_C); ReportGameEnding; StartBlackThreadWorld",
+        "grant_consume": "结局",
+        "save_point": "none",
+        "respawn_world_change": "blackThreadWorld=true; StartBlackThreadWorld",
+        "next_native_node": "Song_Tower_Destroyed（经 StartAct3/ChangeToScene，参数 unknown）",
+        "early_shared_branch": "结局 C 不共享",
+        "anomaly_criteria": "Record=ENDING_C 但 blackThreadWorld=false",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无结局条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs（仅能力 receipt）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0044",
+        "06-story-gates:e0046"
+      ],
+      "unknown_ids": [
+        "u006",
+        "u007"
+      ]
+    },
+    {
+      "stable_id": "story.transition.cr04",
+      "title": "cradle_act3 / ending D / To Ending D(7)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "cradle_act3",
+        "phase": "ending D",
+        "preconditions": "Cursed death 分支",
+        "scene_or_entry": "Cradle_03",
+        "object_path_ids": "10942",
+        "object_fsm": "Death Sequence Cursed",
+        "state_path": "To Ending D(7)",
+        "trigger": "cursed death",
+        "reads": "none",
+        "writes": "SetEndingCompleted(ENDING_D); ChangeToScene",
+        "grant_consume": "结局",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "ChangeToScene",
+        "early_shared_branch": "结局 D 不共享",
+        "anomaly_criteria": "Record=ENDING_D 但场景未切换",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无结局条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs（仅能力 receipt）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0045"
+      ],
+      "unknown_ids": [
+        "u006",
+        "u007"
+      ]
+    },
+    {
+      "stable_id": "story.transition.cr05",
+      "title": "cradle_act3 / act3 intro / Hornet Down->End(5)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "cradle_act3",
+        "phase": "act3 intro",
+        "preconditions": "blackThreadWorld=true 且 act3_wokeUp=false",
+        "scene_or_entry": "Song_Tower_Destroyed",
+        "object_path_ids": "3836",
+        "object_fsm": "Act3 Intro Cutscene",
+        "state_path": "Hornet Down->End(5)",
+        "trigger": "首次进入 destroyed tower",
+        "reads": "act3_wokeUp(0)",
+        "writes": "act3_wokeUp=true; bindCutscenePlayed=true; blackThreadWorld=true; SaveGameV2",
+        "grant_consume": "转幕醒来",
+        "save_point": "SaveGameV2(5)",
+        "respawn_world_change": "SetDeathRespawnMarker",
+        "next_native_node": "Completed/World Rumble",
+        "early_shared_branch": "共享世界版本未定义",
+        "anomaly_criteria": "act3_wokeUp=false 但已在 act3 世界",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无结局条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs（仅能力 receipt）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0047",
+        "06-story-gates:e0050"
+      ],
+      "unknown_ids": [
+        "u006",
+        "u007"
+      ]
+    },
+    {
+      "stable_id": "story.transition.cr06",
+      "title": "cradle_act3 / act3 enclave wake / To Enclave Scene(25)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "cradle_act3",
+        "phase": "act3 enclave wake",
+        "preconditions": "blackThreadWorld=true 且 act3_enclaveWakeSceneCompleted=false",
+        "scene_or_entry": "Song_25",
+        "object_path_ids": "10618",
+        "object_fsm": "Weakness Scene Act3 Final",
+        "state_path": "To Enclave Scene(25)",
+        "trigger": "弱化行走段结束",
+        "reads": "blackThreadWorld; act3_enclaveWakeSceneCompleted",
+        "writes": "BeginSceneTransition Song_Enclave/door_act3_wakeUp",
+        "grant_consume": "转场",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Song_Enclave/door_act3_wakeUp",
+        "early_shared_branch": "共享 act3 世界时需按本档布尔",
+        "anomaly_criteria": "已到 Enclave 但 completed=false",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无结局条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs（仅能力 receipt）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0049",
+        "06-story-gates:e0048"
+      ],
+      "unknown_ids": [
+        "u006",
+        "u007"
+      ]
+    },
+    {
+      "stable_id": "story.transition.cr07",
+      "title": "cradle_act3 / act3 wake save / End(9)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "cradle_act3",
+        "phase": "act3 wake save",
+        "preconditions": "从 door_act3_wakeUp 进入",
+        "scene_or_entry": "Song_Enclave",
+        "object_path_ids": "7813",
+        "object_fsm": "Cutscene Control",
+        "state_path": "End(9)",
+        "trigger": "醒来对话结束",
+        "reads": "act3_enclaveWakeSceneCompleted",
+        "writes": "act3_enclaveWakeSceneCompleted=true; act3MapUpdated=true; SaveGame",
+        "grant_consume": "醒来",
+        "save_point": "SaveGame(9)",
+        "respawn_world_change": "SetDeathRespawnMarker",
+        "next_native_node": "DoGameMapUpdate",
+        "early_shared_branch": "共享世界版本未定义",
+        "anomaly_criteria": "completed=true 但复活点不在 Enclave",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（无结局条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs（仅能力 receipt）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0048"
+      ],
+      "unknown_ids": [
+        "u006",
+        "u007"
+      ]
+    },
+    {
+      "stable_id": "story.transition.fk01",
+      "title": "first_kill_terrain / bell beast first kill / Battle Start->End(2)",
+      "status": "processed",
+      "facts": {
+        "flow_key": "first_kill_terrain",
+        "phase": "bell beast first kill",
+        "preconditions": "defeatedBellBeast=false",
+        "scene_or_entry": "Bone_05_boss",
+        "object_path_ids": "844; 910",
+        "object_fsm": "Battle End/Beast Anim",
+        "state_path": "Battle Start->End(2)",
+        "trigger": "boss defeat",
+        "reads": "defeatedBellBeast",
+        "writes": "defeatedBellBeast=true; bonebottomQuestBoardFixed=true; encounteredBellBeast=true",
+        "grant_consume": "首胜",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Bone_05 additive loader",
+        "early_shared_branch": "共享 defeatedBellBeast 会跳过 Boss",
+        "anomaly_criteria": "defeatedBellBeast=true 但无 journal 记录",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（Facility/Progress 条目；无首胜同步）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0051"
+      ],
+      "unknown_ids": [
+        "u011"
+      ]
+    },
+    {
+      "stable_id": "story.transition.fk02",
+      "title": "first_kill_terrain / bone05 loader / additive load",
+      "status": "processed",
+      "facts": {
+        "flow_key": "first_kill_terrain",
+        "phase": "bone05 loader",
+        "preconditions": "defeatedBellBeast true/false",
+        "scene_or_entry": "Bone_05/door_cinematicEnd",
+        "object_path_ids": "6283; 6301; 845",
+        "object_fsm": "SceneLoader/DeactivateIfPlayerdataTrue",
+        "state_path": "additive load",
+        "trigger": "进入 Bone_05",
+        "reads": "defeatedBellBeast",
+        "writes": "load Bone_05_bellway (true) / Bone_05_boss (false)",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "Bone_05_boss 或 bellway",
+        "early_shared_branch": "提前 true -> 永久跳过 Boss",
+        "anomaly_criteria": "loader 与旗标不一致",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（Facility/Progress 条目；无首胜同步）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0052",
+        "06-story-gates:e0053",
+        "06-story-gates:e0060"
+      ],
+      "unknown_ids": [
+        "u011"
+      ]
+    },
+    {
+      "stable_id": "story.transition.fk03",
+      "title": "first_kill_terrain / last judge gate / Init->Defeated->Seen Gate Open?->Gate Open Scene->Next Scene",
+      "status": "processed",
+      "facts": {
+        "flow_key": "first_kill_terrain",
+        "phase": "last judge gate",
+        "preconditions": "defeatedLastJudge 任意",
+        "scene_or_entry": "Coral_Judge_Arena",
+        "object_path_ids": "4466; 5221",
+        "object_fsm": "Control/FSM",
+        "state_path": "Init->Defeated->Seen Gate Open?->Gate Open Scene->Next Scene",
+        "trigger": "进入/击败 Last Judge",
+        "reads": "defeatedLastJudge; encounteredLastJudge; blackThreadWorld; SeenLastJudgeGateOpen",
+        "writes": "SeenLastJudgeGateOpen=true(15/18); visitedGrandGate=true(18); defeatedLastJudge=true(37 仅 act3)",
+        "grant_consume": "大门/地形",
+        "save_point": "none",
+        "respawn_world_change": "BeginSceneTransition Coral_10/left_firstEntrance",
+        "next_native_node": "Coral_10 门状态",
+        "early_shared_branch": "defeatedLastJudge 提前 true -> 跳过遭遇",
+        "anomaly_criteria": "Seen 与 defeated 不一致",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（Facility/Progress 条目；无首胜同步）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0055",
+        "06-story-gates:e0057",
+        "06-story-gates:e0058",
+        "06-story-gates:e0059"
+      ],
+      "unknown_ids": [
+        "u011"
+      ]
+    },
+    {
+      "stable_id": "story.transition.fk04",
+      "title": "first_kill_terrain / coral selector / Check",
+      "status": "processed",
+      "facts": {
+        "flow_key": "first_kill_terrain",
+        "phase": "coral selector",
+        "preconditions": "defeatedLastJudge true/false",
+        "scene_or_entry": "Coral_19",
+        "object_path_ids": "11835",
+        "object_fsm": "Control",
+        "state_path": "Check",
+        "trigger": "进入 Coral_19",
+        "reads": "defeatedLastJudge; blackThreadWorld",
+        "writes": "activate Lace/Workers/None",
+        "grant_consume": "none",
+        "save_point": "none",
+        "respawn_world_change": "none",
+        "next_native_node": "附加场景",
+        "early_shared_branch": "提前 true 改变选择",
+        "anomaly_criteria": "选择与旗标不一致",
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（Facility/Progress 条目；无首胜同步）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0058"
+      ],
+      "unknown_ids": [
+        "u011"
+      ]
+    }
+  ],
+  "flow_summaries": [
+    {
+      "stable_id": "story.diving-bell-superjump",
+      "title": "潜水钟、巴洛移位与深渊高跳",
+      "status": "processed",
+      "facts": {
+        "flow_key": "diving_bell",
+        "phases": [
+          "Ballow 原位置对话/给钥匙",
+          "Forge Worker 通知巴洛移位",
+          "钟内下潜路线选择",
+          "首次 Abyss 醒来存档",
+          "深渊神龛授予高跳",
+          "高跳逃离与复活点"
+        ],
+        "preconditions": {
+          "local_save": [
+            "BallowGivenKey",
+            "BallowMovedToDivingBell",
+            "hasSuperJump",
+            "completedSuperJumpSequence"
+          ],
+          "shared_or_temp": [
+            "Dock Key 物品经共享 receipt/BallowGivenKey 判定",
+            "hasSuperJump 若提前共享为 true 会改变神龛与下潜静态分支"
+          ]
+        },
+        "scene_entries": [
+          "Dock_12/door1",
+          "Room_Diving_Bell/left1",
+          "Room_Diving_Bell_Abyss/door_wakeOnGround",
+          "Room_Diving_Bell_Abyss_Fixed/door_cinematicEnd",
+          "Abyss_03 两门",
+          "Abyss_08"
+        ],
+        "objects_fsms": [
+          "Dock_12 3255 Dialogue",
+          "Dock_12 3368 Normal World Dialogue",
+          "Dock_12 3052 TestGameObjectActivator",
+          "Room_Diving_Bell 432 Sequence",
+          "Room_Diving_Bell_Abyss_Fixed 410 Sequence",
+          "Room_Diving_Bell_Abyss 298 Dialogue",
+          "Abyss_08 8890 Inspection",
+          "Abyss_08 8675 Control",
+          "Room_Forge 12393 Fade Down and Disappear"
+        ],
+        "field_reads": [
+          "hasSuperJump (Dock_12 3255/3368 状态 11；Room_Diving_Bell 432/Fixed 410 状态 15；Abyss_08 8890 状态 21；Abyss_08 8675 状态 1；CIL HeroController.CanSuperJump / GameManager.TimePasses / CountGameCompletion)",
+          "BallowGivenKey (Dock_12 状态 7)",
+          "BallowTalkedPostRepair (Dock_12 状态 12；Room_Diving_Bell 408/430 状态 8)",
+          "BallowMovedToDivingBell (Dock_12 3052/3094/3300/3427；Room_Forge 12367 状态 43/56/63)",
+          "completedSuperJumpSequence (Abyss_08 8675 状态 6)"
+        ],
+        "field_writes": [
+          "BallowGivenKey=true (Dock_12 3255/3368 状态 8 Give Key，SetPlayerDataVariable)",
+          "BallowMovedToDivingBell=true (Room_Forge 12393 状态 15，SetPlayerDataVariable)",
+          "hasSuperJump=true (Abyss_08 8890 状态 12 End，SetPlayerDataBool)",
+          "completedSuperJumpSequence=true (Abyss_08 8675 状态 11，SetPlayerDataBool)",
+          "BallowInSauna/BallowLeftSauna (GameManager.TimePasses，与潜水钟无关)"
+        ],
+        "grant_consume": "Dock Key 在 Dock_12 状态 8 通过 CollectableItemCollect 发放并同时写 BallowGivenKey；Abyss_08 神龛状态 12 授予 hasSuperJump 并 ReportToolUnlocked；无本流程内的消耗写入。",
+        "save_points": [
+          "Room_Diving_Bell_Abyss 298 状态 6 SaveGame（首次醒来）",
+          "Abyss_08 8890 状态 31 SaveGameV2（神龛授予后）",
+          "Abyss_08 8675 状态 11 SaveGame（逃离完成）"
+        ],
+        "respawn_world": [
+          "Abyss_08 8890 状态 12 HeroController.SetBenchRespawn",
+          "Abyss_08 8675 状态 11 SetDeathRespawn('Death Respawn Marker SequenceEnd')",
+          "首次下潜由 Room_Diving_Bell_Abyss 298 SetDeathRespawnMarker"
+        ],
+        "next_nodes": [
+          "下潜路线 BeginSceneTransition → Room_Diving_Bell_Abyss/door_wakeOnGround（hasSuperJump=false）或 Room_Diving_Bell_Abyss_Fixed/door_cinematicEnd（true）",
+          "神龛授予后 SHRINE SEQUENCE END → Abyss_08 8675 Tendrils Up",
+          "逃离完成留在 Abyss_08，复活点更新后玩家自行离开"
+        ],
+        "early_shared_branch": "若 hasSuperJump 在到达 Abyss_08 神龛前已为 true：8890 的 Collected Check 走 COLLECTED→Ability Collected，跳过绑定对话、状态 12 授予/SetBenchRespawn、状态 31 SaveGameV2 与 SHRINE SEQUENCE END；同时 Room_Diving_Bell 432/410 的 Going Down 会直接选 Fixed 房间与 door_cinematicEnd。",
+        "anomaly_criteria": [
+          "BallowMovedToDivingBell=true 但 Dock_12 原位置对话/陷阱门状态不一致",
+          "hasSuperJump=true 但 completedSuperJumpSequence=false 且复活点不在 Abyss_08 SequenceEnd",
+          "进入过 Abyss_08 但 Abyss_08 8675 仍停在 Idle/未收到 SHRINE SEQUENCE END（静态推断可能卡逃离）",
+          "Room_Diving_Bell_Abyss 与 Fixed 的进入 gate 与 hasSuperJump 不一致"
+        ],
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(SilkSoar)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+          "src/SilkConnect/Progress/DivingBellKeyProgress.cs",
+          "src/SilkConnect/Progress/ProgressRuntime.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0001",
+        "06-story-gates:e0002",
+        "06-story-gates:e0003",
+        "06-story-gates:e0004",
+        "06-story-gates:e0005",
+        "06-story-gates:e0006",
+        "06-story-gates:e0007",
+        "06-story-gates:e0008",
+        "06-story-gates:e0009",
+        "06-story-gates:e0010",
+        "06-story-gates:e0011",
+        "06-story-gates:e0012",
+        "06-story-gates:e0013",
+        "06-story-gates:e0014",
+        "06-story-gates:e0015",
+        "06-story-gates:e0061",
+        "06-story-gates:e0062",
+        "06-story-gates:e0063",
+        "06-story-gates:e0064"
+      ],
+      "unknown_ids": [
+        "u001",
+        "u008"
+      ]
+    },
+    {
+      "stable_id": "story.slab-prison",
+      "title": "罪石牢狱：被捕、临时无披风、装备取回与逃离",
+      "status": "processed",
+      "facts": {
+        "flow_key": "slab_prison",
+        "phases": [
+          "大型笼子抓捕",
+          "ApplyCaptured 暂存货币/换 Cloakless/更新复活点/清任务物品",
+          "Slab_03 caged 醒来",
+          "Slab_16 有无披风分支与守卫战",
+          "取回纹章/货币",
+          "牢门重开与原生出口"
+        ],
+        "preconditions": {
+          "local_save": [
+            "CurrentCrestID/PreviousCrestID/IsCurrentCrestTemp",
+            "slab_cloak_battle_encountered/completed",
+            "slab_cloak_gate_reopened",
+            "HasSlabKeyA/B/C",
+            "visitedSlab/visitedUpperSlab"
+          ],
+          "shared_or_temp": [
+            "货币 TempStoreCurrency 为临时场景状态，保存时由 OnBeforeSave 处理纹章交换",
+            "HasSlabKeyA/B/C 与共享 Slab Key 物品边界存在 TODO/协议 26 冲突"
+          ]
+        },
+        "scene_entries": [
+          "Bone_East_04c/Greymoor_05/Shadow_21 大型笼子",
+          "Slab_03/door_slabCaged",
+          "Slab_16 各 gate（top1/left1/bot1）",
+          "Slab_16 牢门与 Slab Lock"
+        ],
+        "objects_fsms": [
+          "Bone_East_04c 2767 Black Wipe Control",
+          "Greymoor_05 10462",
+          "Shadow_21 4377",
+          "Slab_03 14188 door_slabCaged",
+          "Slab_16 12772 Event Control",
+          "Slab_16 12845 Start Inspect",
+          "Slab_16 12942 Jail Gate Door - Persistent",
+          "Slab_16 13301/13302 BossScene",
+          "Slab_16 14248/14249 Slab Lock",
+          "Aqueduct_04 9477/9345 Slab Key pickup"
+        ],
+        "field_reads": [
+          "HasSlabKeyA/B/C (Slab_03/05/14/15/16/21/23 Slab Lock 状态 4/22)",
+          "slab_cloak_battle_completed (Slab_16 12772 状态 1)",
+          "slab_cloak_battle_encountered (Slab_16 12759/12845 状态 2)",
+          "slab_cloak_gate_reopened (Slab_16 12942 状态 1)",
+          "HasSlabKeyC (Aqueduct_04 9345 DeactivateIfPlayerdataTrue)"
+        ],
+        "field_writes": [
+          "HeroSlabCapture.ApplyCaptured: respawnScene=Slab_03、mapZone=7（CIL）",
+          "slab_cloak_battle_completed=true (BossScene 13301/13302 setPDBoolOnEnd)",
+          "slab_cloak_battle_completed=false (Slab_16 12845 状态 12 Return to Cloakless，注释说明是回到 Cloakless 时的反设)",
+          "slab_cloak_battle_encountered=true (12845 状态 10；12759 状态 4)",
+          "slab_cloak_gate_reopened=true (12942 状态 4)",
+          "HasSlabKeyX=true (Slab Lock 状态 16 Set PD Bool)"
+        ],
+        "grant_consume": "ApplyCaptured 用 CurrencyManager.TempStoreCurrency 暂存货币、AutoEquip(CloaklessCrest) 临时换装、DeliveryQuestItem.BreakAllNoEffects 清理运输任务物品；Slab_16 12845 状态 7 用 ToolItemManager.ResetPreviousCrest + HeroController.RestoreTempStoredCurrency + AutoEquipCrestV2 取回装备/货币；Slab Lock 用 DialogueYesNoItemV3 校验 Key Item。",
+        "save_points": [
+          "ApplyCaptured 只改 PlayerData 字段，不直接 SaveGame",
+          "BossScene 13301/13302 结束写 slab_cloak_battle_completed",
+          "OnBeforeSave 在保存时交换/还原临时纹章"
+        ],
+        "respawn_world": [
+          "SetDeathRespawnSimple('Caged Respawn Marker') + respawnScene=Slab_03（CIL）",
+          "地图 zone 改为 7"
+        ],
+        "next_nodes": [
+          "抓捕 BeginSceneTransition → Slab_03/door_slabCaged",
+          "Slab_16 入口分支 top1/left1/bot1 → Visit/Battle Cloaked/Battle Cloakless/Battle Completed",
+          "牢门 Open 后走 Slab_16 既有转场（bot1→Slab_15、right1→Slab_03、left1→Peak_01、top1→Slab_22、door1→Slab_16b）"
+        ],
+        "early_shared_branch": "若队友提前共享装备/纹章：ApplyCaptured 仍覆盖为 Cloakless，OnBeforeSave 在 slab_cloak_battle_completed=false 且场景 Slab_16 时会交换 Current/Previous 以保存真实纹章；若中途收到共享装备，需以 IsCurrentCrestTemp 分支判断是否被还原。Captured 状态本身不阻止共享物品进入，但纹章会被本地临时态覆盖。",
+        "anomaly_criteria": [
+          "respawnScene=Slab_03 但无 Caged Respawn Marker / 不在 Slab_03",
+          "slab_cloak_battle_completed=false 且已离开 Slab_16（可能是 12845 状态 12 的反设留痕）",
+          "CurrentCrestID=Cloakless 且 PreviousCrestID 为空（临时态未还原）",
+          "有 Slab Key 物品但对应 HasSlabKeyX=false，或反之",
+          "slab_cloak_gate_reopened=false 但玩家已逃离"
+        ],
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（Gated/TempStoryState 相关）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0016",
+        "06-story-gates:e0017",
+        "06-story-gates:e0018",
+        "06-story-gates:e0019",
+        "06-story-gates:e0020",
+        "06-story-gates:e0021",
+        "06-story-gates:e0022",
+        "06-story-gates:e0023",
+        "06-story-gates:e0024",
+        "06-story-gates:e0025",
+        "06-story-gates:e0026",
+        "06-story-gates:e0027",
+        "06-story-gates:e0028"
+      ],
+      "unknown_ids": [
+        "u002",
+        "u009",
+        "u010"
+      ]
+    },
+    {
+      "stable_id": "story.belltown-needolin",
+      "title": "钟镇神殿首胜与针琴",
+      "status": "processed",
+      "facts": {
+        "flow_key": "belltown_needolin",
+        "phases": [
+          "Widow/Spinner 首胜",
+          "hasNeedolin 原生授予 + Memory_Needolin",
+          "Boss Scene 首胜后的任务分支"
+        ],
+        "preconditions": {
+          "local_save": [
+            "spinnerDefeated",
+            "encounteredSpinner",
+            "hasNeedolin"
+          ],
+          "shared_or_temp": [
+            "hasNeedolin 可被共享 receipt 提前置为资格，但原生旗标仅在 5979 状态 148 写入"
+          ]
+        },
+        "scene_entries": [
+          "Belltown_Shrine/top1",
+          "Belltown_Shrine/right1",
+          "Belltown_Shrine/door_wakeOnGround",
+          "Memory_Needolin/door_wakeOnGround"
+        ],
+        "objects_fsms": [
+          "Belltown_Shrine 5979 Spinner Boss Control",
+          "Belltown_Shrine 5669 Boss Scene Control"
+        ],
+        "field_reads": [
+          "hasNeedolin (5669 状态 13；5979 状态 148 写前读；CIL HeroController.HasNeedolin/CountGameCompletion/MazeController.LinkDoors)",
+          "spinnerDefeated/encounteredSpinner (5669 状态 2)"
+        ],
+        "field_writes": [
+          "hasNeedolin=true (5979 状态 148 Final Bind Burst)",
+          "spinnerDefeated=true (5979 状态 148；5669 状态 16)",
+          "encounteredSpinner=true (5669 状态 8)"
+        ],
+        "grant_consume": "首胜时 5979 状态 148 SetPlayerDataBool(hasNeedolin) 与 RecordJournalKillV2 同帧；随后 SpawnPowerUpGetMsg + BeginSceneTransition Memory_Needolin。",
+        "save_points": [
+          "5979 转场 Memory_Needolin 前未见显式 SaveGame；保存由 Memory 场景/后续自动存档承担（未在本段静态定位）",
+          "5669 Sequence End 只 EndQuest，无 SaveGame 字符串"
+        ],
+        "respawn_world": [
+          "To Memory Scene 使用 Memory_Needolin/door_wakeOnGround，无复活点变更"
+        ],
+        "next_nodes": [
+          "Memory_Needolin/door_wakeOnGround",
+          "5669 Sequence End → Has Needolin? → Start Needolin Quest 或 Already Has Needolin"
+        ],
+        "early_shared_branch": "若 hasNeedolin 在首胜前已为 true：5669 的 Has Needolin? 走 TRUE→Already Has Needolin，跳过 BeginQuest（任务接取被跳过）；5979 的授予写仍会执行（重复写 true）并照常进 Memory。若首胜前通过共享收到针琴但未完成首胜，Memory/授予节点仍可达，但任务分支会被跳过。",
+        "anomaly_criteria": [
+          "spinnerDefeated=true 但 hasNeedolin=false 且无 receipt（授予未执行）",
+          "hasNeedolin=true 但 Belltown_Shrine 任务未接取且 Already Has Needolin 分支已过",
+          "进入 Memory_Needolin 但未返回/未保存"
+        ],
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs GatedAbilities(Needolin)",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0029",
+        "06-story-gates:e0030",
+        "06-story-gates:e0031",
+        "06-story-gates:e0061",
+        "06-story-gates:e0062"
+      ],
+      "unknown_ids": [
+        "u005"
+      ]
+    },
+    {
+      "stable_id": "story.melody-lift",
+      "title": "三乐章、旋律升降机与摇篮入口",
+      "status": "processed",
+      "facts": {
+        "flow_key": "melody_lift",
+        "phases": [
+          "三项旋律身份",
+          "旋律 NPC 读取",
+          "Cog_Dancers 首胜与 UnlockedMelodyLift",
+          "Tube/塔的 MelodyLiftCanReturn",
+          "摇篮入口"
+        ],
+        "preconditions": {
+          "local_save": [
+            "HasMelodyArchitect",
+            "HasMelodyConductor",
+            "HasMelodyLibrarian",
+            "UnlockedMelodyLift",
+            "MelodyLiftCanReturn",
+            "defeatedCogworkDancers",
+            "defeatedLaceTower"
+          ],
+          "shared_or_temp": [
+            "三项旋律为独立 PlayerData 布尔，不能按显示名合并",
+            "升降机解锁另有独立 UnlockedMelodyLift"
+          ]
+        },
+        "scene_entries": [
+          "Under_17 Architect NPC",
+          "Hang_12 Last Conductor NPC",
+          "Library_08 Librarian",
+          "Cog_09 圆柱谜题",
+          "Cog_Dancers/door_arriveFromTower",
+          "Song_Tower_01/door_cutsceneEndLaceTower",
+          "Tube_Hub"
+        ],
+        "objects_fsms": [
+          "Song_Enclave 7847 Met State",
+          "Under_17 8906 Behaviour",
+          "Hang_12 3283 Dialogue",
+          "Library_08 8972 Dialogue",
+          "Cog_09 6654 Cylinder States",
+          "Cog_Dancers 5640 Sequence",
+          "Cog_Dancers 5635 TestGameObjectActivator",
+          "Song_Tower_01 2732 Travel Control",
+          "Tube_Hub 10644 SetPlayerDataBool"
+        ],
+        "field_reads": [
+          "HasMelodyArchitect (Under_17 21/38；Song_Enclave 7847；Cog_09 0；CIL TimePasses/CheckSubQuestAchievements)",
+          "HasMelodyConductor (Hang_12 19；Song_Enclave 7847；CIL TimePasses/TimePassesElsewhere)",
+          "HasMelodyLibrarian (Library_08 39；Song_Enclave 7847；CIL TimePasses)",
+          "UnlockedMelodyLift (Cog_Dancers 2；CIL TimePasses/TimePassesElsewhere)",
+          "MelodyLiftCanReturn (Song_Tower_01 2)",
+          "defeatedCogworkDancers (Cog_Dancers 1)"
+        ],
+        "field_writes": [
+          "UnlockedMelodyLift=true (Cog_Dancers 5640 状态 51 Break Lock Pt2)",
+          "MelodyLiftCanReturn=true (Tube_Hub 10644 SetPlayerDataBool)",
+          "HasMelodyArchitect/Conductor/Librarian 在本轮场景数据中未定位到写入点（仅 CIL 读与 NPC 读）"
+        ],
+        "grant_consume": "三项旋律的实际授予应在各自支线任务完成回调（未在场景 FSM/CIL 定位）；UnlockedMelodyLift 在 Cog_Dancers 首胜后的 Break Lock Pt2 授予并 QueueSaveGameV2。",
+        "save_points": [
+          "Cog_Dancers 5640 状态 51 QueueSaveGameV2",
+          "Song_Tower_01 2732 状态 2 仅读 MelodyLiftCanReturn"
+        ],
+        "respawn_world": [
+          "Cog_Dancers 开启捷径与升降机，无复活点写入",
+          "Song_Tower_01 17 BeginSceneTransition Cog_Dancers/door_arriveFromTower"
+        ],
+        "next_nodes": [
+          "Cog_Dancers 状态 2: UNLOCKED→Gates Opened；LOCKED→Gates Opened 2（解锁演出）；LOCKED IN→Gates Closed",
+          "Song_Tower_01 2: MelodyLiftCanReturn→Not Returning/Start Active",
+          "Cog_Dancers right1→Song_25/left1 = 摇篮方向"
+        ],
+        "early_shared_branch": "三项旋律是独立布尔：提前共享任一只会让对应 NPC/谜题走已学会对话或跳过谜题（Cog_09 0 CANCEL→Has Melody），不会合并三项；UnlockedMelodyLift 与三项旋律分离，提前共享 Lift 会让 Cog_Dancers 走 UNLOCKED→Gates Opened 而跳过解锁演出。",
+        "anomaly_criteria": [
+          "三项旋律全 true 但 Song_Enclave 7847 未 Disable（defeatedLaceTower 未满足）",
+          "UnlockedMelodyLift=true 但 Cog_Dancers 捷径未开/门状态不一致",
+          "有旋律旗标但对应 NPC 任务仍在索要同一旋律"
+        ],
+        "existing_code": [
+          "未在 src/SilkConnect 找到旋律专用实现；相关任务由 01-quests 负责"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0032",
+        "06-story-gates:e0033",
+        "06-story-gates:e0034",
+        "06-story-gates:e0035",
+        "06-story-gates:e0036",
+        "06-story-gates:e0037",
+        "06-story-gates:e0038",
+        "06-story-gates:e0039"
+      ],
+      "unknown_ids": [
+        "u003",
+        "u004"
+      ]
+    },
+    {
+      "stable_id": "story.cradle-endings-act3",
+      "title": "摇篮终局、结局分支与第三幕转幕",
+      "status": "processed",
+      "facts": {
+        "flow_key": "cradle_act3",
+        "phases": [
+          "Caretaker 灵魂陷阱任务完成写 soulSnareReady",
+          "Cradle_03 路径判定",
+          "结局 A/B/C/D",
+          "Ending C 转第三幕",
+          "Song_Tower_Destroyed 醒来",
+          "Song_Enclave act3 醒来并保存"
+        ],
+        "preconditions": {
+          "local_save": [
+            "soulSnareReady",
+            "UnlockSilkFinalCutscene",
+            "CompletedEndings/LastCompletedEnding",
+            "blackThreadWorld",
+            "act3_wokeUp",
+            "act3_enclaveWakeSceneCompleted",
+            "act2Started"
+          ],
+          "shared_or_temp": [
+            "结局选择由本档 soulSnareReady 与拥抱路径决定，不能共享结局",
+            "世界版本 blackThreadWorld 是每档持久布尔；StartAct3 由 ContinueGame 读取存档后调用"
+          ]
+        },
+        "scene_entries": [
+          "Song_Enclave Enclave Caretaker",
+          "Cradle_03 (left2→Cradle_02, right2→Tube_Hub)",
+          "Cradle_03_Destroyed",
+          "Song_Tower_Destroyed",
+          "Song_25",
+          "Song_Enclave/door_act3_wakeUp"
+        ],
+        "objects_fsms": [
+          "Song_Enclave 7925 Dialogue Wish Granted",
+          "Cradle_03 10976 Control Death Sequence",
+          "Cradle_03 10942 Contorl Death Sequence Cursed",
+          "Cradle_03 11039 TestGameObjectActivator Soul_Snare",
+          "Song_Tower_Destroyed 3836 Act3 Intro Cutscene",
+          "Song_25 10618 Weakness Scene Act3 Final",
+          "Song_Enclave 7813 Cutscene Control"
+        ],
+        "field_reads": [
+          "soulSnareReady (Cradle_03 10976 状态 0；11039 TestGameObjectActivator；Song_Enclave 7925 状态 38；Belltown 9655/9662；Song_Tower_01 2640)",
+          "UnlockSilkFinalCutscene (Cradle_03 10976 状态 15 写；CIL SilkSpool/SilkChunk 读)",
+          "CompletedEndings/LastCompletedEnding (SaveStats；SetEndingCompleted)",
+          "blackThreadWorld (Cradle_03/10942 由 StartBlackThreadWorld 写；Song_25/Enclave 读)",
+          "act3_wokeUp (Song_Tower_Destroyed 3836 状态 0 读/状态 5 写；GameManager.StartBlackThreadWorld 写 false)",
+          "act3_enclaveWakeSceneCompleted (Song_25 10618；Song_Enclave 7813 写；Cog_10_Destroyed/Song_25 读)",
+          "act2Started (Coral_10/Song_20)"
+        ],
+        "field_writes": [
+          "soulSnareReady=true (Song_Enclave 7925 状态 36 Wish Granted)",
+          "UnlockSilkFinalCutscene=true (Cradle_03 10976 状态 15 To Bind 2)",
+          "CompletedEndings/LastCompletedEnding (SetEndingCompleted action)",
+          "blackThreadWorld=true (Cradle_03 10976 状态 51 CallMethodProper StartBlackThreadWorld；Song_Tower_Destroyed 3836 状态 5)",
+          "act3_wokeUp=false (StartBlackThreadWorld)，true (Song_Tower_Destroyed 3836 状态 5)",
+          "act3_enclaveWakeSceneCompleted=true (Song_Enclave 7813 状态 9)",
+          "act3MapUpdated=true (Song_Enclave 7813 状态 9)"
+        ],
+        "grant_consume": "soulSnareReady 由 Caretaker 任务完成 EndQuest 时写入；Ending C 在 SetEndingCompleted 后同帧调用 StartBlackThreadWorld；转幕不由共享触发。",
+        "save_points": [
+          "Song_Enclave 7925 Wish Granted 未直接 SaveGame（EndQuest）",
+          "Song_Tower_Destroyed 3836 状态 5 SaveGameV2",
+          "Song_Enclave 7813 状态 9 SaveGame",
+          "Cradle_03 结局分支仅 SetEndingCompleted/ReportGameEnding，无场景内 SaveGame 字符串"
+        ],
+        "respawn_world": [
+          "StartAct3 (ContinueGame) respawnScene=Song_Tower_Destroyed、respawnMarkerName='Death Respawn Marker Init'、mapZone=29",
+          "Song_Tower_Destroyed 3836 SetDeathRespawnMarker",
+          "Song_Enclave 7813 SetDeathRespawnMarker（act3 醒来点）"
+        ],
+        "next_nodes": [
+          "10976 24 Final Bind→25 To End Cinematic A (ENDING_A)",
+          "10976 52 Path Check EMBRACE→…→59 To End Cinematic B (ENDING_B)",
+          "10976 27 Needolin→…→51 To End Cinematic C (ENDING_C) + StartBlackThreadWorld",
+          "10942 7 To Ending D (ENDING_D)",
+          "Song_25 25 To Enclave Scene→Song_Enclave/door_act3_wakeUp",
+          "Song_Enclave 7813 End→DoGameMapUpdate/act3 世界"
+        ],
+        "early_shared_branch": "soulSnareReady 若提前被共享为 true，Cradle_03 10976 会直接进入 Path Check 的 EMBRACE 分支（Death Slashes Up E→Ending B），跳过普通死亡 Ending A；Cradle_03 11039 灵魂陷阱对象也会提前激活。结局/Act3 不应共享，但需检测本地 soulSnareReady 与任务记录不一致。",
+        "anomaly_criteria": [
+          "soulSnareReady=true 但 Caretaker 任务未完成/无 EndQuest 记录",
+          "blackThreadWorld=true 但 act3_wokeUp=false 且不在 Song_Tower_Destroyed 醒来流程",
+          "act3_wokeUp=true 但 act3_enclaveWakeSceneCompleted=false 且未经过 Song_25",
+          "复活点在 Song_Tower_Destroyed 但世界仍非第三幕，或反之",
+          "结局记录已写但世界布尔未切换"
+        ],
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（剧情相关条目）",
+          "src/SilkConnect/Progress/GatedAbilityProgress.cs（仅能力 receipt，不含结局）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0040",
+        "06-story-gates:e0041",
+        "06-story-gates:e0042",
+        "06-story-gates:e0043",
+        "06-story-gates:e0044",
+        "06-story-gates:e0045",
+        "06-story-gates:e0046",
+        "06-story-gates:e0047",
+        "06-story-gates:e0048",
+        "06-story-gates:e0049",
+        "06-story-gates:e0050"
+      ],
+      "unknown_ids": [
+        "u006",
+        "u007"
+      ]
+    },
+    {
+      "stable_id": "story.bellbeast-lastjudge",
+      "title": "首胜影响交通/地形：Bell Beast 与最后的裁决者",
+      "status": "processed",
+      "facts": {
+        "flow_key": "first_kill_terrain",
+        "phases": [
+          "Bell Beast 遭遇/首胜",
+          "Bone_05 additive loader 切换",
+          "Bonetown 后续",
+          "Last Judge 遭遇/击败/大门",
+          "Coral 系列地形与任务"
+        ],
+        "preconditions": {
+          "local_save": [
+            "encounteredBellBeast",
+            "defeatedBellBeast",
+            "encounteredLastJudge",
+            "defeatedLastJudge",
+            "SeenLastJudgeGateOpen",
+            "blackThreadWorld"
+          ],
+          "shared_or_temp": [
+            "首胜旗标属于本档；共享首胜会改变 additive 场景与门状态，不应直接同步"
+          ]
+        },
+        "scene_entries": [
+          "Bone_05/door_cinematicEnd",
+          "Bone_05_boss",
+          "Bonetown",
+          "Coral_Judge_Arena/right1→Coral_10",
+          "Coral_19",
+          "Coral_38/Coral_03",
+          "Coral_10"
+        ],
+        "objects_fsms": [
+          "Bone_05_boss 844 Battle End",
+          "Bone_05_boss 910 Beast Anim",
+          "Bone_05 6283 Bellway Additive Loader",
+          "Bone_05 6301 Boss Additive Loader",
+          "Bonetown 19665/19700/19838/19839",
+          "Coral_Judge_Arena 4466 Control",
+          "Coral_Judge_Arena 5221 Attack Detector",
+          "Coral_19 11835 Control"
+        ],
+        "field_reads": [
+          "defeatedBellBeast (Bone_05 6283/6301；Bone_05_boss 845；Bonetown 19665/19700/19838/19839；Bellway_01 3294)",
+          "encounteredBellBeast (Bone_05_boss 847/910)",
+          "defeatedLastJudge (Coral_Judge_Arena 4466 状态 1；Coral_19 1；Coral_03/38 saveCondition；Coral_10 gates)",
+          "encounteredLastJudge (Coral_Judge_Arena 4466/4520 状态 6/96)",
+          "SeenLastJudgeGateOpen (Coral_Judge_Arena 4466 状态 22/15/18/37；5221 状态 0)"
+        ],
+        "field_writes": [
+          "defeatedBellBeast=true (Bone_05_boss 844 状态 2)",
+          "encounteredBellBeast=true (Bone_05_boss 910 状态 7)",
+          "bonebottomQuestBoardFixed=true (Bone_05_boss 844 状态 2)",
+          "SeenLastJudgeGateOpen=true (Coral_Judge_Arena 4466 状态 15/18；StartAct3 亦写)",
+          "encounteredLastJudge=true / defeatedLastJudge=true (Coral_Judge_Arena 4466 状态 37，仅第三幕分支)"
+        ],
+        "grant_consume": "Bone_05_boss 首胜同时写 defeatedBellBeast 与 bonebottomQuestBoardFixed；Bone_05 loader 依据 defeatedBellBeast 在 Bone_05_boss 与 Bone_05_bellway 间切换。Last Judge 首胜的常规写入点未定位（4466 状态 37 为第三幕补写），大门 Seen 旗标在 15/18 写入。",
+        "save_points": [
+          "Bone_05_boss 844 无显式 SaveGame 字符串",
+          "Coral_Judge_Arena 4466 Next Scene 仅 BeginSceneTransition；5221 Gate Entry 时 EndQuestV2"
+        ],
+        "respawn_world": [
+          "Coral_Judge_Arena 4466 Cinematic Ended 写 SeenLastJudgeGateOpen + visitedGrandGate，Next Scene→Coral_10/left_firstEntrance",
+          "Bone_05 仅 additive loader 切换，无复活点写入"
+        ],
+        "next_nodes": [
+          "Bone_05 defeatedBellBeast=true→Bone_05_bellway；false→Bone_05_boss",
+          "Coral_Judge_Arena 19 Next Scene→Coral_10/left_firstEntrance",
+          "Coral_19 依据 defeatedLastJudge 选择附加场景"
+        ],
+        "early_shared_branch": "若 defeatedBellBeast 提前为 true：Bone_05 直接加载 bellway 场景并隐藏 Boss（845），玩家永远进不了首胜遭遇；若 defeatedLastJudge 提前为 true：Coral_19 选择非遭遇场景、Coral_10 门与 saveCondition 直接按已击败处理，Last Judge 首胜被跳过。",
+        "anomaly_criteria": [
+          "defeatedBellBeast=true 但 bonebottomQuestBoardFixed=false 或未击杀 journal 记录",
+          "defeatedLastJudge=true 但 SeenLastJudgeGateOpen=false 且未过 Gate Open Scene",
+          "Coral_10 gate 状态与 defeatedLastJudge 不一致",
+          "Bone_05 加载了 bellway 但玩家从未有 encounteredBellBeast 记录"
+        ],
+        "existing_code": [
+          "src/SilkConnect/Progress/ProgressCatalog.cs（Facility/Progress 条目；无首胜同步实现）"
+        ]
+      },
+      "evidence_ids": [
+        "06-story-gates:e0051",
+        "06-story-gates:e0052",
+        "06-story-gates:e0053",
+        "06-story-gates:e0054",
+        "06-story-gates:e0055",
+        "06-story-gates:e0056",
+        "06-story-gates:e0057",
+        "06-story-gates:e0058",
+        "06-story-gates:e0059",
+        "06-story-gates:e0060"
+      ],
+      "unknown_ids": [
+        "u011"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "06-story-gates:e0001",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+      "input_sha256": "EC213D3D670FBDEB4B7178816DA58CDE76C7BD483AAD05B65E397956720FCBC9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+        "path_id": "3255",
+        "object_path": "Ballow Diving Bell NPC",
+        "fsm": "Dialogue",
+        "state": "Give Key",
+        "action_index": 4
+      },
+      "observation": "Dock_12 状态 8 Give Key：SetPlayerDataVariable(BallowGivenKey=true) + CollectableItemCollect 发放 Dock Key。前置状态 7 Given Key? 读 BallowGivenKey；状态 11 Post Ver? 读 hasSuperJump；状态 12/13 读 BallowTalkedPostRepair 并写 true。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0002",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+      "input_sha256": "EC213D3D670FBDEB4B7178816DA58CDE76C7BD483AAD05B65E397956720FCBC9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+        "path_id": "3368",
+        "object_path": "Ballow Diving Bell NPC",
+        "fsm": "Normal World Dialogue",
+        "state": "Post Ver?",
+        "action_index": 0
+      },
+      "observation": "第二份 PlayMakerFSM（Normal World Dialogue）：Idle→Post Ver?（读 hasSuperJump）→Given Key?（读 BallowGivenKey）→Give Key（写 BallowGivenKey）→End；Post 分支读 BallowTalkedPostRepair。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0003",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+      "input_sha256": "EC213D3D670FBDEB4B7178816DA58CDE76C7BD483AAD05B65E397956720FCBC9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+        "path_id": "3052",
+        "object_path": "trapdoor",
+        "script": "TestGameObjectActivator",
+        "field": "playerDataTest.FieldName",
+        "value": "BallowMovedToDivingBell"
+      },
+      "observation": "Dock_12 陷阱门由 TestGameObjectActivator 在 BallowMovedToDivingBell=true 时激活，并停用另一对象。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0004",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+      "input_sha256": "EC213D3D670FBDEB4B7178816DA58CDE76C7BD483AAD05B65E397956720FCBC9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+        "path_id": "3300",
+        "object_path": "Ballow Diving Bell NPC",
+        "script": "DeactivateIfPlayerdataFalse",
+        "field": "boolName",
+        "value": "BallowMovedToDivingBell"
+      },
+      "observation": "Dock_12 原位置 Ballow NPC（3300；3427 同）为 DeactivateIfPlayerdataFalse，boolName=BallowMovedToDivingBell，移位后隐藏。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0005",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+      "input_sha256": "EC213D3D670FBDEB4B7178816DA58CDE76C7BD483AAD05B65E397956720FCBC9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/dock_12.bundle",
+        "path_id": "3094",
+        "object_path": "Controls inspect",
+        "script": "DeactivateIfPlayerdataTrue",
+        "field": "boolName",
+        "value": "BallowMovedToDivingBell"
+      },
+      "observation": "Dock_12 Controls inspect（3094）为 DeactivateIfPlayerdataTrue，BallowMovedToDivingBell=true 后不再显示。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0006",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_forge.bundle",
+      "input_sha256": "33007895451B4354CE95BB8C00BA6C5A307CCFB3071CAB8CBC9BCEFCA147BCE1",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_forge.bundle",
+        "path_id": "12393",
+        "object_path": "Forge Worker",
+        "fsm": "Dialogue",
+        "state": "Fade Down and Disappear",
+        "action_index": 2
+      },
+      "observation": "Room_Forge Forge Worker 状态 15 通过 SetPlayerDataVariable 写入 BallowMovedToDivingBell，随后 BeginQuestV2；Room_Forge 12367 Forge Daughter 状态 43/56/63 只读取该旗标。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0007",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell.bundle",
+      "input_sha256": "DE059D1909E95714226EBAAE73D697D737D42964A923D339A274B80B79DDC515",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell.bundle",
+        "path_id": "432",
+        "object_path": "Travel Sequence Control",
+        "fsm": "Sequence",
+        "state": "Going Down",
+        "action_index": 0
+      },
+      "observation": "Room_Diving_Bell 状态 15 Going Down：GetPlayerDataVariable(hasSuperJump)→本地 Is Fixed，两次 ConvertBoolToString 写 Target Scene/Target Door：false=Room_Diving_Bell_Abyss/door_wakeOnGround，true=Room_Diving_Bell_Abyss_Fixed/door_cinematicEnd；Hornet Grab 依 Is Fixed 选择 Descend Sequence 或 Descend Sequence Fixed。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0008",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell_abyss_fixed.bundle",
+      "input_sha256": "65DC749981866F6B545D744EF6E59E03AA5C87193063142B8720D2F840BCB32B",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell_abyss_fixed.bundle",
+        "path_id": "410",
+        "object_path": "Travel Sequence Control",
+        "fsm": "Sequence",
+        "state": "Going Down",
+        "action_index": 0
+      },
+      "observation": "修复后的钟内 Sequence FSM（path 410）状态 15 使用同一 hasSuperJump→Is Fixed→Target Scene/Target Door 选择，证明路线由能力旗标驱动。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0009",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell_abyss.bundle",
+      "input_sha256": "4D1EA0B47F7E58A0C95418AF95292B59BA102FF08577CFFEDDFFEB89E877AF22",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/room_diving_bell_abyss.bundle",
+        "path_id": "298",
+        "object_path": "Wake Up Scene",
+        "fsm": "Dialogue",
+        "state": "Set Respawn",
+        "action_index": 0
+      },
+      "observation": "Room_Diving_Bell_Abyss 的 Wake Up Scene（入口 door_wakeOnGround）状态 2 Take Control→7 Set Respawn（SetDeathRespawnMarker）→6 Save（SaveGame）→End 2；首次下潜在 Abyss 醒来并保存。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0010",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/abyss_08.bundle",
+      "input_sha256": "6AD39A233103908A175581ECA9503E8595DF420D22D0E05D72AA4DEAC0D7A9FB",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/abyss_08.bundle",
+        "path_id": "8890",
+        "object_path": "Shrine Weaver Ability",
+        "fsm": "Inspection",
+        "state": "End",
+        "action_index": 2
+      },
+      "observation": "Abyss_08 神龛：Init→Check Type→Set Super Jump（把 PlayerData Bool 变量设为 hasSuperJump）→Collected Check；未拥有时走绑定流程，状态 12 End 以 SetPlayerDataBool 写 hasSuperJump=true，并调用 ToolItemManager.ReportToolUnlocked、HeroController.SetBenchRespawn；状态 31 Set Finished 调 SaveGameV2 并发送 SHRINE SEQUENCE END。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0011",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/abyss_08.bundle",
+      "input_sha256": "6AD39A233103908A175581ECA9503E8595DF420D22D0E05D72AA4DEAC0D7A9FB",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/abyss_08.bundle",
+        "path_id": "8890",
+        "object_path": "Shrine Weaver Ability",
+        "fsm": "Inspection",
+        "state": "Ability Collected",
+        "action_index": 0
+      },
+      "observation": "Collected Check（21）对 hasSuperJump 做 PlayerDataBoolTest：COLLECTED→Ability Collected（无绑定对话、无授予/保存调用）；FINISHED→Idle。提前共享 hasSuperJump=true 时静态选择 Collected 分支，跳过状态 12/31 的授予、SetBenchRespawn 与 SHRINE SEQUENCE END。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0012",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/abyss_08.bundle",
+      "input_sha256": "6AD39A233103908A175581ECA9503E8595DF420D22D0E05D72AA4DEAC0D7A9FB",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/abyss_08.bundle",
+        "path_id": "8675",
+        "object_path": "weaver_spire_base control",
+        "fsm": "Control",
+        "state": "Set Completed",
+        "action_index": 0
+      },
+      "observation": "Abyss_08 逃离控制：Idle 读 hasSuperJump 与 respawnScene==Abyss_08，等待 SHRINE SEQUENCE END 或 HERO RESPAWNING HERE；状态 11 Set Completed 写 completedSuperJumpSequence=true、SetDeathRespawn('Death Respawn Marker SequenceEnd')、SaveGame。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0013",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/_shared-index/scenes-22479045.sqlite",
+      "input_sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+      "location": {
+        "index": "scenes-22479045",
+        "scene": "Room_Diving_Bell_Abyss",
+        "path_id": "354",
+        "gate": "door_wakeOnGround",
+        "target_scene": null,
+        "entry_point": null
+      },
+      "observation": "Room_Diving_Bell_Abyss 有入口 gate door_wakeOnGround（354）与 left1→Abyss_03/door1；Fixed 版有 door_cinematicEnd（423）与 left1→Abyss_03/door2；Abyss_03 5746/5749 回连两版。",
+      "raw_path": "artifacts/game-scans/_shared-index/scenes-22479045.sqlite"
+    },
+    {
+      "evidence_id": "06-story-gates:e0014",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "HeroController",
+        "method": "System.Boolean HeroController::CanSuperJump()",
+        "il_offset": "IL_00C4"
+      },
+      "observation": "CIL 直接读 PlayerData.hasSuperJump 仅 3 处：CanSuperJump、GameManager.TimePasses（act3 enclaveNPC_songKnightFan）、PlayerData.CountGameCompletion；无 CIL 写，写入均在 PlayMaker。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fieldrefs/fieldrefs-all.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0015",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "GameManager",
+        "method": "System.Void GameManager::TimePasses()",
+        "il_offset": "IL_1BDA"
+      },
+      "observation": "TimePasses 写 BallowInSauna（IL_1BDA）与 BallowLeftSauna（IL_1C0D），属时间推进的桑拿移位，不是 BallowMovedToDivingBell 的写入者。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-GameManager-story.txt"
+    },
+    {
+      "evidence_id": "06-story-gates:e0016",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "HeroSlabCapture",
+        "method": "System.Void HeroSlabCapture::ApplyCaptured()",
+        "il_offset": "IL_0005"
+      },
+      "observation": "HeroSlabCapture.ApplyCaptured：CurrencyManager.TempStoreCurrency（IL_0005）、HeroController.MaxHealth、CloaklessCrest + BindOrbHudFrame.ForceNextInstant + ToolItemManager.AutoEquip(CloaklessCrest,true,true)（IL_001A-0022）、GameManager.SetDeathRespawnSimple('Caged Respawn Marker')（IL_0033）、PlayerData.respawnScene='Slab_03'（IL_0043）、mapZone=7（IL_0049）、DeliveryQuestItem.BreakAllNoEffects（IL_004E）。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-HeroSlabCapture-ApplyCaptured.txt"
+    },
+    {
+      "evidence_id": "06-story-gates:e0017",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "HeroSlabCapture",
+        "method": "System.Void HeroSlabCapture::ApplyCaptured()",
+        "il_offset": "callers"
+      },
+      "observation": "CIL 内无方法调用者；实际调用来自 PlayMaker CallStaticMethod（className=HeroSlabCapture、methodName=ApplyCaptured），位于 Bone_East_04c/Greymoor_05/Shadow_21 的 Slab Fly Large Cage FSM 状态 47。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/callers/callers-HeroSlabCapture__ApplyCaptured.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0018",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_east_04c.bundle",
+      "input_sha256": "0A511D3C58FAE65CCD74FF01C7BE1CE4F989AD21E531AD19DEC511732F196A42",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_east_04c.bundle",
+        "path_id": "2767",
+        "object_path": "Slab Fly Large Cage",
+        "fsm": "Control",
+        "state": "Start Caged Sequence",
+        "action_index": 2
+      },
+      "observation": "抓捕链：Stomp(21) CATCH→Catch Start(30)→Catch Land(31，DeliveryQuestItem.BreakAll)→Rune Flashes→Capture Flash→Wipe(45)→Audio Cut(46)→Is Cursed?(51)→FALSE→Pause(63)→Record if Challenge Heard(66，写 slabCaptor_heardChallenge/Rings)→Start Caged Sequence(47)：SetHeroCState(fakeHurt)、END FOLLOWERS INSTANT、disableSilkAbilities/disableInventory/disableSaveQuit/disablePause、CallStaticMethod HeroSlabCapture.ApplyCaptured、BeginSceneTransition Slab_03/door_slabCaged。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0019",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/greymoor_05.bundle",
+      "input_sha256": "6F26A57CD6E36A68001885F16A9F636A9F0C8C485BDEAAC93A8B614872FDF4E9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/greymoor_05.bundle",
+        "path_id": "10462",
+        "object_path": "Slab Fly Large Cage",
+        "fsm": "Control",
+        "state": "Start Caged Sequence",
+        "action_index": 2
+      },
+      "observation": "Greymoor_05 同一 Black Wipe Control FSM（10462）状态 47 使用相同 ApplyCaptured + Slab_03/door_slabCaged；Shadow_21 path 4377 同构，三处大型笼子共用抓捕。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0020",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_east_04c.bundle",
+      "input_sha256": "0A511D3C58FAE65CCD74FF01C7BE1CE4F989AD21E531AD19DEC511732F196A42",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_east_04c.bundle",
+        "path_id": "2767",
+        "object_path": "Slab Fly Large Cage",
+        "fsm": "Control",
+        "state": "Uncatch",
+        "action_index": 0
+      },
+      "observation": "状态 60 Uncatch：HeroController.RegainControl/StartAnimationControl、复原 disablePause/disableSilkAbilities、CallStaticMethod HeroSlabCapture.ResetQueue；只在未转场的异常/取消路径使用。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0021",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+      "input_sha256": "1C5C35E9F895F378DB46FC971D78CB7DC962C3801253A2E949FFF3CB166BDDA9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+        "path_id": "12772",
+        "object_path": "Event Control",
+        "fsm": "Control",
+        "state": "Idle",
+        "action_index": 0
+      },
+      "observation": "Slab_16 Event Control Init 用 CheckIfCrestEquipped 得 Is Cloakless、GetQuestState(Broodmother)、GetPlayerDataBool(defeatedBroodMother)；Idle 读 slab_cloak_battle_completed 与入口 gate（top1/left1/bot1）选择 Visit／Battle Cloaked／Battle Cloakless／Battle Completed。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0022",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+      "input_sha256": "1C5C35E9F895F378DB46FC971D78CB7DC962C3801253A2E949FFF3CB166BDDA9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+        "path_id": "12845",
+        "object_path": "Start Inspect",
+        "fsm": "Control",
+        "state": "Attack End",
+        "action_index": 0
+      },
+      "observation": "Slab_16 Start Inspect 状态 7 Attack End：CallStaticMethod ToolItemManager.ResetPreviousCrest、SetPlayerDataVariable(PreviousCrestID)、SetPlayerDataVariable(cloakOdour_slabFly)、HeroController.RestoreTempStoredCurrency、AutoEquipCrestV2；状态 12 Return to Cloakless 写 slab_cloak_battle_completed=false 并 AutoEquipCrest，注释说明该旗标在回到 Cloakless 时被反设。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0023",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+      "input_sha256": "1C5C35E9F895F378DB46FC971D78CB7DC962C3801253A2E949FFF3CB166BDDA9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+        "path_id": "13302",
+        "object_path": "Slab__0017_stone_wall",
+        "script": "BossScene",
+        "field": "setPDBoolOnEnd",
+        "value": "slab_cloak_battle_completed"
+      },
+      "observation": "Slab_16 BossScene 组件：13302 结束写 setPDBoolOnEnd=slab_cloak_battle_completed；13301 写 setExtraPDBoolOnEnd=slab_cloak_battle_completed，openGatesOnEnd=1；两条分支共用同一完成旗标。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0024",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+      "input_sha256": "1C5C35E9F895F378DB46FC971D78CB7DC962C3801253A2E949FFF3CB166BDDA9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+        "path_id": "12942",
+        "object_path": "Jail Gate Door - Persistent",
+        "fsm": "Control",
+        "state": "Open",
+        "action_index": 0
+      },
+      "observation": "牢门重开：12942 Idle 读 slab_cloak_gate_reopened，TINK DOWN→Check Hero Pos→Open，状态 4 写 slab_cloak_gate_reopened=true 并播放 Open。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0025",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+      "input_sha256": "1C5C35E9F895F378DB46FC971D78CB7DC962C3801253A2E949FFF3CB166BDDA9",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/slab_16.bundle",
+        "path_id": "14248",
+        "object_path": "Slab Lock (2)",
+        "fsm": "Control",
+        "state": "Set PD Bool",
+        "action_index": 2
+      },
+      "observation": "Slab Lock：状态 4 Has Key? 用 PlayerDataBoolTest 读 Required Key（本对象变量=HasSlabKeyB），YES→Map Bool To Key(StringSwitch)→Use Dialogue(DialogueYesNoItemV3，Key Item)→Set PD Bool 写对应 HasSlabKey*=true→Unlock。14248/14249 变量均为 HasSlabKeyB；Slab_03/05/14/15/21/23 的锁分别映射 A/B/C。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0026",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/aqueduct_04.bundle",
+      "input_sha256": "F61F059B337651DCA8B57A569404BD4D0B388C8D816CD2DEF547217EA2945FC1",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/aqueduct_04.bundle",
+        "path_id": "9477",
+        "object_path": "Collectable Item Pickup Slab Key",
+        "script": "PersistentBoolItem",
+        "field": "itemData.ID",
+        "value": "Collectable Item Pickup Slab Key"
+      },
+      "observation": "Aqueduct_04 唯一以 'Collectable Item Pickup Slab Key' 命名的拾取物：PersistentBoolItem ID='Collectable Item Pickup Slab Key'、SceneName='Aueduct_04'（数据内拼写），相邻 9345 DeactivateIfPlayerdataTrue boolName=HasSlabKeyC；item 指向外部 ItemData 资产（未解析）。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0027",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "PlayerData",
+        "method": "System.Void PlayerData::OnBeforeSave()",
+        "il_offset": "IL_0009"
+      },
+      "observation": "OnBeforeSave：若 slab_cloak_battle_completed=false 且当前场景 Slab_16 且 CurrentCrestID!=Cloakless 且 PreviousCrestID==Cloakless，则交换 Current/Previous（保存真实纹章）；否则若 IsCurrentCrestTemp=true，用 PreviousCrestID 还原并清空 PreviousCrestID/IsCurrentCrestTemp，最后 SendEquippedChangedEvent。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-PlayerData-save.txt"
+    },
+    {
+      "evidence_id": "06-story-gates:e0028",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/_shared-index/scenes-22479045.sqlite",
+      "input_sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+      "location": {
+        "index": "scenes-22479045",
+        "scene": "Slab_03",
+        "path_id": "14188",
+        "gate": "door_slabCaged",
+        "target_scene": null,
+        "entry_point": null
+      },
+      "observation": "Slab_03 入口 gate door_slabCaged（14188，is_door=1）为被抓捕后的原生落点；AreaTitleController（13908）把该 gate 列入 doorException。",
+      "raw_path": "artifacts/game-scans/_shared-index/scenes-22479045.sqlite"
+    },
+    {
+      "evidence_id": "06-story-gates:e0029",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/belltown_shrine.bundle",
+      "input_sha256": "4A3406F311B20F2C703FCDBC506F31794D641236E0CD37303BD080F946617317",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/belltown_shrine.bundle",
+        "path_id": "5979",
+        "object_path": "Spinner Boss",
+        "fsm": "Control",
+        "state": "Final Bind Burst",
+        "action_index": 0
+      },
+      "observation": "Belltown_Shrine Spinner Boss 状态 148 Final Bind Burst：SetPlayerDataBool(hasNeedolin=true)、spinnerDefeated=true、disablePause、RecordJournalKillV2；149 Fade To Black→151 Get Needolin（SpawnPowerUpGetMsg）→150 To Memory Scene（BeginSceneTransition Memory_Needolin/door_wakeOnGround）。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0030",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/belltown_shrine.bundle",
+      "input_sha256": "4A3406F311B20F2C703FCDBC506F31794D641236E0CD37303BD080F946617317",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/belltown_shrine.bundle",
+        "path_id": "5669",
+        "object_path": "Boss Scene",
+        "fsm": "Control",
+        "state": "Sequence End",
+        "action_index": 2
+      },
+      "observation": "Belltown_Shrine Boss Scene：Check State 读 spinnerDefeated/encounteredSpinner；状态 16 Sequence End 写 spinnerDefeated、EndQuest；随后状态 13 Has Needolin? 读 hasNeedolin：FALSE→Start Needolin Quest（BeginQuest），TRUE→Already Has Needolin（跳过接取）。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0031",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "HeroController",
+        "method": "System.Boolean HeroController::HasNeedolin()",
+        "il_offset": "IL_0006"
+      },
+      "observation": "hasNeedolin 的 CIL 读仅 HeroController.HasNeedolin、PlayerData.CountGameCompletion、MazeController.LinkDoors；无 CIL 写，写入在 Belltown_Shrine 5979 状态 148。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fieldrefs/fieldrefs-all.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0032",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_enclave.bundle",
+      "input_sha256": "F783FC9BB7E760A4E7EB3C30DC56E70D7F498B9CB23A6BD9C8F0B1369D6A46B2",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_enclave.bundle",
+        "path_id": "7847",
+        "object_path": "Enclave Simple NPC",
+        "fsm": "Met State",
+        "state": "Check",
+        "action_index": 1
+      },
+      "observation": "Song_Enclave 对象 7847 Met State：Check 读 defeatedLaceTower、HasMelodyArchitect、HasMelodyConductor、HasMelodyLibrarian（BoolTestMulti）；NOT HERE→Disable Self，FINISHED→Disable FSM。三项旋律被同时读取但仍是独立 PD 布尔。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0033",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/under_17.bundle",
+      "input_sha256": "25A3483A4BDEA07F44E03EDEA0B611B94B3622890E976E4932FF6A7174B44663",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/under_17.bundle",
+        "path_id": "8906",
+        "object_path": "Architect NPC",
+        "fsm": "Behaviour",
+        "state": "Melody Quest?",
+        "action_index": 0
+      },
+      "observation": "Under_17 Architect NPC 状态 21 Melody Quest? 读 HasMelodyArchitect、ArchitectMentionedMelody、ArchitectMelodyReturnSeen/Queued；状态 38 Melody Gained Convo? 读 HasMelodyArchitect+ArchitectMelodyGainSeen。均为读取，本对象无授予写入。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0034",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/hang_12.bundle",
+      "input_sha256": "380A1ED623F479442F453CD8B3D5E15AA5A5B9948AE9FDC9DD50B14CC1A2586D",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/hang_12.bundle",
+        "path_id": "3283",
+        "object_path": "Last Conductor NPC",
+        "fsm": "Dialogue",
+        "state": "Check Learned Melody",
+        "action_index": 0
+      },
+      "observation": "Hang_12 Last Conductor NPC 状态 19 Check Learned Melody 读 HasMelodyConductor，LEARNED→Set Learned Melody（OverrideNeedolinLoop.SetReverseSync）；无授予写入。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0035",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/library_08.bundle",
+      "input_sha256": "96AAADC485015FD950179BECEBDD402078F0583AA13DB1F3158B33B03BA63E94",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/library_08.bundle",
+        "path_id": "8972",
+        "object_path": "Librarian",
+        "fsm": "Dialogue",
+        "state": "Melody NoPlay Dlg",
+        "action_index": 0
+      },
+      "observation": "Library_08 Librarian 状态 39 Melody NoPlay Dlg 读 HasMelodyLibrarian；状态 42 Ask Melody 读 LibrarianAskedForMelody 并写 true；无 HasMelodyLibrarian 写入。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0036",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cog_dancers.bundle",
+      "input_sha256": "AEA22A2F51C3934B9237B2E432DF17358D5FD80A135C8F670C151544023BE6B8",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cog_dancers.bundle",
+        "path_id": "5640",
+        "object_path": "Boss Scene",
+        "fsm": "Sequence",
+        "state": "Break Lock Pt2",
+        "action_index": 2
+      },
+      "observation": "Cog_Dancers Boss Scene：Check 读 defeatedCogworkDancers；Defeated 读 UnlockedMelodyLift（UNLOCKED→Gates Opened；LOCKED→Gates Opened 2；LOCKED IN→Gates Closed）；状态 51 Break Lock Pt2 写 UnlockedMelodyLift=true、QueueSaveGameV2、BeginQuestV2（quest 为 FsmObject，ID 未解析）。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0037",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/tube_hub.bundle",
+      "input_sha256": "AE56E115979AB747BAD8DA47D5B5DB98C4CF8A5A9DB3B87DD09E75827D674D1E",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/tube_hub.bundle",
+        "path_id": "10644",
+        "object_path": "Set MelodyLiftCanReturn",
+        "script": "SetPlayerDataBool",
+        "field": "boolName",
+        "value": "MelodyLiftCanReturn"
+      },
+      "observation": "Tube_Hub 10644 为 SetPlayerDataBool，boolName=MelodyLiftCanReturn；Song_Tower_01 2732 状态 2 读该旗标选择 Not Returning 分支。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0038",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cog_09.bundle",
+      "input_sha256": "F8A3D74CEC34EB24511DE9AC79642511EB717323731E660F55A2E86D8A0DA814",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cog_09.bundle",
+        "path_id": "6654",
+        "object_path": "puzzle cylinders",
+        "fsm": "Cylinder States",
+        "state": "Wait For Notify",
+        "action_index": 0
+      },
+      "observation": "Cog_09 圆柱谜题状态 0 读 HasMelodyArchitect；CANCEL→Has Melody（跳过谜题），完成→Singing→…→Start Lock 写 disableInventory；谜题是 HasMelodyArchitect 的消费方而非授予点。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0039",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "GameManager",
+        "method": "System.Void GameManager::TimePasses()",
+        "il_offset": "IL_089B"
+      },
+      "observation": "HasMelodyArchitect/Conductor/Librarian 的 CIL 读仅 GameManager.TimePasses（IL_089B/08A8/08B5 与 21EA/21FD/2210）、TimePassesElsewhere(Conductor) 与 CheckSubQuestAchievements；无 CIL 写。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fieldrefs/fieldrefs-all.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0040",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_enclave.bundle",
+      "input_sha256": "F783FC9BB7E760A4E7EB3C30DC56E70D7F498B9CB23A6BD9C8F0B1369D6A46B2",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_enclave.bundle",
+        "path_id": "7925",
+        "object_path": "Enclave Caretaker",
+        "fsm": "Dialogue",
+        "state": "Wish Granted",
+        "action_index": 0
+      },
+      "observation": "Song_Enclave Enclave Caretaker 状态 36 Wish Granted：SetPlayerDataVariable(soulSnareReady=true)、DeliveryQuestItem.ClearGenericQuests、EndQuest；状态 38 Gone? 读 soulSnareReady 隐藏 NPC。soulSnareReady 无 CIL 引用，唯一静态写入在此。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0041",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+      "input_sha256": "8431D7F0CC7275CEFFED7D8AF4CAD216948DED98093F922E66C8C2933DBA84D8",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+        "path_id": "10976",
+        "object_path": "Death Sequence",
+        "fsm": "Control",
+        "state": "Path Check",
+        "action_index": 0
+      },
+      "observation": "Cradle_03 Death Sequence Init 用 GetPlayerDataBool(soulSnareReady) 初始化 Soul Snare Ready；状态 52 Path Check：FINISHED→Death Slashes Up（普通死亡路径），EMBRACE→Death Slashes Up E（拥抱路径）。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0042",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+      "input_sha256": "8431D7F0CC7275CEFFED7D8AF4CAD216948DED98093F922E66C8C2933DBA84D8",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+        "path_id": "10976",
+        "object_path": "Death Sequence",
+        "fsm": "Control",
+        "state": "To End Cinematic A",
+        "action_index": 3
+      },
+      "observation": "普通死亡链 Bind 1..4→Final Bind(24)→25 To End Cinematic A：SetEndingCompleted(ENDING_A)、ReportGameEnding、MenuStyleUnlockAction、GameManager.ChangeToScene；状态 15 To Bind 2 另写 UnlockSilkFinalCutscene=true。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0043",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+      "input_sha256": "8431D7F0CC7275CEFFED7D8AF4CAD216948DED98093F922E66C8C2933DBA84D8",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+        "path_id": "10976",
+        "object_path": "Death Sequence",
+        "fsm": "Control",
+        "state": "To End Cinematic B",
+        "action_index": 3
+      },
+      "observation": "EMBRACE 链 53→55→56→57→58 Snap To White→61 Fade To Black→59 To End Cinematic B：SetEndingCompleted(ENDING_B)、ReportGameEnding，无 StartBlackThreadWorld。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0044",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+      "input_sha256": "8431D7F0CC7275CEFFED7D8AF4CAD216948DED98093F922E66C8C2933DBA84D8",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+        "path_id": "10976",
+        "object_path": "Death Sequence",
+        "fsm": "Control",
+        "state": "To End Cinematic C",
+        "action_index": 7
+      },
+      "observation": "Soul Snare/Needolin 链 Needolin Strum(27)→Void Appear(30)→…→Black Out(50)→Audio End(63)→51 To End Cinematic C：SetEndingCompleted(ENDING_C)、ReportGameEnding，并 CallMethodProper GameManager.StartBlackThreadWorld（转第三幕）。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0045",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+      "input_sha256": "8431D7F0CC7275CEFFED7D8AF4CAD216948DED98093F922E66C8C2933DBA84D8",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/cradle_03.bundle",
+        "path_id": "10942",
+        "object_path": "Death Sequence Cursed",
+        "fsm": "Contorl",
+        "state": "To Ending D",
+        "action_index": 7
+      },
+      "observation": "Cradle_03 第二控制器（Death Sequence Cursed，10942）状态 7 To Ending D：SetPlayerDataBool(isInvincible)、ReportGameEnding、SetEndingCompleted(ENDING_D)、GameManager.ChangeToScene。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0046",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "GameManager",
+        "method": "System.Void GameManager::StartBlackThreadWorld()",
+        "il_offset": "IL_0007"
+      },
+      "observation": "StartBlackThreadWorld：PlayerData.blackThreadWorld=true（IL_0007），act3_wokeUp=false（IL_0013）；CIL 内无调用者，唯一触发为 Cradle_03 Ending C 的 CallMethodProper。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-GameManager-story.txt"
+    },
+    {
+      "evidence_id": "06-story-gates:e0047",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_tower_destroyed.bundle",
+      "input_sha256": "AAF7F5BECFA0E7F3EA1E4AFE4F2F770D3C9F74B71019F9E3B6BE65D32368A59D",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_tower_destroyed.bundle",
+        "path_id": "3836",
+        "object_path": "Act3 Intro Cutscene",
+        "fsm": "Control",
+        "state": "End",
+        "action_index": 0
+      },
+      "observation": "Song_Tower_Destroyed Act3 Intro Cutscene：Init 读 act3_wokeUp（true→Completed 直接结束）；否则 Hornet Down→…→状态 5 End 写 act3_wokeUp=true、bindCutscenePlayed=true、blackThreadWorld=true，SetDeathRespawnMarker，BeginQuestV2，SaveGameV2。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0048",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_enclave.bundle",
+      "input_sha256": "F783FC9BB7E760A4E7EB3C30DC56E70D7F498B9CB23A6BD9C8F0B1369D6A46B2",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_enclave.bundle",
+        "path_id": "7813",
+        "object_path": "door_act3_wakeUp",
+        "fsm": "Cutscene Control",
+        "state": "End",
+        "action_index": 0
+      },
+      "observation": "Song_Enclave door_act3_wakeUp Cutscene Control 状态 9 End：SetDeathRespawnMarker（当前场景）、写 act3_enclaveWakeSceneCompleted=true、act3MapUpdated=true、BeginQuestV2、SaveGame、DoGameMapUpdate；入口 gate door_act3_wakeUp 仅由 Song_25 的 BeginSceneTransition 使用。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0049",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_25.bundle",
+      "input_sha256": "3223BE98891BF674CCD9F41B732C48EF49471F867ED7CF2FC92D9D3216CB0B5F",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/song_25.bundle",
+        "path_id": "10618",
+        "object_path": "Weakness Scene Act3 Final",
+        "fsm": "Control",
+        "state": "To Enclave Scene",
+        "action_index": 1
+      },
+      "observation": "Song_25 Weakness Scene Act3 Final：Init 读 blackThreadWorld 与 act3_enclaveWakeSceneCompleted（ACTIVATED→Deactivate）；弱化行走段结束状态 25 To Enclave Scene：BeginSceneTransition Song_Enclave/door_act3_wakeUp。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0050",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+      "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+      "location": {
+        "assembly": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll",
+        "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+        "type": "GameManager",
+        "method": "System.Void GameManager::StartAct3()",
+        "il_offset": "IL_0006"
+      },
+      "observation": "StartAct3 只在 RunContinueGame 协程（GameManager/<RunContinueGame>d__474.MoveNext IL_0138）调用：respawnScene='Song_Tower_Destroyed'、respawnMarkerName='Death Respawn Marker Init'、respawnType=0、mapZone=29、extraRestZone=0，EndQuest('Silk Defeat Snare')，bindCutscenePlayed=false，SeenLastJudgeGateOpen=true，DeliveryQuestItem.BreakAllNoEffects，AutoEquip(HunterCrest3/2/1)，BeginQuest。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/il-GameManager-story.txt"
+    },
+    {
+      "evidence_id": "06-story-gates:e0051",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_05_boss.bundle",
+      "input_sha256": "5E4295A07D74EA256169E6E9BD95B33D5B81ED2CEE92FE4DC08004E54964FDFF",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_05_boss.bundle",
+        "path_id": "844",
+        "object_path": "Boss Scene",
+        "fsm": "Battle End",
+        "state": "End",
+        "action_index": 0
+      },
+      "observation": "Bone_05_boss 状态 2 End：写 defeatedBellBeast=true、bonebottomQuestBoardFixed=true，BG OPEN；状态 910 Beast Anim 状态 7 Battle Start 写 encounteredBellBeast=true。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0052",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_05.bundle",
+      "input_sha256": "F50A4654B6C8E88DBA8FBDB0074FAB4AAF739E52DE80AE5282FF8D3CCD36834C",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_05.bundle",
+        "path_id": "6301",
+        "object_path": "Boss Additive Loader",
+        "script": "SceneLoader",
+        "field": "tests.defeatedBellBeast",
+        "value": "false"
+      },
+      "observation": "Bone_05 Boss Additive Loader（6301）在 defeatedBellBeast=false 时加载 Bone_05_boss；Bellway Additive Loader（6283）在 defeatedBellBeast=true 时加载 Bone_05_bellway。首胜直接改变本场景 additive 场景，即交通/地形入口。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0053",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_05_boss.bundle",
+      "input_sha256": "5E4295A07D74EA256169E6E9BD95B33D5B81ED2CEE92FE4DC08004E54964FDFF",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bone_05_boss.bundle",
+        "path_id": "845",
+        "object_path": "Boss Scene",
+        "script": "DeactivateIfPlayerdataTrue",
+        "field": "boolName",
+        "value": "defeatedBellBeast"
+      },
+      "observation": "Bone_05_boss 的 DeactivateIfPlayerdataTrue boolName=defeatedBellBeast；首胜后该对象隐藏，与 loader 分支一致。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0054",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bonetown.bundle",
+      "input_sha256": "689E55F0400E7FD2DCD03DA2D8A1CA6402214833F22FDF51EF02433BCEDACD47",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bonetown.bundle",
+        "path_id": "19665",
+        "object_path": "Boss Loader",
+        "script": "PlayerDataTestResponse",
+        "field": "playerDataTest.FieldName",
+        "value": "defeatedBellBeast"
+      },
+      "observation": "Bonetown 19665 的 PlayerDataTestResponse 在 defeatedBellBeast=true 时激活/停用不同对象；19700 Mapper Control、19838 Fixer、19839 Churchkeeper 的对话分支同样读 defeatedBellBeast。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0055",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_judge_arena.bundle",
+      "input_sha256": "11CA8EFFDE8301745C8F32D901F6BC7C79CECD706D5047146B7F70CFE7469217",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_judge_arena.bundle",
+        "path_id": "4466",
+        "object_path": "Boss Scene",
+        "fsm": "Control",
+        "state": "Init",
+        "action_index": 14
+      },
+      "observation": "Coral_Judge_Arena Boss Scene Init 依次读 defeatedLastJudge（DEFEATED→Defeated）、blackThreadWorld（BLACK THREAD→Set Black Thread）、encounteredLastJudge；状态 15 Gate Open Scene 写 SeenLastJudgeGateOpen=true 并开门；状态 18 Cinematic Ended 写 SeenLastJudgeGateOpen、visitedGrandGate；19 Next Scene→Coral_10/left_firstEntrance。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0056",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_judge_arena.bundle",
+      "input_sha256": "11CA8EFFDE8301745C8F32D901F6BC7C79CECD706D5047146B7F70CFE7469217",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_judge_arena.bundle",
+        "path_id": "4466",
+        "object_path": "Boss Scene",
+        "fsm": "Control",
+        "state": "Set Black Thread",
+        "action_index": 0
+      },
+      "observation": "状态 37 Set Black Thread 在 blackThreadWorld 下写 encounteredLastJudge=true、defeatedLastJudge=true、SeenLastJudgeGateOpen=true（第三幕回退补写），说明 defeatedLastJudge 也可由幕切换而非首胜写入。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0057",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_judge_arena.bundle",
+      "input_sha256": "11CA8EFFDE8301745C8F32D901F6BC7C79CECD706D5047146B7F70CFE7469217",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_judge_arena.bundle",
+        "path_id": "5221",
+        "object_path": "Attack Detector",
+        "fsm": "FSM",
+        "state": "Complete Check",
+        "action_index": 0
+      },
+      "observation": "Coral_Judge_Arena Attack Detector 状态 0 Complete Check 读 SeenLastJudgeGateOpen 并在 GATE ENTRY 时 EndQuestV2，使大门任务跟随 Seen 旗标完成。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0058",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_19.bundle",
+      "input_sha256": "E82A26C964D1221C2A376F452CE0ED6DBFF368D1D6C1B52D97F010C4B025424A",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_19.bundle",
+        "path_id": "11835",
+        "object_path": "Encounter Scene Control",
+        "fsm": "Control",
+        "state": "Check",
+        "action_index": 0
+      },
+      "observation": "Coral_19 Encounter Scene Control 以 BoolNoneTrue(encounteredLace1, encounteredLaceBlastedBridge, laceMeetCitadel, defeatedLastJudge, defeatedCoralDrillerSolo, blackThreadWorld) 选择附加场景，defeatedLastJudge 是遭遇/交通选择输入。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/fsm-detail/fsm-detail.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0059",
+      "status": "observed",
+      "input_path": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_38.bundle",
+      "input_sha256": "CC3D609F34EA5AE0F62E024639F909616346B712DF9AA5F902B7AD767738073C",
+      "location": {
+        "bundle": "../../SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/coral_38.bundle",
+        "path_id": "8979",
+        "object_path": "song_bridge_pole_large (1)",
+        "script": "PersistentBoolItem",
+        "field": "saveCondition.FieldName",
+        "value": "defeatedLastJudge"
+      },
+      "observation": "Coral_38 与 Coral_03 的多处 PersistentBoolItem saveCondition 读 defeatedLastJudge；Coral_10 closed gate/Big Battle Gate 的 boolName 也读该旗标，属首胜后的永久地形/门状态。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/scene-strings-story-scenes.json"
+    },
+    {
+      "evidence_id": "06-story-gates:e0060",
+      "status": "observed",
+      "input_path": "artifacts/game-scans/_shared-index/scenes-22479045.sqlite",
+      "input_sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+      "location": {
+        "index": "scenes-22479045",
+        "scene": "Bone_05",
+        "path_id": "7028",
+        "gate": "door_cinematicEnd",
+        "target_scene": null,
+        "entry_point": null
+      },
+      "observation": "Bone_05 有 door_cinematicEnd（7028）与 door_fastTravelExit（7029，is_door）；Bone_05_boss 无独立转场，靠 additive loader 切换。",
+      "raw_path": "artifacts/game-scans/_shared-index/scenes-22479045.sqlite"
+    },
+    {
+      "evidence_id": "06-story-gates:e0061",
+      "status": "observed",
+      "input_path": "src/SilkConnect/Progress/ProgressCatalog.cs",
+      "input_sha256": "1D4E09B580A76E213BA71A5E0AF840EDE513A4D2B051B7D45E8EF3114DBE4D33",
+      "location": {
+        "file": "src/SilkConnect/Progress/ProgressCatalog.cs",
+        "symbol": "GatedAbilities/MovementAbilities"
+      },
+      "observation": "现有实现把 SilkSoar/Clawline/FaydownCloak/Needolin 列为 GatedAbilitySource（hasSuperJump/hasHarpoonDash/hasDoubleJump/hasNeedolin + SilkConnect receipt），MovementAbilities 含 SwiftStep/ClingGrip；潜水钟钥匙由 DivingBellKeyProgress 单独处理。",
+      "raw_path": "src/SilkConnect/Progress/ProgressCatalog.cs"
+    },
+    {
+      "evidence_id": "06-story-gates:e0062",
+      "status": "observed",
+      "input_path": "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+      "input_sha256": "73562541C17A5A63C532287AA797CAED73660DF1347497D9F8951581B34DB41E",
+      "location": {
+        "file": "src/SilkConnect/Progress/GatedAbilityProgress.cs",
+        "symbol": "RecordEligibility"
+      },
+      "observation": "GatedAbilityProgress.RecordEligibility 只在 HasNativeGrant=false 时写 SceneData PersistentBool(SceneName=SilkConnect, ID=receipt)；注释明确只有原生序列授予能力，不写原生 PlayerData 旗标。",
+      "raw_path": "src/SilkConnect/Progress/GatedAbilityProgress.cs"
+    },
+    {
+      "evidence_id": "06-story-gates:e0063",
+      "status": "observed",
+      "input_path": "src/SilkConnect/Progress/DivingBellKeyProgress.cs",
+      "input_sha256": "E23274EC130C260293FBF7C02F155571F6263E9C083ACD1303C9C89826599691",
+      "location": {
+        "file": "src/SilkConnect/Progress/DivingBellKeyProgress.cs",
+        "symbol": "BeforeNativeReward"
+      },
+      "observation": "DivingBellKeyProgress 以 Harmony 前缀拦截 Dock_12 Ballow Diving Bell NPC 的 Give Key CollectableItemCollect：仅当 BallowGivenKey 为真且 receipt 不存在时发放共享钥匙并保留对话；HasClaim=BallowGivenKey||receipt。它只处理钥匙物品，不处理 BallowMovedToDivingBell 或 hasSuperJump。",
+      "raw_path": "src/SilkConnect/Progress/DivingBellKeyProgress.cs"
+    },
+    {
+      "evidence_id": "06-story-gates:e0064",
+      "status": "observed",
+      "input_path": "src/SilkConnect/Progress/ProgressRuntime.cs",
+      "input_sha256": "3957B5E2B4FAB243F4D7843757B224B0B2D42EF789DFA80EF647041E625A3216",
+      "location": {
+        "file": "src/SilkConnect/Progress/ProgressRuntime.cs",
+        "symbol": "TryGrantCollectable"
+      },
+      "observation": "ProgressRuntime 的 receipt/persistent bool 机制在 SceneData 中记录共享来源；不修改 hasSuperJump/hasNeedolin/soulSnareReady 等原生剧情旗标。",
+      "raw_path": "src/SilkConnect/Progress/ProgressRuntime.cs"
+    },
+    {
+      "evidence_id": "06-story-gates:e0065",
+      "status": "observed",
+      "input_path": "..\\..\\..\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\globalgamemanagers",
+      "input_sha256": "6B68A9CAFD0856EFC8357AF92F939E80564C361F77FB2C61AB067BB59356DA49",
+      "location": {
+        "file": "Hollow Knight Silksong_Data/globalgamemanagers",
+        "field": "Unity version header",
+        "value": "6000.0.50f1-uum-100966-branch1",
+        "assembly_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+        "assembly_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee"
+      },
+      "observation": "本轮从 globalgamemanagers 头部读到 Unity 6000.0.50f1-uum-100966-branch1；Assembly-CSharp SHA-256 与 MVID 见 location，与 scripts/game-target.json 一致（baseline_match=true）。",
+      "raw_path": "artifacts/game-scans/06-story-gates/20261130T161311Z-6a1f0d37/raw/input-hashes.json"
+    }
+  ],
+  "unknowns": [
+    {
+      "unknown_id": "u001",
+      "question": "HasSlabKeyA/HasSlabKeyB 的钥匙拾取写入点在哪里？",
+      "reason": "本轮场景字符串中 A/B 仅出现在 Slab Lock 的 Required Key/Set PD Bool 与变量表；Aqueduct_04 只找到 HasSlabKeyC 的 Slab Key 拾取。A/B 可能来自笼内掉落物或任务奖励，未在场景 FSM/CIL 中定位。",
+      "evidence_ids": [
+        "06-story-gates:e0025",
+        "06-story-gates:e0026",
+        "06-story-gates:e0021"
+      ],
+      "next_probe": "以只读方式解析 CollectableItem/ItemData 外部资产与 Slab_03/05/14/15/21/23 全部 CollectableItemPickup 的 playerDataBool/persistent ID，或对照正常存档 HasSlabKeyA/B 的获取时点。"
+    },
+    {
+      "unknown_id": "u002",
+      "question": "三把 Slab Key 共用库存条目与 HasSlabKeyA/B/C 的精确对应关系是什么？",
+      "reason": "锁的 FSM 使用 Key Item 对象（DialogueYesNoItemV3）与独立 PD 布尔；库存条目名称只在 Aqueduct_04 拾取物上出现。静态无法证明每把钥匙消耗/去重是否共享同一 item 计数。",
+      "evidence_ids": [
+        "06-story-gates:e0025",
+        "06-story-gates:e0026"
+      ],
+      "next_probe": "解析 'Key Item' 指向的 ItemData 资产 ID，并核对 CollectableItemCollect/DialogueYesNoItemV3 对道具数量的判定。"
+    },
+    {
+      "unknown_id": "u003",
+      "question": "HasMelodyArchitect/HasMelodyConductor/HasMelodyLibrarian 的原生授予节点在哪里？",
+      "reason": "三旗标在场景 FSM 中只被读取（Under_17/Hang_12/Library_08/Song_Enclave/Cog_09），CIL 无写入；可能由支线任务完成回调或动态 boolName 写入。",
+      "evidence_ids": [
+        "06-story-gates:e0033",
+        "06-story-gates:e0034",
+        "06-story-gates:e0035",
+        "06-story-gates:e0039"
+      ],
+      "next_probe": "查 FullQuestBase/TryEndQuest 奖励配置与 il-string-literals 之外的反射/Quest 资产；或对照三任务的完成记录与旗标时点。"
+    },
+    {
+      "unknown_id": "u004",
+      "question": "UnlockedMelodyLift 的 BeginQuestV2 任务 ID 与三项旋律是否参与解锁条件？",
+      "reason": "Cog_Dancers 5640 状态 51 的 BeginQuestV2 quest 是 FsmObject，未在字符串中；GameManager.TimePasses 只把 UnlockedMelodyLift 用于 Pilby 放置，不是解锁条件。",
+      "evidence_ids": [
+        "06-story-gates:e0036",
+        "06-story-gates:e0039"
+      ],
+      "next_probe": "解析 Cog_Dancers 5640 Quest 对象到任务资产，检查接取条件是否引用三项旋律或 defeatedCogworkDancers。"
+    },
+    {
+      "unknown_id": "u005",
+      "question": "Belltown_Shrine 5669 的 Start Needolin Quest 任务 ID 是什么？",
+      "reason": "状态 15 的 BeginQuest 使用 FsmObject，未暴露字符串；状态 16 Sequence End 的 EndQuest 同样未暴露任务名。",
+      "evidence_ids": [
+        "06-story-gates:e0030"
+      ],
+      "next_probe": "解析 Belltown_Shrine 5669 的 Quest 变量对象，或对照正常档首胜后的任务日志。"
+    },
+    {
+      "unknown_id": "u006",
+      "question": "Ending C 之后玩家如何进入 Song_Tower_Destroyed？",
+      "reason": "Cradle_03 状态 51 只调用 StartBlackThreadWorld 并 ChangeToScene（参数为 FsmObject/未解析），Song_Tower_Destroyed 的 doors 只回连 Cog_09_Destroyed/Cradle_01_Destroyed；StartAct3 仅在 ContinueGame 读取存档时执行。",
+      "evidence_ids": [
+        "06-story-gates:e0044",
+        "06-story-gates:e0046",
+        "06-story-gates:e0050"
+      ],
+      "next_probe": "读取 Cradle_03 10976 状态 51 的 ChangeToScene 参数（FsmObject/字符串变量）与 StartAct3 的调用时机，实机对照转幕后的落点。"
+    },
+    {
+      "unknown_id": "u007",
+      "question": "结局分支的 UnlockSilkFinalCutscene 与结局选择的具体语义？",
+      "reason": "UnlockSilkFinalCutscene 由 10976 状态 15 写 true，但 CIL 只在 SilkSpool/SilkChunk 中读取，未发现与结局 A/B/C 的直接判定；该名字可能与丝轴容量相关。",
+      "evidence_ids": [
+        "06-story-gates:e0042",
+        "06-story-gates:e0041"
+      ],
+      "next_probe": "核对 SilkSpool 使用该字段的语义与 Cradle_03 状态 15 的前置条件。"
+    },
+    {
+      "unknown_id": "u008",
+      "question": "提前共享 hasSuperJump 时 Abyss_08 的逃离 tendril 是否仍可触发？",
+      "reason": "神龛 Collected Check 会跳过 SHRINE SEQUENCE END；8675 的 Idle 主要等待该事件或 HERO RESPAWNING HERE。静态无法证明玩家能否以其它入口触发 tendril。",
+      "evidence_ids": [
+        "06-story-gates:e0011",
+        "06-story-gates:e0012"
+      ],
+      "next_probe": "隔离档把 hasSuperJump 置 true 后从原生入口进入 Abyss_08，观察 8675 是否进入 Tendrils Up；只记录，不修存档。"
+    },
+    {
+      "unknown_id": "u009",
+      "question": "被捕期间收到共享纹章/装备时，OnBeforeSave 的交换与 IsCurrentCrestTemp 还原顺序如何影响最终存档？",
+      "reason": "OnBeforeSave 有两条互斥分支（Slab_16 特判与 IsCurrentCrestTemp），本轮只做静态阅读，未证明共享注入发生在哪个存档时点。",
+      "evidence_ids": [
+        "06-story-gates:e0027",
+        "06-story-gates:e0016",
+        "06-story-gates:e0022"
+      ],
+      "next_probe": "隔离档在 Slab_16 被捕态注入纹章同步并触发保存，比较 CurrentCrestID/PreviousCrestID/IsCurrentCrestTemp 的前后值。"
+    },
+    {
+      "unknown_id": "u010",
+      "question": "slab_cloak_battle_completed 在正常逃脱后最终应为 true 还是 false？",
+      "reason": "BossScene 13301/13302 结束时写 true，12845 状态 12 Return to Cloakless 又写 false 并注释说明反设；两者是否都执行取决于玩家是否进入该分支。",
+      "evidence_ids": [
+        "06-story-gates:e0023",
+        "06-story-gates:e0022",
+        "06-story-gates:e0021"
+      ],
+      "next_probe": "对照正常通关档在离开 Slab_16 后的该字段值，或隔离档记录 12772/12845 的状态切换顺序。"
+    },
+    {
+      "unknown_id": "u011",
+      "question": "defeatedLastJudge 的常规首胜写入点在哪里？",
+      "reason": "场景字符串只显示 4466 状态 37（第三幕补写）与其他读取；正常战斗死亡后的写入可能通过动态 boolName/HealthManager 或任务回调，未定位。",
+      "evidence_ids": [
+        "06-story-gates:e0055",
+        "06-story-gates:e0056",
+        "06-story-gates:e0058"
+      ],
+      "next_probe": "扫描 Last Judge HealthManager/死亡 FSM 的全部 SetPlayerDataBool 参数对象，或对照首胜前后存档字段。"
+    },
+    {
+      "unknown_id": "u012",
+      "question": "共享 Slab Key 与协议 26 的 '牢狱三把 Slab Key 按原边界留本地' 表述是否一致？",
+      "reason": "TODO 牢狱段写三把钥匙按独立来源同步与去重，协议 26 摘要写按原边界留本地；两者对是否共享存在不同表述。",
+      "evidence_ids": [
+        "06-story-gates:e0025",
+        "06-story-gates:e0026",
+        "06-story-gates:e0063"
+      ],
+      "next_probe": "由产品/协议负责人裁定；本扫描不启用同步。"
+    }
+  ],
+  "policy_questions": [
+    {
+      "question_id": "pq001",
+      "question": "三把 Slab Key 的共享边界：按 HasSlabKeyA/B/C 三项独立来源同步，还是只同步共用库存条目 'Slab Key'，还是保持本地？",
+      "options": [
+        "按三个独立来源（HasSlabKeyA/B/C）分别同步与去重",
+        "只同步库存条目 'Slab Key'，本档锁仍按本地 HasSlabKey* 判定",
+        "保持本地，不同步（协议 26 当前摘要）"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0025",
+        "06-story-gates:e0026",
+        "06-story-gates:e0063"
+      ]
+    },
+    {
+      "question_id": "pq002",
+      "question": "提前共享的 hasSuperJump/hasNeedolin/soulSnareReady 是否允许改写本档剧情分支，还是只记录资格、等本档原生节点？",
+      "options": [
+        "只记录共享资格（现有 GatedAbilityProgress 方向）",
+        "直接写原生旗标并接受剧情跳段",
+        "按能力分策略（如针琴可提前、灵魂陷阱不可）"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0011",
+        "06-story-gates:e0030",
+        "06-story-gates:e0040",
+        "06-story-gates:e0062"
+      ]
+    }
+  ],
+  "runtime_cases": [
+    {
+      "case_id": "rt.diving-bell.first-dive",
+      "preconditions": "隔离档：BallowGivenKey=true（或共享 Dock Key receipt），hasSuperJump=false，BallowMovedToDivingBell=true，未完成首次下潜。",
+      "native_entry": "Dock_12 door1 → Room_Diving_Bell left1，坐潜水钟选择下潜。",
+      "steps": [
+        "与 Ballow 对话确认已给钥匙/已移位",
+        "进入钟内触发 Going Down",
+        "等待首次 Abyss 醒来",
+        "与深渊神龛交互完成绑定/授予",
+        "走逃离段"
+      ],
+      "observations": [
+        "hasSuperJump 在神龛前保持 false",
+        "下潜进入 Room_Diving_Bell_Abyss/door_wakeOnGround",
+        "醒来后 SaveGame 发生",
+        "神龛授予后 SetBenchRespawn + SaveGameV2",
+        "逃离完成 completedSuperJumpSequence=true 且复活点更新为 SequenceEnd"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0007",
+        "06-story-gates:e0009",
+        "06-story-gates:e0010",
+        "06-story-gates:e0012"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "rt.diving-bell.early-superjump",
+      "preconditions": "隔离档：hasSuperJump 由共享/调试提前为 true，BallowMovedToDivingBell 状态任选，未完成神龛与逃离。",
+      "native_entry": "Dock_12 door1 → Room_Diving_Bell，或直接从 Abyss_08 入口。",
+      "steps": [
+        "进入钟内触发 Going Down",
+        "观察落点 gate",
+        "到 Abyss_08 神龛交互",
+        "尝试原生逃离"
+      ],
+      "observations": [
+        "落点是否为 Room_Diving_Bell_Abyss_Fixed/door_cinematicEnd",
+        "神龛是否直接走 Ability Collected",
+        "是否出现 SHRINE SEQUENCE END / tendril 是否升起",
+        "completedSuperJumpSequence 与复活点"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0008",
+        "06-story-gates:e0011",
+        "06-story-gates:e0012"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "rt.slab.capture-escape",
+      "preconditions": "隔离档：可进入 Bone_East_04c/Greymoor_05/Shadow_21 大型笼子，披风/纹章与货币为普通状态，HasSlabKey* 至少一把为 true。",
+      "native_entry": "从原生场景走进 Slab Fly Large Cage 触发抓捕。",
+      "steps": [
+        "被 Stomp 抓住",
+        "观察 Slab_03/door_slabCaged 醒来",
+        "检查货币/纹章/任务物品",
+        "进入 Slab_16 战斗与牢门",
+        "使用钥匙开锁并走原生出口"
+      ],
+      "observations": [
+        "respawnScene=Slab_03 与 Caged Respawn Marker",
+        "CurrentCrestID=Cloakless、PreviousCrestID 保留",
+        "货币暂存值",
+        "slab_cloak_battle_completed/encountered/gate_reopened 的切换",
+        "取回后 CurrentCrestID 恢复"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0016",
+        "06-story-gates:e0018",
+        "06-story-gates:e0022",
+        "06-story-gates:e0027",
+        "06-story-gates:e0025"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "rt.belltown.needolin",
+      "preconditions": "隔离档：spinnerDefeated=false，hasNeedolin=false；另一档 hasNeedolin 已由共享提前为 true。",
+      "native_entry": "Belltown_Shrine top1/right1 进入 Boss。",
+      "steps": [
+        "击败 Spinner/Widow",
+        "观察 Fade→Get Needolin→Memory_Needolin",
+        "回到 Boss Scene 观察 Has Needolin? 分支"
+      ],
+      "observations": [
+        "hasNeedolin/spinnerDefeated 写入",
+        "是否进入 Memory_Needolin",
+        "首胜前 hasNeedolin=true 时是否跳过 Start Needolin Quest"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0029",
+        "06-story-gates:e0030"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "rt.melody.lift",
+      "preconditions": "隔离档：defeatedCogworkDancers=false，UnlockedMelodyLift=false，三项旋律按正常进度部分/全部为 true。",
+      "native_entry": "Song_Tower_01/door_cutsceneEndLaceTower → Cog_Dancers/door_arriveFromTower。",
+      "steps": [
+        "击败 Cogwork Dancers",
+        "观察 Break Lock Pt2 解锁",
+        "乘升降机往返",
+        "检查 Song_Tower_01 的 MelodyLiftCanReturn 分支"
+      ],
+      "observations": [
+        "UnlockedMelodyLift 写入与 QueueSaveGameV2",
+        "Gates Opened/Opened 2 分支",
+        "MelodyLiftCanReturn 的往返",
+        "三项旋律旗标是否影响解锁"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0036",
+        "06-story-gates:e0037",
+        "06-story-gates:e0032"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "rt.cradle.endings-act3",
+      "preconditions": "隔离档：soulSnareReady=true 与 false 两档；act3 队友/第一幕存档各一。",
+      "native_entry": "Cradle_03 left2→Cradle_02 / right2→Tube_Hub 进入终局。",
+      "steps": [
+        "触发 Death Sequence",
+        "分别走普通/拥抱/Needolin 分支",
+        "观察结局记录与世界布尔",
+        "在 act3 存档进入 Song_Tower_Destroyed/Song_25/Song_Enclave"
+      ],
+      "observations": [
+        "CompletedEndings/LastCompletedEnding",
+        "blackThreadWorld/act3_wokeUp/act3_enclaveWakeSceneCompleted",
+        "复活点 Song_Tower_Destroyed/Song_Enclave",
+        "SaveGameV2/SaveGame 时机"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0041",
+        "06-story-gates:e0042",
+        "06-story-gates:e0043",
+        "06-story-gates:e0044",
+        "06-story-gates:e0045",
+        "06-story-gates:e0047",
+        "06-story-gates:e0048",
+        "06-story-gates:e0049",
+        "06-story-gates:e0050"
+      ],
+      "status": "not_run"
+    },
+    {
+      "case_id": "rt.firstkill.terrain",
+      "preconditions": "隔离档：defeatedBellBeast=false 与 true 两档；defeatedLastJudge=false 与 true 两档。",
+      "native_entry": "Bone_05/door_cinematicEnd 与 Coral_Judge_Arena/right1。",
+      "steps": [
+        "进入 Bone_05 观察 additive loader",
+        "击败 Bell Beast 后重进",
+        "进入 Coral_Judge_Arena 击败/跳过 Last Judge",
+        "检查 Coral_10 门与 Coral_19 附加场景"
+      ],
+      "observations": [
+        "Bone_05_boss vs Bone_05_bellway 加载",
+        "defeatedBellBeast/bonebottomQuestBoardFixed",
+        "SeenLastJudgeGateOpen 与门状态",
+        "defeatedLastJudge 对 Coral_19/Coral_10 的影响"
+      ],
+      "evidence_ids": [
+        "06-story-gates:e0051",
+        "06-story-gates:e0052",
+        "06-story-gates:e0055",
+        "06-story-gates:e0058",
+        "06-story-gates:e0059"
+      ],
+      "status": "not_run"
+    }
+  ]
+}

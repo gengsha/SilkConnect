@@ -1,0 +1,61 @@
+#if WITH_SSMP
+// HC v0.3.3 PositionInterpolation adaptation; see PositionHistory.cs and the
+// provenance record. Copyright the original authors. GPL-3.0-only.
+using UnityEngine;
+namespace SilkConnect.Combat;
+
+internal sealed class ReplicaMotion : MonoBehaviour
+{
+    private readonly PositionHistory history = new();
+    private Transform? parent;
+    internal bool WorldSpace = true;
+    internal bool PredictPlayer;
+    internal bool Controlled;
+    internal uint AppliedFrames { get; private set; }
+    internal uint Samples { get; private set; }
+    // Avatars keep following their peers while the local pause menu is open.
+    private float MotionTime => PredictPlayer ? Time.unscaledTime : Time.time;
+    internal Vector3 Latest => history.HasSamples ? new Vector3(history.Latest.X, history.Latest.Y, history.Latest.Z) : (WorldSpace ? transform.position : transform.localPosition);
+    internal void Push(Vector3 point, bool immediate = false)
+    {
+        bool changedParent = parent != transform.parent;
+        parent = transform.parent;
+        if (immediate || changedParent || !gameObject.activeInHierarchy) history.Clear();
+        Samples++;
+        if (history.Add(new System.Numerics.Vector3(point.x, point.y, point.z), MotionTime)) Apply(point);
+    }
+    internal void Flush()
+    {
+        if (history.HasSamples)
+        {
+            var p = history.Latest; Apply(new Vector3(p.X, p.Y, p.Z));
+        }
+        history.Clear();
+    }
+    private void LateUpdate()
+    {
+        if (!Controlled || !history.HasSamples) return;
+        using var measurement = CombatTiming.MeasureWindow("ReplicaMotion.LateUpdate");
+        if (parent != transform.parent) { Flush(); parent = transform.parent; return; }
+        // World poses arrive at 20 Hz. Leave room for jitter between updates.
+        var p = history.Evaluate(MotionTime, PredictPlayer, PredictPlayer ? PositionHistory.Delay : .075f);
+        Apply(new Vector3(p.X, p.Y, p.Z)); AppliedFrames++;
+    }
+    private void Apply(Vector3 point)
+    {
+        if (WorldSpace) transform.position = point; else transform.localPosition = point;
+    }
+    private void OnDisable() => Flush();
+    internal static ReplicaMotion For(Transform target)
+    {
+        var motion = target.GetComponent<ReplicaMotion>() ?? target.gameObject.AddComponent<ReplicaMotion>();
+        motion.Controlled = true;
+        return motion;
+    }
+    internal static void Release(Transform target)
+    {
+        if (target.GetComponent<ReplicaMotion>() is not { } motion) return;
+        motion.Flush(); motion.Controlled = false;
+    }
+}
+#endif

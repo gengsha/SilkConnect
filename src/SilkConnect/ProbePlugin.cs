@@ -1,0 +1,337 @@
+using System;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using BepInEx;
+using GlobalEnums;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SilkConnect;
+
+[BepInPlugin("org.silkconnect.probe", "SilkConnect", "0.1.0")]
+public sealed class ProbePlugin : BaseUnityPlugin
+{
+    private const int SilentTargetFps = 60;
+    private const int SwHide = 0;
+
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentProcessId();
+
+    private static uint currentPid;
+    private float nextWindowHideCheck;
+    private GameManager? manager;
+    private HeroController? hero;
+    private Visit? currentVisit;
+    private string run = "";
+    private int nextVisit;
+    private int nextEvent;
+    private float nextSample;
+    private int? lastSlot;
+    private bool? lastReady;
+    private bool observing;
+    private bool silent;
+    private bool roomTestAudio;
+
+    internal static ProbePlugin? Instance { get; private set; }
+    internal int CurrentVisitNumber => currentVisit?.Number ?? 0;
+    internal string CurrentSceneName => currentVisit?.Scene ?? "";
+    internal int? CurrentSlot => ActiveSlot();
+
+    private void Awake()
+    {
+        Instance = this;
+        run = Guid.NewGuid().ToString("N");
+        TestRuntime.OpenEventLog(run);
+        var pluginModule = typeof(ProbePlugin).Module.ModuleVersionId;
+        var gameModule = typeof(GameManager).Module.ModuleVersionId;
+        Emit("probe.start", $"plugin={Info.Metadata.Version} pluginMvid={pluginModule} game={Application.version} " +
+             $"gameMvid={gameModule} unity={Application.unityVersion} bepinex={typeof(BaseUnityPlugin).Assembly.GetName().Version}");
+        Emit("probe.storage", $"company=\"{Application.companyName}\" persistentPath=\"{Application.persistentDataPath}\"");
+        TestRuntime.AttachProbe(run, Emit);
+        silent = TestRuntime.IsDebugWarp && TestRuntime.IsSilent;
+        roomTestAudio = TestRuntime.IsRoomTest && TestRuntime.HasArgument("--silkconnect-room-test-audio");
+        if (silent)
+        {
+            currentPid = Application.platform == RuntimePlatform.WindowsPlayer ? GetCurrentProcessId() : 0;
+            EnforceSilentRuntime(forceHideWindow: true);
+            // The native first-run language prompt reads this profile-local PlayerPrefs key.
+            PlayerPrefs.SetInt("GameLangSet", 1);
+            Emit("debug.silent", $"batch={Flag(Application.isBatchMode)} muted={Flag(AudioListener.volume == 0)} " +
+                 $"vSync={QualitySettings.vSyncCount} targetFps={Application.targetFrameRate} graphics={SystemInfo.graphicsDeviceType}");
+        }
+    }
+
+    private void EnforceSilentRuntime(bool forceHideWindow = false)
+    {
+        if (!Application.runInBackground)
+            Application.runInBackground = true;
+        // Unity ignores targetFrameRate while vSyncCount > 0, and hidden windows skip D3D VSync.
+        if (QualitySettings.vSyncCount != 0)
+            QualitySettings.vSyncCount = 0;
+        if (Application.targetFrameRate != SilentTargetFps)
+            Application.targetFrameRate = SilentTargetFps;
+        if (!roomTestAudio && AudioListener.volume != 0)
+            AudioListener.volume = 0;
+        if (currentPid != 0 && (forceHideWindow || Time.unscaledTime >= nextWindowHideCheck))
+        {
+            nextWindowHideCheck = Time.unscaledTime + 0.5f;
+            HideVisibleProcessWindows();
+        }
+    }
+
+    private static void HideVisibleProcessWindows()
+    {
+        try
+        {
+            EnumWindows((hWnd, _) =>
+            {
+                if (IsWindowVisible(hWnd))
+                {
+                    GetWindowThreadProcessId(hWnd, out uint pid);
+                    if (pid == currentPid)
+                        ShowWindow(hWnd, SwHide);
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+        catch { }
+    }
+
+    private void OnEnable()
+    {
+        observing = true;
+        SceneManager.sceneLoaded += SceneLoaded;
+        SceneManager.sceneUnloaded += SceneUnloaded;
+        SceneManager.activeSceneChanged += ActiveSceneChanged;
+        GameManager.SceneTransitionBegan += TransitionBegan;
+        HeroController.OnHeroInstanceSet += HeroInstanceSet;
+        EnterVisit(SceneManager.GetActiveScene(), "attach");
+        RefreshBindings();
+        var slot = ActiveSlot();
+        Sample(slot, ComputeReady(slot));
+    }
+
+    private void LateUpdate()
+    {
+        TestRuntime.LateUpdateFrame(currentVisit?.Number ?? 0, currentVisit?.Scene ?? "", ActiveSlot());
+        if (silent)
+            EnforceSilentRuntime();
+    }
+
+    private void Update()
+    {
+        bool sampleDue = Time.unscaledTime >= nextSample;
+        if (sampleDue) RefreshBindings();
+
+        var slot = ActiveSlot();
+        bool ready = ComputeReady(slot);
+        // Commit scene and readiness changes before the ordinary polling interval expires.
+        if (sampleDue || lastReady != ready || lastSlot != slot)
+            Sample(slot, ready);
+
+        // Tick the test harness every frame so RPC/file commands and waits have sub-frame latency.
+        TestRuntime.TickFrame(manager, hero, slot, currentVisit?.Number ?? 0, currentVisit?.Scene ?? "", ready);
+    }
+
+    private void RefreshBindings()
+    {
+        var instance = GameManager._instance;
+        if (!ReferenceEquals(instance, manager))
+        {
+            BindManager(instance);
+            Emit("native.manager", $"present={Flag(manager != null)}");
+        }
+
+        // The native singleton getters can initialize objects. Find an existing hero only.
+        if (hero == null)
+            BindHero(FindFirstObjectByType<HeroController>());
+    }
+
+    private void BindManager(GameManager? instance)
+    {
+        if (!ReferenceEquals(manager, null))
+        {
+            manager.GameStateChange -= StateChanged;
+            manager.UnloadingLevel -= UnloadingLevel;
+            manager.OnFinishedEnteringScene -= FinishedEnteringScene;
+        }
+
+        manager = instance;
+        if (manager != null)
+        {
+            manager.GameStateChange += StateChanged;
+            manager.UnloadingLevel += UnloadingLevel;
+            manager.OnFinishedEnteringScene += FinishedEnteringScene;
+        }
+    }
+
+    private void BindHero(HeroController? instance)
+    {
+        if (ReferenceEquals(hero, instance))
+            return;
+
+        if (!ReferenceEquals(hero, null))
+            hero.HeroLeavingScene -= HeroLeavingScene;
+
+        hero = instance;
+        if (hero != null)
+            hero.HeroLeavingScene += HeroLeavingScene;
+    }
+
+    private int? ActiveSlot() => manager != null && manager.GameState != GameState.MAIN_MENU &&
+                                 manager.profileID > 0 ? manager.profileID : null;
+
+    private bool ComputeReady(int? slot) =>
+        currentVisit.HasValue && manager != null && hero != null && hero.isActiveAndEnabled &&
+        slot.HasValue && manager.IsGameplayScene() && manager.HasFinishedEnteringScene &&
+        !manager.IsInSceneTransition;
+
+    private void Sample(int? slot, bool ready)
+    {
+        nextSample = Time.unscaledTime + 0.25f;
+        if (slot != lastSlot)
+        {
+            lastSlot = slot;
+            Emit("save.slot", "active=" + SlotText(slot));
+        }
+
+        RecordReady(ready);
+#if WITH_SSMP
+        Room.RoomPlugin.Client?.Sample(currentVisit?.Number ?? 0, ready ? currentVisit?.Scene ?? "" : "", slot ?? 0);
+#endif
+    }
+
+    private void RecordReady(bool ready)
+    {
+        if (ready == lastReady)
+            return;
+
+        lastReady = ready;
+        string pose = "";
+        if (ready && hero != null)
+        {
+            var position = hero.transform.position;
+            pose = FormattableString.Invariant($" x={position.x:F3} y={position.y:F3} facingRight={Flag(hero.cState.facingRight)}");
+        }
+
+        Emit("hero.ready", $"ready={Flag(ready)}{pose}");
+    }
+
+    private void SceneLoaded(Scene scene, LoadSceneMode mode) =>
+        Emit("unity.sceneLoaded", $"loaded=\"{scene.name}\" handle={scene.handle} mode={mode}");
+
+    private void SceneUnloaded(Scene scene) =>
+        Emit("unity.sceneUnloaded", $"unloaded=\"{scene.name}\" handle={scene.handle}");
+
+    private void ActiveSceneChanged(Scene prior, Scene next)
+    {
+        ExitVisit("activeSceneChanged");
+        EnterVisit(next, "activeSceneChanged");
+        Emit("unity.activeSceneChanged", $"prior=\"{prior.name}\" next=\"{next.name}\"");
+    }
+
+    private void EnterVisit(Scene scene, string reason)
+    {
+        if (!scene.IsValid())
+            return;
+
+        currentVisit = new Visit(++nextVisit, scene.name);
+        lastReady = null;
+        Emit("visit.enter", $"handle={scene.handle} reason={reason}");
+    }
+
+    private void ExitVisit(string reason)
+    {
+        if (!currentVisit.HasValue)
+            return;
+
+        Emit("visit.exit", $"reason={reason}");
+        currentVisit = null;
+        lastReady = null;
+    }
+
+    private void TransitionBegan(SceneLoad _)
+    {
+#if WITH_SSMP
+        Room.RoomPlugin.Client?.EndProjectileVisit();
+#endif
+        Emit("native.transitionBegan");
+    }
+    private void StateChanged(GameState state) => Emit("native.gameState", $"state={state}");
+    private void UnloadingLevel() => Emit("native.unloadingLevel");
+    private void FinishedEnteringScene() => Emit("native.finishedEnteringScene");
+    private void HeroLeavingScene() => Emit("native.heroLeavingScene");
+
+    private void HeroInstanceSet(HeroController instance)
+    {
+        BindHero(instance);
+        Emit("native.heroInstanceSet", $"present={Flag(instance != null)}");
+    }
+
+    private void OnApplicationQuit() => Stop("applicationQuit");
+    private void OnDisable() => Stop("disabled");
+    private void OnDestroy() => Stop("destroyed");
+
+    private void Stop(string reason)
+    {
+        if (!observing)
+            return;
+
+        observing = false;
+        SceneManager.sceneLoaded -= SceneLoaded;
+        SceneManager.sceneUnloaded -= SceneUnloaded;
+        SceneManager.activeSceneChanged -= ActiveSceneChanged;
+        GameManager.SceneTransitionBegan -= TransitionBegan;
+        HeroController.OnHeroInstanceSet -= HeroInstanceSet;
+        ExitVisit(reason);
+        BindManager(null);
+        BindHero(null);
+        lastSlot = null;
+        Emit("probe.stop", $"reason={reason}");
+        TestRuntime.StopHarness();
+    }
+
+    internal void RecordExternalLog(string source, string message)
+    {
+        TestRuntime.WriteJsonEvent(source, "log", ++nextEvent, currentVisit?.Number ?? 0,
+            currentVisit?.Scene ?? "", ActiveSlot(), message);
+    }
+
+    private string Emit(string name, string fields = "")
+    {
+        int seq = ++nextEvent;
+        int visit = currentVisit?.Number ?? 0;
+        string scene = currentVisit?.Scene ?? "";
+        int? slot = ActiveSlot();
+        var context = $"[probe] event={name} run={run} seq={seq} {TestRuntime.LogPrefix()} frame={Time.frameCount} " +
+                      $"visit={visit} scene=\"{scene}\" slot={SlotText(slot)}";
+        string line = fields.Length == 0 ? context : $"{context} {fields}";
+        Logger.LogInfo(line);
+        TestRuntime.WriteJsonEvent("probe", name, seq, visit, scene, slot, line);
+        return line;
+    }
+
+    private static string SlotText(int? slot) => slot?.ToString(CultureInfo.InvariantCulture) ?? "none";
+    private static string Flag(bool value) => value ? "true" : "false";
+
+    private readonly struct Visit
+    {
+        internal Visit(int number, string scene) => (Number, Scene) = (number, scene);
+        internal int Number { get; }
+        internal string Scene { get; }
+    }
+}
