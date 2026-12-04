@@ -1,0 +1,69 @@
+# SilkConnect 联机重构第一阶段验收记录
+
+工作分支为 `codex/coop-performance`。`2b81f71` 增加帧级同步与 GC 采样，`3261a1c` 限制普通位姿应用并抑制静止抖动，`5f7a917` 增加房间主线程接收预算、紧凑位姿协议和首击修复。联机协议升级到 57，双端须使用同一协议。
+
+## 帧时间
+
+在同一台机器运行两个隔离客户端，帧率上限 60。`Bone_03/right1` 包含离线、单人房间、双人同场和同场复跑各两个约 10 秒的客户端窗口。用相邻 `frameTimes` 的差值计算整个帧间隔，合并八个窗口后用线性插值计算分位数。阈值为严格大于。同步阶段使用墙钟埋点，父子阶段可能重叠。原始 traces 和两个运行 manifest 保留在 [全帧对照](../artifacts/frame-study-refactor-p57-20261204-234130-946/whole-frame-analysis.json)。采样入口为 [Measure-FrameStudy47.ps1](../artifacts/Measure-FrameStudy47.ps1)，场景设为 `Bone_03`、入口 `right1`、窗口 `10` 秒。
+
+| 样本 | 间隔数 | P95 | P99 | 最慢 | >30 ms | >60 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 原始基线 | 4,722 | 19.277 ms | 28.288 ms | 237.228 ms | 15 | 1 |
+| p57 性能样本 | 4,734 | 19.299 ms | 28.010 ms | 220.605 ms | 14 | 2 |
+| 原始基线，仅双人同场复跑 | 1,167 | 21.082 ms | 28.242 ms | 237.228 ms | 5 | 1 |
+| p57，仅双人同场复跑 | 1,175 | 19.752 ms | 27.453 ms | 220.605 ms | 4 | 2 |
+
+p57 最慢帧止于房主 Unity 帧 5855。此区间 Gen0 计数增加 1，权威采样为 0.001 ms，编码、接收应用和两类队列应用均没有测得开销。带埋点的改造前复跑最慢帧为 237.273 ms，同区间 Gen0 增加 1，接收应用为 0.096 ms。p57 另一帧为 67.713 ms，Gen0 计数保持不变，接收队列排空 0.002 ms、等待 0.997 ms。样本支持 GC 时间关联，分配来源、GC 实际耗时和玩家报告的周期性卡顿根因仍待定位。测量覆盖 SC 主线程回调应用，不覆盖 SSMP 解码、引擎渲染或操作系统调度的单独成本。
+
+房间回调按连接代数进入 FIFO，每次排空至多 32 项或约 1 ms，首项总能执行。待应用的普通世界位姿按实体合并，由多个作用域共享应用预算。命中路径在基线尚未完成时允许提前排空一次，因而同一帧可超过一次预算，单个回调也可以超过软限。位姿死区减少低速抖动，周期性修复继续发送。可靠基线、结算、场景访问、实体生命周期和修订号检查继续保留。
+
+## UDP 流量
+
+对照为 HC `Crossroads_01` 和 SC `Bone_03`，同机回环，按方向分别累计实际 UDP 数据报，房间总量为四向之和。表格使用十进制 KB/s 的 UDP 载荷。原始 CSV 和 `summarize.py` 也保留 IPv4/UDP 开销口径。普通场景是近似负载对照。 [统一抓包汇总](../artifacts/hc-sc-udp-20261204/summary-compact-p57.json)
+
+| 窗口 | 方向 | HC KB/s | SC KB/s | SC / HC |
+| --- | --- | ---: | ---: | ---: |
+| 同场站立 | 房间总量 | 36.76 | 40.36 | 109.8% |
+| 同场站立 | 房主上行 | 11.20 | 14.64 | 130.7% |
+| 同场站立 | 房主下行 | 7.12 | 5.53 | 77.7% |
+| 同场站立 | 访客上行 | 5.85 | 5.03 | 86.0% |
+| 同场站立 | 访客下行 | 12.58 | 15.15 | 120.4% |
+| 房主移动 | 房间总量 | 42.48 | 42.37 | 99.7% |
+| 房主移动 | 房主上行 | 14.00 | 15.58 | 111.2% |
+| 房主移动 | 房主下行 | 7.19 | 5.54 | 77.0% |
+| 房主移动 | 访客上行 | 5.84 | 5.03 | 86.0% |
+| 房主移动 | 访客下行 | 15.44 | 16.23 | 105.1% |
+
+同场站立的房主上行由之前约 18.7–18.8 KB/s 降到 14.64 KB/s。普通位姿保留会话、访问、epoch、作用域、attempt、实体、生命周期、修订和运动值。房主同场复跑中的应用层序列化统计由 2,284 个 `WorldPose`、221,548 B、最大 97 B 变为 2,308 个、143,096 B、最大 62 B。该统计含本进程服务端转发且排除 UDP 封装。Boss、遭遇战和弱网缺少同口径 HC 对照，150% 门槛在这些场景待验。
+
+## 构建与实机证据
+
+Silksong `1.0.30000`，Steam build `22479045`，Unity `6000.0.50f1-uum-100966-branch1`，SSMP `0.3.1.0`。游戏 `Assembly-CSharp.dll` SHA-256 为 `70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB`，SSMP SHA-256 为 `AF2B6E4ACB60A1E8362FE8E691DF207C3E0FD5217475ED8994CDD0CC0CE2AAF8`。
+
+| 用途 | SilkConnect DLL SHA-256 | TestHarness DLL SHA-256 |
+| --- | --- | --- |
+| 原始帧基线 | `46BB542AC62A1270FE124F48844E7D588A91446AD5773D7E1EBF854936AE9DB2` | `8889FA9250CA6AA0CC56D436FFD654E20017BCB638516521AD6F63BEE2B2EE6E` |
+| 带埋点的改造前帧基线 | `64EADF43A898273A95C6E39559605C50CBB98485174D19FFBCCBF8279D503D16` | `B90320C9C32131487B0CDC8A2F7D023733B096C4A14CE76A2C2DD6DC9557F600` |
+| p57 帧样本 | `A305033DF781343AF74EBDC98AB253C62F74D162166E6A2FEC296AD9ED1AE778` | `E6A2EF55DED4581265A647234E0BDE7C6B2E85CA0D45E146FA664D54427B795F` |
+| p57 UDP 样本 | `BAAC1E4A06D3680D34EF559B6D8A493519C86EC124886EC7D8A585C1085AEAB2` | `4392FD2F49ACF9FFA0DF202F2E9601CC7131A0F0CDAA80C517F6C454E5932734` |
+| 首击修复后的 Release 回归 | `B94D312B2CFF15C38D7C4F1BE856DBF2467FB9D38E41E54CD06A22749BEC3978` | `225E9332691ED8B248B90E512444118725D6DB392F9A30BACE5662A29F72E599` |
+
+- `scripts/Build.ps1 -Configuration Release -WithSSMP`，零警告、零错误。纯规则合计 1,831 项通过。PowerShell 语法、开发命令、CIL 和场景资源探针通过。`Test-DevTools.ps1` 现于成功分支清除预期失败遗留的 `$LASTEXITCODE`。 [规则结果](../artifacts/final-rules-20261205/report.json)
+- `scripts/Test-WorldRecovery.ps1` 验证敌人受伤或死亡后的迟入、缓存接管、救援状态恢复、新实例以及非正常断线交接。 [世界恢复房主运行](../artifacts/profiles/cadence-world2-a/runs/20261204-235059-971-a33f2f81/run.json)
+- `scripts/Test-FirstCombatHit.ps1` 验证 `Bone_03` 与 `Mosstown_02` 访客原生首击，分别在 94 ms 与 129 ms 内双方显示相同 HP，访客未在本地重复结算。 [首击房主运行](../artifacts/profiles/first-combat3-a/runs/20261205-001039-716-e8cc9bd2/run.json)
+- `scripts/Test-LibraryEncounters.ps1 -ApproachFixture -ReadyTimeout` 验证第一位入场者的 `EncounterReady` 丢弃后，由第二位原生入场者接管，epoch 1 变为 epoch 2。双方用原生攻击推进并通过结算后的场内门，另一个遭遇的控制器保持独立。此用例覆盖故障接管和进行中入场，该普通遭遇的完成后迟入与重连仍待实机验收。 [遭遇回归](../artifacts/library-p57.log)
+- `scripts/Test-NativeBoss.ps1 -Finish` 验证 Cogwork Dancers 原生入场、原生针击伤害同步、首位权威离开后接管、另一端完成前重连且完成后再入场、当地续接与打开地板门，双方进入 `Cog_04`。该轮首击者为房主客户端，访客当时为战斗权威。 [Boss 回归](../artifacts/native-cog-p57.log)
+- `scripts/Test-GuestProgressIsolation.ps1` 验证 `TrustGuestProgress = false` 时，访客原生取得珊瑚钟殿钥匙不会使房主账本或存档获得钥匙。房主保存并重新加载后仍为原状态。另有隔离回归验证房主来源合并、访客消费后重连及重启不会补发、另一存档槽独立收到。 [默认隔离报告](../artifacts/profiles/guest-progress-a/runs/20261205-004549-140-dd6725b4/guest-progress-53858-f4f6e48b) · [消费与重启](../artifacts/profiles/p8reg-1205-b/runs/20261205-003133-876-4c6ab553/BepInEx.log)
+- `scripts/Test-UnlockProgress.ps1 -Movement -FreshSaves` 使用新档及不同装备，验证房主原生授予疾风步与蛛攀术后，访客先保存再弹窗，装备和弹药保持原值，回访神龛进入 `Ability Collected`，重连和重新启动后无重复奖励。`-FreshSaves` 会要求未占用的隔离档位。 [移动能力回归](../artifacts/progress-regression-20261205/movement-fresh.log)
+
+- `scripts/Test-UnlockProgress.ps1 -Movement -FreshSaves -GuestClingGrip` 在隔离房主启用 `TrustGuestProgress = true`，用不同档位验证房主原生授予疾风步、访客原生授予蛛攀术。房间从当次连接成员记录校验各自的来源，接收端先写档再弹窗，双方保留各自的负载基线。访客回访进入 `Ability Collected`，重连和重启后两项均无重复补发。 [双向移动能力回归](../artifacts/progress-regression-20261205/movement-bidirectional-fixed.log)
+
+## 原生蕾丝初战
+
+本机 Steam 资源确认 `Bone_East_01/right3` 进入 `Bone_East_12/left1`。`Boss Scene[0]/Lace Boss1[0]` 的 `Control` 提供 `Start Battle`，本地 `HealthManager` 的序列化 HP 为 250。原生死亡效果拥有 `defeatedLace1` 写入，`Boss Scene` 另有读取该旗标的停用条件，`Control` 的 `Death Pose` 也会出现在通往 `Idle` 的分支。完成态适配需要确认本地入场、死亡表现、旗标写入和门信号的顺序。静态出口为 `left1 → Bone_East_01/right3`、`right1 → Bellshrine_05/left1`、`bot1 → Room_Forge/top1`。 [FSM 与出口](../artifacts/lace-bone-east-12-scene-p57.json) · [死亡与入场组件](../artifacts/lace-bone-east-12-boundary-p57.json)
+
+## HC 复用与边界
+
+对照为 HollowConnect `v0.3.3`（`ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd`），以其 `docs/technical/SILKSONG-COOP-PORT.md` 为设计说明。连接代数、快照与实时消息排序、基线重放、来源去重、伤害账本和历史采样可作为纯规则复用候选。SSMP 已承担传输与客户端回调，房间派发和线上编码依赖该版本 SSMP 的接口。Silksong 的实体标识、HealthManager、PlayMaker 状态、场景门、死亡表现和保存回执需要本机运行时适配。
+
+这一阶段新增的派发、编码、预算和首击逻辑由 SilkConnect 实现。基线中已有的 `PositionHistory`、救援与 HUD 源码保留各文件的上游标注。HC 自有代码为 GPL-3.0-only，原 HKMP 部分为 LGPL-2.1-or-later。后续复制源码时应逐文件保留上游版权、许可证和精确提交出处，并核验发行时所需第三方许可材料。运行时二进制、存档、插件和原始证据均保留在本地。

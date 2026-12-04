@@ -152,3 +152,5 @@ if ($WithGameAssets) {
 }
 & (Join-Path $PSScriptRoot 'Test-RuleEntry.ps1')
 'PowerShell development commands passed.'
+# Expected native failures above can leave a stale status for same-process callers.
+$global:LASTEXITCODE = 0

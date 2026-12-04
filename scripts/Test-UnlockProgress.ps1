@@ -6,11 +6,15 @@ param(
     [ValidateRange(1, 4)][int]$GuestSlot = 4,
     [ValidateRange(1024, 65535)][int]$Port = 28276,
     [switch]$ResumeHost,
-    [switch]$Movement
+    [switch]$Movement,
+    [switch]$FreshSaves,
+    [switch]$GuestClingGrip
 )
 
 $ErrorActionPreference = 'Stop'
 if ($HostProfile -eq $GuestProfile) { throw 'Unlock smoke needs isolated host and guest profiles.' }
+if ($FreshSaves -and $ResumeHost) { throw '-FreshSaves cannot be used with -ResumeHost.' }
+if ($GuestClingGrip -and (!$Movement -or $ResumeHost)) { throw '-GuestClingGrip requires -Movement without -ResumeHost.' }
 $start = Join-Path $PSScriptRoot 'Start-Debug.ps1'
 $debug = Join-Path $PSScriptRoot 'Invoke-DebugWarp.ps1'
 $runs = @{}
@@ -22,14 +26,19 @@ $sources = if ($Movement) { @(
     @{ id = 'CrestReaper'; scene = 'Greymoor_20c'; gate = 'left1'; revisited = 'Inactive'; canDeactivate = $true }
 ) }
 
-function Start-Profile([string]$profile, [int]$slot) {
+function Start-Profile([string]$profile, [int]$slot, [switch]$CreateSave) {
     $launch = & $start -Profile $profile -RoomTest -Configuration Release -DebugMod:($profile -eq $GuestProfile)
     $launch | Out-Host
     $line = $launch | Where-Object { $_ -like 'Run manifest: *' } | Select-Object -Last 1
     $run = Get-Content -LiteralPath $line.Substring('Run manifest: '.Length) -Raw | ConvertFrom-Json
     $runs[$profile] = $run
     if (!$run.storageVerified -or !$run.windowHiddenAtStartup -or !$run.audioMutedAtStartup) { throw "Isolation failed for $profile." }
-    & $debug -Profile $profile -Slot $slot -Load | Out-Host
+    if ($CreateSave) {
+        & $debug -Profile $profile -Slot $slot -NewGame | Out-Host
+        & $debug -Profile $profile -Save | Out-Host
+    } else {
+        & $debug -Profile $profile -Slot $slot -Load | Out-Host
+    }
 }
 
 function Quit-Profile([string]$profile) {
@@ -50,11 +59,11 @@ function Visit([string]$profile, [int]$slot, [string]$scene, [string]$gate) {
     Read-Unlocks $profile $slot
 }
 
-function Wait-Log([string]$profile, [string]$pattern) {
+function Wait-Log([string]$profile, [string]$pattern, [int]$afterLine = 0) {
     $deadline = [DateTime]::UtcNow.AddSeconds(25)
     do {
         if (!(Get-Process -Id $runs[$profile].pid -ErrorAction SilentlyContinue)) { throw "$profile exited early." }
-        $line = Select-String -LiteralPath $runs[$profile].liveBepInExLog -Pattern $pattern | Select-Object -First 1
+        $line = Select-String -LiteralPath $runs[$profile].liveBepInExLog -Pattern $pattern | Where-Object LineNumber -gt $afterLine | Select-Object -First 1
         if ($line) { Write-Host "$($line.LineNumber) $($line.Line)"; return $line }
         Start-Sleep -Milliseconds 250
     } while ([DateTime]::UtcNow -lt $deadline)
@@ -88,8 +97,8 @@ function Assert-Settled($state, $before) {
 }
 
 try {
-    Start-Profile $HostProfile $HostSlot
-    Start-Profile $GuestProfile $GuestSlot
+    Start-Profile $HostProfile $HostSlot -CreateSave:$FreshSaves
+    Start-Profile $GuestProfile $GuestSlot -CreateSave:$FreshSaves
     if ($runs[$HostProfile].storage -eq $runs[$GuestProfile].storage -or
         $runs[$HostProfile].pluginSha256 -cne $runs[$GuestProfile].pluginSha256) { throw 'Storage or build mismatch.' }
     [void](Visit $HostProfile $HostSlot 'Tut_02' 'right1')
@@ -109,33 +118,64 @@ try {
     }
     $guestBefore | ConvertTo-Json -Depth 12 -Compress | Out-Host
     if (@($sources | Where-Object { $guestBefore.receipts -ccontains $_.id }).Count -ne 0) { throw 'Guest fixture already has test unlocks.' }
+    if ($GuestClingGrip) {
+        $config = Join-Path $PSScriptRoot "../artifacts/profiles/$HostProfile/game/BepInEx/config/org.silkconnect.room.cfg"
+        if (!(Select-String -LiteralPath $config -Pattern '^\s*TrustGuestProgress\s*=\s*true\s*$')) {
+            throw 'The isolated host profile must start with TrustGuestProgress = true for -GuestClingGrip.'
+        }
+        if ((Read-Unlocks $HostProfile $HostSlot).receipts -ccontains 'ClingGrip') { throw 'Host fixture already has Cling Grip.' }
+    }
     & $debug -Profile $HostProfile -RoomAction Host -RoomArgument $Port | Out-Host
     & $debug -Profile $HostProfile -RoomAction Join -RoomArgument $Port | Out-Host
     & $debug -Profile $GuestProfile -RoomAction Join -RoomArgument $Port | Out-Host
     foreach ($profile in @($HostProfile, $GuestProfile)) { [void](Wait-Log $profile '\[progress\] sharing enabled=True') }
+    $guestMemberPattern = "\[room\] member localConnection=\d+ player=(?<player>\d+) generation=\d+ rev=\d+ visit=\d+ slot=$GuestSlot scene=Tut_02 present=True$"
+    $guestPlayer = $null
+    $hostBeforeClingGrip = $null
+    if ($GuestClingGrip) {
+        $member = Wait-Log $HostProfile $guestMemberPattern
+        $guestPlayer = $member.Matches[0].Groups["player"].Value
+        # The trusted guest also advertises the two permanent items seeded above.
+        # Capture the host loadout after that separate transaction has settled.
+        foreach ($id in 'ToolStraightPin','ThreadStorm') {
+            [void](Wait-Log $HostProfile "\[progress\] popup slot=$HostSlot id=$id(?: |$)")
+        }
+        $hostBeforeClingGrip = Read-Unlocks $HostProfile $HostSlot
+    }
     foreach ($source in $sources) {
         $id = $source.id
-        $hasPreviousReceipt = (Read-Unlocks $HostProfile $HostSlot).receipts -ccontains $id
-        if (!$ResumeHost -or !$hasPreviousReceipt) {
-            $hostBefore = Visit $HostProfile $HostSlot $source.scene $source.gate
-            $hostBefore | ConvertTo-Json -Depth 12 -Compress | Out-Host
-            if ($hostBefore.shrineState -cne 'Idle' -or $hostBefore.receipts -ccontains $id) { throw "Native fixture unavailable for $id." }
-            Read-Unlocks $HostProfile $HostSlot 'Progress-Unlock-Grant' | ConvertTo-Json -Depth 12 -Compress | Out-Host
+        $guestSource = $GuestClingGrip -and $id -ceq 'ClingGrip'
+        $sourceProfile, $sourceSlot, $receiver, $receiverSlot = if ($guestSource) {
+            $GuestProfile, $GuestSlot, $HostProfile, $HostSlot
+        } else {
+            $HostProfile, $HostSlot, $GuestProfile, $GuestSlot
         }
-        [void](Wait-Log $HostProfile "\[progress\] ledger .*id=$id`$")
-        $commit = Wait-Log $GuestProfile "\[progress\] committed slot=$GuestSlot ids=(?:[^, ]+,)*$id(?:,|$)"
-        $popup = Wait-Log $GuestProfile "\[progress\] popup slot=$GuestSlot id=$id(?: |$)"
+        $hasPreviousReceipt = (Read-Unlocks $sourceProfile $sourceSlot).receipts -ccontains $id
+        if (!$ResumeHost -or !$hasPreviousReceipt) {
+            $before = Visit $sourceProfile $sourceSlot $source.scene $source.gate
+            $before | ConvertTo-Json -Depth 12 -Compress | Out-Host
+            if ($before.shrineState -cne 'Idle' -or $before.receipts -ccontains $id) { throw "Native fixture unavailable for $id." }
+            Read-Unlocks $sourceProfile $sourceSlot 'Progress-Unlock-Grant' | ConvertTo-Json -Depth 12 -Compress | Out-Host
+        }
+        $ledger = Wait-Log $HostProfile "\[progress\] ledger player=\d+ id=$id`$"
+        if ($guestSource -and $ledger.Line -notmatch "\[progress\] ledger player=$guestPlayer id=$id`$") {
+            throw 'The room credited Cling Grip to the host instead of the guest.'
+        }
+        $commit = Wait-Log $receiver "\[progress\] committed slot=$receiverSlot ids=(?:[^, ]+,)*$id(?:,|$)"
+        $popup = Wait-Log $receiver "\[progress\] popup slot=$receiverSlot id=$id(?: |$)"
         if ($popup.LineNumber -le $commit.LineNumber -or $popup.Line -notmatch 'name="[^"]+" sprite=(?!<missing>)\S+$') {
             throw "Expected a localized popup with a native sprite after saving $id."
         }
-        $guestState = Read-Unlocks $GuestProfile $GuestSlot
-        if ($guestState.receipts -cnotcontains $id) { throw "Missing guest unlock $id." }
-        Assert-Loadout $guestState $guestBefore
+        if ((Read-Unlocks $receiver $receiverSlot).receipts -cnotcontains $id) { throw "Missing shared unlock $id on $receiver." }
+        Assert-Loadout (Read-Unlocks $GuestProfile $GuestSlot) $guestBefore
+        if ($guestSource) { Assert-Loadout (Read-Unlocks $HostProfile $HostSlot) $hostBeforeClingGrip }
     }
     Assert-Settled (Read-Unlocks $GuestProfile $GuestSlot) $guestBefore
+    if ($GuestClingGrip) { [void](Visit $GuestProfile $GuestSlot 'Tut_02' 'right1') }
     & $debug -Profile $GuestProfile -RoomAction Leave | Out-Host
+    $beforeRejoin = @(Get-Content -LiteralPath $runs[$GuestProfile].liveBepInExLog).Count
     & $debug -Profile $GuestProfile -RoomAction Join -RoomArgument $Port | Out-Host
-    [void](Wait-Log $GuestProfile "\[room\] member localConnection=2 .+ generation=3 .+slot=$GuestSlot scene=Tut_02 present=True")
+    [void](Wait-Log $GuestProfile $guestMemberPattern -afterLine $beforeRejoin)
     foreach ($source in $sources) {
         $guestState = Visit $GuestProfile $GuestSlot $source.scene $source.gate
         Assert-Settled $guestState $guestBefore
@@ -144,8 +184,9 @@ try {
         if ((!$finalState -and !$disabled) -or !$guestState.heroCanInput) {
             throw "Unexpected native return state for $($source.id)."
         }
+        $receiver, $receiverSlot = if ($GuestClingGrip -and $source.id -ceq 'ClingGrip') { $HostProfile, $HostSlot } else { $GuestProfile, $GuestSlot }
         if (@(Select-String -LiteralPath $runs[$HostProfile].liveBepInExLog -Pattern "\[progress\] ledger .*id=$($source.id)$").Count -ne 1 -or
-            @(Select-String -LiteralPath $runs[$GuestProfile].liveBepInExLog -Pattern "\[progress\] popup slot=$GuestSlot id=$($source.id)(?: |$)").Count -ne 1) {
+            @(Select-String -LiteralPath $runs[$receiver].liveBepInExLog -Pattern "\[progress\] popup slot=$receiverSlot id=$($source.id)(?: |$)").Count -ne 1) {
             throw "Duplicate ledger entry or popup for $($source.id)."
         }
     }
