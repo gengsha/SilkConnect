@@ -1,4 +1,7 @@
 #if WITH_SSMP
+using System;
+using System.Globalization;
+using System.IO;
 using SSMP.Networking.Packet;
 
 namespace SilkConnect.Combat;
@@ -43,6 +46,7 @@ internal sealed class CombatPacket : IPacketData
     {
         get
         {
+            if ((Kind is CombatKind.WorldPose or CombatKind.PlayerPresentation) && !HasPresentation) return false;
             var counter = new LengthCountingPacket();
             WriteData(counter);
             return counter.Length > ushort.MaxValue;
@@ -113,6 +117,7 @@ internal sealed class CombatPacket : IPacketData
         if (TestRuntime.IsRoomTest && packet is not LengthCountingPacket)
         { var counter = new LengthCountingPacket(); WriteData(counter); CombatTiming.Packet(Kind.ToString(), counter.Length, NativeBytes, PresentationBytes); }
         packet.Write((byte)Kind);
+        if (Kind == CombatKind.WorldPose) { WriteWorldPose(packet); return; }
         packet.Write(Session);
         packet.Write(Visit);
         if (WriteCompact(packet)) return;
@@ -163,18 +168,59 @@ internal sealed class CombatPacket : IPacketData
         packet.Write(Facing);
     }
 
-    // P45: high-rate streams carry only their validated identity and payload.
-    // Paths, HP, hit metadata and native checkpoints stay on reliable messages.
+    // World pose preserves the whole session token and all ownership guards.
+    // Common scene actors omit the zero encounter fields and empty visual payload.
+    private const byte ScopedPose = 1, NegativeFacing = 2, PosePresentation = 4;
+
+    private void WriteWorldPose(IPacket packet)
+    {
+        if (Session.Length != 32 ||
+            !ulong.TryParse(Session.AsSpan(0, 16), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong low) ||
+            !ulong.TryParse(Session.AsSpan(16, 16), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong high))
+            throw new InvalidDataException("World pose session is not a 128-bit hexadecimal token.");
+        if (Facing != -1f && Facing != 1f) throw new InvalidDataException("World pose facing is not a sign.");
+        bool scoped = EncounterId != 0 || Attempt != 0;
+        packet.Write(low); packet.Write(high); packet.Write(Visit);
+        packet.Write((byte)((scoped ? ScopedPose : 0) | (Facing < 0 ? NegativeFacing : 0) | (HasPresentation ? PosePresentation : 0)));
+        packet.Write(Epoch);
+        if (scoped) { packet.Write(EncounterId); packet.Write(Attempt); }
+        packet.Write(Entity); packet.Write(Lifecycle); packet.Write(Revision);
+        packet.Write(X); packet.Write(Y); packet.Write(VelocityX); packet.Write(VelocityY);
+        if (HasPresentation) { packet.Write(encodedPresentation.Length); packet.Write(encodedPresentation); }
+    }
+
+    private void ReadWorldPose(IPacket packet)
+    {
+        Session = string.Create(32, (First: packet.ReadULong(), Second: packet.ReadULong()), static (text, token) =>
+        {
+            WriteHex(text.Slice(0, 16), token.First);
+            WriteHex(text.Slice(16, 16), token.Second);
+        });
+        Visit = packet.ReadInt();
+        byte flags = packet.ReadByte();
+        if ((flags & ~(ScopedPose | NegativeFacing | PosePresentation)) != 0)
+            throw new InvalidDataException("World pose has unknown flags.");
+        ResetCompactMetadata();
+        Attacker = 0; AttackerConnection = 0; AttackerVisit = 0;
+        Epoch = packet.ReadULong();
+        bool scoped = (flags & ScopedPose) != 0;
+        EncounterId = scoped ? packet.ReadUShort() : (ushort)0;
+        Attempt = scoped ? packet.ReadULong() : 0;
+        Entity = packet.ReadULong(); Lifecycle = packet.ReadUInt(); Revision = packet.ReadUInt();
+        X = packet.ReadFloat(); Y = packet.ReadFloat(); VelocityX = packet.ReadFloat(); VelocityY = packet.ReadFloat();
+        Facing = (flags & NegativeFacing) != 0 ? -1f : 1f;
+        encodedPresentation = (flags & PosePresentation) != 0 ? ReadPayload(packet) : Array.Empty<byte>();
+        presentation = null;
+    }
+
+    private static void WriteHex(Span<char> text, ulong bits)
+    {
+        const string hex = "0123456789abcdef";
+        for (int i = text.Length - 1; i >= 0; --i, bits >>= 4) text[i] = hex[(int)(bits & 15)];
+    }
+
     private bool WriteCompact(IPacket packet)
     {
-        if (Kind == CombatKind.WorldPose)
-        {
-            packet.Write(Epoch); packet.Write(EncounterId); packet.Write(Attempt);
-            packet.Write(Entity); packet.Write(Lifecycle); packet.Write(Revision);
-            packet.Write(encodedPresentation.Length); packet.Write(encodedPresentation);
-            packet.Write(X); packet.Write(Y); packet.Write(VelocityX); packet.Write(VelocityY); packet.Write(Facing);
-            return true;
-        }
         if (Kind == CombatKind.PlayerPresentation)
         {
             packet.Write(Attacker); packet.Write(AttackerConnection); packet.Write(AttackerVisit); packet.Write(Revision);
@@ -183,29 +229,25 @@ internal sealed class CombatPacket : IPacketData
         }
         return false;
     }
-    private bool ReadCompact(IPacket packet)
+    private void ResetCompactMetadata()
     {
-        if (Kind != CombatKind.WorldPose && Kind != CombatKind.PlayerPresentation) return false;
+        PoseQueuedAt = 0;
+        PresentationPublisher = 0;
         ClearNative(); RecoveryOnly = false;
         ObjectPath = Prefab = HitData = "";
         Hp = Damage = AttackType = SpecialType = 0; Direction = 0; Life = default; Authority = Spawned = false;
         InvalidEncounter = Entered = false; Encounter = null;
         AttackSequence = 0; SilkGeneration = 0; FirstHit = SilkAllowed = NailSource = NailAllowed = ReaperAllowed = false;
-        if (Kind == CombatKind.WorldPose)
-        {
-            Attacker = 0; AttackerConnection = 0; AttackerVisit = 0;
-            Epoch = packet.ReadULong(); EncounterId = packet.ReadUShort(); Attempt = packet.ReadULong();
-            Entity = packet.ReadULong(); Lifecycle = packet.ReadUInt(); Revision = packet.ReadUInt();
-            encodedPresentation = ReadPayload(packet); presentation = null;
-            X = packet.ReadFloat(); Y = packet.ReadFloat(); VelocityX = packet.ReadFloat(); VelocityY = packet.ReadFloat(); Facing = packet.ReadFloat();
-        }
-        else
-        {
-            Epoch = Entity = Attempt = 0; EncounterId = 0; Lifecycle = 1;
-            Attacker = packet.ReadUShort(); AttackerConnection = packet.ReadULong(); AttackerVisit = packet.ReadInt(); Revision = packet.ReadUInt();
-            encodedPresentation = ReadPayload(packet); presentation = null;
-            X = Y = VelocityX = VelocityY = Facing = 0;
-        }
+    }
+
+    private bool ReadCompact(IPacket packet)
+    {
+        if (Kind != CombatKind.PlayerPresentation) return false;
+        ResetCompactMetadata();
+        Epoch = Entity = Attempt = 0; EncounterId = 0; Lifecycle = 1;
+        Attacker = packet.ReadUShort(); AttackerConnection = packet.ReadULong(); AttackerVisit = packet.ReadInt(); Revision = packet.ReadUInt();
+        encodedPresentation = ReadPayload(packet); presentation = null;
+        X = Y = VelocityX = VelocityY = Facing = 0;
         return true;
     }
 
@@ -218,6 +260,7 @@ internal sealed class CombatPacket : IPacketData
     public void ReadData(IPacket packet)
     {
         Kind = (CombatKind)packet.ReadByte();
+        if (Kind == CombatKind.WorldPose) { ReadWorldPose(packet); return; }
         Session = packet.ReadString();
         Visit = packet.ReadInt();
         if (ReadCompact(packet)) return;

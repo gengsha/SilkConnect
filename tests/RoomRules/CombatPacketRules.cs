@@ -84,11 +84,24 @@ namespace SilkConnect.Tests
             var small = new LengthCountingPacket(); compact.WriteData(small);
             var full = new LengthCountingPacket(); original.WriteData(full);
             expect(small.Length < full.Length - 80, "compact world frame removes at least 80 bytes for representative paths");
-            expect(small.Length == 137 && full.Length == 232, "pinned SSMP representative wire sizes remain 137 versus 232 bytes");
+            expect(small.Length == 116 && full.Length == 232, $"scoped pose with presentation is 116 bytes and the reliable snapshot remains 232 bytes (observed {small.Length} versus {full.Length})");
             var frame = Packet(); compact.WriteData(frame);
             expect(Bytes(frame).Length == small.Length, "length counter matches real SSMP wire bytes");
             var wirePose = new CombatPacket(); wirePose.ReadData(Packet(Bytes(frame)));
             expect(wirePose.PoseQueuedAt == 0, "local queue timestamps never cross the wire");
+            var plain = Source(CombatKind.WorldPose); plain.Session = "0000000000000010abcdef0123456789";
+            plain.EncounterId = 0; plain.Attempt = 0; plain.Presentation = ""; plain.Facing = 1;
+            var plainWire = Packet(); plain.WriteData(plainWire); plainWire.Write(123u);
+            var plainBytes = Bytes(plainWire);
+            var plainReader = Packet(plainBytes); wirePose.ReadData(plainReader);
+            expect(plainBytes.Length == 66 && plainReader.ReadUInt() == 123u && !plain.RequiresChunk,
+                "root world pose is exactly 62 bytes with no variable payload");
+            expect(wirePose.Session == plain.Session && wirePose.EncounterId == 0 && wirePose.Attempt == 0 &&
+                wirePose.Facing == 1 && !wirePose.HasPresentation, "compact room token preserves leading zeros and clears absent fields");
+            plainBytes[21] |= 0x80;
+            bool unknownPoseFlag = false;
+            try { new CombatPacket().ReadData(Packet(plainBytes)); } catch (System.IO.InvalidDataException) { unknownPoseFlag = true; }
+            expect(unknownPoseFlag, "unrecognized compact world pose flags are rejected");
             var bad = Packet(); bad.Write((byte)CombatKind.PlayerPresentation); bad.Write("session"); bad.Write(1);
             bad.Write((ushort)1); bad.Write(1UL); bad.Write(1); bad.Write(1u); bad.Write(PresentationCodec.MaximumCompressedBytes + 1);
             bool refused = false;

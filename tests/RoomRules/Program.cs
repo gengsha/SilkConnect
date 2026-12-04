@@ -25,6 +25,24 @@ for (int i = 0; i < args.Length; i++)
 
 var groups = new List<(string Name, Action<Action<bool, string>> Body)>
 {
+    ("RoomReceiveQueue", Expect =>
+    {
+        var queue = new RoomReceiveQueue<int>();
+        int generation = queue.Generation;
+        queue.Enqueue(generation, 1, "snapshot", 100);
+        queue.Enqueue(generation, 2, "baseline", 102);
+        queue.Enqueue(generation, 3, "settlement", 103);
+        Expect(queue.TryTake(0, 2, 120, 115, out var first) && (string)first.Packet == "snapshot" && first.EnqueuedAt == 100,
+            "over-budget frame still starts the first delivery");
+        Expect(!queue.TryTake(1, 2, 120, 115, out _) && queue.Count == 2, "deadline defers following deliveries intact");
+        Expect(queue.TryTake(0, 1, 120, 130, out var second) && (string)second.Packet == "baseline" &&
+            !queue.TryTake(1, 1, 120, 130, out _), "FIFO preserves snapshot-before-baseline and honors count limit");
+        queue.Reset();
+        queue.Enqueue(generation, 3, "old delayed settlement", 122);
+        queue.Enqueue(queue.Generation, 4, "new member identity", 123);
+        Expect(queue.Count == 1 && queue.TryTake(0, 2, 124, 130, out var member) && member.Kind == 4,
+            "reconnect clears queued packets and rejects deferred delivery from the old generation");
+    }),
     ("WorldPoseCadence", Expect =>
     {
         var idle = (10f, 20f, 0f, 0f, 1f);

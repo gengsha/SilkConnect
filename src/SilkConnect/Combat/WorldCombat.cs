@@ -457,6 +457,10 @@ internal sealed class WorldCombat
         if (actor == null) return !bindingPending;
         var owner = actor.Owner;
         if (owner.applying || owner.replaying || actor.LocalAftermath) return true;
+        // A joiner can contact an enemy on the same frame its reliable world
+        // baseline is delivered. Apply that queued barrier before deciding
+        // whether the native hit can become an authoritative request.
+        if (!owner.ready && room.IsConnected) owner.room.DrainIncoming();
         if (!owner.ready || LocalAttackOwnership.IsRemote(hit.Source) && NativeHitSettlement.RemoteAttacker == null) return false;
         if (owner.owns)
         {

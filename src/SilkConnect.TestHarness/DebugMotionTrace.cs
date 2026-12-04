@@ -84,10 +84,13 @@ internal sealed class DebugMotionTrace
             static double Ms(long ticks) => Math.Round(ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency, 3);
             report["frameTimes"] = new JArray(frameTimes);
             report["framePhaseColumns"] = new JArray("unityFrame", "gcGen0Cumulative", "authoritySampleMs", "encodeMs",
-                "receiveApplyMs", "worldQueuedApplyMs", "sendMs", "appliedWorldPoses", "worldPoseMaxQueueWaitMs");
+                "receiveApplyMs", "worldQueuedApplyMs", "sendMs", "appliedWorldPoses", "worldPoseMaxQueueWaitMs",
+                "roomDrainMs", "roomQueueDepth", "roomQueueApplied", "roomQueueDeferred", "roomQueueMaxWaitMs");
             report["framePhases"] = new JArray(framePhases.Select(row => new JArray(row.Frame, row.Collections,
                 Ms(row.Phases.Sampling), Ms(row.Phases.Encoding), Ms(row.Phases.Receive), Ms(row.Phases.ApplyQueued),
-                Ms(row.Phases.Send), row.Phases.PoseQueueCount, Ms(row.Phases.PoseQueueMaxWait))));
+                Ms(row.Phases.Send), row.Phases.PoseQueueCount, Ms(row.Phases.PoseQueueMaxWait),
+                Ms(row.Phases.RoomReceiveDrain), row.Phases.RoomReceiveDepth, row.Phases.RoomReceiveApplied,
+                row.Phases.RoomReceiveDeferred, Ms(row.Phases.RoomReceiveMaxWait))));
             report["collections"] = GC.CollectionCount(0) - initialCollections;
             report["targetFrameRate"] = Application.targetFrameRate;
         }

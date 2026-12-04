@@ -149,6 +149,14 @@ internal static class CombatTiming
             phases.PoseQueueMaxWait = Math.Max(phases.PoseQueueMaxWait, elapsed);
             counters.Record("WorldCombat.PoseQueueWait", elapsed);
         }
+        internal void RecordRoomQueue(int depth, int applied, int deferred, long wait)
+        {
+            if (ended != 0) return;
+            phases.RoomReceiveDepth = Math.Max(phases.RoomReceiveDepth, depth);
+            phases.RoomReceiveApplied += applied;
+            phases.RoomReceiveDeferred = deferred;
+            phases.RoomReceiveMaxWait = Math.Max(phases.RoomReceiveMaxWait, wait);
+        }
         internal void RecordFrame(int frame, long elapsed) { if (ended == 0) counters.RecordFrame(frame, elapsed); }
         internal void ObserveBacklog(string name, int count, double ageMs)
         {
@@ -159,6 +167,8 @@ internal static class CombatTiming
     {
         internal long Sampling, Encoding, Receive, ApplyQueued, Send, PoseQueueMaxWait;
         internal int PoseQueueCount;
+        internal long RoomReceiveDrain, RoomReceiveMaxWait;
+        internal int RoomReceiveDepth, RoomReceiveApplied, RoomReceiveDeferred;
         internal void Record(string name, long elapsed)
         {
             switch (name)
@@ -166,6 +176,7 @@ internal static class CombatTiming
                 case "WorldCombat.AuthoritySample": Sampling += elapsed; break;
                 case "PresentationCodec.Encode": Encoding += elapsed; break;
                 case "RoomClient.ReceiveCombat": Receive += elapsed; break;
+                case "RoomClient.DrainIncoming": RoomReceiveDrain += elapsed; break;
                 case "WorldCombat.ApplyQueued": ApplyQueued += elapsed; break;
                 case "RoomClient.SendCombat": Send += elapsed; break;
             }
@@ -176,6 +187,8 @@ internal static class CombatTiming
         if (enqueued != 0 && activeWindow is { } window)
             window.RecordPoseWait(Stopwatch.GetTimestamp() - enqueued);
     }
+    internal static void ObserveRoomQueue(int depth, int applied, int deferred, long wait) =>
+        activeWindow?.RecordRoomQueue(depth, applied, deferred, wait);
     internal static bool IsWindowOpen => activeWindow != null;
     internal static void RecordCosmeticItem(string name, long elapsed) => activeWindow?.Record(name, elapsed);
     internal static void ObserveBacklog(string name, int count, long oldest)

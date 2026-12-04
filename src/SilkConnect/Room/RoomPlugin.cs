@@ -46,6 +46,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 
     private void LateUpdate()
     {
+        Client?.DrainIncoming();
         Client?.TickCombat();
         Client?.TickMapPurchase();
         Client?.TickPresence();
@@ -97,7 +98,7 @@ internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, 
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "56";
+    internal const string Protocol = "57";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -147,6 +148,10 @@ internal sealed class RoomPacket : IPacketData
 internal sealed class RoomClient : ClientAddon, IClientCommand
 {
     private readonly Action<string> log;
+    private const int ReceivesPerFrame = 32;
+    private static readonly long ReceiveBudgetTicks = Math.Max(1, Stopwatch.Frequency / 1000);
+    private readonly RoomReceiveQueue<RoomMessage> incoming = new();
+    private bool drainingIncoming;
     private readonly Dictionary<ushort, MemberVisit> members = new();
     private IClientAddonNetworkSender<RoomMessage>? sender;
     private string session = "";
@@ -218,11 +223,11 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             _ => new PacketDataCollection<RoomPacket>()
         });
         receiver.RegisterPacketHandler<RoomPacket>(RoomMessage.Member, packet =>
-            DispatchPacket("recv:Member", packet, () => Receive(packet)));
+            QueueIncoming(RoomMessage.Member, "recv:Member", packet));
         receiver.RegisterPacketHandler<CombatPacket>(RoomMessage.Combat, packet =>
-            DispatchPacket("recv:Combat", packet, () => ReceiveCombat(packet)));
+            QueueIncoming(RoomMessage.Combat, "recv:Combat", packet));
         receiver.RegisterPacketHandler<CombatPacket>(RoomMessage.CombatPose, packet =>
-            DispatchPacket("recv:CombatPose", packet, () => ReceiveCombat(packet)));
+            QueueIncoming(RoomMessage.CombatPose, "recv:CombatPose", packet));
         if (RoomPlugin.SupportedGameBuild)
         {
             try { combat = new CombatRuntime(this, log); }
@@ -243,30 +248,13 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             compatibilityNotice = $"SilkConnect 当前不支持此游戏构建（{Application.version}）。当前支持 Steam 1.0.30000 / 22479045。此客户端无法加入 SilkConnect 房间同步。";
         }
         receiver.RegisterPacketHandler<ProgressPacket>(RoomMessage.Progress, packet =>
-            DispatchPacket("recv:Progress", packet, () =>
-            {
-                if (IsConnected && packet.Session == session && published is { Slot: > 0 } &&
-                    packet.RoomRevision >= progressSlotRevision && packet.RoomRevision <= revision) progress?.Receive(packet);
-            }));
+            QueueIncoming(RoomMessage.Progress, "recv:Progress", packet));
         receiver.RegisterPacketHandler<RankingPacket>(RoomMessage.Ranking, packet =>
-            DispatchPacket("recv:Ranking", packet, () =>
-            {
-                if (!IsConnected || packet.Session != session || published is not { } current ||
-                    current.Visit != packet.Visit || current.Scene.Length == 0 ||
-                    !rankingOrder.Accept(packet.EncounterId, packet.Attempt, packet.Epoch, packet.Revision)) return;
-                // Empty baselines clear the board for their scope without hiding a different active board.
-                if (packet.Rows.Length != 0 || CurrentRanking is not { } prior || prior.EncounterId == packet.EncounterId)
-                    CurrentRanking = packet;
-                if (packet.Enabled && TestRuntime.IsRoomTest)
-                    log($"[ranking] epoch={packet.Epoch} rev={packet.Revision} damage={string.Join(",", packet.Rows.Select(row => $"{row.Name}={row.Damage}"))}");
-            }));
+            QueueIncoming(RoomMessage.Ranking, "recv:Ranking", packet));
         receiver.RegisterPacketHandler<PresencePacket>(RoomMessage.Presence, packet =>
-            DispatchPacket("recv:Presence", packet, () => ReceivePresence(packet)));
+            QueueIncoming(RoomMessage.Presence, "recv:Presence", packet));
         receiver.RegisterPacketHandler<TeleportPacket>(RoomMessage.Teleport, packet =>
-            DispatchPacket("recv:Teleport", packet, () =>
-            {
-                if (IsConnected && packet.Session == session) Teleport?.ReceiveReply(packet);
-            }));
+            QueueIncoming(RoomMessage.Teleport, "recv:Teleport", packet));
         api.ClientManager.ConnectEvent += Connected;
         api.ClientManager.DisconnectEvent += Disconnected;
         api.ClientManager.PlayerEnterSceneEvent += player =>
@@ -289,6 +277,8 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
 
     private void Connected()
     {
+        incoming.Reset();
+        drainingIncoming = false;
         session = Guid.NewGuid().ToString("N");
         localConnection++;
         revision = 0;
@@ -312,6 +302,8 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
 
     private void Disconnected()
     {
+        incoming.Reset();
+        drainingIncoming = false;
         combat?.Reset();
         progress?.ResetConnection();
         MapService?.Clear();
@@ -333,11 +325,72 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         JoinConfirmation?.Disconnected();
     }
 
-    private static void DispatchPacket(string channel, object packet, Action deliver)
+    private void QueueIncoming(RoomMessage kind, string channel, object packet)
     {
-        if (TestRuntime.InterceptPacket is { } hook && hook(channel, packet, deliver))
-            return;
-        deliver();
+        int generation = incoming.Generation;
+        if (TestRuntime.InterceptPacket is { } hook && InterceptIncoming(hook, generation, kind, channel, packet)) return;
+        incoming.Enqueue(generation, kind, packet, CombatTiming.IsWindowOpen ? Stopwatch.GetTimestamp() : 0);
+    }
+
+    private bool InterceptIncoming(Func<string, object, Action, bool> hook, int generation,
+        RoomMessage kind, string channel, object packet) => hook(channel, packet, () =>
+            incoming.Enqueue(generation, kind, packet, CombatTiming.IsWindowOpen ? Stopwatch.GetTimestamp() : 0));
+
+    internal void DrainIncoming()
+    {
+        if (drainingIncoming || incoming.Count == 0) return;
+        drainingIncoming = true;
+        try
+        {
+            using var measurement = CombatTiming.MeasureWindow("RoomClient.DrainIncoming");
+            long now = Stopwatch.GetTimestamp();
+            long deadline = now + ReceiveBudgetTicks;
+            int processed = 0;
+            int depth = incoming.Count;
+            long longestWait = 0;
+            while (incoming.TryTake(processed, ReceivesPerFrame, now, deadline, out var next))
+            {
+                processed++;
+                if (next.EnqueuedAt != 0) longestWait = Math.Max(longestWait, now - next.EnqueuedAt);
+                try { ApplyIncoming(next); }
+                catch (Exception ex) { log($"[room] client delivery failed for {next.Kind}: {ex}"); }
+                now = Stopwatch.GetTimestamp();
+            }
+            if (incoming.TryPeek(out var deferred) && deferred.EnqueuedAt != 0)
+                longestWait = Math.Max(longestWait, now - deferred.EnqueuedAt);
+            CombatTiming.ObserveRoomQueue(depth, processed, incoming.Count, longestWait);
+        }
+        finally { drainingIncoming = false; }
+    }
+
+    private void ApplyIncoming(RoomReceiveQueue<RoomMessage>.Delivery delivery)
+    {
+        switch (delivery.Packet)
+        {
+            case RoomPacket packet: Receive(packet); break;
+            case CombatPacket packet: ReceiveCombat(packet); break;
+            case ProgressPacket packet when IsConnected && packet.Session == session && published is { Slot: > 0 } &&
+                packet.RoomRevision >= progressSlotRevision && packet.RoomRevision <= revision:
+                progress?.Receive(packet);
+                break;
+            case RankingPacket packet: ReceiveRanking(packet); break;
+            case PresencePacket packet: ReceivePresence(packet); break;
+            case TeleportPacket packet when IsConnected && packet.Session == session:
+                Teleport?.ReceiveReply(packet);
+                break;
+        }
+    }
+
+    private void ReceiveRanking(RankingPacket packet)
+    {
+        if (!IsConnected || packet.Session != session || published is not { } current ||
+            current.Visit != packet.Visit || current.Scene.Length == 0 ||
+            !rankingOrder.Accept(packet.EncounterId, packet.Attempt, packet.Epoch, packet.Revision)) return;
+        // Empty baselines clear the board for their scope without hiding a different active board.
+        if (packet.Rows.Length != 0 || CurrentRanking is not { } prior || prior.EncounterId == packet.EncounterId)
+            CurrentRanking = packet;
+        if (packet.Enabled && TestRuntime.IsRoomTest)
+            log($"[ranking] epoch={packet.Epoch} rev={packet.Revision} damage={string.Join(",", packet.Rows.Select(row => $"{row.Name}={row.Damage}"))}");
     }
 
     private bool TrySend(Action send)
@@ -347,8 +400,11 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         catch (InvalidOperationException) when (!IsConnected) { return false; }
     }
 
-    private void DispatchSend(string channel, object packet, Action send) =>
-        DispatchPacket(channel, packet, () => TrySend(send));
+    private void DispatchSend(string channel, object packet, Action send)
+    {
+        if (TestRuntime.InterceptPacket is { } hook && hook(channel, packet, () => TrySend(send))) return;
+        TrySend(send);
+    }
 
     internal void Sample(int visit, string scene, int slot)
     {
@@ -773,7 +829,8 @@ internal sealed partial class RoomServer : ServerAddon
 
     private void ReceiveVisit(ushort id, RoomPacket packet)
     {
-        if (!packet.CombatCapable || !entries.TryGetValue(id, out var entry) || !Guid.TryParseExact(packet.Session, "N", out _) ||
+        if (!packet.CombatCapable || !entries.TryGetValue(id, out var entry) || !Guid.TryParseExact(packet.Session, "N", out var token) ||
+            !string.Equals(packet.Session, token.ToString("N"), StringComparison.Ordinal) ||
             (entry.Session.Length != 0 && entry.Session != packet.Session) || !packet.Connected ||
             packet.Revision <= (entry.PendingVisit?.Revision ?? entry.Visit.Stamp.Revision) ||
             !entry.Visit.CanApply(new VisitStamp(entry.Generation, packet.Revision), packet.Visit, packet.Scene, packet.Slot, true)) return;

@@ -21,6 +21,7 @@
     <Compile Include="../../src/SilkConnect/Combat/PositionHistory.cs" Link="PositionHistory.cs" />
     <Compile Include="../../src/SilkConnect/Room/MemberVisit.cs" Link="MemberVisit.cs" />
     <Compile Include="../../src/SilkConnect/Room/PacketInbox.cs" Link="PacketInbox.cs" />
+    <Compile Include="../../src/SilkConnect/Room/RoomReceiveQueue.cs" Link="RoomReceiveQueue.cs" />
     <Compile Include="../../src/SilkConnect/Visuals/ToolEffectRules.cs" Link="ToolEffectRules.cs" />
     <Compile Include="../../src/SilkConnect/Room/RoomSendCadence.cs" Link="RoomSendCadence.cs" />
     <Compile Include="../../src/SilkConnect/Room/SaveJoinSummaryRules.cs" Link="SaveJoinSummaryRules.cs" />

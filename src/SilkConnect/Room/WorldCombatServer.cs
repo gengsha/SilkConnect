@@ -238,9 +238,18 @@ internal sealed partial class RoomServer
     {
         // Compact poses omit reliable identity/HP. Retain those from the ledger,
         // so a later baseline never inherits empty paths or zero HP from a pose.
+        var key = (scene, packet.EncounterId, packet.Entity);
+        if (packet.Kind == CombatKind.WorldPose && worldFrames.TryGetValue(key, out var cached) && cached.Lifecycle == packet.Lifecycle)
+        {
+            // The cache is owned by the server gate. SendWorld copies it before handing anything to SSMP.
+            cached.X = packet.X; cached.Y = packet.Y;
+            cached.VelocityX = packet.VelocityX; cached.VelocityY = packet.VelocityY;
+            cached.Facing = packet.Facing;
+            if (packet.HasPresentation) cached.CopyPresentationFrom(packet);
+            return;
+        }
         var retained = WorldPacket(state);
         CopyWorldPose(retained, packet);
-        var key = (scene, packet.EncounterId, packet.Entity);
         if (worldFrames.TryGetValue(key, out var prior) && prior.Lifecycle == packet.Lifecycle)
         {
             if (!retained.HasPresentation) retained.CopyPresentationFrom(prior);
