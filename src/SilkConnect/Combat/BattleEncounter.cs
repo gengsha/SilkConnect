@@ -54,6 +54,7 @@ internal sealed class BattleEncounter
     private Collider2D[] gateColliders = Array.Empty<Collider2D>();
     private readonly HashSet<GameObject> borrowedAttacks = new();
     private readonly Enemy[] enemies;
+    private readonly int[] sampledHp;
     private List<BattleWave>? waves;
     private BattleScene? battle, awaitingActivation;
     private Collider2D? wakeTrigger;
@@ -109,6 +110,7 @@ internal sealed class BattleEncounter
         poses = new CombatPacket?[definition.EnemyCount];
         visuals = new CombatPacket?[definition.EnemyCount];
         enemies = new Enemy[definition.EnemyCount];
+        sampledHp = new int[definition.EnemyCount];
     }
 
     internal static void Install(Harmony harmony, EncounterRuntime owner)
@@ -716,19 +718,23 @@ internal sealed class BattleEncounter
         (ushort Player, ulong Connection, int Visit, uint Sequence, ulong Entity)? credit = null, int applied = 0)
     {
         if (published is not { } prior) return;
-        var hp = new int[enemies.Length];
-        for (int i = 0; i < hp.Length; i++)
+        bool changed = phase != prior.Phase || wave != prior.ActiveWave || queued != prior.QueuedWave ||
+            credit != null && applied != 0;
+        // Sample into scratch space. Reliable packets retain their own HP array
+        // so neither retries nor receiver application can see later samples.
+        for (int i = 0; i < sampledHp.Length; i++)
         {
             var enemy = enemies[i];
             var health = enemy.Health;
             var slot = Definition.Enemy(i);
-            if (slot.Wave > wave) hp[i] = -1;
-            else if (prior.Hp[i] == 0 || !enemy.WasAlive || health == null || health.isDead) hp[i] = 0;
+            if (slot.Wave > wave) sampledHp[i] = -1;
+            else if (prior.Hp[i] == 0 || !enemy.WasAlive || health == null || health.isDead) sampledHp[i] = 0;
             // A special-death transition can hit zero before native Die marks it terminal.
-            else hp[i] = Mathf.Clamp(health.hp, health.hasSpecialDeath ? 1 : 0, slot.Hp);
+            else sampledHp[i] = Mathf.Clamp(health.hp, health.hasSpecialDeath ? 1 : 0, slot.Hp);
+            changed |= sampledHp[i] != prior.Hp[i];
         }
-        if (phase == prior.Phase && wave == prior.ActiveWave && queued == prior.QueuedWave && hp.SequenceEqual(prior.Hp) && (credit == null || applied == 0)) return;
-        var next = new EncounterSnapshot(prior.Attempt, checked(prior.Revision + 1), phase, wave, queued, hp);
+        if (!changed) return;
+        var next = new EncounterSnapshot(prior.Attempt, checked(prior.Revision + 1), phase, wave, queued, (int[])sampledHp.Clone());
         if (!next.CanFollow(Definition, prior)) return;
         published = next;
         var packet = new CombatPacket { Kind = CombatKind.EncounterPublish, Encounter = next };

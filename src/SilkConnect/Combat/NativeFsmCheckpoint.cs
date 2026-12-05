@@ -210,7 +210,8 @@ internal static class NativeFsmCheckpoint
             {
                 if (((JObject)token).TryGetValue(field.Name, out var encoded))
                 {
-                    if (field.GetValue(value) is NamedVariable variable) variable.RawValue = Decode(encoded, VariableType(variable), objects);
+                    if (typeof(NamedVariable).IsAssignableFrom(field.FieldType))
+                        PrepareVariableField(value, field, encoded, objects)?.Invoke();
                     else field.SetValue(value, Decode(encoded, field.FieldType, objects));
                 }
             }
@@ -230,6 +231,28 @@ internal static class NativeFsmCheckpoint
     }
     private static Type VariableType(NamedVariable variable) => variable is FsmEnum enumeration ? enumeration.EnumType :
         variable.GetType().GetProperty("Value")?.PropertyType ?? variable.RawValue?.GetType() ?? typeof(object);
+    // An action that has not run on this peer may not have created its runtime
+    // wrapper yet. Decode the scalar and defer setting the field until the
+    // checkpoint has passed the remaining layout and dependency checks.
+    private static Action? PrepareVariableField(object owner, FieldInfo field, JToken token, RestoreContext objects)
+    {
+        var variable = (NamedVariable?)field.GetValue(owner);
+        if (variable != null)
+        {
+            var type = VariableType(variable);
+            if (type == null) return null;
+            var value = Decode(token, type, objects);
+            return () => variable.RawValue = value;
+        }
+        if (token.Type == JTokenType.Null) return null;
+        var created = (NamedVariable?)Activator.CreateInstance(field.FieldType) ??
+            throw new InvalidOperationException($"Cannot restore native variable wrapper: {field.Name}.");
+        var valueType = VariableType(created) ??
+            throw new InvalidOperationException($"Cannot resolve native variable type: {field.Name}.");
+        created.RawValue = Decode(token, valueType, objects);
+        return () => field.SetValue(owner, created);
+    }
+
     private static JArray CaptureEvents(Fsm fsm)
     {
         var output = new JArray();
@@ -457,11 +480,9 @@ internal static class NativeFsmCheckpoint
                     foreach (var field in RuntimeFields(action.GetType()))
                     {
                         if (!fields.TryGetValue(field.DeclaringType!.FullName + "/" + field.Name, out var token)) continue;
-                        if (field.GetValue(action) is NamedVariable variable)
+                        if (typeof(NamedVariable).IsAssignableFrom(field.FieldType))
                         {
-                            var type = VariableType(variable);
-                            if (type == null) continue;
-                            var value = Decode(token, type, objects); changes.Add(() => variable.RawValue = value);
+                            if (PrepareVariableField(action, field, token, objects) is { } restore) changes.Add(restore);
                         }
                         else
                         {
