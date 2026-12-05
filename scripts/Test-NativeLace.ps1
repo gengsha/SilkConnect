@@ -5,13 +5,13 @@ param(
     [Parameter(Mandatory)][string]$HostFixture,
     [Parameter(Mandatory)][string]$GuestFixture,
     [ValidateRange(1024, 65535)][int]$Port = 28371,
-    [switch]$KeepClients
+    [switch]$KeepClients, [switch]$ReuseClients
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
 $profiles = @($HostProfile, $GuestProfile)
 $started = [Collections.Generic.List[string]]::new()
-$started.AddRange([string[]]$profiles)
+if ($ReuseClients) { $started.AddRange([string[]]$profiles) }
 $fixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../examples/debug-room-state.json') -Raw | ConvertFrom-Json
 $fixture.cheats.invincible = $true
 $fixture.crest = [pscustomobject]@{id='Hunter'}
@@ -78,13 +78,25 @@ function Query-Aftermath([int]$side, [string]$label) {
     Write-Evidence $side $label $q
     return $q
 }
+function Read-NativeNeedleHits([int]$side, [string]$sourceAndOwner) {
+    $log = $roomCase.Runs[$side].Data.liveBepInExLog
+    $pattern = 'event=combat\.damage .* enemy="' + [regex]::Escape($actor) +
+        '" ' + $sourceAndOwner + ' attack=Nail hpBefore=(?<before>-?\d+) hpAfter=(?<after>-?\d+)'
+    foreach ($line in Select-String -LiteralPath $log -Pattern $pattern -CaseSensitive) {
+        if ($line.LineNumber -le $roomCase.LogOffsets[$log]) { continue }
+        $match = $line.Matches[0]
+        $before = [Math]::Max(0, [int]$match.Groups['before'].Value)
+        $after = [Math]::Max(0, [int]$match.Groups['after'].Value)
+        if ($before -gt $after) { $before - $after }
+    }
+}
 function Read-Ranking([int]$side, [string]$label) {
     $hud = Call-Side $side 'legacy' @{target='@room-hud';slot=$side+1}
     Write-Evidence $side $label $hud
     return $hud
 }
 try {
-    $roomCase = Initialize-RoomTestCase $profiles @($HostFixture,$GuestFixture) $Port 'native-lace' $fixture $true $started
+    $roomCase = Initialize-RoomTestCase $profiles @($HostFixture,$GuestFixture) $Port 'native-lace' $fixture $ReuseClients.IsPresent $started -BossRanking $true
     $roomCase | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $roomCase.CaseDirs[0] 'case.json')
     Enter-From-Docks 0
     Enter-From-Docks 1
@@ -101,12 +113,18 @@ try {
     Write-Host "Guest native attack evidence $file"
     $null = Wait-Lace 0 'authority-debited-guest-hit' {param($d) @($d.worldObjects | Where-Object prefab -ceq 'Lace Boss1')[0].hp -lt $priorHp}
     $null = Wait-Lace 1 'guest-observed-own-hit' {param($d) @($d.worldObjects | Where-Object prefab -ceq 'Lace Boss1')[0].hp -lt $priorHp}
-    $rank = Read-Ranking 1 'guest-hit-ranking'
     [UInt64]$guestConnection = 0
     $hostLog = $roomCase.Runs[0].Data.liveBepInExLog
     $member = Select-String -LiteralPath $hostLog -Pattern '\[room\] member localConnection=\d+ player=\d+ generation=(?<connection>\d+) rev=\d+ visit=\d+ slot=2 scene=Bone_East_12 present=True$' | Select-Object -Last 1
     if ($member) { $guestConnection = [UInt64]$member.Matches[0].Groups['connection'].Value }
-    if (!$guestConnection -or @($rank.rankingRows | Where-Object {$_.connection -eq $guestConnection -and $_.damage -gt 0}).Count -ne 1) { throw 'The server did not credit the guest connection.' }
+    if (!$guestConnection) { throw 'The guest connection generation is missing from the authority log.' }
+    $deadline = [DateTime]::UtcNow.AddSeconds(8)
+    do {
+        $rank = Read-Ranking 1 'guest-hit-ranking'
+        $credited = @($rank.rankingRows | Where-Object {$_.connection -eq $guestConnection -and $_.damage -gt 0}).Count -eq 1
+        if (!$credited) { Start-Sleep -Milliseconds 150 }
+    } while (!$credited -and [DateTime]::UtcNow -lt $deadline)
+    if (!$credited) { throw 'The server did not credit the guest connection.' }
     # Move the original authority outside this scene with the room host still running.
     $null = Call-Side 0 'legacy' @{target='Tut_01';argument='left1';slot=1} 40
     $null = Wait-Lace 1 'guest-promoted' {param($d) $d.nativeBosses[0].authority -and $d.nativeBosses[0].phase -eq 'Fighting' -and @($d.worldObjects | Where-Object {$_.prefab -ceq 'Lace Boss1' -and $_.authority -and !$_.frozen}).Count -eq 1}
@@ -121,7 +139,17 @@ try {
     }
     $null = Wait-Lace 1 'authority-native-completion' {param($d) $d.nativeBosses[0].phase -eq 'Completed' -and $d.nativeBosses[0].barriersReleased}
     $rank = Read-Ranking 1 'finished-ranking'
-    if (!$rank.rankingFinished -or !$rank.rankingCompleted -or @($rank.rankingRows | Where-Object {$_.connection -eq $guestConnection -and $_.damage -eq 250}).Count -ne 1) { throw 'Final ranking did not settle the guest damage once.' }
+    # Compare the actual native HP debits, excluding environmental damage and overkill.
+    $forwarded = @(Read-NativeNeedleHits 0 'source="SilkConnect forwarded native hit\[0\]" owner=unknown')
+    $local = @(Read-NativeNeedleHits 1 'source="Hero_Hornet\(Clone\)\[0\]/Attacks\[0\]/[^"]+" owner=local')
+    $firstCredit = ($forwarded | Measure-Object -Sum).Sum
+    $expected = $firstCredit + ($local | Measure-Object -Sum).Sum
+    $row = @($rank.rankingRows | Where-Object connection -eq $guestConnection)
+    Write-Evidence 1 'native-ranking-reconciliation' @{forwardedNeedle=$forwarded;localNeedle=$local;expected=$expected;row=$row}
+    if (!$forwarded.Count -or !$local.Count -or !$rank.rankingFinished -or !$rank.rankingCompleted -or
+        $row.Count -ne 1 -or $row[0].damage -ne $expected -or @($rank.rankingRows | Where-Object {$_.connection -ne $guestConnection -and $_.damage -gt 0}).Count) {
+        throw "Final ranking did not credit the guest's $expected points of native needle damage exactly once."
+    }
     $null = Call-Side 0 'legacy' @{target='@room-leave'}
     $null = Call-Side 0 'legacy' @{target='@room-join';argument=[string]$Port}
     Enter-From-Docks 0
@@ -137,7 +165,7 @@ try {
             @{ms=620;keys=@('Right','Jump')},@{ms=250;keys=@('Right','Dash')},
             @{ms=5000;keys=@('Right');stopWhen=@{sceneChanged=$true}},
             @{ms=4700;keys=@('Right');stopWhen=@{sceneChanged=$true}})
-        $route = Call-Side $side 'input.route' @{scene='Bone_East_12';steps=$steps} 17
+        $route = Call-Side $side 'input.route' @{scene='Bone_East_12';steps=$steps} 30
         Write-Evidence $side 'native-east-exit' $route
         if ($route.scene -cne 'Bellshrine_05' -or $route.gate -cne 'left1') { throw "Side $side failed to take the native east exit." }
         In-Scene $side 'Bellshrine_05'

@@ -3,11 +3,21 @@ param(
  [string]$HostProfile='native-cog-a', [string]$GuestProfile='native-cog-b',
  [string]$HostFixture=(Join-Path $PSScriptRoot '../artifacts/fixtures/host-default.dat'),
  [string]$GuestFixture=(Join-Path $PSScriptRoot '../artifacts/fixtures/guest-default.dat'),
- [int]$Port=28369, [switch]$MotionEvidence, [switch]$Finish, [switch]$MidPhaseHandoff, [switch]$KeepClients, [switch]$ReuseClients
+ [int]$Port=28369, [string]$UdpCaptureDirectory,
+ [ValidateRange(0,1000)][double]$DelayMs=0,
+ [ValidateRange(0,1000)][double]$JitterMs=0,
+ [ValidateRange(0,0.99)][double]$Loss=0,
+ [int]$Seed=410581,
+ [switch]$MotionEvidence, [switch]$Finish, [switch]$MidPhaseHandoff, [switch]$KeepClients, [switch]$ReuseClients
 )
 $ErrorActionPreference='Stop'
+if ($JitterMs -gt $DelayMs) { throw 'Jitter cannot exceed delay.' }
+if (!$UdpCaptureDirectory -and ($DelayMs -ne 0 -or $JitterMs -ne 0 -or $Loss -ne 0)) {
+ throw 'Network conditioning requires -UdpCaptureDirectory.'
+}
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
 . (Join-Path $PSScriptRoot 'MotionEvidence.ps1')
+. (Join-Path $PSScriptRoot 'udp-budget/UdpBudgetHelpers.ps1')
 $debug=Join-Path $PSScriptRoot 'Invoke-DebugWarp.ps1'
 $profiles=@($HostProfile,$GuestProfile)
 $started=[Collections.Generic.List[string]]::new()
@@ -32,9 +42,16 @@ function Wait-Boss([int]$side,[scriptblock]$predicate,[string]$label) {
 function Walk-In([int]$side) {
  $null=Invoke-RoomRpc $case.Runs[$side].Data 'legacy' @{target='@encounter-walk';slot=$side+1;argument='40'}
 }
+$wire=$null
+$joinPorts=@($Port,$Port)
 try {
- $case=Initialize-RoomTestCase $profiles @($HostFixture,$GuestFixture) $Port 'native-cog' $fixture $ReuseClients.IsPresent $started
+ if($UdpCaptureDirectory){
+  $wire=Start-UdpScenarioCapture $UdpCaptureDirectory $Port $DelayMs $JitterMs $Loss $Seed
+  $joinPorts=$wire.Ports
+ }
+ $case=Initialize-RoomTestCase $profiles @($HostFixture,$GuestFixture) $Port 'native-cog' $fixture $ReuseClients.IsPresent $started -JoinPorts $joinPorts
  $case | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $case.CaseDirs[0] 'case.json')
+ $entryStarted=[DateTime]::UtcNow.ToString('O')
  for($i=0;$i -lt 2;$i++){
   $null=Invoke-RoomRpc $case.Runs[$i].Data 'legacy' @{target='Cog_Dancers';argument='left1';slot=$i+1} 40
   # Direct native entry can retain outward movement for a few frames. Move clear
@@ -54,6 +71,7 @@ try {
  if(@($gate.objects.colliders | Where-Object {$_.active -and !$_.trigger}).Count){throw 'Outside native entrance was closed.'}
  Walk-In 0
  $null=Wait-Boss 0 {param($d) $d.nativeBosses[0].entered -and !$d.nativeBosses[0].authority -and @($d.worldObjects | Where-Object samples -gt 1).Count -ge 2} 'late-native-entry'
+ Add-UdpScenarioWindow $wire 'native-entry' $entryStarted
  if($MotionEvidence){Start-MotionEvidence $case 'cog-first-phase'}
  $path='Dancer Control[0]/Dancer A[0]'
  $before=Inventory 0 'before-hit'
@@ -64,10 +82,12 @@ try {
   }).data
   [IO.File]::WriteAllText((Join-Path $case.CaseDirs[$side] 'native-hurtbox.json'),($native | ConvertTo-Json -Depth 18))
  }
+ $fightStarted=[DateTime]::UtcNow.ToString('O')
  $file=& $debug -Profile $HostProfile -Slot 1 -EncounterStrike $path -AttackCount 8 -Label 'native-needle' -ArchiveDir $case.CaseDirs[0]
  Write-Host "Native needle evidence $file"
  $null=Wait-Boss 1 {param($d) @($d.worldObjects | Where-Object prefab -eq 'Dancer A')[0].hp -lt $priorHp} 'authority-hit'
  $null=Wait-Boss 0 {param($d) @($d.worldObjects | Where-Object prefab -eq 'Dancer A')[0].hp -lt $priorHp} 'attacker-hit'
+ Add-UdpScenarioWindow $wire 'native-first-hit' $fightStarted
  if($MidPhaseHandoff) {
   $secondPhase=$false
   for($round=0;$round -lt 75;$round++) {
@@ -83,11 +103,22 @@ try {
   $null=Inventory 1 'authority-before-mid-phase-handoff'
  }
  if($MotionEvidence){Start-MotionEvidence $case 'cog-before-handoff'}
+ $handoffStarted=[DateTime]::UtcNow.ToString('O')
  $null=Invoke-RoomRpc $case.Runs[1].Data 'legacy' @{target='@room-leave'}
  $null=Wait-Boss 0 {param($d) $d.nativeBosses[0].authority -and $d.nativeBosses[0].phase -eq 'Fighting' -and @($d.worldObjects | Where-Object {$_.authority -and $_.ready -and !$_.frozen}).Count -ge 3} 'handoff'
+ Add-UdpScenarioWindow $wire 'native-handoff' $handoffStarted
  if($Finish) {
   $null=Invoke-RoomRpc $case.Runs[1].Data 'legacy' @{target='Tut_01';argument='left1';slot=2} 40
-  $null=Invoke-RoomRpc $case.Runs[1].Data 'legacy' @{target='@room-join';argument=[string]$Port}
+  $reconnectStarted=[DateTime]::UtcNow.ToString('O')
+  try {
+   $null=Invoke-RoomRpc $case.Runs[1].Data 'legacy' @{target='@room-join';argument=[string]$joinPorts[1]}
+   $reconnect=Invoke-RoomRpc $case.Runs[1].Data 'wait.until' @{timeoutMs=20000;connected=$true;roomReady=$true} 25
+   [IO.File]::WriteAllText((Join-Path $case.CaseDirs[1] 'reconnect.json'),($reconnect | ConvertTo-Json -Depth 14))
+   if(!$reconnect.data.matched){throw "Cog guest reconnect did not establish the room. Evidence $($case.CaseDirs[1])"}
+  } finally {
+   Add-UdpScenarioWindow $wire 'native-reconnect' $reconnectStarted
+  }
+  $completionStarted=[DateTime]::UtcNow.ToString('O')
   $finished=$false
   for($round=0;$round -lt 160;$round++) {
    $state=Inventory 0 "phase-$round"
@@ -129,11 +160,14 @@ try {
    if(!$exit.data.matched){throw "Native Boss exit did not complete for $($profiles[$side])."}
    [IO.File]::WriteAllText((Join-Path $case.CaseDirs[$side] 'native-exit.json'),($exit | ConvertTo-Json -Depth 12))
   }
+  Add-UdpScenarioWindow $wire 'native-completion-and-exit' $completionStarted
   Write-Host 'Native Cog final flag, completion-before-entry continuation and both native exits passed.'
  }
  $case | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $case.CaseDirs[0] 'case.json')
+ if($wire){ $case | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $wire.Directory 'case.json') }
  Write-Host "Native Cog entry, late entry, native needle and handoff passed. $($case.CaseDirs -join ', ')"
 }finally{
  if($MotionEvidence -and $case){Save-MotionEvidence $case 'cog-finished'}
- if(!$KeepClients){Stop-RoomTestClients $started}
+ try { Stop-UdpScenarioCapture $wire }
+ finally { if(!$KeepClients){Stop-RoomTestClients $started} }
 }

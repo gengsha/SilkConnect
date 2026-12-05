@@ -71,8 +71,10 @@ def summarize(directory, excluded):
         assert packets[0][0] < start < end <= packets[-1][0]
         selected = [(ts, flow, size) for ts, flow, size in packets if start <= ts < end]
         flows = {f: [(ts, size) for ts, flow, size in selected if flow == f] for f in FLOWS}
-        assert all(bool(rows) == (not f.startswith('guest.') or name != 'host-idle')
-                   for f, rows in flows.items())
+        assert selected
+        if not name.startswith('native-'):
+            assert all(bool(rows) == (not f.startswith('guest.') or name != 'host-idle')
+                       for f, rows in flows.items())
         result[name] = {
             'utc': window,
             'seconds': seconds,
@@ -90,13 +92,18 @@ def compare(hc, sc):
             continue
         suffix = 'bytes' if name == 'guest-entry' else 'bytes_per_second'
         sc_window = sc[name]
-        result[name] = {}
-        for basis in ('payload', 'ipv4_udp'):
-            key = f'{basis}_{suffix}'
-            baseline = hc_window['total'][key]
-            candidate = sc_window['total'][key]
-            result[name][key] = {'hc': baseline, 'sc': candidate,
-                                 'limit': 1.5 * baseline, 'sc_over_hc': candidate / baseline}
+        def ratios(hc_stats, sc_stats):
+            row = {}
+            for basis in ('payload', 'ipv4_udp'):
+                key = f'{basis}_{suffix}'
+                baseline = hc_stats[key]
+                candidate = sc_stats[key]
+                row[key] = {'hc': baseline, 'sc': candidate, 'limit': 1.5 * baseline,
+                            'sc_over_hc': candidate / baseline if baseline else None}
+            return row
+
+        result[name] = ratios(hc_window['total'], sc_window['total'])
+        result[name]['flows'] = {f: ratios(hc_window['flows'][f], sc_window['flows'][f]) for f in FLOWS}
     return result
 
 

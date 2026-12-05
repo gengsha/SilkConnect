@@ -136,7 +136,11 @@ function Wait-RoomTestStatus([string]$Profile, [scriptblock]$Accept, [string]$De
 }
 
 function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]$Port, [string]$Case,
-    $FixtureState, [bool]$Reuse, [Collections.Generic.List[string]]$Started, [bool]$AllowAudio = $false) {
+    $FixtureState, [bool]$Reuse, [Collections.Generic.List[string]]$Started, [bool]$AllowAudio = $false,
+    [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false) {
+    if ($JoinPorts.Count -ne 2 -or @($JoinPorts | Where-Object { $_ -lt 1 -or $_ -gt 65535 }).Count) {
+        throw 'Expected one valid loopback UDP join port for each participant.'
+    }
     $debug = Join-Path $PSScriptRoot 'Invoke-DebugWarp.ps1'
     if (!$Reuse) { & (Join-Path $PSScriptRoot 'Build.ps1') -Configuration Release -WithSSMP | ForEach-Object { Write-Host $_ } }
     $hash = Get-RoomTestPluginHash
@@ -144,7 +148,7 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
     $runs = @(foreach ($profile in $Profiles) {
         if (!$Reuse) {
             & (Join-Path $PSScriptRoot 'Start-Debug.ps1') -Profile $profile -RoomTest -DebugMod -Configuration Release `
-                -RoomTestAudio:$AllowAudio -PrebuiltPluginSha256 $hash -PrebuiltHarnessSha256 $harnessHash | ForEach-Object { Write-Host $_ }
+                -RoomTestAudio:$AllowAudio -BossRanking:$BossRanking -PrebuiltPluginSha256 $hash -PrebuiltHarnessSha256 $harnessHash | ForEach-Object { Write-Host $_ }
             $Started.Add($profile)
         }
         Get-RoomTestRun $profile $hash $harnessHash $AllowAudio
@@ -218,8 +222,8 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
         )
         $null = Invoke-RoomRpc $runs[0].Data 'legacy' @{ target = '@room-host'; argument = [string]$Port } 20
         $null = Invoke-RoomRpcParallel @(
-            @{ RunData = $runs[0].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$Port }; TimeoutSeconds = 20 },
-            @{ RunData = $runs[1].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$Port }; TimeoutSeconds = 20 }
+            @{ RunData = $runs[0].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$JoinPorts[0] }; TimeoutSeconds = 20 },
+            @{ RunData = $runs[1].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$JoinPorts[1] }; TimeoutSeconds = 20 }
         )
         $null = Invoke-RoomRpcParallel @(
             @{ RunData = $runs[0].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 },
@@ -263,8 +267,9 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
             & $debug -Profile $profile -Slot $slot -StateFile $stateFile | ForEach-Object { Write-Host $_ }
         }
         & $debug -Profile $Profiles[0] -RoomAction Host -RoomArgument $Port | ForEach-Object { Write-Host $_ }
-        foreach ($profile in $Profiles) {
-            & $debug -Profile $profile -RoomAction Join -RoomArgument $Port | ForEach-Object { Write-Host $_ }
+        for ($side = 0; $side -lt 2; $side++) {
+            $profile = $Profiles[$side]
+            & $debug -Profile $profile -RoomAction Join -RoomArgument $JoinPorts[$side] | ForEach-Object { Write-Host $_ }
             $null = Wait-RoomTestStatus $profile { param($s) $s.connected -and $s.roomReady } 'Room connection'
         }
     }
