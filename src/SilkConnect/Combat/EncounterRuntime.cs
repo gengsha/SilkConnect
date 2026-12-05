@@ -89,6 +89,8 @@ internal sealed class EncounterRuntime
         if (bosses.FirstOrDefault(boss => boss.Id == id) is { } native) return (native.Epoch, native.Attempt, native.HasEntered, native.CanSimulate);
         return null;
     }
+    internal bool CompletesThroughActorDeath(ushort id, string path) => bosses.Any(boss => boss.Id == id &&
+        boss.Profile.CompletesThroughActorDeath && boss.Profile.Encounter.ControllerPath == path);
     internal bool IsBossScope(ushort id) => bosses.Any(boss => boss.Id == id);
     internal NativeBossEncounter? ForBossGate(Fsm machine) => bosses.FirstOrDefault(boss => boss.OwnsGate(machine));
     internal NativeBossEncounter? ForBossMachine(Fsm machine) => bosses.FirstOrDefault(boss => boss.Owns(machine));

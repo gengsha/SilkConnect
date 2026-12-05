@@ -383,7 +383,7 @@ internal sealed class WorldCombat
             (NativeChildOwnership.HealthOf(__instance.transform) is not { } health || root.encounters.ForEnemy(health) == null);
     }
     internal static bool IsLocalBossNode(Transform transform) => active?.encounters.IsLocalBossNode(transform) == true;
-    internal static bool IsLocalBossMachine(PlayMakerFSM machine) => active?.encounters.ForBossMachine(machine.Fsm) != null;
+    internal static bool IsLocalBossMachine(PlayMakerFSM machine) => active?.encounters.ForBossMachine(machine.Fsm) is { KeepsControllerInCheckpoint: false };
     private Actor? Owner(Transform transform)
     {
         if (encounters.IsLocalBossNode(transform)) return null;
@@ -525,6 +525,8 @@ internal sealed class WorldCombat
     {
         if (Owner(health.transform) is not { } actor || actor.Health != health) return false;
         var owner = actor.Owner;
+        // The admitted replica plays the full authored death, including the gate-releasing corpse.
+        if (!hit.HasValue && encounters.CompletesThroughActorDeath(owner.scopeId, actor.Path)) return true;
         if (owner.owns && owner.ready && !owner.applying && actor.Revision != 0 && actor.Life == EnemyLife.Alive)
         {
             var packet = owner.Packet(actor, hit.HasValue ? CombatKind.WorldImpact : CombatKind.WorldDeathEffect);
@@ -794,6 +796,11 @@ internal sealed class WorldCombat
                 {
                     actor.Health.hp = 0;
                     actor.Health.SetIsDead(true);
+                    if (encounters.CompletesThroughActorDeath(scopeId, actor.Path))
+                    {
+                        var position = actor.Object.transform.position;
+                        actor.Object.transform.position = new Vector3(packet.X, packet.Y, position.z);
+                    }
                 }
                 if (actor.Object != null) actor.Object.SetActive(false);
             }
@@ -1216,6 +1223,9 @@ internal sealed class WorldCombat
     }
     private void Publish(Actor actor, CombatPacket? credit = null, int applied = 0)
     {
+        // Lace's native death removes the authored actor after publishing its killing hit.
+        // Keep that tombstone and its corpse origin for visitors entering after completion.
+        if (actor.Life == EnemyLife.Dead && encounters.CompletesThroughActorDeath(scopeId, actor.Path)) return;
         int hp = actor.Health != null ? Math.Max(0, actor.Health.hp) : actor.Hp;
         // A special-death Boss may set zero HP / isDead during a native phase
         // or local ending. Its controller, rather than that transient HP write,
@@ -1256,12 +1266,12 @@ internal sealed class WorldCombat
         ReplicaMotion.Release(actor.Object.transform);
         actor.Object.GetComponent<ReplicaPresentation>()?.Release();
     }
-    internal static PlayMakerFSM? BeginLocalAftermath(ushort id, string path, string fsmName)
+    internal static PlayMakerFSM? BeginLocalAftermath(ushort id, string path, string fsmName, bool requireDeadSnapshot = false)
     {
         if (active == null || !active.scopes.TryGetValue(id, out var scope) ||
             scope.encounters.StateFor(id) is not { Entered: true }) return null;
         var actor = scope.actors.Values.FirstOrDefault(item => item.Path == path && item.Object != null);
-        if (actor == null) return null;
+        if (actor == null || requireDeadSnapshot && actor.Life != EnemyLife.Dead) return null;
         var machine = actor.Object.GetComponents<PlayMakerFSM>().SingleOrDefault(item => item.FsmName == fsmName);
         if (machine == null) return null;
         // Releasing a local authored ending is separate from applying network

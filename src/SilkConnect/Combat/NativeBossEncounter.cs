@@ -112,7 +112,8 @@ internal sealed class NativeBossEncounter
     internal bool IsLocalNode(Transform target)
     {
         if (control == null) return false;
-        if (target == control.transform || localGates != null && (target == localGates || target.IsChildOf(localGates))) return true;
+        if (!KeepsControllerInCheckpoint && target == control.transform) return true;
+        if (localGates != null && (target == localGates || target.IsChildOf(localGates))) return true;
         foreach (var branch in localBranches)
             if (branch != null && (target == branch || target.IsChildOf(branch))) return true;
         return false;
@@ -139,6 +140,8 @@ internal sealed class NativeBossEncounter
         if (!gates.TryGetValue(machine, out var gate)) return true;
         if (signal is "BG OPEN" or "BG QUICK OPEN" or "BG DESTROY")
         { gate.DeferredClose = null; return true; }
+        // Lace closes the local gates during its native intro, before Start Battle.
+        if (Profile.CompletesThroughActorDeath) return !dead && !continued;
         // Preserve authored Start Closed initialization (including right1), not
         // later combat broadcasts. Opened is the gate's native initial state.
         if (!entryRequested && gate.StartsClosed && signal == "BG QUICK CLOSE" && gate.Machine.ActiveStateName == "Opened") return true;
@@ -147,6 +150,7 @@ internal sealed class NativeBossEncounter
         else gate.DeferredClose = null;
         return false;
     }
+    internal bool KeepsControllerInCheckpoint => Profile.CompletesThroughActorDeath;
     internal bool NeedsController => control == null;
     internal bool Owns(Fsm machine) => control != null && ReferenceEquals(control.Fsm, machine);
     internal void Sample(int currentVisit, IEnumerable<PlayMakerFSM> machines)
@@ -158,7 +162,7 @@ internal sealed class NativeBossEncounter
                 TransformPath.PathOf(machine.transform) == Profile.Encounter.ControllerPath);
             if (control == null) return;
             if (!control.FsmStates.Any(item => item.Name == Profile.EntryState) ||
-                !control.FsmStates.Any(item => item.Name == Profile.TerminalState))
+                (!Profile.CompletesThroughActorDeath && !control.FsmStates.Any(item => item.Name == Profile.TerminalState)))
             { log($"[native-boss] incompatible scene={Profile.Encounter.Scene} id={Id}"); control = null; return; }
             var root = control.transform;
             while (root.parent != null) root = root.parent;
@@ -308,7 +312,7 @@ internal sealed class NativeBossEncounter
     }
     internal void Tick()
     {
-        if (!baseline || control == null || HeroController.instance is not { } hero) return;
+        if (!baseline || HeroController.instance is not { } hero) return;
         if (hero.cState.dead && !dead)
         {
             if (entryRequested || admitted) Send(CombatKind.EncounterWithdraw);
@@ -317,7 +321,9 @@ internal sealed class NativeBossEncounter
         // Outside visitors may use an authored open entrance even if a delayed
         // local rule tried to quick-close it. Do not open Start Closed gates yet.
         if (Terminal && Profile.HasAftermath) ReleaseTerminalGates();
-        if (!LocalHeroReady()) return;
+        if (HasEntered && Profile.CompletesThroughActorDeath && state?.Phase >= EncounterPhase.Fighting)
+            TickActorDeath();
+        if (control == null || !LocalHeroReady()) return;
         Entering(control.ActiveStateName);
         ObserveCompletedEntry(hero);
         if (entryRequested && !admitted)
@@ -329,11 +335,11 @@ internal sealed class NativeBossEncounter
         if (!Terminal) ReplayDeferredGates();
         if (pendingOwner && !sentReady && WorldCombat.ScopePrepared(Id)) { sentReady = true; Send(CombatKind.EncounterReady); }
         if (authority && state.Phase == EncounterPhase.Opening) Publish(EncounterPhase.Fighting);
-        if (authority && state.Phase == EncounterPhase.Fighting && PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag) &&
+        if (!Profile.CompletesThroughActorDeath && authority && state.Phase == EncounterPhase.Fighting && PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag) &&
             (!Profile.HasAftermath || nativeGrantReached))
         { WorldCombat.FlushScope(Id); Publish(EncounterPhase.Settling); Publish(EncounterPhase.Completed); ClearDeferredGates(); }
         if (pendingStagger != null && !continued) ContinueAftermath(live: true);
-        if (state.Phase != EncounterPhase.Completed) return;
+        if (state.Phase != EncounterPhase.Completed || Profile.CompletesThroughActorDeath) return;
         if (Profile.HasAftermath)
         {
             ContinueAftermath(live: false);
@@ -349,6 +355,38 @@ internal sealed class NativeBossEncounter
             }
             ReleaseBarriers();
         }
+    }
+    private void TickActorDeath()
+    {
+        var data = PlayerData.instance;
+        if (authority && state?.Phase == EncounterPhase.Fighting && data.GetBool(Profile.Encounter.CompletionFlag))
+        {
+            WorldCombat.FlushScope(Id);
+            Publish(EncounterPhase.Settling);
+            Publish(EncounterPhase.Completed);
+            ClearDeferredGates();
+        }
+        if (state?.Phase != EncounterPhase.Completed) return;
+        if (!continued)
+        {
+            if (!data.GetBool(Profile.Encounter.CompletionFlag))
+            {
+                // Wait for the terminal actor snapshot. Its pose is the origin of the local corpse.
+                var health = WorldCombat.BeginLocalAftermath(Id, Profile.Encounter.ControllerPath, Profile.FsmName,
+                    requireDeadSnapshot: true)?.GetComponent<HealthManager>();
+                if (health == null) { WaitForContinuation("native-death-actor"); return; }
+                health.SetIsDead(false);
+                health.Die(null, AttackTypes.Nail, false);
+            }
+            continued = true;
+            continuationWait = "";
+            log($"[native-boss] continued-death visit={visit} id={Id} epoch={epoch} attempt={Attempt} flag={data.GetBool(Profile.Encounter.CompletionFlag)}");
+        }
+        if (barriersReleased || !data.GetBool(Profile.Encounter.CompletionFlag) || gates.Count == 0 ||
+            gates.Values.Any(gate => gate.Machine != null && gate.Machine.isActiveAndEnabled &&
+                gate.Machine.ActiveStateName != "Finish Open")) return;
+        barriersReleased = true;
+        log($"[native-boss] barriers-released visit={visit} id={Id} count={gates.Count}");
     }
     private void ContinueAftermath(bool live)
     {

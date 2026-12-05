@@ -62,6 +62,12 @@ Silksong `1.0.30000`，Steam build `22479045`，Unity `6000.0.50f1-uum-100966-br
 
 本机 Steam 资源确认 `Bone_East_01/right3` 进入 `Bone_East_12/left1`。`Boss Scene[0]/Lace Boss1[0]` 的 `Control` 提供 `Start Battle`，本地 `HealthManager` 的序列化 HP 为 250。原生死亡效果拥有 `defeatedLace1` 写入，`Boss Scene` 另有读取该旗标的停用条件，`Control` 的 `Death Pose` 也会出现在通往 `Idle` 的分支。完成态适配需要确认本地入场、死亡表现、旗标写入和门信号的顺序。静态出口为 `left1 → Bone_East_01/right3`、`right1 → Bellshrine_05/left1`、`bot1 → Room_Forge/top1`。 [FSM 与出口](../artifacts/lace-bone-east-12-scene-p57.json) · [死亡与入场组件](../artifacts/lace-bone-east-12-boundary-p57.json)
 
+协议 58 的蕾丝适配复用同一套遭遇入场、权威检查点、结算和迟入基线。`Control` 在本地原生入场后才纳入战斗检查点。权威端保留死亡快照及退场位置，原生对象回收时不会覆盖完成依据。迟入端在本地入场后用原生死亡流程创建退场对象，由该对象发出 `BG OPEN`。
+
+`Test-NativeLace.ps1` 用两个一次性存档全程复跑。访客先以原生针击命中并获得伤害归因，再接管战斗，最终榜单给同一访客结算 250 伤害。原房主在场外重连，原生入场后续接本地退场。双方均写入 `defeatedLace1`、打开战斗门并实际走到 `Bellshrine_05/left1`。竞技场外的独立机关门由测试 fixture 预设开启。使用 Silksong `1.0.30000`、Steam 构建 `22479045`、SSMP `0.3.1.0`。Release 构建零警告零错误，插件 SHA-256 为 `BADD59400748E41942342D9BC1EBE35DD334EE53EFAB267410609FF67A4B19D5`，1,832 项规则通过。 [完整双端日志](../artifacts/native-lace-p58-full.log) · [最终规则报告](../artifacts/lace-work-2ad5fc68/artifacts/rules-p58-final.json)
+
+复跑时先构建 Release 插件和 TestHarness，再给两个互异测试 profile 分别运行 `Start-Debug.ps1 -RoomTest -BossRanking -DebugMod -Configuration Release`。随后给 `Test-NativeLace.ps1` 传同一对 profile 名和两个能载入正常玩法的隔离存档副本，参数为 `-HostProfile`、`-GuestProfile`、`-HostFixture`、`-GuestFixture`。脚本通过原生场景出口进入竞技场并为双端分别保存结果。
+
 ## HC 复用与边界
 
 对照为 HollowConnect `v0.3.3`（`ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd`），以其 `docs/technical/SILKSONG-COOP-PORT.md` 为设计说明。连接代数、快照与实时消息排序、基线重放、来源去重、伤害账本和历史采样可作为纯规则复用候选。SSMP 已承担传输与客户端回调，房间派发和线上编码依赖该版本 SSMP 的接口。Silksong 的实体标识、HealthManager、PlayMaker 状态、场景门、死亡表现和保存回执需要本机运行时适配。

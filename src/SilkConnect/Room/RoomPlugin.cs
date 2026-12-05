@@ -98,7 +98,7 @@ internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, 
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "57";
+    internal const string Protocol = "58";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
