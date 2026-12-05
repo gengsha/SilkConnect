@@ -35,6 +35,10 @@ internal sealed class BattleEncounter
     private static readonly MethodInfo EndBattle = AccessTools.Method(typeof(BattleScene), "DoEndBattle");
     private static readonly FieldInfo NoEndSlomo = AccessTools.Field(typeof(BattleScene), "noEndSlomo");
     private static readonly MethodInfo EndFromSnapshot = AccessTools.Method(typeof(BattleScene), "EndBattle");
+    private static readonly Func<BattleScene, IEnumerator> CheckCompletion = AccessTools.MethodDelegate<Func<BattleScene, IEnumerator>>(
+        AccessTools.Method(typeof(BattleScene), "CheckCompletion"));
+    private static readonly FieldInfo ActiveAfterBattle = AccessTools.Field(typeof(BattleScene), "activeAfterBattle");
+    private static readonly FieldInfo InactiveAfterBattle = AccessTools.Field(typeof(BattleScene), "inactiveAfterBattle");
     private static readonly Action<HealthManager, bool> SetJournalAward = AccessTools.MethodDelegate<Action<HealthManager, bool>>(
         AccessTools.PropertySetter(typeof(HealthManager), nameof(HealthManager.WillAwardJournalKill)));
 
@@ -71,6 +75,7 @@ internal sealed class BattleEncounter
     private bool hasBaseline, entryRequested, admitted, dead, authority, pendingOwner, sentReady;
     internal bool BindingChecked { get; private set; }
     private bool nativeStarted, nativeEnding, allowNativeStart, allowNativeWave, applying, forwarding;
+    private bool checkedCompletionObjects;
     private GameObject? hitSource;
     private GameObject? probeBell;
 
@@ -607,6 +612,15 @@ internal sealed class BattleEncounter
             return;
         }
         if (!hero.isHeroInPosition || GameManager.instance.IsInSceneTransition) return;
+        if (nativeEnding && !checkedCompletionObjects && IsComplete && (bool)Completed.GetValue(battle))
+        {
+            checkedCompletionObjects = true;
+            // EndBattle opens gates and sets the save flag. The native scene's completion
+            // check updates the before/after objects and lets pickups load their own receipts.
+            if (ActiveAfterBattle.GetValue(battle) is GameObject reward && reward != null ||
+                InactiveAfterBattle.GetValue(battle) is GameObject inactive && inactive != null)
+                battle.StartCoroutine(CheckCompletion(battle));
+        }
         var snapshot = state;
         if (entryRequested && !admitted)
         {
@@ -1123,7 +1137,7 @@ internal sealed class BattleEncounter
         attackSequence = poseSequence = 0;
         state = published = appliedSnapshot = null;
         futureSnapshot = null;
-        BindingChecked = false;
+        BindingChecked = checkedCompletionObjects = false;
         hasBaseline = entryRequested = admitted = dead = authority = pendingOwner = sentReady = nativeStarted = nativeEnding = false;
         poseAudienceRevision = null;
         visualCursor = receivedVisualCursor = 0;

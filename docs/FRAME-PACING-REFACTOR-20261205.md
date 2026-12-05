@@ -68,6 +68,14 @@ Silksong `1.0.30000`，Steam build `22479045`，Unity `6000.0.50f1-uum-100966-br
 
 复跑时先构建 Release 插件和 TestHarness，再给两个互异测试 profile 分别运行 `Start-Debug.ps1 -RoomTest -BossRanking -DebugMod -Configuration Release`。随后给 `Test-NativeLace.ps1` 传同一对 profile 名和两个能载入正常玩法的隔离存档副本，参数为 `-HostProfile`、`-GuestProfile`、`-HostFixture`、`-GuestFixture`。脚本通过原生场景出口进入竞技场并为双端分别保存结果。
 
+## Library Acolyte 清场与奖励
+
+实机发现 `BattleScene.EndBattle` 会写入完成旗标并开门。场景原生的 `CheckCompletion` 负责激活指定奖励物，但只在控制器初始化时由游戏调用。联机终态现在让带结算对象的控制器在当前访问补跑一次该原生协程。拾取物自行读取本地原生领取回执。 [本机构建 CIL](../artifacts/library-p58-check-completion-il.txt)
+
+`Test-LibraryEncounters.ps1 -ApproachFixture -Acolyte -LateCompletion` 使用两个隔离档。房主以原生针击清掉六波敌人。访客清场后连回房间，走入竞技场的原生触发范围后获得完成旗标、开门和一个可领取的 `Rosary_Set_Large`。访客经游戏原生拾取接口领取，数量从 0 到 1。保存、回标题、载档并重连后，原生场景回执仍在，数量为 1，奖励物保持不可领取。两端均通过竞技场右门。 [实机日志](../artifacts/library-p58-reward-r4.log) · [领取计数](../artifacts/lace-work-2ad5fc68/artifacts/profiles/library-p58-guest/runs/20261205-131213-902-29641cbf/library-28374-d89f77ca/reward-counts.json)
+
+该轮使用同一 Silksong 和 SSMP 版本。Release 构建零警告、零错误，SilkConnect DLL SHA-256 为 `5B2716DBE596F24BF745E79C394589BB6F14CD43BDA2F749929BCC52612335D0`，TestHarness DLL SHA-256 为 `A48F33F16118C6D43CA7FF69BB570BA08FC1365AB9309C1B29E43A26C98BE921`。1,832 项规则通过。 [规则报告](../artifacts/lace-work-2ad5fc68/artifacts/rules-p58-library.json)
+
 ## HC 复用与边界
 
 对照为 HollowConnect `v0.3.3`（`ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd`），以其 `docs/technical/SILKSONG-COOP-PORT.md` 为设计说明。连接代数、快照与实时消息排序、基线重放、来源去重、伤害账本和历史采样可作为纯规则复用候选。SSMP 已承担传输与客户端回调，房间派发和线上编码依赖该版本 SSMP 的接口。Silksong 的实体标识、HealthManager、PlayMaker 状态、场景门、死亡表现和保存回执需要本机运行时适配。
