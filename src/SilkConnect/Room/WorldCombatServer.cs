@@ -86,14 +86,17 @@ internal sealed partial class RoomServer
     {
         // Reliable collection order is the snapshot barrier. A successor cannot
         // become ready before receiving every retained incarnation.
+        bool authority = ledger.Authority is { } owner && owner.Equals(Participant(id, entry));
         foreach (var state in ledger.Snapshot())
         {
             var packet = WorldPacket(state);
             if (worldFrames.TryGetValue((entry.Visit.Scene, ledger.ScopeId, state.Id), out var pose)) CopyWorldPose(packet, pose);
+            // Encounter replicas consume pose and contact state. The authority
+            // receives the retained native state before the readiness barrier.
+            if (ledger.ScopeId != 0 && !authority) packet.ClearNative();
             SendWorld(id, entry, ledger, packet);
         }
-        SendWorld(id, entry, ledger, new CombatPacket { Kind = CombatKind.WorldBaseline,
-            Authority = ledger.Authority is { } owner && owner.Equals(Participant(id, entry)) });
+        SendWorld(id, entry, ledger, new CombatPacket { Kind = CombatKind.WorldBaseline, Authority = authority });
     }
     private static CombatPacket WorldPacket(WorldEntityState item) => new()
     {
@@ -162,7 +165,12 @@ internal sealed partial class RoomServer
                     if (recipient.Value.Visit.Scene == entry.Visit.Scene)
                     {
                         if (recipient.Key != id)
-                        { var state = WorldPacket(packet.WorldState); CopyWorldPose(state, packet); SendWorld(recipient.Key, recipient.Value, ledger, state); }
+                        {
+                            var state = WorldPacket(packet.WorldState);
+                            CopyWorldPose(state, packet);
+                            if (ledger.ScopeId != 0) state.ClearNative();
+                            SendWorld(recipient.Key, recipient.Value, ledger, state);
+                        }
                         if (credited) UpdateRanking(recipient.Key, recipient.Value, encounter!.Definition.Id, changed: true);
                     }
                 break;
@@ -214,10 +222,10 @@ internal sealed partial class RoomServer
                 if (!worldFrames.TryGetValue(checkpointKey, out var checkpointFrame) || checkpointFrame.Lifecycle != packet.Lifecycle) break;
                 worldCheckpoints[checkpointKey] = (packet.Epoch, packet.Lifecycle, packet.Revision);
                 checkpointFrame.CopyNativeFrom(packet);
-                // Recovery-only checkpoints are also needed by a replica that
-                // entered after the authority's baseline. Relay them so its
-                // promotion barrier can restore native state before readiness.
-                RelayWorld(id, entry, ledger, packet);
+                // An encounter hands the retained checkpoint to its next owner
+                // through SendWorldBaseline. Ordinary world recovery keeps its
+                // existing live stream.
+                if (ledger.ScopeId == 0) RelayWorld(id, entry, ledger, packet);
                 break;
             case CombatKind.WorldHitRequest when ledger.IsLive(packet.Entity, packet.Lifecycle) && ValidAttackMetadata(packet) &&
                 IsFinite(packet.Direction) && ledger.Authority is { } authority && authority.Player != id && entries.TryGetValue(authority.Player, out var host):

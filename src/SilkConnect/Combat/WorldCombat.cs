@@ -606,7 +606,8 @@ internal sealed class WorldCombat
                 authoredTombstones.Remove(packet.Entity);
                 if (!pending.ContainsKey(packet.Entity)) snapshotWork.Enqueue(packet.Entity);
                 pending[packet.Entity] = packet;
-                visualWork.Remove(packet.Entity);
+                if (packet.HasPresentation) visualWork.Remove(packet.Entity);
+                else DiscardInvalidUpdate(visualWork, packet);
                 DiscardInvalidUpdate(poseWork, packet);
                 DiscardInvalidUpdate(checkpointWork, packet);
                 break;
@@ -1204,10 +1205,13 @@ internal sealed class WorldCombat
             Revision = actor.Revision, ObjectPath = actor.Path, Prefab = actor.Prefab, Spawned = actor.Spawned,
             Hp = actor.Hp, Life = actor.Life, X = point.x, Y = point.y, VelocityX = velocity.x, VelocityY = velocity.y,
             Facing = actor.Object == null || actor.Object.transform.localScale.x >= 0 ? 1 : -1,
-            Presentation = kind == CombatKind.WorldPublish && !UsesSoloCadence(actor) && !IsOrdinaryActor(actor) && actor.Object != null && actor.Life == EnemyLife.Alive
+            // Anchor a new incarnation before the first periodic checkpoint.
+            // HP-only publishes use the independent visual and recovery streams.
+            Presentation = kind == CombatKind.WorldPublish && (scopeId == 0 || actor.Revision == 1) &&
+                !UsesSoloCadence(actor) && !IsOrdinaryActor(actor) && actor.Object != null && actor.Life == EnemyLife.Alive
                 ? ReplicaPresentation.For(actor.Object.transform).Capture(force: true) : "",
-            NativeState = kind == CombatKind.WorldPublish && !UsesSoloCadence(actor) && !IsOrdinaryActor(actor)
-                ? CaptureNative(actor) : "" };
+            NativeState = kind == CombatKind.WorldPublish && (scopeId == 0 || actor.Revision == 1) &&
+                !UsesSoloCadence(actor) && !IsOrdinaryActor(actor) ? CaptureNative(actor) : "" };
     }
     private string CaptureNative(Actor actor)
     {
