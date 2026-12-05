@@ -17,6 +17,27 @@ p57 最慢帧止于房主 Unity 帧 5855。此区间 Gen0 计数增加 1，权�
 
 房间回调按连接代数进入 FIFO，每次排空至多 32 项或约 1 ms，首项总能执行。待应用的普通世界位姿按实体合并，由多个作用域共享应用预算。命中路径在基线尚未完成时允许提前排空一次，因而同一帧可超过一次预算，单个回调也可以超过软限。位姿死区减少低速抖动，周期性修复继续发送。可靠基线、结算、场景访问、实体生命周期和修订号检查继续保留。
 
+### 60 秒双端帧采样
+
+`Measure-RoomFrames.ps1` 从两个一次性存档进入 `Bone_03/right1`，依次记录双端离线、仅房主联网、双人同场和同场复跑。八个窗口均为 60 秒、60 FPS 上限。TestHarness 在 `LateUpdate` 预分配缓冲区内记录 `Stopwatch`、Mono GC 计数、Unity `ProfilerRecorder` 和既有 SC 分阶段计时，采样完成后才序列化。`LastValue` 标到前一个完成的 Unity 帧。相邻 `LateUpdate` 之间跨 Unity 帧边界，分析同时保留区间两端的引擎帧证据。 [原始证据和运行清单](../artifacts/frame-study-p58-counters-60s) · [分析](../artifacts/frame-study-p58-counters-60s/analysis.json)
+
+| 窗口 | 客户端 | P95 ms | P99 ms | 最慢 ms | >30 ms | >60 ms | >80 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 离线 | 房主 / 访客 | 17.835 / 17.894 | 23.332 / 23.502 | 27.971 / 26.937 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 仅房主联网 | 房主 / 离线访客 | 18.826 / 18.739 | 25.003 / 24.689 | 59.524 / 519.323 | 9 / 13 | 0 / 2 | 0 / 1 |
+| 双人同场 | 房主 / 访客 | 18.425 / 18.461 | 24.214 / 24.350 | 198.081 / 170.082 | 4 / 4 | 1 / 1 | 1 / 1 |
+| 双人同场复跑 | 房主 / 访客 | 18.819 / 18.648 | 24.955 / 24.392 | 176.913 / 180.215 | 11 / 10 | 1 / 2 | 1 / 1 |
+
+五个超过 80 ms 的区间均见 Gen0 增量及对应终止帧的 `GC.Collect`。同场的四次回收分别为 167.379、142.875、145.839、149.687 ms。仅房主联网期间，另一端仍离线时出现 519.323 ms 区间及 466.727 ms 的回收。五个区间中 SC 房间排空最多 0.012 ms，八个窗口最高为 0.272 ms、峰值队列 22。另有 63.267 ms 离线及 67.571 ms 同场区间，两次 Gen0 均无增量，`GC.Collect` 均为零。该零售构建的 `GC Allocated In Frame` 和 `GC.Alloc` 均不可用，Mono 每线程分配计数也始终为零。`GC Used Memory` 仅代表采样时堆占用。回收解释了本轮最大的尖峰，分配来源及玩家报告的约 80 ms 卡顿仍未建立对应关系。
+
+生产插件 SHA-256 为 `5B2716DBE596F24BF745E79C394589BB6F14CD43BDA2F749929BCC52612335D0`，TestHarness 为 `A7EE9C994A3FF3419ABC032D17FD118BDABA7B44A4E96D6FF4450B6AB91DCA39`。Release 零警告、零错误，3 秒双端冒烟和 60 秒对照均完成。运行日志保留了隔离启动时的 BepInEx 日志写入器提示、SSMP Steam API 缺失提示和房主退出阶段的连接关闭提示。数据来自 UDP 房间。
+
+```powershell
+./scripts/Build.ps1 -Configuration Release -WithSSMP
+./scripts/Measure-RoomFrames.ps1 -HostSave $hostFixture -GuestSave $guestFixture -OutputDirectory $output -Seconds 60
+python ./scripts/analyze_room_frames.py $output --out (Join-Path $output 'analysis.json')
+```
+
 ## UDP 流量
 
 对照为 HC `Crossroads_01` 和 SC `Bone_03`，同机回环，按方向分别累计实际 UDP 数据报，房间总量为四向之和。表格使用十进制 KB/s 的 UDP 载荷。原始 CSV 和 `summarize.py` 也保留 IPv4/UDP 开销口径。普通场景是近似负载对照。 [统一抓包汇总](../artifacts/hc-sc-udp-20261204/summary-compact-p57.json)

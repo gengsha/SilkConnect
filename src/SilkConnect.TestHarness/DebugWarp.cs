@@ -248,6 +248,7 @@ internal sealed class DebugWarp
                 {
                     var report = shrinePresentation?.Report() ?? new JObject();
                     shrinePresentation?.Dispose(); shrinePresentation = null;
+        motionTrace?.Stop("shutdown"); motionTrace = null;
                     WriteStateResult(id, "shrinePresentation", report);
                 }
                 else
@@ -262,7 +263,12 @@ internal sealed class DebugWarp
             case "debug.motion":
                 if (p.Value<bool?>("stop") == true)
                 { WriteStateResult(id, "motionTrace", motionTrace?.Save(screenshotDirectory) ?? new JObject()); motionTrace = null; }
-                else { motionTrace = new DebugMotionTrace(p); WriteStateResult(id, "motionTrace", new JObject { ["started"] = true }); }
+                else
+                {
+                    motionTrace?.Stop("replaced");
+                    motionTrace = new DebugMotionTrace(p);
+                    WriteStateResult(id, "motionTrace", new JObject { ["started"] = true });
+                }
                 return;
 #endif
             case "scene.query":
@@ -400,6 +406,7 @@ internal sealed class DebugWarp
     {
 #if WITH_SSMP
         shrinePresentation?.Dispose(); shrinePresentation = null;
+        motionTrace?.Stop("shutdown"); motionTrace = null;
 #endif
         StopAbilityProbe();
         StopCombatProbe();
@@ -1271,6 +1278,7 @@ internal sealed class DebugWarp
     {
 #if WITH_SSMP
         shrinePresentation?.Dispose(); shrinePresentation = null;
+        motionTrace?.Stop("shutdown"); motionTrace = null;
 #endif
         StopAbilityProbe();
         StopCombatProbe();

@@ -35,27 +35,40 @@ internal sealed class DebugMotionTrace
     private readonly Dictionary<int, JObject> entities = new();
     private (Transform Target, ReplicaMotion? Motion)[] tracked = Array.Empty<(Transform, ReplicaMotion?)>();
     private float nextScan;
-    private readonly float started = Time.unscaledTime, deadline;
+    private readonly float started = Time.unscaledTime;
+    private readonly double deadline;
+    private bool stopped;
     private readonly string contains;
     private readonly bool framesOnly;
     private readonly List<double> frameTimes = new(2048);
     private readonly List<(int Frame, int Collections, CombatTiming.FramePhases Phases)> framePhases = new(2048);
+    private readonly DebugFrameCounters? frameCounters;
     private readonly int initialCollections = GC.CollectionCount(0);
     private readonly CombatTiming.Window timingWindow = CombatTiming.BeginWindow();
     internal DebugMotionTrace(JObject options)
     {
-        deadline = started + Mathf.Clamp(options.Value<float?>("seconds") ?? 6f, 1, 10);
+        bool captureCounters = options.Value<bool>("frameCounters");
+        deadline = Time.realtimeSinceStartupAsDouble + Mathf.Clamp(options.Value<float?>("seconds") ?? 6f, 1, captureCounters ? 120 : 10);
         contains = options.Value<string>("contains") ?? "";
-        framesOnly = options.Value<bool>("framesOnly");
+        framesOnly = captureCounters || options.Value<bool>("framesOnly");
+        if (captureCounters)
+        {
+            frameTimes.Capacity = framePhases.Capacity = DebugFrameCounters.Capacity;
+            frameCounters = new DebugFrameCounters();
+        }
     }
     internal void Tick()
     {
-        if (Time.unscaledTime > deadline || rows.Count >= 24000)
-        { timingWindow.Stop(rows.Count >= 24000 ? "row-limit" : "time-limit"); return; }
+        if (stopped) return;
+        if (rows.Count >= 24000 || frameTimes.Count == DebugFrameCounters.Capacity)
+        { Stop("row-limit"); return; }
+        if (Time.realtimeSinceStartupAsDouble > deadline)
+        { Stop("time-limit"); return; }
         if (framesOnly)
         {
             frameTimes.Add(Time.realtimeSinceStartupAsDouble);
             framePhases.Add((Time.frameCount, GC.CollectionCount(0) - initialCollections, timingWindow.TakeFramePhases()));
+            frameCounters?.Capture(Time.frameCount);
             return;
         }
         if (Time.unscaledTime >= nextScan)
@@ -72,9 +85,17 @@ internal sealed class DebugMotionTrace
         }
         foreach (var item in tracked) if (item.Target != null && item.Target.gameObject.activeInHierarchy) rows.Add(new Row(item.Target.GetInstanceID(), item.Target, item.Motion));
     }
+    internal void Stop(string reason = "saved")
+    {
+        if (stopped) return;
+        stopped = true;
+        timingWindow.Stop(reason);
+        frameCounters?.Dispose();
+    }
+
     internal JObject Save(string directory)
     {
-        timingWindow.Stop();
+        Stop();
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "motion-" + Guid.NewGuid().ToString("N") + ".json");
         var report = new JObject { ["columns"] = new JArray("frame", "time", "entity", "x", "y", "receivedX", "receivedY", "samples", "applied", "clip", "clipTime", "serial", "corrections"),
@@ -93,6 +114,7 @@ internal sealed class DebugMotionTrace
                 row.Phases.RoomReceiveDeferred, Ms(row.Phases.RoomReceiveMaxWait))));
             report["collections"] = GC.CollectionCount(0) - initialCollections;
             report["targetFrameRate"] = Application.targetFrameRate;
+            if (frameCounters != null) report["frameCounters"] = frameCounters.Report();
         }
         File.WriteAllText(path, report.ToString(Formatting.None));
         return new JObject { ["path"] = path, ["rows"] = rows.Count, ["entities"] = entities.Count };
