@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net472</TargetFramework><LangVersion>latest</LangVersion><AssemblyName>HollowConnect.Smoke</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp;TeamCherry.TK2D;MMHOOK_Assembly-CSharp;UnityEngine;UnityEngine.CoreModule;UnityEngine.AudioModule;UnityEngine.Physics2DModule;MonoMod.RuntimeDetour;MonoMod.Utils;Mono.Cecil;PlayMaker" HintPath="$(HcReferences)/%(Identity).dll" />
+  </ItemGroup>
+  <Target Name="RequireHcReferences" BeforeTargets="ResolveReferences" Condition="'$(HcReferences)' == ''">
+    <Error Text="Set HcReferences to the local HC Unity 6 reference directory." />
+  </Target>
+</Project>
