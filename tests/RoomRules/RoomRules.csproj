@@ -48,6 +48,8 @@
   <ItemGroup Condition="'$(SsmpPath)' != ''">
     <Reference Include="SSMP" HintPath="$(SsmpPath)/SSMP.dll" />
     <Reference Include="Newtonsoft.Json" HintPath="$(SilksongPath)/Hollow Knight Silksong_Data/Managed/Newtonsoft.Json.dll" />
+    <Compile Include="../../src/SilkConnect/PerformanceTrace.cs" Link="PerformanceTrace.cs" />
+    <Compile Include="../../src/SilkConnect/Room/RoomReceivePolicy.cs" Link="RoomReceivePolicy.cs" />
     <Compile Include="../../src/SilkConnect/Combat/CombatPacket.cs" Link="CombatPacket.cs" />
     <Compile Include="../../src/SilkConnect/Room/PresencePacket.cs" Link="PresencePacket.cs" />
     <Compile Include="../../src/SilkConnect/Combat/CombatTiming.cs" Link="CombatTiming.cs" />

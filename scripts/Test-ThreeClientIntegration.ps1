@@ -40,7 +40,8 @@ $harnessHash = Get-RoomTestHarnessHash
 
 function Start-Isolated([string]$profile) {
     & $launch -Profile $profile -RoomTest -DebugMod -Configuration Release `
-        -PrebuiltPluginSha256 $pluginHash -PrebuiltHarnessSha256 $harnessHash | Out-Host
+        -PrebuiltPluginSha256 $pluginHash -PrebuiltHarnessSha256 $harnessHash `
+        -TrustGuestProgress:($profile -eq $HostProfile) | Out-Host
     $run = Get-RoomTestRun $profile $pluginHash $harnessHash
     $runs[$profile] = $run
     $logOffsets[$profile] = 0
@@ -181,7 +182,7 @@ $report = [ordered]@{
 }
 
 try {
-    Write-Host "=== 3-Client Integration ($HostProfile / $Guest1Profile / $Guest2Profile on UDP $Port) ==="
+    Write-Host "=== 3-Client Integration (trusted-room progress enabled on host: $HostProfile / $Guest1Profile / $Guest2Profile on UDP $Port) ==="
     Seed-ComprehensiveSaveBeforeStart $repo $HostProfile 1 $HostFixture
     Seed-ComprehensiveSaveBeforeStart $repo $Guest1Profile 2 $Guest1Fixture
     Seed-ComprehensiveSaveBeforeStart $repo $Guest2Profile 3 $Guest2Fixture
@@ -249,19 +250,25 @@ try {
     foreach ($id in @('ToolCompass', 'DriftersCloak', 'Clawline', 'BrokenSilkShot')) {
         [void](Wait-LogLine $Guest2Profile "\[progress\] committed slot=3 ids=(?:[^, ]+,)*$id(?:,|$)")
     }
-    # Drain all 4 initial Case 1 popups on Guest2 so Case 2 rejoin checks pure idempotency.
-    foreach ($id in @('BrokenSilkShot', 'ToolCompass', 'DriftersCloak', 'Clawline')) {
+    # Drain the UI popups that are guaranteed for these item kinds. Drifter's Cloak is a native ability state and may be committed without a collectable popup; the final hasBrolly assertion below verifies its application.
+    foreach ($id in @('BrokenSilkShot', 'ToolCompass', 'Clawline')) {
         [void](Wait-LogLine $Guest2Profile "\[progress\] popup slot=3 id=$id\b")
     }
 
     foreach ($entry in @(
-        @{ name = 'Host';   p = $HostProfile;   s = 1 },
-        @{ name = 'Guest1'; p = $Guest1Profile; s = 2 },
-        @{ name = 'Guest2'; p = $Guest2Profile; s = 3 }
+        @{ name = 'Host';   p = $HostProfile;   s = 1; nativeBrolly = $true; eligibility = $false },
+        @{ name = 'Guest1'; p = $Guest1Profile; s = 2; nativeBrolly = $false; eligibility = $true },
+        @{ name = 'Guest2'; p = $Guest2Profile; s = 3; nativeBrolly = $false; eligibility = $true }
     )) {
-        $pd = (Query-Scene $entry.p @{ playerDataFields = @('hasBrolly', 'hasHarpoonDash') }).playerData
+        $state = Query-Scene $entry.p @{
+            playerDataFields = @('hasBrolly', 'hasHarpoonDash')
+            sceneBools = @(@{ scene = 'SilkConnect'; id = 'Bone_East_Umbrella/DriftersCloakEligibility' })
+        }
+        $pd = $state.playerData
         $inv = Get-Inventory $entry.p $entry.s
-        Assert-Eq "Case1.$($entry.name).hasBrolly" ([bool]$pd.hasBrolly) $true
+        # Gated story abilities intentionally sync eligibility, not the native flag.
+        Assert-Eq "Case1.$($entry.name).hasBrolly" ([bool]$pd.hasBrolly) $entry.nativeBrolly
+        Assert-Eq "Case1.$($entry.name).cloakEligibility" ([bool]$state.sceneBools[0].value) $entry.eligibility
         Assert-Eq "Case1.$($entry.name).hasHarpoonDash" ([bool]$pd.hasHarpoonDash) $true
         Assert-True "Case1.$($entry.name).hasCompass" (@($inv.tools) -contains 'Compass') 'Compass unlocked'
         Assert-Eq "Case1.$($entry.name).brokenSilkShot" ([int]$inv.collectables.'Broken SilkShot') 1

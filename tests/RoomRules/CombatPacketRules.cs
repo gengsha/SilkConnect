@@ -134,3 +134,10 @@ namespace SilkConnect.Tests
     }
 }
 #endif
+
+#if WITH_SSMP
+namespace UnityEngine
+{
+    internal static class Time { internal static int frameCount => 0; }
+}
+#endif

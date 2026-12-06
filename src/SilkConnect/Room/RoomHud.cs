@@ -102,8 +102,11 @@ internal sealed class RoomHud
     internal void SetStatusOverride(bool? enabled) => statusOverride = enabled;
     internal bool RankingVisible(RoomClient client) => showRanking && client.CurrentRanking is { Enabled: true, Rows.Length: > 0 };
 
+    private float nextRefresh;
+
     internal void Refresh(RoomClient client)
     {
+        using var trace = PerformanceTrace.BeginSync(12);
         if (SuppressionReason(client, ChatComposition.Active) != null)
         {
             if (canvas != null) canvas.enabled = false;
@@ -111,6 +114,9 @@ internal sealed class RoomHud
             RenderedRankingCount = 0;
             return;
         }
+
+        if (Time.unscaledTime < nextRefresh) return;
+        nextRefresh = Time.unscaledTime + 0.1f;
 
         sampledRows.Clear();
         if (StatusEnabled)

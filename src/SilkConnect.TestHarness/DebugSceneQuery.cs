@@ -41,6 +41,7 @@ internal static class DebugSceneQuery
                 ["debug.capabilities"] = "Return runtime capabilities, loaded plugins, and RPC schema.",
                 ["debug.nativeProfile"] = "Bounded inclusive native managed callback timings: {seconds?:1..8,suspendRender?:bool}. Optional camera suppression is diagnostic only and always restored. Scene changes or session reset stop and remove instrumentation.",
                 ["scene.query"] = "Generic live scene query: { pathContains?, nameRegex?, components?: string[], includeInactive?, includeAdditive?, includeCameraEffects?, includeFsmGraph?, playerDataFields?: string[], sceneBools?: [{scene,id}], sceneInts?: [{scene,id}], limit? }",
+                ["debug.syncTrace"] = "Test-only allocation-free event trace control and receive queue inventory: {enabled?, export?}. Export writes a CSV in this profile BepInEx folder.",
                 ["combat.sceneIndexCheck"] = "Isolated read-only reference/timing comparison of original and candidate scene indices; not gameplay acceptance.",
                 ["combat.nativeCheckpoint"] = "Read passive FSM, component and body checkpoint for one exact path: {path}. No state changes.",
                 ["combat.hitOptions"] = "Isolated native contact metadata: { path, mode: Full|FirstHit|None, first?, forbidden? } or {status:true} / {clear:true}. Does not call Hit or add silk.",

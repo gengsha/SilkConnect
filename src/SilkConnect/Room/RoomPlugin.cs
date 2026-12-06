@@ -46,6 +46,8 @@ public sealed class RoomPlugin : BaseUnityPlugin
 
     private void LateUpdate()
     {
+        using var syncFrame = PerformanceTrace.BeginSync(15);
+        long traceStarted = PerformanceTrace.Enabled ? Stopwatch.GetTimestamp() : 0;
         Client?.DrainIncoming();
         Client?.TickCombat();
         Client?.TickMapPurchase();
@@ -54,6 +56,16 @@ public sealed class RoomPlugin : BaseUnityPlugin
         Client?.TickTeleport();
         Client?.JoinConfirmation?.Tick();
         if (Client is { } client) Hud?.Refresh(client);
+        if (traceStarted != 0 && Stopwatch.GetTimestamp() - traceStarted >= Stopwatch.Frequency / 100)
+        {
+            var manager = GameManager.instance;
+            var hero = HeroController.instance;
+            int flags = (manager != null && manager.GameState == GlobalEnums.GameState.PLAYING ? 1 : 0) |
+                (manager != null && manager.IsInSceneTransition ? 2 : 0) | (manager != null && manager.isPaused ? 4 : 0) |
+                (hero != null && !hero.cState.dead ? 8 : 0) | (hero != null && hero.controlReqlinquished ? 16 : 0) |
+                (hero != null && hero.CanInput() ? 32 : 0);
+            PerformanceTrace.Mark(15, 10, flags);
+        }
     }
 
     internal static RoomHud? Hud { get; private set; }
@@ -152,6 +164,12 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     private static readonly long ReceiveBudgetTicks = Math.Max(1, Stopwatch.Frequency / 1000);
     private readonly RoomReceiveQueue<RoomMessage> incoming = new();
     private bool drainingIncoming;
+    private int receiveFrame = -1, frameProcessed, frameReliable;
+    private long receiveSpent;
+    private long deliveredReliable, deliveredState;
+    private long maxLatestLatency, maxFirstLatency;
+    private static readonly long MotionLifetime = Stopwatch.Frequency / 4;
+    private static readonly long PresenceLifetime = Stopwatch.Frequency;
     private readonly Dictionary<ushort, MemberVisit> members = new();
     private IClientAddonNetworkSender<RoomMessage>? sender;
     private string session = "";
@@ -230,7 +248,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             QueueIncoming(RoomMessage.CombatPose, "recv:CombatPose", packet));
         if (RoomPlugin.SupportedGameBuild)
         {
-            try { combat = new CombatRuntime(this, log); }
+            try { combat = new CombatRuntime(this, log); SyncStartupWarmup.Run(log); }
             catch (Exception ex)
             {
                 log($"[room] combat disabled: native hook initialization failed: {ex.GetBaseException().Message}");
@@ -278,6 +296,8 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     private void Connected()
     {
         incoming.Reset();
+        receiveFrame = -1;
+        deliveredReliable = deliveredState = maxLatestLatency = maxFirstLatency = 0;
         drainingIncoming = false;
         session = Guid.NewGuid().ToString("N");
         localConnection++;
@@ -329,46 +349,110 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     {
         int generation = incoming.Generation;
         if (TestRuntime.InterceptPacket is { } hook && InterceptIncoming(hook, generation, kind, channel, packet)) return;
-        incoming.Enqueue(generation, kind, packet, CombatTiming.IsWindowOpen ? Stopwatch.GetTimestamp() : 0);
+        EnqueueIncoming(generation, kind, packet);
     }
 
     private bool InterceptIncoming(Func<string, object, Action, bool> hook, int generation,
         RoomMessage kind, string channel, object packet) => hook(channel, packet, () =>
-            incoming.Enqueue(generation, kind, packet, CombatTiming.IsWindowOpen ? Stopwatch.GetTimestamp() : 0));
+            EnqueueIncoming(generation, kind, packet));
+
+    private void EnqueueIncoming(int generation, RoomMessage kind, object packet)
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (RoomReceivePolicy.TryState(kind, packet, out var key, out ulong sequence, out bool presence))
+            incoming.EnqueueState(generation, kind, packet, now, key, sequence, presence ? PresenceLifetime : MotionLifetime);
+        else incoming.Enqueue(generation, kind, packet, now);
+    }
 
     internal void DrainIncoming()
     {
         if (drainingIncoming || incoming.Count == 0) return;
+        if (receiveFrame != Time.frameCount)
+        {
+            receiveFrame = Time.frameCount;
+            frameProcessed = frameReliable = 0; receiveSpent = 0;
+        }
+        // BeforeHit also calls this method. It must consume the SAME frame allowance.
+        if (frameProcessed >= ReceivesPerFrame || receiveSpent >= ReceiveBudgetTicks) return;
         drainingIncoming = true;
+        long started = Stopwatch.GetTimestamp();
+        var trace = PerformanceTrace.BeginSync(5);
         try
         {
             using var measurement = CombatTiming.MeasureWindow("RoomClient.DrainIncoming");
-            long now = Stopwatch.GetTimestamp();
-            long deadline = now + ReceiveBudgetTicks;
-            int processed = 0;
-            int depth = incoming.Count;
-            long longestWait = 0;
-            while (incoming.TryTake(processed, ReceivesPerFrame, now, deadline, out var next))
+            long now = started, deadline = started + ReceiveBudgetTicks - receiveSpent;
+            int applied = 0, depth = incoming.Count;
+            long longestWait = 0, firstWait = 0;
+            while (incoming.TryTake(frameProcessed, ReceivesPerFrame, now, deadline, out var next, frameReliable < 4))
             {
-                processed++;
-                if (next.EnqueuedAt != 0) longestWait = Math.Max(longestWait, now - next.EnqueuedAt);
-                try { ApplyIncoming(next); }
-                catch (Exception ex) { log($"[room] client delivery failed for {next.Kind}: {ex}"); }
-                now = Stopwatch.GetTimestamp();
+                frameProcessed++;
+                if (!next.IsState) frameReliable++;
+                if (!next.IsState || now < next.ExpiresAt)
+                {
+                    var applyTrace = PerformanceTrace.BeginSync(6);
+                    try
+                    {
+                        ApplyIncoming(next); applied++;
+                        if (next.IsState) deliveredState++; else deliveredReliable++;
+                    }
+                    catch (Exception ex) { log($"[room] client delivery failed for {next.Kind}: {ex}"); }
+                    finally
+                    {
+                        long detail = (long)next.Kind << 32;
+                        if (next.Packet is CombatPacket combatPacket) detail |= (uint)combatPacket.Kind;
+                        applyTrace.End(detail, always: true);
+                    }
+                    now = Stopwatch.GetTimestamp();
+                    longestWait = Math.Max(longestWait, now - next.EnqueuedAt);
+                    firstWait = Math.Max(firstWait, now - next.FirstEnqueuedAt);
+                }
+                else now = Stopwatch.GetTimestamp();
             }
-            if (incoming.TryPeek(out var deferred) && deferred.EnqueuedAt != 0)
-                longestWait = Math.Max(longestWait, now - deferred.EnqueuedAt);
-            CombatTiming.ObserveRoomQueue(depth, processed, incoming.Count, longestWait);
+            maxLatestLatency = Math.Max(maxLatestLatency, longestWait);
+            maxFirstLatency = Math.Max(maxFirstLatency, firstWait);
+            CombatTiming.ObserveRoomQueue(depth, applied, incoming.Count, longestWait);
+            if (PerformanceTrace.Enabled)
+            {
+                PerformanceTrace.Mark(14, 10, incoming.ReliableCount);
+                PerformanceTrace.Mark(14, 11, incoming.StateCount);
+                PerformanceTrace.Mark(14, 12, incoming.Coalesced);
+                PerformanceTrace.Mark(14, 13, incoming.Skipped);
+                PerformanceTrace.Mark(14, 14, longestWait);
+                PerformanceTrace.Mark(14, 15, firstWait);
+                PerformanceTrace.Mark(14, 16, applied);
+                PerformanceTrace.Mark(14, 17, incoming.Count);
+            }
         }
-        finally { drainingIncoming = false; }
+        finally
+        {
+            receiveSpent += Stopwatch.GetTimestamp() - started;
+            trace.End(always: true);
+            drainingIncoming = false;
+        }
     }
+
+    internal Newtonsoft.Json.Linq.JObject ReceiveInventory() => new()
+    {
+        ["frame"] = Time.frameCount, ["generation"] = incoming.Generation,
+        ["reliableDepth"] = incoming.ReliableCount, ["stateDepth"] = incoming.StateCount,
+        ["coalesced"] = incoming.Coalesced, ["skipped"] = incoming.Skipped,
+        ["deliveredReliable"] = deliveredReliable, ["deliveredState"] = deliveredState,
+        ["maxLatestDeliveryMs"] = maxLatestLatency * 1000d / Stopwatch.Frequency,
+        ["maxFirstDeliveryMs"] = maxFirstLatency * 1000d / Stopwatch.Frequency,
+        ["receiveBudgetMs"] = 1, ["reliablePerFrame"] = 4, ["totalPerFrame"] = ReceivesPerFrame,
+        ["motionLifetimeMs"] = 250, ["presenceLifetimeMs"] = 1000,
+        ["semantics"] = "delivery-to-handler counters; handlers still validate session/epoch/visit"
+    };
 
     private void ApplyIncoming(RoomReceiveQueue<RoomMessage>.Delivery delivery)
     {
         switch (delivery.Packet)
         {
             case RoomPacket packet: Receive(packet); break;
-            case CombatPacket packet: ReceiveCombat(packet); break;
+            case CombatPacket packet:
+                packet.PoseQueuedAt = delivery.EnqueuedAt;
+                ReceiveCombat(packet);
+                break;
             case ProgressPacket packet when IsConnected && packet.Session == session && published is { Slot: > 0 } &&
                 packet.RoomRevision >= progressSlotRevision && packet.RoomRevision <= revision:
                 progress?.Receive(packet);
@@ -451,8 +535,8 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     }
 
     internal bool ProbeInterruptNextKeyCommit() => progress?.ProbeInterruptNextKeyCommit() == true;
-    internal void TickCombat() => combat?.Tick();
-    internal void TickMapPurchase() => progress?.TickMapPurchase();
+    internal void TickCombat() { using var trace = PerformanceTrace.BeginSync(7); combat?.Tick(); }
+    internal void TickMapPurchase() { using var trace = PerformanceTrace.BeginSync(8); progress?.TickMapPurchase(); }
     internal void EndProjectileVisit() => combat?.EndProjectileVisit();
     internal bool ProbeRetireGloomfly() => combat?.ProbeRetireGloomfly() == true;
     internal bool ProbeSendRetiredTraffic() => combat?.ProbeSendRetiredTraffic() == true;
@@ -485,9 +569,9 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             DispatchSend("send:Combat", packet, () => sender.SendCollectionData(RoomMessage.Combat, packet));
     }
 
-    internal void TickMap() => MapService?.Tick(this);
+    internal void TickMap() { using var trace = PerformanceTrace.BeginSync(10); MapService?.Tick(this); }
     internal void DrawMapOverlay() => MapService?.DrawOverlay(this);
-    internal void TickTeleport() => Teleport?.Tick();
+    internal void TickTeleport() { using var trace = PerformanceTrace.BeginSync(11); Teleport?.Tick(); }
 
     internal void SendTeleportRequest(uint serial, ushort targetPlayer)
     {
@@ -522,6 +606,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
 
     internal void TickPresence()
     {
+        using var trace = PerformanceTrace.BeginSync(9);
         if (!IsConnected || sender == null || !HasLocalGameplay || PlayerData.instance is not { } data ||
             HeroController.instance is not { } hero || Time.unscaledTime < nextPresence) return;
         nextPresence = Time.unscaledTime + 0.25f;

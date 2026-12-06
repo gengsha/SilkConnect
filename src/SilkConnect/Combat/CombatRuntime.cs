@@ -548,9 +548,9 @@ internal sealed class CombatRuntime
     internal void Tick()
     {
         using var measurement = CombatTiming.MeasureSyncFrame("CombatRuntime.Tick", TestRuntime.IsRoomTest ? Time.frameCount : -1);
-        PlayerMotion.Tick(room, presentationVisit);
-        encounter.Tick();
-        world.Tick();
+        using (PerformanceTrace.BeginSync(22)) PlayerMotion.Tick(room, presentationVisit);
+        using (PerformanceTrace.BeginSync(23)) encounter.Tick();
+        using (PerformanceTrace.BeginSync(24)) world.Tick();
         if (!room.IsConnected) return;
         if (IsMother) TickMother();
         if (IsCollector) projectiles.Tick();

@@ -43,7 +43,7 @@ internal sealed class WorldCombat
     private int nextAudioScope;
     private readonly List<WorldCombat> activeAudioScopes = new();
     private readonly Dictionary<ulong, Queue<CombatPacket>> presentationWork = new();
-    private const int SamplesPerFrame = 16, SnapshotsPerFrame = 6, UpdatesPerFrame = 16;
+    private const int SamplesPerFrame = 16, SnapshotsPerFrame = 2, UpdatesPerFrame = 16;
     private const float SampleInterval = .05f;
     private static readonly long PoseApplyBudgetTicks = Math.Max(1, Stopwatch.Frequency / 1000);
     private static readonly long AudioLifetime = Stopwatch.Frequency / 4;
@@ -74,6 +74,8 @@ internal sealed class WorldCombat
     private ulong epoch;
     private ulong spawnSequence;
     private float nextScan;
+    private int nativeRestoreFrame = -1, nativeRestores;
+    private long nativeRestoreTicks;
     private float nextReplicaPrefabs;
     private string scene = "";
     private sealed class Actor
@@ -864,7 +866,7 @@ internal sealed class WorldCombat
             actor.Lifecycle != packet.Lifecycle || actor.Life != EnemyLife.Alive) return;
         if (queue.TryGetValue(packet.Entity, out var prior) && (prior.Lifecycle > packet.Lifecycle ||
             prior.Lifecycle == packet.Lifecycle && prior.Revision >= packet.Revision)) return;
-        if (packet.Kind == CombatKind.WorldPose && CombatTiming.IsWindowOpen) packet.PoseQueuedAt = Stopwatch.GetTimestamp();
+        if (packet.Kind == CombatKind.WorldPose && packet.PoseQueuedAt == 0 && CombatTiming.IsWindowOpen) packet.PoseQueuedAt = Stopwatch.GetTimestamp();
         queue[packet.Entity] = packet;
     }
 
@@ -880,17 +882,20 @@ internal sealed class WorldCombat
         if (scopeId != 0 && (!scopeBaseline || encounters.StateFor(scopeId)?.Entered != true)) return;
         using var measure = CombatTiming.Measure("WorldCombat.ApplyQueued");
         int remaining = Math.Min(snapshotWork.Count, snapshots);
-        while (remaining-- > 0 && snapshotWork.TryDequeue(out ulong entity))
+        while (remaining-- > 0 && poseTicks < PoseApplyBudgetTicks && snapshotWork.TryDequeue(out ulong entity))
         {
             if (!pending.TryGetValue(entity, out var snapshot)) continue;
             snapshots--;
-            Apply(snapshot);
+            long started = Stopwatch.GetTimestamp();
+            using (PerformanceTrace.BeginSync(35)) Apply(snapshot);
+            poseTicks += Stopwatch.GetTimestamp() - started;
             if (pending.ContainsKey(entity)) snapshotWork.Enqueue(entity);
+            else PerformanceTrace.AppliedSync(10, snapshot.PoseQueuedAt);
         }
-        ApplyUpdates(checkpointWork, ref updates);
+        ApplyUpdates(checkpointWork, ref updates, ref poseTicks);
         if (!owns && ready)
         {
-            ApplyUpdates(visualWork, ref updates);
+            ApplyUpdates(visualWork, ref updates, ref poseTicks);
             ApplyUpdates(poseWork, ref updates, ref poseTicks);
         }
         if (pendingReady && pending.Count == 0 && checkpointWork.Count == 0 && PrepareNativePromotion())
@@ -947,11 +952,12 @@ internal sealed class WorldCombat
             var packet = queue[entity];
             var actor = actors[entity];
             if (actor.Lifecycle < packet.Lifecycle) continue;
-            // Only lossy pose work yields. Baselines and native checkpoints keep their existing order and limits.
-            if (packet.Kind == CombatKind.WorldPose && poseTicks >= PoseApplyBudgetTicks) break;
+            // Yield between whole native/visual items; keep reliable repair work queued.
+            if (poseTicks >= PoseApplyBudgetTicks) break;
             queue.Remove(entity);
             if (actor.Lifecycle != packet.Lifecycle || actor.Life != EnemyLife.Alive || actor.LocalAftermath) continue;
             updates--;
+            long started = Stopwatch.GetTimestamp();
             switch (packet.Kind)
             {
                 case CombatKind.WorldCheckpoint when packet.Revision > actor.Checkpoint:
@@ -967,15 +973,16 @@ internal sealed class WorldCombat
                         Pose(actor, packet, immediate: actor.Health == null);
                     }
                     ApplyVisual(actor, packet.Presentation);
+                    PerformanceTrace.AppliedSync(11, packet.PoseQueuedAt);
                     break;
                 case CombatKind.WorldPose when packet.Revision > actor.Pose:
-                    long started = Stopwatch.GetTimestamp();
                     CombatTiming.ObservePoseWait(packet.PoseQueuedAt);
                     actor.Pose = packet.Revision;
                     Pose(actor, packet);
-                    poseTicks += Stopwatch.GetTimestamp() - started;
+                    PerformanceTrace.AppliedSync(12, packet.PoseQueuedAt);
                     break;
             }
+            poseTicks += Stopwatch.GetTimestamp() - started;
         }
     }
 
@@ -984,13 +991,16 @@ internal sealed class WorldCombat
         using var measurement = CombatTiming.Measure("WorldCombat.Tick");
         if (room.IsConnected && scene == SceneManager.GetActiveScene().name)
         {
-            BindScannedHealth();
-            TickNativeObservations();
+            using (PerformanceTrace.BeginSync(25)) BindScannedHealth();
+            using (PerformanceTrace.BeginSync(26)) TickNativeObservations();
         }
         int samples = SamplesPerFrame, snapshots = SnapshotsPerFrame, updates = UpdatesPerFrame;
         long poseTicks = 0;
-        foreach (var scope in scopes.Values) scope.Tick(ref samples, ref snapshots, ref updates, ref poseTicks);
-        Tick(ref samples, ref snapshots, ref updates, ref poseTicks);
+        using (PerformanceTrace.BeginSync(27))
+        {
+            foreach (var scope in scopes.Values) scope.Tick(ref samples, ref snapshots, ref updates, ref poseTicks);
+            Tick(ref samples, ref snapshots, ref updates, ref poseTicks);
+        }
         if (audioWork.Count == 0 && !scopes.Values.Any(scope => scope.audioWork.Count > 0)) return;
         var audioScopes = activeAudioScopes;
         audioScopes.Clear();
@@ -1006,12 +1016,16 @@ internal sealed class WorldCombat
 
     private void Tick(ref int samples, ref int snapshots, ref int updates, ref long poseTicks)
     {
-        SynchronizeScope();
-        ApplyQueued(ref snapshots, ref updates, ref poseTicks);
-        if (entryHits.Count != 0) DrainEntryHits();
-        if (deferredHits.Count != 0) DrainDeferredHits();
+        using (PerformanceTrace.BeginSync(28)) SynchronizeScope();
+        using (PerformanceTrace.BeginSync(29)) ApplyQueued(ref snapshots, ref updates, ref poseTicks);
+        using (PerformanceTrace.BeginSync(30))
+        {
+            if (entryHits.Count != 0) DrainEntryHits();
+            if (deferredHits.Count != 0) DrainDeferredHits();
+        }
         if (!ready || !owns || !room.IsConnected || sampling.Count == 0) return;
         using var measure = CombatTiming.MeasureWindow("WorldCombat.AuthoritySample");
+        using var sampleTrace = PerformanceTrace.BeginSync(31);
         float now = Time.unscaledTime;
         Actor? checkpoint = null;
         Actor? visual = null;
@@ -1111,6 +1125,7 @@ internal sealed class WorldCombat
         if (checkpoint != null)
         {
             using var measurement = CombatTiming.Measure("WorldCombat.LegacyRecovery");
+            using var checkpointTrace = PerformanceTrace.BeginSync(37);
             string prior = checkpoint.CapturedNativeState, native = CaptureNative(checkpoint);
             if (native.Length != 0 && native != prior)
             {
@@ -1124,6 +1139,7 @@ internal sealed class WorldCombat
         if (visual != null && checkpoint == null)
         {
             using var measurement = CombatTiming.Measure("WorldCombat.VisualKeyframe");
+            using var visualTrace = PerformanceTrace.BeginSync(38);
             var visualSource = ReplicaPresentation.For(visual.Object.transform);
             if (visual.ResumePresentation)
             {
@@ -1313,6 +1329,7 @@ internal sealed class WorldCombat
 
     private bool PrepareNativePromotion()
     {
+        using var promotionTrace = PerformanceTrace.BeginSync(36);
         using var batch = NativeFsmCheckpoint.BeginRestoreBatch();
         bool complete = true;
         foreach (var actor in actors.Values)
@@ -1326,7 +1343,24 @@ internal sealed class WorldCombat
                 complete = false;
                 continue;
             }
-            complete &= RestoreNative(actor);
+            if (actor.NativeCheckpoint != null && actor.Object != null && actor.Life == EnemyLife.Alive)
+            {
+                if (Time.unscaledTime < actor.NextNativeRestore) { complete = false; continue; }
+                var budget = active ?? this;
+                if (budget.nativeRestoreFrame != Time.frameCount)
+                {
+                    budget.nativeRestoreFrame = Time.frameCount;
+                    budget.nativeRestores = 0; budget.nativeRestoreTicks = 0;
+                }
+                // All scopes share this allowance. Retain the authority barrier until
+                // every actor is restored; never restore an entire scene in one pass.
+                if (budget.nativeRestores >= 1 || budget.nativeRestoreTicks >= PoseApplyBudgetTicks)
+                { complete = false; continue; }
+                budget.nativeRestores++;
+                long started = Stopwatch.GetTimestamp();
+                using (PerformanceTrace.BeginSync(39)) complete &= RestoreNative(actor);
+                budget.nativeRestoreTicks += Stopwatch.GetTimestamp() - started;
+            }
         }
         return complete;
     }

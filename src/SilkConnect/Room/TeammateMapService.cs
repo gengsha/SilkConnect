@@ -219,13 +219,15 @@ internal sealed class TeammateMapService
         var compass = CompassIconField?.GetValue(map) as GameObject;
         seen.Clear();
         int activeCount = 0;
+        bool created = false;
         foreach (var entry in client.TeammateMapEntries())
         {
             seen.Add(entry.Player);
             bool valid = entry.Fresh && entry.HasMap && !float.IsNaN(entry.MapX) && !float.IsNaN(entry.MapY);
             if (!icons.TryGetValue(entry.Player, out var icon) || icon == null)
             {
-                if (!valid || compass == null) continue;
+                if (!valid || compass == null || created) continue;
+                created = true;
                 icon = UnityEngine.Object.Instantiate(compass, map.transform);
                 icon.name = "SilkConnect Map Marker " + entry.Player;
                 foreach (var fsm in icon.GetComponentsInChildren<PlayMakerFSM>(true))

@@ -1,0 +1,29 @@
+#if WITH_SSMP
+using SilkConnect.Combat;
+
+namespace SilkConnect.Room;
+
+internal static class RoomReceivePolicy
+{
+    internal static bool TryState<TKind>(TKind kind, object packet, out RoomReceiveQueue<TKind>.StateKey key,
+        out ulong sequence, out bool presence) where TKind : struct
+    {
+        presence = false; key = default; sequence = 0;
+        if (packet is PresencePacket { IsEcho: false } sample)
+        {
+            key = new(kind, sample.Session, 0, sample.Connection, sample.VisitRevision, 0, sample.Player, 0, 0);
+            sequence = sample.Sequence; presence = true; return true;
+        }
+        if (packet is not CombatPacket combat || !combat.IsPose || combat.HasNativeState ||
+            (combat.Kind != CombatKind.PlayerPresentation && combat.HasPresentation)) return false;
+        // Projectile Revision is its launch ID; AttackSequence orders that launch's motion.
+        key = new(kind, combat.Session, combat.Visit, combat.Epoch, combat.EncounterId, combat.Attempt,
+            combat.Kind == CombatKind.PlayerPresentation ? combat.Attacker : combat.Entity,
+            combat.Kind == CombatKind.ProjectilePose ? combat.Revision : combat.Lifecycle,
+            combat.Kind == CombatKind.PlayerPresentation ? combat.AttackerConnection : combat.PresentationPublisher,
+            combat.AttackerVisit, (int)combat.Kind);
+        sequence = combat.Kind == CombatKind.ProjectilePose ? combat.AttackSequence : combat.Revision;
+        return true;
+    }
+}
+#endif

@@ -15,6 +15,7 @@ internal sealed class DebugFrameCounters : IDisposable
     internal const int Capacity = 16384;
     private readonly (int Frame, long Ticks, float Delta, long Allocated, int Gen0, int Gen1, int Gen2)[] samples =
         new (int, long, float, long, int, int, int)[Capacity];
+    private readonly bool[] operable = new bool[Capacity];
     private readonly Counter[] counters =
     {
         new("CPU Main Thread Frame Time"), new("CPU Render Thread Frame Time"),
@@ -50,6 +51,11 @@ internal sealed class DebugFrameCounters : IDisposable
             tracksAllocation ? ReadAllocatedBytes() : -1, GC.CollectionCount(0),
             GC.MaxGeneration >= 1 ? GC.CollectionCount(1) : -1,
             GC.MaxGeneration >= 2 ? GC.CollectionCount(2) : -1);
+        var manager = GameManager.instance;
+        var hero = HeroController.instance;
+        operable[count] = manager != null && manager.GameState == GlobalEnums.GameState.PLAYING &&
+            !manager.IsInSceneTransition && !manager.isPaused && hero != null && !hero.cState.dead &&
+            !hero.controlReqlinquished && hero.CanInput();
         foreach (var counter in counters) counter.Capture(count);
         count++;
     }
@@ -57,7 +63,7 @@ internal sealed class DebugFrameCounters : IDisposable
     internal JObject Report()
     {
         var columns = new JArray("unityFrame", "lateUpdateTicks", "unityUnscaledDeltaSeconds", "mainThreadAllocatedBytesCumulative",
-            "gcGen0Cumulative", "gcGen1Cumulative", "gcGen2Cumulative");
+            "gcGen0Cumulative", "gcGen1Cumulative", "gcGen2Cumulative", "localOperable");
         var metadata = new JArray();
         foreach (var counter in counters)
         {
@@ -68,7 +74,7 @@ internal sealed class DebugFrameCounters : IDisposable
         for (int i = 0; i < count; i++)
         {
             var sample = samples[i];
-            var row = new JArray(sample.Frame, sample.Ticks, sample.Delta, sample.Allocated, sample.Gen0, sample.Gen1, sample.Gen2);
+            var row = new JArray(sample.Frame, sample.Ticks, sample.Delta, sample.Allocated, sample.Gen0, sample.Gen1, sample.Gen2, operable[i]);
             foreach (var counter in counters)
                 if (counter.Values is { } values) row.Add(values[i] < 0 ? JValue.CreateNull() : new JValue(values[i]));
             rows.Add(row);

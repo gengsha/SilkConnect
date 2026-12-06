@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using SilkConnect.Room;
@@ -17,6 +18,8 @@ internal sealed class EncounterRuntime
     private readonly Action<string> log;
     private BattleEncounter[] controllers = Array.Empty<BattleEncounter>();
     private NativeBossEncounter[] bosses = Array.Empty<NativeBossEncounter>();
+    private readonly Dictionary<HealthManager, BattleEncounter> enemyOwners = new();
+    private ConditionalWeakTable<Fsm, BattleEncounter> machineOwners = new();
     private int visit;
     private float nextBossScan, nextBattleScan;
     private string scene = "";
@@ -32,7 +35,7 @@ internal sealed class EncounterRuntime
 
     internal void Sample(int currentVisit, string currentScene)
     {
-        if (!room.IsConnected) { Reset(); return; }
+        if (!room.IsConnected) { if (visit != 0) Reset(); return; }
         if (visit != currentVisit || scene != currentScene)
         {
             Reset();
@@ -40,7 +43,7 @@ internal sealed class EncounterRuntime
             scene = currentScene;
             nextBossScan = nextBattleScan = 0;
             var definitions = EncounterCatalog.ForScene(scene);
-            controllers = definitions.Where(definition => definition.NativeBoss == null).Select(definition => new BattleEncounter(definition, room, log, settlement)).ToArray();
+            controllers = definitions.Where(definition => definition.NativeBoss == null).Select(definition => new BattleEncounter(definition, room, log, settlement, this)).ToArray();
             bosses = definitions.Where(definition => definition.NativeBoss != null).Select(definition => new NativeBossEncounter(definition.NativeBoss!, room, log)).ToArray();
         }
         if (bosses.Length != 0)
@@ -75,7 +78,40 @@ internal sealed class EncounterRuntime
 
     internal BattleEncounter? BoundController(BattleScene controller) => controllers.FirstOrDefault(candidate => candidate.IsBoundTo(controller));
     internal BattleEncounter? ForGate(Fsm fsm) => controllers.FirstOrDefault(candidate => candidate.OwnsGate(fsm));
-    internal BattleEncounter? ForEnemyMachine(Fsm fsm) => controllers.FirstOrDefault(candidate => candidate.OwnsEnemyMachine(fsm));
+    internal void RegisterEnemy(HealthManager health, BattleEncounter owner)
+    {
+        if (!enemyOwners.TryGetValue(health, out var prior) || IndexOf(owner) < IndexOf(prior))
+            enemyOwners[health] = owner;
+    }
+
+    internal void RegisterMachine(Fsm fsm, BattleEncounter owner)
+    {
+        if (machineOwners.TryGetValue(fsm, out var prior))
+        {
+            if (IndexOf(prior) <= IndexOf(owner)) return;
+            machineOwners.Remove(fsm);
+        }
+        machineOwners.Add(fsm, owner);
+    }
+
+    private int IndexOf(BattleEncounter owner) => Array.IndexOf(controllers, owner);
+
+    internal BattleEncounter? ForEnemyMachine(Fsm fsm)
+    {
+        var trace = PerformanceTrace.BeginCombat();
+        try
+        {
+            if (machineOwners.TryGetValue(fsm, out var bound)) return bound;
+            if (enemyOwners.Count == 0 || fsm.Owner == null) return null;
+            // A newly generated child may dispatch before the next scene sample.
+            // Keep misses transient so a later bind or parent change can claim it.
+            if (NativeChildOwnership.HealthOf(fsm.Owner.transform) is not { } health ||
+                !enemyOwners.TryGetValue(health, out var owner) || !owner.RegisterDynamicMachine(fsm, health)) return null;
+            RegisterMachine(fsm, owner);
+            return owner;
+        }
+        finally { trace.End(); }
+    }
     internal BattleEncounter? StartingWave(BattleWave wave) => controllers.FirstOrDefault(candidate => candidate.IsStarting(wave));
     internal bool AllowsEnemyUpdate(Fsm fsm) => ForEnemyMachine(fsm)?.AllowsEnemyUpdate(fsm) ?? true;
     internal int Visit => visit;
@@ -143,6 +179,8 @@ internal sealed class EncounterRuntime
     internal void Reset()
     {
         foreach (var controller in controllers) controller.Reset();
+        enemyOwners.Clear();
+        machineOwners = new();
         controllers = Array.Empty<BattleEncounter>();
         bosses = Array.Empty<NativeBossEncounter>();
         visit = 0;

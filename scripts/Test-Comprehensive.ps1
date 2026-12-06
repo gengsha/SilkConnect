@@ -102,7 +102,7 @@ $suiteCatalog = @(
         stage       = 2
         tiers       = @('Core', 'Full')
         script      = 'Test-LibraryEncounters.ps1'
-        args        = @('-HostProfile', 'comp-lib-a', '-GuestProfile', 'comp-lib-b')
+        args        = @('-HostProfile', 'comp-lib-a', '-GuestProfile', 'comp-lib-b', '-ApproachFixture')
         description = 'Library_02 dual-controller Entry Battle (controller 3)'
     },
     [ordered]@{
@@ -110,7 +110,7 @@ $suiteCatalog = @(
         stage       = 2
         tiers       = @('Core', 'Full')
         script      = 'Test-LibraryEncounters.ps1'
-        args        = @('-HostProfile', 'comp-lib-a', '-GuestProfile', 'comp-lib-b', '-Acolyte')
+        args        = @('-HostProfile', 'comp-lib-a', '-GuestProfile', 'comp-lib-b', '-ApproachFixture', '-Acolyte')
         description = 'Library_02 dual-controller Acolyte Battle (controller 4)'
     },
     [ordered]@{
@@ -481,3 +481,4 @@ try {
 }
 
 if ($masterReport.status -ne 'passed') { exit 1 }
+

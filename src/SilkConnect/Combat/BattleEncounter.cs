@@ -43,6 +43,7 @@ internal sealed class BattleEncounter
         AccessTools.PropertySetter(typeof(HealthManager), nameof(HealthManager.WillAwardJournalKill)));
 
     private readonly RoomClient room;
+    private readonly EncounterRuntime runtime;
     private readonly NativeHitSettlement settlement;
     private readonly Action<string> log;
     internal EncounterDefinition Definition { get; }
@@ -101,9 +102,10 @@ internal sealed class BattleEncounter
         }
     }
 
-    internal BattleEncounter(EncounterDefinition definition, RoomClient room, Action<string> log, NativeHitSettlement settlement)
+    internal BattleEncounter(EncounterDefinition definition, RoomClient room, Action<string> log, NativeHitSettlement settlement, EncounterRuntime runtime)
     {
         this.settlement = settlement;
+        this.runtime = runtime;
         Definition = definition;
         this.room = room;
         this.log = log;
@@ -230,7 +232,13 @@ internal sealed class BattleEncounter
         {
             var health = enemies[i].Health;
             enemyIds.Add(health, i);
-            foreach (var machine in NativeChildOwnership.Nodes(health.transform).SelectMany(node => node.GetComponents<PlayMakerFSM>())) enemyMachines[machine.Fsm] = i;
+            runtime.RegisterEnemy(health, this);
+            foreach (var node in NativeChildOwnership.Nodes(health.transform))
+            foreach (var machine in node.GetComponents<PlayMakerFSM>())
+            {
+                enemyMachines[machine.Fsm] = i;
+                runtime.RegisterMachine(machine.Fsm, this);
+            }
             WorldCombat.ObserveNative(health.gameObject);
             if (TestRuntime.IsRoomTest) TraceInitialization(health);
         }
@@ -310,10 +318,9 @@ internal sealed class BattleEncounter
 
     internal bool IsBoundTo(BattleScene controller) => battle == controller;
     internal bool OwnsGate(Fsm fsm) => gateMachines.Contains(fsm);
-    internal bool OwnsEnemyMachine(Fsm fsm)
+    internal bool RegisterDynamicMachine(Fsm fsm, HealthManager health)
     {
-        if (enemyMachines.ContainsKey(fsm)) return true;
-        if (fsm.Owner == null || NativeChildOwnership.HealthOf(fsm.Owner.transform) is not { } health || !enemyIds.TryGetValue(health, out int id)) return false;
+        if (!enemyIds.TryGetValue(health, out int id)) return false;
         enemyMachines[fsm] = id;
         return true;
     }
@@ -1096,6 +1103,7 @@ internal sealed class BattleEncounter
         var scale = transform.localScale;
         scale.x = Mathf.Abs(scale.x) * pose.Facing;
         transform.localScale = scale;
+        PerformanceTrace.AppliedSync(13, pose.PoseQueuedAt);
     }
 
     private void Send(CombatKind kind, EncounterSnapshot? snapshot = null) =>

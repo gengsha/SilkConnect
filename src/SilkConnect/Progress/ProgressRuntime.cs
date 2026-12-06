@@ -19,6 +19,9 @@ internal sealed class ProgressRuntime
         internal readonly int Slot;
         internal readonly HashSet<ProgressId> Committed = new();
         internal readonly HashSet<ProgressId> CommittedNativeAbilities = new();
+        internal readonly List<ProgressId> CandidateBuffer = new(ProgressCatalog.AllIds().Length);
+        internal readonly HashSet<ProgressId> CandidateSet = new();
+        internal readonly List<ProgressId> NativeAbilityBuffer = new(ProgressCatalog.GatedAbilities.Length);
         internal readonly Dictionary<string, string> ReportedUnionBlocks = new(StringComparer.Ordinal);
         internal readonly Dictionary<ProgressId, ICollectableUIMsgItem> PendingPopups = new();
         internal readonly Queue<(ProgressId Id, ICollectableUIMsgItem Item)> Popups = new();
@@ -27,6 +30,7 @@ internal sealed class ProgressRuntime
         internal bool Saving;
         internal float NextSave;
         internal float NextPopup;
+        internal int ReconcilePhase, FacilityCursor;
 
         internal LoadedSave(SceneData data, int slot) => (Data, Slot) = (data, slot);
     }
@@ -46,6 +50,24 @@ internal sealed class ProgressRuntime
     private static readonly FieldInfo PickupRoutine = AccessTools.Field(typeof(CollectableItemPickup), "pickupRoutine");
     private static readonly FieldInfo SaveTask = AccessTools.Field(typeof(SaveDataUtility), "_runningSaveTask");
     private static readonly MethodInfo UpdatePickup = AccessTools.Method(typeof(CollectableItemPickup), "OnSetSaveState");
+    private static readonly Dictionary<ProgressId, GatedAbilitySource> GatedAbilityById = Index(ProgressCatalog.GatedAbilities, source => source.Id);
+    private static readonly Dictionary<ProgressId, PickupSource> PickupById = Index(ProgressCatalog.Pickups, source => source.Id);
+    private static readonly Dictionary<ProgressId, ShopCollectableSource> ShopCollectableById = Index(ProgressCatalog.ShopCollectables, source => source.Id);
+    private static readonly Dictionary<ProgressId, UpgradeSource> UpgradeById = Index(ProgressCatalog.Upgrades, source => source.Id);
+    private static readonly Dictionary<ProgressId, FragmentSource> FragmentById = Index(ProgressCatalog.Fragments, source => source.Id);
+    private static readonly Dictionary<ProgressId, ToolSource> ToolById = Index(ProgressCatalog.Tools, source => source.Id);
+    private static readonly Dictionary<ProgressId, FleaSource> FleaById = Index(ProgressCatalog.Fleas, source => source.Id);
+    private static readonly Dictionary<ProgressId, UnlockSource> UnlockById = Index(ProgressCatalog.Unlocks, source => source.Id);
+    private static readonly Dictionary<ProgressId, MovementSource> MovementById = Index(ProgressCatalog.MovementAbilities, source => source.Id);
+    private static readonly Dictionary<ProgressId, ShopMapSource> ShopMapById = Index(ProgressCatalog.ShopMaps, source => source.Id);
+    private static readonly Dictionary<ProgressId, WorldMapSource> WorldMapById = Index(ProgressCatalog.WorldMaps, source => source.Id);
+    private static readonly Dictionary<ProgressId, BellwaySource> BellwayById = Index(ProgressCatalog.Bellways, source => source.Id);
+    private static readonly Dictionary<ProgressId, TubeSource> TubeById = Index(ProgressCatalog.Tubes, source => source.Id);
+    private static readonly Dictionary<ProgressId, BenchSource> BenchById = Index(ProgressCatalog.Benches, source => source.Id);
+    private static readonly Dictionary<ProgressId, SlabKeySource> SlabKeyById = Index(ProgressCatalog.SlabKeys, source => source.Id);
+    private readonly Queue<ProgressId> reconcileQueue = new();
+    private readonly HashSet<ProgressId> queuedReconcile = new();
+    private readonly Dictionary<ProgressId, long> tracedReceipts = new();
     private readonly RoomClient room;
     private readonly Action<string> log;
     private readonly ProgressLedger shared = new();
@@ -57,7 +79,9 @@ internal sealed class ProgressRuntime
     private LoadedSave? loaded;
     private SceneData? interruptKeyCommitFor;
     private float nextOffer;
+    private float nextReconcile;
     private int boundVisit;
+    private bool reconcileAll = true;
     private bool ready;
 
     internal ProgressRuntime(RoomClient room, Action<string> log)
@@ -167,7 +191,12 @@ internal sealed class ProgressRuntime
         ready = false;
         interruptKeyCommitFor = null;
         shared.Clear();
+        tracedReceipts.Clear();
+        reconcileQueue.Clear();
+        queuedReconcile.Clear();
+        reconcileAll = false;
         nextOffer = 0;
+        nextReconcile = 0;
         boundVisit = 0;
         bindings.Clear();
         worldMapPickups.Clear();
@@ -191,9 +220,12 @@ internal sealed class ProgressRuntime
         {
             if (!ready) log("[progress] sharing enabled=True");
             ready = true;
+            reconcileAll = true;
         }
         else if (shared.Merge(packet.Id))
         {
+            if (PerformanceTrace.Enabled) tracedReceipts[packet.Id] = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (queuedReconcile.Add(packet.Id)) reconcileQueue.Enqueue(packet.Id);
             log($"[progress] received id={packet.Id}");
             questProgress.OnRoomCompleted(packet.Id);
         }
@@ -210,11 +242,14 @@ internal sealed class ProgressRuntime
             manager.GameState != GameState.PLAYING || manager.IsInSceneTransition || manager.isPaused ||
             SceneManager.GetActiveScene().name != scene) return;
 
+        var sampleTrace = PerformanceTrace.BeginProgress();
         var save = GetLoadedSave(data, slot);
         if (boundVisit != visit)
         {
             boundVisit = visit;
             nextOffer = 0;
+            reconcileAll = true;
+            nextReconcile = 0;
             BindSources(scene);
         }
 
@@ -255,168 +290,249 @@ internal sealed class ProgressRuntime
             ShowNextPopup(save);
             if (save.Saving || Time.unscaledTime < save.NextSave || !CanSave(manager) ||
                 !StoryGateGuard.CanSaveProgress(manager, player, scene)) return;
+            if (!reconcileAll && reconcileQueue.Count == 0 && Time.unscaledTime < nextReconcile) return;
+            reconcileAll = false;
+            reconcileQueue.Clear();
+            queuedReconcile.Clear();
+            nextReconcile = Time.unscaledTime + 0.1f;
 
             bool canApplyRemote = StoryGateGuard.CanApplyRemote(manager, player, scene);
 
             // The native save worker serializes live PlayerData and SceneData references. Start
             // the entire mutation on the game thread between saves, before submitting a new one.
-            if (canApplyRemote && !player.hasJournal && shared.Contains(ProgressId.Journal))
-                player.SetBool(nameof(PlayerData.hasJournal), true);
-
-            foreach (var definition in ProgressCatalog.Pickups)
-            {
-                if (!shared.Contains(definition.Id) || HasClaim(definition.Id, player, data)) continue;
-                bool here = scene == definition.Scene;
-                if (here && !bindings.ContainsKey(definition.Id)) continue;
-                if (GrantPickup(save, definition, manager, player)) break;
-            }
-
-            foreach (var shop in ProgressCatalog.ShopCollectables)
-            {
-                if (!shared.Contains(shop.Id) || SharedItemProgress.HasShopCollectableClaim(shop, player, data)) continue;
-                bool here = shop.WorldScene != null && scene == shop.WorldScene;
-                if (here && !bindings.ContainsKey(shop.Id)) continue;
-                if (!SharedItemProgress.TryGrantShopCollectable(shop, manager, player, data, out var popup)) continue;
-                save.PendingPopups.Add(shop.Id, popup);
-                UpdateBoundPickupVisual(shop.Id);
-                break;
-            }
-
-            foreach (var upgrade in ProgressCatalog.Upgrades)
-            {
-                if (!shared.Contains(upgrade.Id)) continue;
-                if (SharedItemProgress.TryGrantUpgrade(upgrade, manager, player, data, out var popup, out var block))
-                {
-                    save.ReportedUnionBlocks.Remove("Upgrade:" + upgrade.Kind);
-                    save.PendingPopups.Add(upgrade.Id, popup);
-                    break;
-                }
-                ReportUpgradeBlock(save, upgrade, player, block);
-            }
-
-            if (canApplyRemote && (shared.Contains(ProgressId.GreatGourmandCompleted) || shared.Contains(ProgressId.GreatGourmandPaleOil)))
-                SampleGourmand(save, player, scene);
-
-            questProgress.SyncRoomCompletions(slot, shared, player, data);
+            using var reconcileTrace = PerformanceTrace.BeginSync(13);
+            // Revisit every category; claims stay in the room ledger until saved.
+            // One category per pass avoids granting every reward class in one frame.
+            int phase = save.ReconcilePhase;
+            save.ReconcilePhase = (phase + 1) % 17;
             var forceCommitQuest = ProgressId.None;
-            if (questProgress.TrySettleNext(slot, manager, player, data, scene,
-                    (ProgressId rewardId, out ICollectableUIMsgItem? rewardPopup) =>
-                        TryGrantSharedRewardFromQuest(save, rewardId, manager, hero, player, scene, out rewardPopup),
-                    out var settledQuestId, out var questPopupId, out var questPopupItem))
+            if (phase == 0)
             {
-                forceCommitQuest = settledQuestId;
-                if (questPopupId != ProgressId.None && questPopupItem != null)
-                    save.PendingPopups[questPopupId] = questPopupItem;
+                if (canApplyRemote && !player.hasJournal && shared.Contains(ProgressId.Journal))
+                    player.SetBool(nameof(PlayerData.hasJournal), true);
             }
 
-            foreach (var fragment in ProgressCatalog.Fragments)
+            if (phase == 1)
             {
-                if (fragment.SourceType == FragmentSourceType.WorldPickup && fragment.Scene == scene)
-                    FragmentProgress.CaptureNativeClaim(fragment, player, data);
-            }
-
-            foreach (var fragment in ProgressCatalog.Fragments)
-            {
-                if (!shared.Contains(fragment.Id)) continue;
-                if (FragmentProgress.TryGrant(fragment, manager, hero, player, data, scene, out bool upgraded, out var block))
+                foreach (var definition in ProgressCatalog.Pickups)
                 {
-                    save.ReportedUnionBlocks.Remove("Fragment:" + fragment.Kind);
-                    save.PendingPopups.Add(fragment.Id, new FragmentPopup(fragment.Kind, upgraded));
+                    if (!shared.Contains(definition.Id) || HasClaim(definition.Id, player, data)) continue;
+                    bool here = scene == definition.Scene;
+                    if (here && !bindings.ContainsKey(definition.Id)) continue;
+                    if (GrantPickup(save, definition, manager, player)) break;
+                }
+            }
+
+            if (phase == 2)
+            {
+                foreach (var shop in ProgressCatalog.ShopCollectables)
+                {
+                    if (!shared.Contains(shop.Id) || SharedItemProgress.HasShopCollectableClaim(shop, player, data)) continue;
+                    bool here = shop.WorldScene != null && scene == shop.WorldScene;
+                    if (here && !bindings.ContainsKey(shop.Id)) continue;
+                    if (!SharedItemProgress.TryGrantShopCollectable(shop, manager, player, data, out var popup)) continue;
+                    save.PendingPopups.Add(shop.Id, popup);
+                    UpdateBoundPickupVisual(shop.Id);
                     break;
                 }
-                ReportFragmentBlock(save, fragment, player, block);
             }
 
-            foreach (var tool in ProgressCatalog.Tools)
+            if (phase == 3)
             {
-                if (!shared.Contains(tool.Id)) continue;
-                if (tool.ReplacedBy != ProgressId.None && shared.Contains(tool.ReplacedBy)) continue;
-                if (!SharedItemProgress.TryGrantTool(tool, manager, player, out var popup)) continue;
-                save.PendingPopups.Add(tool.Id, popup);
-                break;
-            }
-
-            foreach (var flea in ProgressCatalog.Fleas)
-            {
-                if (!shared.Contains(flea.Id) || !FleaProgress.TryGrant(flea, manager, player, scene)) continue;
-                log($"[progress] granted flea slot={slot} id={flea.Id} scene={scene}");
-                break;
-            }
-
-            foreach (var unlock in ProgressCatalog.Unlocks)
-            {
-                if (!shared.Contains(unlock.Id) || !UnlockProgress.TryGrant(unlock, manager, player, scene, out var popup)) continue;
-                save.PendingPopups.Add(unlock.Id, popup);
-                break;
-            }
-
-            foreach (var movement in ProgressCatalog.MovementAbilities)
-            {
-                if (!shared.Contains(movement.Id) || !MovementProgress.TryGrant(movement, manager, player, save.Data, scene, out var popup)) continue;
-                save.PendingPopups.Add(movement.Id, popup);
-                break;
-            }
-
-            if (canApplyRemote && shared.Contains(ProgressId.DivingBellKey) && DivingBellKeyProgress.TryGrantRemote(player, data, scene, out var dockKey))
-                save.PendingPopups[ProgressId.DivingBellKey] = dockKey;
-
-            if (canApplyRemote)
-            {
-                foreach (var map in ProgressCatalog.ShopMaps)
+                foreach (var upgrade in ProgressCatalog.Upgrades)
                 {
-                    if (!shared.Contains(map.Id) || ShopMapProgress.HasClaim(map, player)) continue;
-                    var item = ShopMapProgress.Resolve(map);
-                    if (item == null || !ShopMapProgress.TryGrant(map, item, manager, player, out var popup)) continue;
-                    save.PendingPopups[map.Id] = popup;
-                    break;
+                    if (!shared.Contains(upgrade.Id)) continue;
+                    if (SharedItemProgress.TryGrantUpgrade(upgrade, manager, player, data, out var popup, out var block))
+                    {
+                        save.ReportedUnionBlocks.Remove("Upgrade:" + upgrade.Kind);
+                        save.PendingPopups.Add(upgrade.Id, popup);
+                        break;
+                    }
+                    ReportUpgradeBlock(save, upgrade, player, block);
+                }
+            }
+
+            if (phase == 4)
+            {
+                if (canApplyRemote && (shared.Contains(ProgressId.GreatGourmandCompleted) || shared.Contains(ProgressId.GreatGourmandPaleOil)))
+                    SampleGourmand(save, player, scene);
+            }
+
+            if (phase == 5)
+            {
+                questProgress.SyncRoomCompletions(slot, shared, player, data);
+                if (questProgress.TrySettleNext(slot, manager, player, data, scene,
+                        (ProgressId rewardId, out ICollectableUIMsgItem? rewardPopup) =>
+                            TryGrantSharedRewardFromQuest(save, rewardId, manager, hero, player, scene, out rewardPopup),
+                        out var settledQuestId, out var questPopupId, out var questPopupItem))
+                {
+                    forceCommitQuest = settledQuestId;
+                    if (questPopupId != ProgressId.None && questPopupItem != null)
+                        save.PendingPopups[questPopupId] = questPopupItem;
+                }
+            }
+
+            if (phase == 6)
+            {
+                foreach (var fragment in ProgressCatalog.Fragments)
+                {
+                    if (fragment.SourceType == FragmentSourceType.WorldPickup && fragment.Scene == scene)
+                        FragmentProgress.CaptureNativeClaim(fragment, player, data);
                 }
 
+                foreach (var fragment in ProgressCatalog.Fragments)
+                {
+                    if (!shared.Contains(fragment.Id)) continue;
+                    if (FragmentProgress.TryGrant(fragment, manager, hero, player, data, scene, out bool upgraded, out var block))
+                    {
+                        save.ReportedUnionBlocks.Remove("Fragment:" + fragment.Kind);
+                        save.PendingPopups.Add(fragment.Id, new FragmentPopup(fragment.Kind, upgraded));
+                        break;
+                    }
+                    ReportFragmentBlock(save, fragment, player, block);
+                }
+            }
+
+            if (phase == 7)
+            {
+                foreach (var tool in ProgressCatalog.Tools)
+                {
+                    if (!shared.Contains(tool.Id)) continue;
+                    if (tool.ReplacedBy != ProgressId.None && shared.Contains(tool.ReplacedBy)) continue;
+                    if (!SharedItemProgress.TryGrantTool(tool, manager, player, out var popup)) continue;
+                    save.PendingPopups.Add(tool.Id, popup);
+                    break;
+                }
+            }
+
+            if (phase == 8)
+            {
+                foreach (var flea in ProgressCatalog.Fleas)
+                {
+                    if (!shared.Contains(flea.Id) || !FleaProgress.TryGrant(flea, manager, player, scene)) continue;
+                    log($"[progress] granted flea slot={slot} id={flea.Id} scene={scene}");
+                    break;
+                }
+            }
+
+            if (phase == 9)
+            {
+                foreach (var unlock in ProgressCatalog.Unlocks)
+                {
+                    if (!shared.Contains(unlock.Id) || !UnlockProgress.TryGrant(unlock, manager, player, scene, out var popup)) continue;
+                    save.PendingPopups.Add(unlock.Id, popup);
+                    break;
+                }
+            }
+
+            if (phase == 10)
+            {
+                foreach (var movement in ProgressCatalog.MovementAbilities)
+                {
+                    if (!shared.Contains(movement.Id) || !MovementProgress.TryGrant(movement, manager, player, save.Data, scene, out var popup)) continue;
+                    save.PendingPopups.Add(movement.Id, popup);
+                    break;
+                }
+            }
+
+            if (phase == 11)
+            {
+                if (canApplyRemote && shared.Contains(ProgressId.DivingBellKey) && DivingBellKeyProgress.TryGrantRemote(player, data, scene, out var dockKey))
+                    save.PendingPopups[ProgressId.DivingBellKey] = dockKey;
+            }
+
+            if (phase == 12)
+            {
+                if (canApplyRemote)
+                {
+                    foreach (var map in ProgressCatalog.ShopMaps)
+                    {
+                        if (!shared.Contains(map.Id) || ShopMapProgress.HasClaim(map, player)) continue;
+                        var item = ShopMapProgress.Resolve(map);
+                        if (item == null || !ShopMapProgress.TryGrant(map, item, manager, player, out var popup)) continue;
+                        save.PendingPopups[map.Id] = popup;
+                        break;
+                    }
+
+                    foreach (var slabKey in ProgressCatalog.SlabKeys)
+                    {
+                        if (!shared.Contains(slabKey.Id) || SlabKeyProgress.HasClaim(slabKey, player)) continue;
+                        var item = SlabKeyProgress.Resolve(slabKey);
+                        if (item == null || !SlabKeyProgress.TryGrant(slabKey, item, manager, player, data, scene, out var popup)) continue;
+                        save.PendingPopups[slabKey.Id] = popup;
+                        RefreshBoundFakeCollectablePickup(slabKeyPickups, slabKey.Id, data, "slab key");
+                        break;
+                    }
+                }
+            }
+
+            if (phase == 13)
+            {
                 foreach (var slabKey in ProgressCatalog.SlabKeys)
                 {
-                    if (!shared.Contains(slabKey.Id) || SlabKeyProgress.HasClaim(slabKey, player)) continue;
-                    var item = SlabKeyProgress.Resolve(slabKey);
-                    if (item == null || !SlabKeyProgress.TryGrant(slabKey, item, manager, player, data, scene, out var popup)) continue;
-                    save.PendingPopups[slabKey.Id] = popup;
+                    if (!shared.Contains(slabKey.Id) || !SlabKeyProgress.HasClaim(slabKey, player)) continue;
                     RefreshBoundFakeCollectablePickup(slabKeyPickups, slabKey.Id, data, "slab key");
+                }
+            }
+
+            if (phase == 14)
+            {
+                foreach (var map in ProgressCatalog.WorldMaps)
+                {
+                    if (!shared.Contains(map.Id) || WorldMapProgress.HasClaim(map, player)) continue;
+                    var item = WorldMapProgress.Resolve(map);
+                    if (item == null || !WorldMapProgress.TryGrant(map, item, manager, player, out var popup)) continue;
+                    save.PendingPopups.Add(map.Id, popup);
+                    facility.RefreshWorldMap(map, manager, player);
+                    RefreshBoundWorldMapPickup(map.Id, data);
                     break;
                 }
             }
 
-            foreach (var slabKey in ProgressCatalog.SlabKeys)
+            if (phase == 15)
             {
-                if (!shared.Contains(slabKey.Id) || !SlabKeyProgress.HasClaim(slabKey, player)) continue;
-                RefreshBoundFakeCollectablePickup(slabKeyPickups, slabKey.Id, data, "slab key");
+                foreach (var map in ProgressCatalog.WorldMaps)
+                {
+                    if (!shared.Contains(map.Id) || !WorldMapProgress.HasClaim(map, player)) continue;
+                    facility.RefreshWorldMap(map, manager, player);
+                    RefreshBoundWorldMapPickup(map.Id, data);
+                }
             }
 
-            foreach (var map in ProgressCatalog.WorldMaps)
+            if (phase == 16)
             {
-                if (!shared.Contains(map.Id) || WorldMapProgress.HasClaim(map, player)) continue;
-                var item = WorldMapProgress.Resolve(map);
-                if (item == null || !WorldMapProgress.TryGrant(map, item, manager, player, out var popup)) continue;
-                save.PendingPopups.Add(map.Id, popup);
-                facility.RefreshWorldMap(map, manager, player);
-                RefreshBoundWorldMapPickup(map.Id, data);
-                break;
+                if (SharedItemProgress.CanApplyRemote(manager, player))
+                {
+                    int total = ProgressCatalog.Bellways.Length + ProgressCatalog.Tubes.Length + ProgressCatalog.Benches.Length;
+                    for (int checkedCount = 0; checkedCount < total; checkedCount++)
+                    {
+                        int index = save.FacilityCursor;
+                        save.FacilityCursor = (index + 1) % total;
+                        if (index < ProgressCatalog.Bellways.Length)
+                        {
+                            var source = ProgressCatalog.Bellways[index];
+                            if (!shared.Contains(source.Id)) continue;
+                            facility.Apply(source, manager, player);
+                        }
+                        else if ((index -= ProgressCatalog.Bellways.Length) < ProgressCatalog.Tubes.Length)
+                        {
+                            var source = ProgressCatalog.Tubes[index];
+                            if (!shared.Contains(source.Id)) continue;
+                            facility.Apply(source, manager, player);
+                        }
+                        else
+                        {
+                            var source = ProgressCatalog.Benches[index - ProgressCatalog.Tubes.Length];
+                            if (!shared.Contains(source.Id)) continue;
+                            facility.Apply(source, manager, player, data);
+                        }
+                        break;
+                    }
+                }
             }
 
-            foreach (var map in ProgressCatalog.WorldMaps)
-            {
-                if (!shared.Contains(map.Id) || !WorldMapProgress.HasClaim(map, player)) continue;
-                facility.RefreshWorldMap(map, manager, player);
-                RefreshBoundWorldMapPickup(map.Id, data);
-            }
-
-            if (SharedItemProgress.CanApplyRemote(manager, player))
-            {
-                foreach (var station in ProgressCatalog.Bellways)
-                    if (shared.Contains(station.Id)) facility.Apply(station, manager, player);
-                foreach (var tube in ProgressCatalog.Tubes)
-                    if (shared.Contains(tube.Id)) facility.Apply(tube, manager, player);
-                foreach (var bench in ProgressCatalog.Benches)
-                    if (shared.Contains(bench.Id)) facility.Apply(bench, manager, player, data);
-            }
-
-            var nativeAbilities = new List<ProgressId>();
+            var nativeAbilities = save.NativeAbilityBuffer;
+            nativeAbilities.Clear();
             foreach (var ability in ProgressCatalog.GatedAbilities)
             {
                 if (shared.Contains(ability.Id)) GatedAbilityProgress.RecordEligibility(ability, player, data);
@@ -425,18 +541,27 @@ internal sealed class ProgressRuntime
                     nativeAbilities.Add(ability.Id);
             }
 
-            var candidateSequence = ProgressCatalog.AllIds().Where(id => !save.Committed.Contains(id) && HasClaim(id, player, data))
-                .Union(nativeAbilities);
-            if (forceCommitQuest != ProgressId.None)
-                candidateSequence = candidateSequence.Append(forceCommitQuest).Distinct();
-            var candidates = candidateSequence.ToArray();
-            if (candidates.Length != 0) SubmitSave(manager, save, candidates, nativeAbilities);
+            var candidateSet = save.CandidateSet;
+            var candidateBuffer = save.CandidateBuffer;
+            candidateSet.Clear();
+            candidateBuffer.Clear();
+            foreach (var id in ProgressCatalog.AllIds())
+                if (!save.Committed.Contains(id) && HasClaim(id, player, data) && candidateSet.Add(id))
+                    candidateBuffer.Add(id);
+            foreach (var id in nativeAbilities)
+                if (candidateSet.Add(id)) candidateBuffer.Add(id);
+            if (forceCommitQuest != ProgressId.None && candidateSet.Add(forceCommitQuest))
+                candidateBuffer.Add(forceCommitQuest);
+            if (candidateBuffer.Count != 0)
+                SubmitSave(manager, save, candidateBuffer.ToArray(), nativeAbilities);
         }
         catch (Exception error)
         {
             save.NextSave = Time.unscaledTime + 1;
+            nextReconcile = Time.unscaledTime + 1;
             log($"[progress] deferred slot={slot} reason={error.GetBaseException().Message}");
         }
+        finally { sampleTrace.End(); }
     }
 
     private void ReportUpgradeBlock(LoadedSave save, UpgradeSource upgrade, PlayerData player, UnionGrantBlock block)
@@ -603,46 +728,36 @@ internal sealed class ProgressRuntime
     {
         if (id == ProgressId.Journal) return player.hasJournal;
         if (id == ProgressId.DivingBellKey) return DivingBellKeyProgress.HasClaim(player, scene);
-        foreach (var ability in ProgressCatalog.GatedAbilities)
-            if (ability.Id == id)
-                return GatedAbilityProgress.HasNativeGrant(ability, player, scene) || GatedAbilityProgress.HasEligibility(ability, scene);
+        if (GatedAbilityById.TryGetValue(id, out var ability))
+            return GatedAbilityProgress.HasNativeGrant(ability, player, scene) || GatedAbilityProgress.HasEligibility(ability, scene);
         if (id == ProgressId.GreatGourmandCompleted) return player.QuestCompletionData.GetData(GourmandProgress.QuestName).IsCompleted;
         if (id == ProgressId.GreatGourmandPaleOil) return GourmandProgress.HasOil(player, scene);
-        foreach (var definition in ProgressCatalog.Pickups)
-            if (id == definition.Id)
-                return scene.PersistentBools.GetValueOrDefault(definition.Scene, definition.Marker) ||
-                    (definition.PlayerDataBool != null && player.GetBool(definition.PlayerDataBool)) ||
-                    (definition.LinkedQuest != null && player.QuestCompletionData.GetData(definition.LinkedQuest).IsCompleted) ||
-                    scene.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, definition.ReceiptKey);
-        foreach (var shop in ProgressCatalog.ShopCollectables)
-            if (id == shop.Id) return SharedItemProgress.HasShopCollectableClaim(shop, player, scene);
-        foreach (var upgrade in ProgressCatalog.Upgrades)
-            if (id == upgrade.Id) return SharedItemProgress.HasUpgradeClaim(upgrade, player, scene);
-        foreach (var fragment in ProgressCatalog.Fragments)
-            if (id == fragment.Id) return FragmentProgress.HasClaim(fragment, player, scene);
-        foreach (var tool in ProgressCatalog.Tools)
-            if (id == tool.Id) return SharedItemProgress.HasToolClaim(tool);
-        foreach (var flea in ProgressCatalog.Fleas)
-            if (id == flea.Id) return player.GetBool(flea.Flag);
-        foreach (var unlock in ProgressCatalog.Unlocks)
-            if (id == unlock.Id) return UnlockProgress.HasClaim(unlock, player);
-        foreach (var movement in ProgressCatalog.MovementAbilities)
-            if (id == movement.Id) return MovementProgress.HasClaim(movement, player);
-        foreach (var map in ProgressCatalog.ShopMaps)
-            if (id == map.Id) return ShopMapProgress.HasClaim(map, player);
-        foreach (var map in ProgressCatalog.WorldMaps)
-            if (id == map.Id) return WorldMapProgress.HasClaim(map, player);
-        foreach (var station in ProgressCatalog.Bellways)
-            if (id == station.Id) return FacilityProgress.HasClaim(station, player);
-        foreach (var tube in ProgressCatalog.Tubes)
-            if (id == tube.Id) return FacilityProgress.HasClaim(tube, player);
-        foreach (var bench in ProgressCatalog.Benches)
-            if (id == bench.Id) return FacilityProgress.HasClaim(bench, scene);
-        foreach (var slabKey in ProgressCatalog.SlabKeys)
-            if (id == slabKey.Id) return SlabKeyProgress.HasClaim(slabKey, player);
-        if (QuestCatalog.TryGetById(id, out var quest))
-            return QuestProgress.HasClaim(quest, player);
-        return false;
+        if (PickupById.TryGetValue(id, out var pickup))
+            return scene.PersistentBools.GetValueOrDefault(pickup.Scene, pickup.Marker) ||
+                (pickup.PlayerDataBool != null && player.GetBool(pickup.PlayerDataBool)) ||
+                (pickup.LinkedQuest != null && player.QuestCompletionData.GetData(pickup.LinkedQuest).IsCompleted) ||
+                scene.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, pickup.ReceiptKey);
+        if (ShopCollectableById.TryGetValue(id, out var shop)) return SharedItemProgress.HasShopCollectableClaim(shop, player, scene);
+        if (UpgradeById.TryGetValue(id, out var upgrade)) return SharedItemProgress.HasUpgradeClaim(upgrade, player, scene);
+        if (FragmentById.TryGetValue(id, out var fragment)) return FragmentProgress.HasClaim(fragment, player, scene);
+        if (ToolById.TryGetValue(id, out var tool)) return SharedItemProgress.HasToolClaim(tool);
+        if (FleaById.TryGetValue(id, out var flea)) return player.GetBool(flea.Flag);
+        if (UnlockById.TryGetValue(id, out var unlock)) return UnlockProgress.HasClaim(unlock, player);
+        if (MovementById.TryGetValue(id, out var movement)) return MovementProgress.HasClaim(movement, player);
+        if (ShopMapById.TryGetValue(id, out var shopMap)) return ShopMapProgress.HasClaim(shopMap, player);
+        if (WorldMapById.TryGetValue(id, out var worldMap)) return WorldMapProgress.HasClaim(worldMap, player);
+        if (BellwayById.TryGetValue(id, out var station)) return FacilityProgress.HasClaim(station, player);
+        if (TubeById.TryGetValue(id, out var tube)) return FacilityProgress.HasClaim(tube, player);
+        if (BenchById.TryGetValue(id, out var bench)) return FacilityProgress.HasClaim(bench, scene);
+        if (SlabKeyById.TryGetValue(id, out var slabKey)) return SlabKeyProgress.HasClaim(slabKey, player);
+        return QuestCatalog.TryGetById(id, out var quest) && QuestProgress.HasClaim(quest, player);
+    }
+
+    private static Dictionary<ProgressId, TSource> Index<TSource>(IEnumerable<TSource> sources, Func<TSource, ProgressId> getId)
+    {
+        var index = new Dictionary<ProgressId, TSource>();
+        foreach (var source in sources) index.Add(getId(source), source);
+        return index;
     }
 
     private bool TryGrantSharedRewardFromQuest(LoadedSave save, ProgressId rewardId, GameManager manager,
@@ -651,15 +766,11 @@ internal sealed class ProgressRuntime
         popup = null;
         if (HasClaim(rewardId, player, save.Data)) return false;
 
-        foreach (var pickup in ProgressCatalog.Pickups)
-        {
-            if (pickup.Id != rewardId) continue;
+        if (PickupById.TryGetValue(rewardId, out var pickup))
             return GrantPickup(save, pickup, manager, player);
-        }
 
-        foreach (var upgrade in ProgressCatalog.Upgrades)
+        if (UpgradeById.TryGetValue(rewardId, out var upgrade))
         {
-            if (upgrade.Id != rewardId) continue;
             if (!SharedItemProgress.TryGrantUpgrade(upgrade, manager, player, save.Data, out var upgradePopup, out var block))
             {
                 ReportUpgradeBlock(save, upgrade, player, block);
@@ -669,9 +780,8 @@ internal sealed class ProgressRuntime
             return true;
         }
 
-        foreach (var fragment in ProgressCatalog.Fragments)
+        if (FragmentById.TryGetValue(rewardId, out var fragment))
         {
-            if (fragment.Id != rewardId) continue;
             if (!FragmentProgress.TryGrant(fragment, manager, hero, player, save.Data, scene, out bool upgraded, out var block))
             {
                 ReportFragmentBlock(save, fragment, player, block);
@@ -681,9 +791,8 @@ internal sealed class ProgressRuntime
             return true;
         }
 
-        foreach (var tool in ProgressCatalog.Tools)
+        if (ToolById.TryGetValue(rewardId, out var tool))
         {
-            if (tool.Id != rewardId) continue;
             if (tool.ReplacedBy != ProgressId.None && shared.Contains(tool.ReplacedBy)) return false;
             if (!SharedItemProgress.TryGrantTool(tool, manager, player, out var toolPopup)) return false;
             popup = toolPopup;
@@ -826,6 +935,12 @@ internal sealed class ProgressRuntime
                 {
                     if (!HasClaim(id, PlayerData.instance, save.Data)) continue;
                     save.Committed.Add(id);
+                    if (tracedReceipts.TryGetValue(id, out long receipt))
+                    {
+                        tracedReceipts.Remove(id);
+                        PerformanceTrace.Mark(17, 10, (long)id);
+                        PerformanceTrace.Mark(17, 11, System.Diagnostics.Stopwatch.GetTimestamp() - receipt);
+                    }
                     if (save.PendingPopups.TryGetValue(id, out var item))
                     {
                         save.PendingPopups.Remove(id);

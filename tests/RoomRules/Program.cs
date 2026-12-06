@@ -43,6 +43,94 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(queue.Count == 1 && queue.TryTake(0, 2, 124, 130, out var member) && member.Kind == 4,
             "reconnect clears queued packets and rejects deferred delivery from the old generation");
     }),
+    ("FrameFirstReceive", Expect =>
+    {
+        var q = new RoomReceiveQueue<int>();
+        var key = new RoomReceiveQueue<int>.StateKey(2, "room", 7, 3, 9, 4, 42, 1, 10);
+        q.Enqueue(q.Generation, 1, "baseline", 10);
+        q.EnqueueState(q.Generation, 2, "old pose", 11, key, 1, 100);
+        q.EnqueueState(q.Generation, 2, "latest pose", 12, key, 3, 100);
+        q.EnqueueState(q.Generation, 2, "reordered pose", 13, key, 2, 100);
+        Expect(q.Count == 2 && q.Coalesced == 1 && q.Skipped == 1, "burst keeps the newest revision without growing the state queue");
+        Expect(!q.TryTake(0, 32, 14, 100, out _, allowReliable: false), "state cannot overtake its baseline when the reliable lane is capped");
+        Expect(q.TryTake(0, 32, 14, 100, out var baseline) && (string)baseline.Packet == "baseline", "baseline is delivered first");
+        Expect(q.TryTake(1, 32, 15, 100, out var pose) && (string)pose.Packet == "latest pose" && pose.FirstEnqueuedAt == 11 && pose.EnqueuedAt == 12,
+            "coalescing preserves both latest and original wait timestamps");
+        q.EnqueueState(q.Generation, 2, "expired", 20, key, 4, 5);
+        Expect(q.TryTake(0, 32, 30, 100, out var expired) && expired.IsState && expired.ExpiresAt <= 30 && q.Skipped == 2,
+            "expired state is identified for skipping and consumes bounded dequeue work");
+        q.Reset();
+        var otherLifecycle = new RoomReceiveQueue<int>.StateKey(2, "room", 7, 3, 9, 4, 42, 2, 10);
+        q.EnqueueState(q.Generation, 2, "life1", 1, key, 100, 100);
+        q.EnqueueState(q.Generation, 2, "life2", 2, otherLifecycle, 1, 100);
+        Expect(q.Count == 2, "pool reuse never coalesces distinct entity lifecycles");
+        q.Reset();
+        // A reliable burst keeps all settlements in order while the state lane
+        // gets a turn after at most three reliable deliveries once its fence is met.
+        q.EnqueueState(q.Generation, 2, "state", 1, key, 1, 1000000);
+        for (int i = 0; i < 1000; i++) q.Enqueue(q.Generation, 1, i, 1);
+        int expected = 0, stateIndex = -1, index = 0;
+        while (q.TryTake(0, 32, 2, 100, out var item))
+        {
+            if (item.IsState) stateIndex = index;
+            else if ((int)item.Packet != expected++) throw new InvalidOperationException("reliable settlement reordered/lost");
+            index++;
+        }
+        Expect(expected == 1000 && stateIndex <= 3 && stateIndex >= 0, "all reliable events eventually apply and eligible state has a bounded turn");
+        q.Reset();
+        for (int i = 0; i < 10000; i++) q.EnqueueState(q.Generation, 2, "pose", i, key, (ulong)i, 100000);
+        Expect(q.Count == 1 && q.Coalesced == 9999, "10000 realtime samples collapse to one latest state");
+        q.Reset();
+        for (int i = 0; i < 600; i++) q.EnqueueState(q.Generation, 2, "pose", 1,
+            new RoomReceiveQueue<int>.StateKey(2, "room", 7, 3, 9, 4, (ulong)i, 1, 10), 1, 100);
+        q.Enqueue(q.Generation, 1, "reliable after state capacity", 2);
+        Expect(q.StateCount == 512 && q.ReliableCount == 1 && q.Skipped == 88, "bounded state capacity never drops reliable events");
+        q.Reset();
+        for (int i = 0; i < 100; i++) { q.EnqueueState(q.Generation, 2, "same", 1, key, 1, 100); q.TryTake(0, 32, 2, 100, out _); }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 10000; i++) { q.EnqueueState(q.Generation, 2, "same", 1, key, 1, 100); q.TryTake(0, 32, 2, 100, out _); }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Expect(allocated == 0, $"steady receive scheduling allocates zero bytes after warmup (observed {allocated})");
+#if WITH_SSMP
+        var motion = new CombatPacket { Kind = CombatKind.WorldPose, Session = "s", Visit = 7, Epoch = 4, Entity = 42, Revision = 10 };
+        Expect(RoomReceivePolicy.TryState(1, motion, out var motionKey, out var seq, out var presence) && seq == 10 && !presence,
+            "pure world motion is replaceable");
+        motion.NativeState = "checkpoint";
+        Expect(!RoomReceivePolicy.TryState(1, motion, out _, out _, out _), "native checkpoint remains reliable deferred work");
+        motion.ClearNative(); motion.Presentation = "visual edge";
+        Expect(!RoomReceivePolicy.TryState(1, motion, out _, out _, out _), "visual payload cannot be erased by motion-only state");
+        motion.Kind = CombatKind.PlayerPresentation; motion.Attacker = 2; motion.AttackerConnection = 11;
+        Expect(RoomReceivePolicy.TryState(1, motion, out var playerKey, out _, out _), "complete player animation can be replaced");
+        motion.AttackerConnection = 12;
+        RoomReceivePolicy.TryState(1, motion, out var reconnectedKey, out _, out _);
+        Expect(!playerKey.Equals(reconnectedKey), "reconnected player animation has a new state identity");
+        motion.Kind = CombatKind.WorldHit;
+        Expect(!RoomReceivePolicy.TryState(1, motion, out _, out _, out _), "combat hits cannot expire or coalesce");
+        Expect(RoomReceivePolicy.TryState(1, new PresencePacket { Session = "s", Player = 2, Connection = 11, Sequence = 99 }, out _, out var presenceSeq, out var isPresence) && isPresence && presenceSeq == 99,
+            "presence uses its own freshness lifetime");
+#endif
+    }),
+    ("PerformanceTraceRetention", Expect =>
+    {
+#if WITH_SSMP
+        string path = System.IO.Path.GetTempFileName();
+        try
+        {
+            SilkConnect.PerformanceTrace.Configure(true, 10000);
+            SilkConnect.PerformanceTrace.MarkGc(10, 123);
+            for (int i = 0; i < 100000; i++) SilkConnect.PerformanceTrace.BeginCombat().End();
+            SilkConnect.PerformanceTrace.MarkGc(11, 456);
+            SilkConnect.PerformanceTrace.BeginSync(39).End(always: true);
+            Expect(SilkConnect.PerformanceTrace.Export(path, out _), "trace export succeeds after 100000 suppressed hot spans");
+            var lines = System.IO.File.ReadAllLines(path);
+            Expect(lines[0].Contains("firstEventId=1,") && lines.Any(line => line.StartsWith("event,1,0,") && line.EndsWith(",2,10,123")),
+                "suppressed span IDs do not evict the first committed event");
+            Expect(lines.Any(line => line.StartsWith("summary,3,100000,")), "summary still counts all suppressed spans");
+            Expect(lines.Any(line => line.StartsWith("summary,39,1,")), "highest sync trace kind has complete accumulator and export storage");
+        }
+        finally { SilkConnect.PerformanceTrace.Configure(false, 100); System.IO.File.Delete(path); }
+#endif
+    }),
     ("WorldPoseCadence", Expect =>
     {
         var idle = (10f, 20f, 0f, 0f, 1f);

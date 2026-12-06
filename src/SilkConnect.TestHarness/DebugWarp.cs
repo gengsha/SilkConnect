@@ -221,6 +221,17 @@ internal sealed class DebugWarp
                 WriteStateResult(id, "capabilities", DebugSceneQuery.Capabilities(run, rpcServer?.Port ?? 0));
                 return;
 #if WITH_SSMP
+            case "debug.syncTrace":
+                if (p["enabled"] != null) PerformanceTrace.Configure(p.Value<bool>("enabled"), 100);
+                var traceResult = Room.RoomPlugin.Client?.ReceiveInventory() ?? new JObject();
+                if (p.Value<bool?>("export") == true)
+                {
+                    string tracePath = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SilkConnect-sync-trace.csv");
+                    if (!PerformanceTrace.Export(tracePath, out string failure)) throw new InvalidOperationException(failure);
+                    traceResult["path"] = tracePath;
+                }
+                WriteStateResult(id, "syncTrace", traceResult);
+                return;
             case "combat.sceneIndexCheck":
                 WriteStateResult(id, "sceneIndexCheck", DebugSceneIndex.Check());
                 return;
@@ -1335,7 +1346,7 @@ internal sealed class DebugWarp
         "stateVerified" or "catalog" or "inventory" or "abilityProbePassed" or "roomAccepted" or "roomJoin" or
         "roomHud" or "roomPose" or "roomProjectiles" or "combatInventory" or "combatAttack" or "combatApproach" or "collectorExtraDamage" or "healthAction" or
         "progressProbe" or "returningToTitle" or "nativeUi" or "testStatus" or "inputRoute" or "capabilities" or "sceneQuery" or
-        "fsmAct" or "waitMatched" or "faultStatus" or "sessionReset" or "hitOptions" or "nativeProfile" or "nativeCheckpoint" or "motionTrace" or "sceneIndexCheck" or "shrinePresentation";
+        "fsmAct" or "waitMatched" or "faultStatus" or "sessionReset" or "hitOptions" or "nativeProfile" or "nativeCheckpoint" or "motionTrace" or "sceneIndexCheck" or "shrinePresentation" or "syncTrace";
 
     private sealed class PendingWarp
     {

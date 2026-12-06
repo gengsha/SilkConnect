@@ -78,8 +78,23 @@ function Walk([int]$side, [float]$x) {
     & $debug -Profile $profiles[$side] -Slot ($side + 1) -Song04WalkX $x | ForEach-Object { Write-Host $_ }
 }
 
+
+function Wait-EncounterEnemy([int]$side, [int]$wave, [string]$name, [int]$timeoutSeconds = 12) {
+    $target = "$battlePath/Wave $wave[0]/$name[0]"
+    $deadline = [DateTime]::UtcNow.AddSeconds($timeoutSeconds)
+    do {
+        $sample = Read-Combat $side
+        $enemy = @($sample.data.enemies | Where-Object { $_.path -eq $target -and !$_.dead } | Select-Object -First 1)
+        if ($enemy) { return }
+        Start-Sleep -Milliseconds 150
+    } while ([DateTime]::UtcNow -lt $deadline)
+    $saved = Save-Sample $side $sample "timeout-enemy-$wave-$name"
+    throw "Encounter enemy did not materialize before strike: $target. Evidence $($saved.file)."
+}
+
 function Strike([int]$side, [int]$wave, [string]$name, [int]$count = 14) {
     $target = "$battlePath/Wave $wave[0]/$name[0]"
+    Wait-EncounterEnemy $side $wave $name
     $attack = @{ Profile = $profiles[$side]; Slot = $side + 1; EncounterStrike = $target }
     if ($count -lt 14) { $attack.AttackCount = $count }
     for ($round = 1; $round -le 3; $round++) {

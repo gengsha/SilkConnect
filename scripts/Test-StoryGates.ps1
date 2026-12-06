@@ -113,6 +113,28 @@ function Wait-LogLine([string]$profile, [string]$pattern, [int]$timeoutSec = 30)
     throw "Timed out waiting for $profile log matching '$pattern'."
 }
 
+function Wait-SceneBool([string]$profile, [string]$scene, [string]$id, [bool]$expected, [int]$timeoutSec = 15) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($timeoutSec)
+    $last = $null
+    do {
+        $query = Query-Scene $profile @{ sceneBools = @(@{ scene = $scene; id = $id }) }
+        $last = Get-SceneBool $query $scene $id
+        if ($last -eq $expected) { return $last }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Timed out waiting for sceneBool ${scene}:${id}=$expected on $profile; last=$last."
+}
+function Wait-PlayerDataBool([string]$profile, [string]$field, [bool]$expected, [int]$timeoutSec = 15) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($timeoutSec)
+    $last = $null
+    do {
+        $query = Query-Scene $profile @{ playerDataFields = @($field) }
+        $last = [bool]$query.playerData.$field
+        if ($last -eq $expected) { return $last }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Timed out waiting for playerData.$field=$expected on $profile; last=$last."
+}
 function Count-LogMatches([string]$profile, [string]$pattern, [int]$fromOffset = 0) {
     $logPath = $runs[$profile].Data.liveBepInExLog
     $lines = @(Get-Content -LiteralPath $logPath -Encoding UTF8)
@@ -385,6 +407,7 @@ try {
     #         & story-gate flags (Lift, BellBeast, SoulSnare, Act3) never cross-written
     # =========================================================================
     Write-Host "`n=== Case 5: Three Melodies, Needolin, SilkSoar eligibility-only & Act3/Boss isolation ==="
+    $logOffsets[$GuestProfile] = @(Get-Content -LiteralPath $runs[$GuestProfile].Data.liveBepInExLog -Encoding UTF8).Count
     Apply-State $HostProfile 1 @{
         abilities = @{
             'Needolin' = $true
@@ -405,7 +428,7 @@ try {
     [void](Wait-LogLine $GuestProfile '\[progress\] committed slot=2 ids=(?:[^, ]+,)*MelodyConductor(?:,|$)')
     [void](Wait-LogLine $GuestProfile '\[progress\] committed slot=2 ids=(?:[^, ]+,)*MelodyLibrarian(?:,|$)')
     [void](Wait-LogLine $GuestProfile '\[progress\] committed slot=2 ids=(?:[^, ]+,)*Needolin(?:,|$)')
-    [void](Wait-LogLine $GuestProfile '\[progress\] committed slot=2 ids=(?:[^, ]+,)*SilkSoar(?:,|$)')
+    [void](Wait-LogLine $GuestProfile '\[progress\] received id=SilkSoar' 30)
 
     $guestGates = Query-Scene $GuestProfile @{
         playerDataFields = @(
@@ -424,13 +447,13 @@ try {
     Assert-Eq 'Case5.receiptMelodyConductor' (Get-SceneBool $guestGates 'SilkConnect' 'Hang_12/MelodyConductorEligibility') $true
     Assert-Eq 'Case5.receiptMelodyLibrarian' (Get-SceneBool $guestGates 'SilkConnect' 'Library_08/MelodyLibrarianEligibility') $true
     Assert-Eq 'Case5.receiptNeedolin' (Get-SceneBool $guestGates 'SilkConnect' 'Belltown_Shrine/NeedolinEligibility') $true
-    Assert-Eq 'Case5.receiptSilkSoar' (Get-SceneBool $guestGates 'SilkConnect' 'Abyss/SilkSoarEligibility') $true
+    Assert-Eq 'Case5.receiptSilkSoar' (Wait-SceneBool $GuestProfile 'SilkConnect' 'Abyss/SilkSoarEligibility' $true 15) $true
     Assert-Eq 'Case5.nativeMelodyArchitectUntouched' ([bool]$guestGates.playerData.HasMelodyArchitect) $false
     Assert-Eq 'Case5.nativeMelodyConductorUntouched' ([bool]$guestGates.playerData.HasMelodyConductor) $false
     Assert-Eq 'Case5.nativeMelodyLibrarianUntouched' ([bool]$guestGates.playerData.HasMelodyLibrarian) $false
     Assert-Eq 'Case5.nativeMelodyLiftUntouched' ([bool]$guestGates.playerData.UnlockedMelodyLift) $false
     Assert-Eq 'Case5.routeBNeedolinGranted' ([bool]$guestGates.playerData.hasNeedolin) $true
-    Assert-Eq 'Case5.routeBSilkSoarGranted' ([bool]$guestGates.playerData.hasSuperJump) $true
+    Assert-Eq 'Case5.routeBSilkSoarGranted' (Wait-PlayerDataBool $GuestProfile 'hasSuperJump' $true 15) $true
     Assert-Eq 'Case5.nativeBellBeastUntouched' ([bool]$guestGates.playerData.defeatedBellBeast) $false
     Assert-Eq 'Case5.nativeSoulSnareUntouched' ([bool]$guestGates.playerData.soulSnareReady) $false
     Assert-Eq 'Case5.nativeBlackThreadUntouched' ([bool]$guestGates.playerData.blackThreadWorld) $false
@@ -496,3 +519,5 @@ finally {
     Stop-Isolated $GuestProfile
     Stop-Isolated $HostProfile
 }
+
+

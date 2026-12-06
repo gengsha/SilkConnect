@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using BepInEx;
 using GlobalEnums;
@@ -44,6 +45,10 @@ public sealed class ProbePlugin : BaseUnityPlugin
     private bool? lastReady;
     private bool observing;
     private bool silent;
+    private DeferredNativeGc? deferredGc;
+    private PerformanceTrace.Scope frameTrace;
+    private string performanceTracePath = "";
+    private bool traceExported;
     private bool roomTestAudio;
 
     internal static ProbePlugin? Instance { get; private set; }
@@ -62,6 +67,23 @@ public sealed class ProbePlugin : BaseUnityPlugin
              $"gameMvid={gameModule} unity={Application.unityVersion} bepinex={typeof(BaseUnityPlugin).Assembly.GetName().Version}");
         Emit("probe.storage", $"company=\"{Application.companyName}\" persistentPath=\"{Application.persistentDataPath}\"");
         TestRuntime.AttachProbe(run, Emit);
+        bool traceEnabled = Config.Bind("Performance", "EnableLowOverheadEventTrace", false,
+            "Collect preallocated frame, GC, combat, and progress timing events; export when the plugin stops.").Value;
+        double traceThresholdUs = Config.Bind("Performance", "TraceSlowSpanThresholdMicroseconds", 100d,
+            "Combat/progress spans below this duration are summarized but not retained individually.").Value;
+        performanceTracePath = Config.Bind("Performance", "TraceOutputPath",
+            Path.Combine(Paths.BepInExRootPath, "SilkConnect-performance-trace.csv"),
+            "Output path for the preallocated performance event ring.").Value;
+        PerformanceTrace.Configure(traceEnabled, traceThresholdUs);
+        if (Config.Bind("Performance", "DeferNativeAutomaticGc", true,
+                "Move the reviewed Silksong automatic collection to an opaque native scene transition when possible.").Value)
+        {
+            double headroomMiB = Config.Bind("Performance", "NativeGcEmergencyHeadroomMiB", 2048d,
+                "Fallback ceiling above the native threshold; used only if no safe transition arrives.").Value;
+            double fallbackAfterSeconds = Config.Bind("Performance", "NativeGcFallbackAfterSeconds", 600d,
+                "Maximum wait before the native safety fallback if no safe transition arrives.").Value;
+            deferredGc = DeferredNativeGc.Install(this, message => Logger.LogInfo(message), headroomMiB, fallbackAfterSeconds);
+        }
         silent = TestRuntime.IsDebugWarp && TestRuntime.IsSilent;
         roomTestAudio = TestRuntime.IsRoomTest && TestRuntime.HasArgument("--silkconnect-room-test-audio");
         if (silent)
@@ -127,13 +149,20 @@ public sealed class ProbePlugin : BaseUnityPlugin
 
     private void LateUpdate()
     {
-        TestRuntime.LateUpdateFrame(currentVisit?.Number ?? 0, currentVisit?.Scene ?? "", ActiveSlot());
-        if (silent)
-            EnforceSilentRuntime();
+        var trace = frameTrace;
+        frameTrace = default;
+        try
+        {
+            TestRuntime.LateUpdateFrame(currentVisit?.Number ?? 0, currentVisit?.Scene ?? "", ActiveSlot());
+            if (silent)
+                EnforceSilentRuntime();
+        }
+        finally { trace.End(always: true); }
     }
 
     private void Update()
     {
+        frameTrace = PerformanceTrace.BeginFrame();
         bool sampleDue = Time.unscaledTime >= nextSample;
         if (sampleDue) RefreshBindings();
 
@@ -289,7 +318,10 @@ public sealed class ProbePlugin : BaseUnityPlugin
     private void Stop(string reason)
     {
         if (!observing)
+        {
+            ExportPerformanceTrace();
             return;
+        }
 
         observing = false;
         SceneManager.sceneLoaded -= SceneLoaded;
@@ -301,8 +333,21 @@ public sealed class ProbePlugin : BaseUnityPlugin
         BindManager(null);
         BindHero(null);
         lastSlot = null;
+        deferredGc?.Dispose();
+        deferredGc = null;
         Emit("probe.stop", $"reason={reason}");
         TestRuntime.StopHarness();
+        ExportPerformanceTrace();
+    }
+
+    private void ExportPerformanceTrace()
+    {
+        if (traceExported || performanceTracePath.Length == 0) return;
+        traceExported = true;
+        if (PerformanceTrace.Export(performanceTracePath, out string failure))
+            Logger.LogInfo($"[perf-trace] exported path=\"{performanceTracePath}\"");
+        else
+            Logger.LogWarning($"[perf-trace] export failed reason=\"{failure}\"");
     }
 
     internal void RecordExternalLog(string source, string message)

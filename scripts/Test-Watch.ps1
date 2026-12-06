@@ -39,6 +39,21 @@ function Start-IsolatedClient([string]$profile, [string]$customPlugin, [string]$
     if (!$previousRun) { throw "Profile '$profile' must be provisioned once via Start-Debug.ps1." }
     $prevManifest = Get-Content -LiteralPath (Join-Path $previousRun.FullName 'run.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 
+    # Keep the joining test client from advertising stale disabled ordinary scaling and overwriting the host's test setting.
+    $scalingConfig = Join-Path $game 'BepInEx\config\org.silkconnect.scaling.cfg'
+    if (!(Test-Path -LiteralPath $scalingConfig -PathType Leaf)) {
+        throw "Scaling config is missing from provisioned profile '$profile': $scalingConfig"
+    }
+    $scalingText = [IO.File]::ReadAllText($scalingConfig)
+    foreach ($key in @('DynamicBossHealth', 'DynamicOrdinaryEnemyHealth')) {
+        $pattern = '(?m)^\s*' + [regex]::Escape($key) + '\s*=\s*(?:true|false)\s*$'
+        if (![regex]::IsMatch($scalingText, $pattern)) { throw "Scaling config key $key is missing in '$profile'." }
+        $scalingText = [regex]::Replace($scalingText, $pattern, "$key = true")
+    }
+    [IO.File]::WriteAllText($scalingConfig, $scalingText, [Text.UTF8Encoding]::new($false))
+    if (!(Select-String -LiteralPath $scalingConfig -Pattern '^\s*DynamicOrdinaryEnemyHealth\s*=\s*true\s*$' -Quiet)) {
+        throw "Could not verify ordinary scaling test setup for '$profile'."
+    }
     $installedPlugin = Join-Path $game 'BepInEx\plugins\SilkConnect.dll'
     Copy-Item -LiteralPath $customPlugin -Destination $installedPlugin -Force
     if ((Get-FileHash -LiteralPath $installedPlugin).Hash -ne $expectedHash) {

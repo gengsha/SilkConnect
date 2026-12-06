@@ -14,6 +14,7 @@ internal static class PresentationCodec
         if (value.Length == 0) return Array.Empty<byte>();
 #if WITH_SSMP
         using var measurement = CombatTiming.Measure("PresentationCodec.Encode");
+        using var trace = PerformanceTrace.BeginSync(18);
 #endif
         var bytes = Utf8.GetBytes(value);
         if (bytes.Length > MaximumBytes) throw new ArgumentException("Presentation exceeds its byte budget.");
@@ -26,6 +27,7 @@ internal static class PresentationCodec
         if (value.Length == 0) return "";
 #if WITH_SSMP
         using var measurement = CombatTiming.Measure("PresentationCodec.Decode");
+        using var trace = PerformanceTrace.BeginSync(19);
 #endif
         if (value.Length > MaximumCompressedBytes) throw new InvalidDataException("Compressed presentation exceeds its byte budget.");
         using var input = new MemoryStream(value, false);

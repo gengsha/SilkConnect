@@ -18,6 +18,15 @@ internal static class PlayerMotion
     private static readonly PresentationCadence<(tk2dSpriteAnimator Animator, tk2dSpriteAnimationClip? Clip, uint Serial, float Fps, int Wrap, bool Playing, bool Enabled)> cadence = new();
     private static uint sequence;
     private static readonly System.Collections.Generic.Dictionary<ushort, (ulong Connection, int Visit, uint Sequence)> received = new();
+    internal static void Warmup(tk2dSpriteAnimator animator)
+    {
+        var state = (animator, (tk2dSpriteAnimationClip?)null, 1u, 24f, 0, false, false);
+        cadence.CanSample(0);
+        cadence.ShouldSend(state, 0);
+        cadence.ShouldSend(state, .1); // Exercise the tuple comparer as well as the initial state.
+        ReplicaPresentation.PlaybackSerial(animator);
+        cadence.Reset();
+    }
     internal static void Tick(RoomClient room, int visit)
     {
         if (!room.IsConnected || HeroController.instance is not { } hero || !room.TryGetLocalParticipant(out _, out var connection) || visit == 0) return;
@@ -31,11 +40,14 @@ internal static class PlayerMotion
         if (!room.HasSceneAudience) return;
         double now = Time.unscaledTime;
         if (!cadence.CanSample(now) || hero.GetComponent<tk2dSpriteAnimator>() is not { } animator) return;
+        using var captureTrace = PerformanceTrace.BeginSync(32);
         var clip = animator.CurrentClip;
         var state = new PlayerAnimationState(clip?.name ?? "", ReplicaPresentation.PlaybackSerial(animator),
             clip == null ? 0 : Math.Max(0, animator.ClipTimeSeconds), Math.Max(0, animator.ClipFps),
             (int)(clip?.wrapMode ?? tk2dSpriteAnimationClip.WrapMode.Once), animator.Playing, animator.enabled);
-        if (!cadence.ShouldSend((animator, clip, state.Serial, state.Fps, state.Wrap, state.Playing, state.Enabled), now)) return;
+        using (PerformanceTrace.BeginSync(33))
+            if (!cadence.ShouldSend((animator, clip, state.Serial, state.Fps, state.Wrap, state.Playing, state.Enabled), now)) return;
+        using var sendTrace = PerformanceTrace.BeginSync(34);
         room.SendCombat(new CombatPacket { Kind = CombatKind.PlayerPresentation, Visit = visit, Revision = ++sequence,
             Presentation = state.Encode() });
     }
@@ -44,10 +56,13 @@ internal static class PlayerMotion
         using var measurement = CombatTiming.Measure("PlayerMotion.Receive");
         if (!room.MatchesPresentation(packet) || room.Api?.ClientManager.GetPlayer(packet.Attacker) is not { IsInLocalScene: true, PlayerObject: { } avatar }) return;
         if (received.TryGetValue(packet.Attacker, out var prior) && prior.Connection == packet.AttackerConnection && prior.Visit == packet.AttackerVisit && packet.Revision <= prior.Sequence) return;
-        if (avatar.GetComponent<tk2dSpriteAnimator>() is not { } animator ||
-            !PlayerAnimationState.TryDecode(packet.Presentation, out var state)) return;
-        ReplicaPresentation.For(avatar.transform).ApplyCompactAnimation(animator, state.Clip, state.Serial, state.Time,
-            state.Fps, state.Wrap, state.Playing, state.Enabled);
+        if (avatar.GetComponent<tk2dSpriteAnimator>() is not { } animator) return;
+        PlayerAnimationState state;
+        using (PerformanceTrace.BeginSync(20))
+            if (!PlayerAnimationState.TryDecode(packet.Presentation, out state)) return;
+        using (PerformanceTrace.BeginSync(21))
+            ReplicaPresentation.For(avatar.transform).ApplyCompactAnimation(animator, state.Clip, state.Serial, state.Time,
+                state.Fps, state.Wrap, state.Playing, state.Enabled);
         received[packet.Attacker] = (packet.AttackerConnection, packet.AttackerVisit, packet.Revision);
     }
     internal static void BeginVisit(Transform target)
