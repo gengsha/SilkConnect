@@ -1,0 +1,518 @@
+#if WITH_SSMP
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using HutongGames.PlayMaker;
+using Newtonsoft.Json.Linq;
+using SilkConnect.Progress;
+using SilkConnect.Room;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace SilkConnect.Combat;
+
+// Auxiliary world entities carry presentation and collection facts only. Replica
+// objects contain no native damage, physics, FSM, inventory or quest callbacks.
+internal sealed class WorldAuxRuntime
+{
+    private static WorldAuxRuntime? active;
+    private static Component? dropSource;
+    private static PersistentEnemyItemDrop? persistentDropSource;
+    private static bool restoring;
+    private readonly RoomClient room;
+    private readonly Action<string> log;
+    private readonly Dictionary<string, Entity> entities = new(StringComparer.Ordinal);
+    private readonly Dictionary<GameObject, Entity> objects = new();
+    private readonly Queue<(CollectableItemPickup Pickup, Component Source)> pickups = new();
+    private readonly Dictionary<GameObject, Component> pickupSources = new();
+    private readonly Dictionary<GameObject, PersistentEnemyItemDrop> persistentSources = new();
+    private readonly Dictionary<string, WorldAuxPacket> grants = new(StringComparer.Ordinal);
+    private readonly Dictionary<byte, WorldAuxPacket> pendingOutcomes = new();
+    private readonly Dictionary<string, WorldAuxPacket> receivedOutcomes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, float> outcomeRetry = new(StringComparer.Ordinal);
+    private readonly HashSet<string> appliedOutcomes = new(StringComparer.Ordinal);
+    private readonly HashSet<string> appliedNativeCollects = new(StringComparer.Ordinal);
+    private readonly Dictionary<(ulong Source, uint Life, ulong Epoch), uint> sourceSequences = new();
+    private readonly WorldAuxOrder order = new();
+    private SceneData? save;
+    private int slot, visit;
+    private string session = "";
+    private float nextTick, nextClaim, nextNativeScan;
+    private bool saving;
+    private static readonly FieldInfo SaveTask = AccessTools.Field(typeof(SaveDataUtility), "_runningSaveTask");
+    private static readonly FieldInfo DropItem = AccessTools.Field(typeof(PersistentEnemyItemDrop), "item");
+    private static readonly FieldInfo DropData = AccessTools.Field(typeof(PersistentEnemyItemDrop), "enemyItemData");
+    private static readonly FieldInfo DropId = AccessTools.Field(typeof(PersistentEnemyItemDrop), "droppedItemID");
+    private sealed class Entity
+    {
+        internal WorldAuxPacket Packet;
+        internal GameObject? Object;
+        internal CollectableItemPickup? Pickup;
+        internal bool Replica, Collected, NativeCollect;
+        internal float Repair;
+        internal Entity(WorldAuxPacket packet, GameObject? obj, bool replica) => (Packet, Object, Replica) = (packet, obj, replica);
+    }
+    internal WorldAuxRuntime(RoomClient room, Harmony harmony, Action<string> log)
+    {
+        this.room = room; this.log = log; active = this;
+        harmony.Patch(AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) }),
+            prefix: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(ObserveNativeOutcome)));
+        harmony.Patch(AccessTools.Method(typeof(Fsm), "Event", new[] { typeof(FsmEvent) }),
+            prefix: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(BeforeNativeCollect)));
+        harmony.Patch(AccessTools.Method(typeof(CollectableItemPickup), nameof(CollectableItemPickup.SetItem)),
+            postfix: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(ItemAssigned)));
+        harmony.Patch(AccessTools.Method(typeof(CollectableItemPickup), "DoPickupAction"),
+            prefix: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(BeforePickup)));
+        foreach (var method in new[] { AccessTools.Method(typeof(PersistentEnemyItemDrop), "DropItem"),
+            AccessTools.Method(typeof(HealthManager), "SpawnItemDrop") })
+            harmony.Patch(method, prefix: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(BeginDrop)),
+                finalizer: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(EndDrop)));
+    }
+    private static void BeginDrop(Component __instance, out (Component? Source, PersistentEnemyItemDrop? Persistent) __state)
+    {
+        __state = (dropSource, persistentDropSource);
+        dropSource = __instance;
+        if (__instance is PersistentEnemyItemDrop persistent) persistentDropSource = persistent;
+    }
+    private static void EndDrop((Component? Source, PersistentEnemyItemDrop? Persistent) __state)
+    { dropSource = __state.Source; persistentDropSource = __state.Persistent; }
+private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
+    {
+        if (__instance.Owner is PlayMakerFSM owner && __0 != null && active is { } self &&
+            NativeOutcomeCatalog.ForSource(owner.gameObject.scene.name, CombatSceneObjects.PathOf(owner.transform), owner.FsmName, __0.Name) is { } outcome)
+        {
+            if (WorldCombat.TryAuxiliaryContext(owner.gameObject, out var packet))
+            {
+                self.pendingOutcomes[outcome.Id] = packet;
+                self.log($"[world-outcome] observed id={outcome.Id} scene={owner.gameObject.scene.name} path={CombatSceneObjects.PathOf(owner.transform)} state={__0.Name}");
+            }
+            else self.log($"[world-outcome] observed-without-context id={outcome.Id} scene={owner.gameObject.scene.name} path={CombatSceneObjects.PathOf(owner.transform)} state={__0.Name}");
+        }
+    }
+    private static bool IsNativeCollectable(PlayMakerFSM machine, out string marker)
+    {
+        marker = machine.FsmVariables.FindFsmString("PD Bool")?.Value ?? "";
+        if (marker.Length == 0) return false;
+        bool collects = machine.FsmStates.Any(state => state.Transitions.Any(t => t.EventName == "COLLECT"));
+        return collects && machine.GetComponentsInChildren<Renderer>(true).Length != 0 &&
+            machine.GetComponentInChildren<HealthManager>(true) == null &&
+            machine.GetComponentInChildren<DamageHero>(true) == null &&
+            machine.GetComponentInChildren<DamageEnemies>(true) == null;
+    }
+    private void ScanNativeCollectables(WorldCombat runtime)
+    {
+        if (Time.unscaledTime < nextNativeScan) return;
+        nextNativeScan = Time.unscaledTime + 1f;
+        foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+        foreach (var machine in root.GetComponentsInChildren<PlayMakerFSM>(true))
+        {
+            var obj = machine.gameObject;
+            if (!obj.activeInHierarchy || objects.ContainsKey(obj) || !IsNativeCollectable(machine, out var marker)) continue;
+            if (!WorldCombat.TryAuxiliaryContext(obj, runtime, out var context)) continue;
+            context.Persistence = marker; context.PersistentDrop = true; context.SemiPersistent = false;
+            Track(obj, context, null);
+        }
+    }
+    private static bool BeforeNativeCollect(Fsm __instance, FsmEvent __0)
+    {
+        if (restoring || __0 == null || __0.Name != "COLLECT" || active is not { } self ||
+            __instance.Owner is not PlayMakerFSM owner || !self.objects.TryGetValue(owner.gameObject, out var entity)) return true;
+        self.Claim(entity); return false;
+    }
+    private static bool Classified(SavedItem? item) => item is CollectableItem collectable && collectable.UseQuestForCap != null;
+    private static void ItemAssigned(CollectableItemPickup __instance)
+    {
+        if (restoring || active is not { } self || !self.room.IsConnected || dropSource == null || !Classified(__instance.Item)) return;
+        self.pickupSources[__instance.gameObject] = dropSource;
+        if (persistentDropSource != null) self.persistentSources[__instance.gameObject] = persistentDropSource;
+        if (!self.TryTrackPickup(__instance, dropSource)) self.pickups.Enqueue((__instance, dropSource));
+    }
+    private static bool BeforePickup(CollectableItemPickup __instance, ref bool __result)
+    {
+        if (restoring || active is not { } self || !self.room.IsConnected) return true;
+        if (!self.objects.TryGetValue(__instance.gameObject, out var entity) &&
+            self.pickupSources.TryGetValue(__instance.gameObject, out var source))
+        {
+            self.TryTrackPickup(__instance, source);
+            self.objects.TryGetValue(__instance.gameObject, out entity);
+        }
+        if (entity == null) return true;
+        self.Claim(entity); __result = false; return false;
+    }
+    internal static void ObserveVisual(GameObject obj, GameObject source, WorldCombat runtime)
+    {
+        if (restoring || active is not { } self || obj == null || source == null || self.objects.ContainsKey(obj) || self.entities.Count >= 256 ||
+            obj.GetComponentInChildren<CollectableItemPickup>(true) != null || obj.GetComponentInChildren<HealthManager>(true) != null ||
+            obj.GetComponentInChildren<DamageHero>(true) != null || obj.GetComponentInChildren<DamageEnemies>(true) != null ||
+            obj.GetComponentsInChildren<Renderer>(true).Length == 0 ||
+            !WorldCombat.TryAuxiliaryContext(source, runtime, out var context)) return;
+        self.Track(obj, context, null);
+    }
+    private bool TryTrackPickup(CollectableItemPickup pickup, Component source)
+    {
+        if (pickup == null || source == null || !Classified(pickup.Item)) return false;
+        if (!WorldCombat.TryAuxiliaryContext(source.gameObject, out var context)) return false;
+        context.Item = pickup.Item.name;
+        if (persistentSources.TryGetValue(pickup.gameObject, out var persistent))
+        {
+            var native = DropData.GetValue(persistent) as PersistentItemData<bool>;
+            context.Persistence = DropId.GetValue(persistent) as string ?? "";
+            if (native == null || context.Persistence.Length == 0) return false;
+            context.PersistentDrop = true; context.SemiPersistent = native.IsSemiPersistent;
+        }
+        Track(pickup.gameObject, context, pickup);
+        bool tracked = objects.ContainsKey(pickup.gameObject);
+        if (tracked) persistentSources.Remove(pickup.gameObject);
+        return tracked;
+    }
+    private void Track(GameObject obj, WorldAuxPacket packet, CollectableItemPickup? pickup)
+    {
+        if (objects.ContainsKey(obj) || entities.Count >= 256) return;
+        packet.Kind = WorldAuxKind.Spawn;
+        packet.Prefab = obj.name.EndsWith("(Clone)", StringComparison.Ordinal) ? obj.name.Substring(0, obj.name.Length - 7) : "path:" + NativeChildOwnership.PathOf(obj.transform);
+        var sequenceKey = (packet.Source, packet.SourceLife, packet.Epoch);
+        sourceSequences.TryGetValue(sequenceKey, out uint next);
+        packet.Sequence = checked(next + 1); sourceSequences[sequenceKey] = packet.Sequence;
+        packet.Id = StableId(packet, packet.Sequence);
+        var entity = new Entity(packet, obj, false) { Pickup = pickup, NativeCollect = pickup == null && packet.Persistence.Length != 0 };
+        Capture(entity, force: true);
+        if (packet.Visual.Length == 0 && pickup == null) return;
+        entities.Add(packet.Id, entity); objects.Add(obj, entity);
+        Send(packet);
+        log($"[world-drop] spawn id={packet.Id} source={packet.Source} item={packet.Item} scope={packet.Scope} epoch={packet.Epoch}");
+    }
+    private void Capture(Entity entity, bool force)
+    {
+        var obj = entity.Object; if (obj == null) return;
+        var p = entity.Packet; var t = obj.transform; var pos = t.position;
+        p.X = pos.x; p.Y = pos.y; p.Z = pos.z; p.Angle = t.eulerAngles.z;
+        p.ScaleX = t.lossyScale.x; p.ScaleY = t.lossyScale.y;
+        string visual = ReplicaPresentation.For(t).Capture(force);
+        if (visual.Length != 0 && System.Text.Encoding.UTF8.GetByteCount(visual) <= 24000) p.Visual = visual;
+    }
+    private void Send(WorldAuxPacket packet) => room.SendAuxiliary(packet);
+    private void Claim(Entity entity)
+    {
+        if (Time.unscaledTime < nextClaim || entity.Collected || entity.Packet.Item.Length == 0 && entity.Packet.Persistence.Length == 0) return;
+        nextClaim = Time.unscaledTime + .3f;
+        var claim = entity.Packet.Copy(); claim.Kind = WorldAuxKind.Claim;
+        if (WorldCombat.RefreshAuxiliary(claim, requireAuthority: false)) Send(claim);
+    }
+    internal void Tick(WorldCombat runtime)
+    {
+        var manager = GameManager.instance;
+        var data = SceneData.instance;
+        if (!room.IsConnected || manager == null || manager.profileID <= 0 || data == null)
+        { Clear(); return; }
+        if (!ReferenceEquals(save, data) || slot != manager.profileID || session != room.SessionId)
+        {
+            Clear(); save = data; slot = manager.profileID; session = room.SessionId;
+        }
+        if (visit != room.CurrentVisit)
+        {
+            foreach (var entity in entities.Values) if (entity.Replica && !entity.NativeCollect && entity.Object != null) Object.Destroy(entity.Object);
+            entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear(); persistentSources.Clear(); receivedOutcomes.Clear(); order.Clear(); visit = room.CurrentVisit;
+        }
+        if (Time.unscaledTime < nextTick) return;
+        nextTick = Time.unscaledTime + .1f;
+        ScanNativeCollectables(runtime);
+        int count = pickups.Count;
+        while (count-- > 0 && pickups.TryDequeue(out var entry))
+        {
+            if (entry.Pickup == null || entry.Source == null || !Classified(entry.Pickup.Item)) continue;
+            if (!TryTrackPickup(entry.Pickup, entry.Source)) pickups.Enqueue(entry);
+        }
+        foreach (var entity in entities.Values.ToArray())
+        {
+            if (entity.Collected) continue;
+            var p = entity.Packet;
+            if (entity.Replica)
+            {
+                // A successor continues the retained drop; it never replays the
+                // native enemy death or rolls its drop table again.
+                if (WorldCombat.RefreshAuxiliary(p, requireAuthority: true)) entity.Replica = false;
+                else
+                {
+                    if (entity.Object == null) CreateReplica(entity);
+                    if (!entity.NativeCollect && p.Item.Length != 0 && entity.Object != null && HeroController.instance is { } hero &&
+                        Vector2.Distance(hero.transform.position, entity.Object.transform.position) < 1.5f) Claim(entity);
+                    continue;
+                }
+            }
+            if (!WorldCombat.RefreshAuxiliary(p, requireAuthority: true)) continue;
+            if (entity.Object == null || !entity.Object.activeInHierarchy)
+            {
+                p.Kind = WorldAuxKind.Retire; p.Sequence++; Send(p); entity.Collected = true; continue;
+            }
+            var oldX = p.X; var oldY = p.Y;
+            Capture(entity, force: Time.unscaledTime >= entity.Repair);
+            // Reliable repairs carry the latest pose and complete visual start/stop state.
+            bool repair = Time.unscaledTime >= entity.Repair;
+            if (repair || Math.Abs(oldX - p.X) > .01f || Math.Abs(oldY - p.Y) > .01f)
+            { p.Kind = repair ? WorldAuxKind.Spawn : WorldAuxKind.Frame; p.Sequence++; Send(p); if (repair) entity.Repair = Time.unscaledTime + 1f; }
+        }
+        PublishOutcomes();
+        ApplyReceivedOutcomes(data);
+        ApplyGrants(manager, data);
+        ApplyNativeCollects();
+    }
+    internal void Receive(WorldAuxPacket packet)
+    {
+        if (!packet.Valid || packet.Visit != room.CurrentVisit) return;
+        if (packet.Kind == WorldAuxKind.Outcome)
+        {
+            if (packet.Scene != SceneManager.GetActiveScene().name || !WorldCombat.AuxiliaryEpochValid(packet) ||
+                NativeOutcomeCatalog.ById(packet.Outcome) is not { } outcome || outcome.Scene != packet.Scene) return;
+            pendingOutcomes.Remove(packet.Outcome); outcomeRetry.Remove(packet.Id);
+            if (!appliedOutcomes.Contains(packet.Id)) receivedOutcomes[packet.Id] = packet;
+            return;
+        }
+        if (packet.Kind == WorldAuxKind.Grant)
+        {
+            grants[packet.Id] = packet;
+            if (packet.Item.Length != 0 && entities.TryGetValue(packet.Id, out var collected))
+            {
+                collected.Collected = true;
+                if (!collected.NativeCollect && collected.Object != null) collected.Object.SetActive(false);
+            }
+            return;
+        }
+        if (packet.Scene != SceneManager.GetActiveScene().name || !WorldCombat.AuxiliaryEpochValid(packet)) return;
+        if (!order.Accept(packet.Id, packet.Epoch, packet.Sequence, packet.Kind == WorldAuxKind.Retire)) return;
+        if (entities.TryGetValue(packet.Id, out var entity))
+        {
+            if (!entity.Replica || entity.Collected) return;
+            entity.Packet = packet;
+        }
+        else
+        {
+            if (entities.Count >= 256 || packet.Kind != WorldAuxKind.Spawn) return;
+            if (packet.Item.Length == 0 && packet.Persistence.Length != 0 && packet.Prefab.StartsWith("path:", StringComparison.Ordinal))
+            {
+                string path = packet.Prefab.Substring(5);
+                var parts = path.Split('/');
+                var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 && TransformPath.PathOf(item.transform) == parts[0]);
+                var target = root == null ? null : TransformPath.Find(root.transform, path);
+                if (target == null) return;
+                entity = new Entity(packet, target.gameObject, true) { NativeCollect = true };
+                if (target.parent != null)
+                {
+                    // The authoritative death detached this authored collectable.
+                    // Mirror only the hierarchy/presentation on peers; never replay
+                    // the carrier death, its drop FSM, or damage logic.
+                    NativeChildOwnership.BeforeParentChange(target);
+                    target.SetParent(null, true);
+                }
+                objects[target.gameObject] = entity;
+                entities.Add(packet.Id, entity);
+            }
+            else
+                entities.Add(packet.Id, entity = new Entity(packet, null, true));
+        }
+        if (packet.Kind == WorldAuxKind.Retire)
+        {
+            entity.Collected = true; if (entity.Object != null) entity.Object.SetActive(false); return;
+        }
+        if (entity.Object == null) CreateReplica(entity);
+        ApplyVisual(entity);
+    }
+    private void CreateReplica(Entity entity)
+    {
+        var p = entity.Packet;
+        GameObject[] candidates;
+        if (p.Prefab.StartsWith("path:", StringComparison.Ordinal))
+        {
+            string path = p.Prefab.Substring(5);
+            var parts = path.Split('/');
+            var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 && TransformPath.PathOf(item.transform) == parts[0]);
+            var authored = root == null ? null : TransformPath.Find(root.transform, path);
+            if (authored == null) return;
+            candidates = new[] { authored.gameObject };
+        }
+        else candidates = Resources.FindObjectsOfTypeAll<GameObject>().Where(o => o != null && !o.scene.IsValid() && o.name == p.Prefab).Take(2).ToArray();
+        if (candidates.Length != 1) return;
+        var staging = new GameObject("SilkConnect visual staging"); staging.SetActive(false);
+        restoring = true;
+        try
+        {
+            var copy = Object.Instantiate(candidates[0], staging.transform); copy.SetActive(false);
+            foreach (var component in copy.GetComponentsInChildren<Component>(true))
+            {
+                if (component == null || component is Transform || component is Renderer || component is MeshFilter ||
+                    component is ParticleSystem || component is tk2dBaseSprite) continue;
+                // Animator events, physics, damage, PlayMaker and every gameplay
+                // behaviour are removed while the hierarchy is inactive.
+                if (component is Animator animator) { animator.fireEvents = false; animator.applyRootMotion = false; continue; }
+                Object.DestroyImmediate(component);
+            }
+            copy.name = p.Prefab + " [visual]"; copy.transform.SetParent(null, false);
+            entity.Object = copy; ApplyVisual(entity);
+        }
+        finally { restoring = false; Object.Destroy(staging); }
+    }
+    private static void ApplyVisual(Entity entity)
+    {
+        var obj = entity.Object; if (obj == null) return;
+        var p = entity.Packet;
+        obj.transform.position = new Vector3(p.X, p.Y, p.Z); obj.transform.rotation = Quaternion.Euler(0, 0, p.Angle);
+        obj.transform.localScale = new Vector3(p.ScaleX, p.ScaleY, 1);
+        // ReplicaPresentation's actor contact state is deliberately absent here.
+        obj.SetActive(true);
+        if (p.Visual.Length != 0) ReplicaPresentation.For(obj.transform).Apply(p.Visual, snapshot: true);
+    }
+private void PublishOutcomes()
+    {
+        if (pendingOutcomes.Count != 0 && !outcomeRetry.ContainsKey("diagnostic:tick"))
+        {
+            outcomeRetry["diagnostic:tick"] = Time.unscaledTime + 3600f;
+            log($"[world-outcome] tick pending={pendingOutcomes.Count} visit={room.CurrentVisit} scene={SceneManager.GetActiveScene().name} connected={room.IsConnected}");
+        }
+        foreach (var pair in pendingOutcomes.ToArray())
+        {
+            var packet = pair.Value.Copy();
+            var outcome = Array.Find(NativeOutcomeCatalog.Definitions, item => item.Id == pair.Key);
+            if (outcome == null) { pendingOutcomes.Remove(pair.Key); continue; }
+            packet.Kind = WorldAuxKind.Outcome; packet.Outcome = outcome.Id; packet.Prefab = "outcome:" + outcome.Id; packet.Sequence = 1;
+            packet.Id = StableOutcomeId(packet, outcome.Id);
+            if (!outcomeRetry.TryGetValue(packet.Id, out var retryAt) || Time.unscaledTime >= retryAt)
+            {
+                outcomeRetry[packet.Id] = Time.unscaledTime + .75f;
+                log($"[world-outcome] publish id={packet.Id} epoch={packet.Epoch} source={packet.Source} sourceLife={packet.SourceLife} scene={packet.Scene} path={packet.SourcePath}");
+                Send(packet);
+            }
+        }
+    }
+    private void ApplyReceivedOutcomes(SceneData data)
+    {
+        foreach (var pair in receivedOutcomes.ToArray())
+        {
+            if (appliedOutcomes.Contains(pair.Key)) { receivedOutcomes.Remove(pair.Key); continue; }
+            var packet = pair.Value;
+            var outcome = NativeOutcomeCatalog.ById(packet.Outcome);
+            if (outcome == null || SceneManager.GetActiveScene().name != outcome.Scene) continue;
+            if (PlayerData.instance != null && PlayerData.instance.GetBool(outcome.CompletionFlag))
+            { appliedOutcomes.Add(pair.Key); receivedOutcomes.Remove(pair.Key); continue; }
+            var targetScene = SceneManager.GetSceneByName(outcome.TargetScene);
+            if (!targetScene.IsValid() || !targetScene.isLoaded) continue;
+            string[] parts = outcome.TargetPath.Split('/');
+            var root = targetScene.GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 &&
+                TransformPath.PathOf(item.transform) == parts[0]);
+            var target = root == null ? null : TransformPath.Find(root.transform, outcome.TargetPath);
+            var machine = target == null ? null : target.GetComponents<PlayMakerFSM>().SingleOrDefault(item => item.FsmName == outcome.TargetFsm);
+            if (machine == null || machine.ActiveStateName == "Init") continue;
+            if (machine.ActiveStateName == "Idle") machine.SendEvent(outcome.TargetEvent);
+            appliedOutcomes.Add(pair.Key); receivedOutcomes.Remove(pair.Key);
+            log($"[world-outcome] resumed id={pair.Key} scene={outcome.Scene} fsm={outcome.TargetFsm} event={outcome.TargetEvent}");
+        }
+    }
+    private static string StableOutcomeId(WorldAuxPacket packet, byte outcome)
+    {
+        string identity = string.Join("|", packet.Session, packet.Visit, outcome, packet.Source, packet.SourceLife, packet.Scene);
+        using var hash = System.Security.Cryptography.SHA256.Create();
+        byte[] digest = hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(identity));
+        var id = new byte[16]; Array.Copy(digest, id, id.Length); return new Guid(id).ToString("N");
+    }
+    private void ApplyGrants(GameManager manager, SceneData data)
+    {
+        if (saving || grants.Count == 0 || manager.IsInSceneTransition || HeroController.instance is not { isHeroInPosition: true } ||
+            SaveTask.GetValue(null) != null || !CheatManager.AllowSaving || DemoHelper.IsDemoMode || manager.gameConfig.disableSaveGame ||
+            Platform.Current == null || !Platform.Current.IsSaveStoreMounted) return;
+        var committed = new List<WorldAuxPacket>();
+        foreach (var fact in grants.Values)
+        {
+            string receipt = "WorldDrop/" + fact.Id;
+            if (data.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, receipt)) { committed.Add(fact); continue; }
+            var item = CollectableItemManager.GetItemByName(fact.Item);
+            if (!Classified(item)) continue;
+            // TryGet invokes only the save owner's classified native item API,
+            // never the remote pickup's events, quest settlement or enemy death.
+            if (!item.CanGetMore() || !item.TryGet(true, true)) continue;
+            if (fact.PersistentDrop)
+                data.PersistentBools.SetValue(new PersistentItemData<bool> { SceneName = fact.Scene, ID = fact.Persistence,
+                    IsSemiPersistent = fact.SemiPersistent, Value = true });
+            data.PersistentBools.SetValue(new PersistentItemData<bool> { SceneName = ProgressCatalog.ReceiptScene, ID = receipt, Value = true });
+            committed.Add(fact);
+            log($"[world-drop] applied id={fact.Id} item={fact.Item} slot={slot} amount={item.CollectedAmount}");
+        }
+        if (committed.Count == 0) return;
+        saving = true; var expectedSlot = slot;
+        manager.SaveGame(success =>
+        {
+            saving = false;
+            if (!success || !ReferenceEquals(save, data) || slot != expectedSlot) return;
+            foreach (var fact in committed)
+            {
+                grants.Remove(fact.Id);
+                var receipt = fact.Copy(); receipt.Kind = WorldAuxKind.Receipt; receipt.Visit = room.CurrentVisit; Send(receipt);
+            }
+        });
+    }
+private void ApplyNativeCollects()
+    {
+        if (saving || grants.Count == 0 || GameManager.instance == null || PlayerData.instance == null ||
+            GameManager.instance.IsInSceneTransition || HeroController.instance is not { isHeroInPosition: true } ||
+            SaveTask.GetValue(null) != null || !CheatManager.AllowSaving || DemoHelper.IsDemoMode ||
+            GameManager.instance.gameConfig.disableSaveGame || Platform.Current == null || !Platform.Current.IsSaveStoreMounted) return;
+        foreach (var fact in grants.Values.ToArray())
+        {
+            if (fact.Item.Length != 0 || fact.Persistence.Length == 0 || !StringComparer.Ordinal.Equals(SceneManager.GetActiveScene().name, fact.Scene)) continue;
+            string receiptKey = "WorldDrop/" + fact.Id;
+            if (SceneData.instance.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, receiptKey))
+            { grants.Remove(fact.Id); continue; }
+            if (!PlayerData.instance.GetBool(fact.Persistence))
+            {
+                GameObject? target = entities.TryGetValue(fact.Id, out var tracked) && tracked.NativeCollect ? tracked.Object : null;
+                if (target == null)
+                {
+                    string path = fact.Prefab.StartsWith("path:", StringComparison.Ordinal) ? fact.Prefab.Substring(5) : "";
+                    var parts = path.Split('/');
+                    var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 &&
+                        TransformPath.PathOf(item.transform) == parts[0]);
+                    target = root == null ? null : TransformPath.Find(root.transform, path)?.gameObject;
+                }
+                var machine = target == null ? null : target.GetComponents<PlayMakerFSM>().SingleOrDefault(candidate =>
+                    candidate.FsmVariables.FindFsmString("PD Bool")?.Value == fact.Persistence);
+                if (machine == null || !machine.FsmStates.Any(state => state.Transitions.Any(t => t.EventName == "COLLECT"))) continue;
+                restoring = true;
+                try { machine.SendEvent("COLLECT"); }
+                finally { restoring = false; }
+                if (!PlayerData.instance.GetBool(fact.Persistence)) continue;
+                if (entities.TryGetValue(fact.Id, out var collected))
+                { collected.Collected = true; if (collected.Object != null) collected.Object.SetActive(false); }
+            }
+            SceneData.instance.PersistentBools.SetValue(new PersistentItemData<bool>
+                { SceneName = ProgressCatalog.ReceiptScene, ID = receiptKey, Value = true });
+            saving = true; var expectedSlot = slot; var expectedSave = save;
+            GameManager.instance.SaveGame(success =>
+            {
+                saving = false;
+                if (!success || !ReferenceEquals(save, expectedSave) || slot != expectedSlot) return;
+                grants.Remove(fact.Id);
+                var receipt = fact.Copy(); receipt.Kind = WorldAuxKind.Receipt; receipt.Visit = room.CurrentVisit; Send(receipt);
+                appliedNativeCollects.Add(fact.Id);
+                log($"[world-drop] applied-native id={fact.Id} marker={fact.Persistence} slot={slot}");
+            });
+            return;
+        }
+    }
+    internal void Reset() => Clear();
+    private static string StableId(WorldAuxPacket packet, uint sequence)
+    {
+        string identity = string.Join("|", packet.Session, packet.Visit, packet.Epoch, packet.Scope, packet.Attempt,
+            packet.Source, packet.SourceLife, sequence, packet.Scene, packet.Persistence, packet.Item, packet.Prefab);
+        using var hash = System.Security.Cryptography.SHA256.Create();
+        byte[] digest = hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(identity));
+        var id = new byte[16]; Array.Copy(digest, id, id.Length); return new Guid(id).ToString("N");
+    }
+    private void Clear()
+    {
+        foreach (var entity in entities.Values) if (entity.Replica && !entity.NativeCollect && entity.Object != null) Object.Destroy(entity.Object);
+        entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear(); persistentSources.Clear(); grants.Clear(); pendingOutcomes.Clear();
+        receivedOutcomes.Clear(); outcomeRetry.Clear(); appliedOutcomes.Clear(); appliedNativeCollects.Clear(); order.Clear(); sourceSequences.Clear();
+        save = null; slot = visit = 0; session = "";
+    }
+}
+#endif

@@ -18,3 +18,19 @@ Validate with the smallest check first: build, plugin startup, then an isolated 
 - The selected release anchor is `artifacts/releases/SilkConnect-0.1.0-test-coop-performance-fix-windows.zip` with SHA-256 `0BB06959A614CB933CA7FE9D150BB5553BEAB4D7C940E138DDFF669B4F931261`; its contents target game version 1.0.30000 / Steam build 22479045 / protocol 58.
 - `bin/`, `obj/`, `__pycache__/`, test-runtime logs, and generated run folders are disposable outputs. Recreate only for the smallest focused build or test; do not treat them as source evidence.
 - Test budget: unless explicitly authorized, run only the reported scenario and at most one additional object/scenario using the same path. If runtime is blocked, stop retrying and use focused static/dry-run validation.
+
+
+## Delegated implementation and verification limits
+
+- A delegated task must receive a bounded implementation contract: intended behavior, suspected code paths, allowed files or components, exact verification scenarios/commands, and observable pass criteria. If existing evidence cannot establish one of these, do static localization first and report the missing fact; do not fill the gap with broad exploratory implementation or extra testing.
+- Before editing, inspect working-tree status and preserve every existing change. Make the smallest change on the named path. Do not widen the architecture, add unrelated features, or change unrelated files. If evidence shows the proposed scope is insufficient, stop before expanding and report the specific evidence and smallest revised scope.
+- Run only verification named in the task contract and the project test budget: the reported scenario, then at most one additional object/scenario that uses the same path. State pass criteria before running. A build or test passes only when its exit status and required observable assertions pass; launching a game or producing a log alone is not a pass.
+- If a required local dependency, game state, save, or test slot is unavailable, make one focused availability check. Do not download, install, retry, or substitute a broader test unless the task explicitly authorizes it. Stop runtime attempts when blocked and use focused static/dry-run checks; list the blocker and untested criteria.
+- Do not run test suites, repeated builds, repeated playtests, or broad regression checks unless explicitly requested. After permitted checks, do one bounded review of the changed-file diff for scope and obvious omissions, then stop. Do not enter open-ended self-review or start new test cycles; report results and remaining risks.
+- Send a concise progress update when localization is complete, when the first implementation slice is ready, and immediately after any blocked verification. If no named milestone has been reached after 10 minutes of tool work, stop exploring and report the blocker and evidence gathered.
+- Do not commit, merge, clean generated data, or revert user changes unless explicitly requested.
+
+## Global PowerShell invocation rule
+
+- The outer command shell may be Git Bash/MSYS, which expands dollar variables, backticks, and command substitutions inside double-quoted arguments before PowerShell receives them. Never pass dollar-containing PowerShell code inline inside a Bash double-quoted command.
+- For multi-step or dollar-heavy PowerShell, write a .ps1 outside the directory being inspected (normally the temporary directory) and invoke it with powershell -NoProfile -ExecutionPolicy Bypass -File <path>. Otherwise use Bash single quotes for the payload or EncodedCommand. Verify the resulting state; a zero exit code alone does not prove the intended operation occurred.

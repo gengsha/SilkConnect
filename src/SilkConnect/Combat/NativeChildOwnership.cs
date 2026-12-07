@@ -16,8 +16,12 @@ internal static class NativeChildOwnership
     private sealed class Graph
     {
         internal readonly Transform Root;
+        internal readonly string RootPath;
+        internal WorldCombat? Runtime;
+        internal ulong OwnerId;
+        internal uint OwnerLifecycle;
         internal readonly Dictionary<Transform, string> Paths = new();
-        internal Graph(Transform root) { Root = root; }
+        internal Graph(Transform root) { Root = root; RootPath = CombatSceneObjects.PathOf(root); }
     }
     private sealed class Link
     {
@@ -29,10 +33,23 @@ internal static class NativeChildOwnership
     internal static Transform? DetachedOwner(Transform child)
     {
         for (var current = child; current != null; current = current.parent)
-            if (links.TryGetValue(current, out var link) && link.Graph.Root != null &&
-                child != link.Graph.Root && !child.IsChildOf(link.Graph.Root)) return link.Graph.Root;
+            if (links.TryGetValue(current, out var link) && IsDetached(child, link.Graph))
+                return link.Graph.Root != null ? link.Graph.Root : null;
         return null;
     }
+    internal static bool TryDetachedIdentity(Transform child, out WorldCombat runtime, out ulong ownerId, out uint lifecycle, out string rootPath, out string relative)
+    {
+        for (var current = child; current != null; current = current.parent)
+            if (links.TryGetValue(current, out var link) && IsDetached(child, link.Graph) && link.Graph.Runtime != null)
+            {
+                runtime = link.Graph.Runtime; ownerId = link.Graph.OwnerId; lifecycle = link.Graph.OwnerLifecycle;
+                rootPath = link.Graph.RootPath; relative = link.Graph.Paths.TryGetValue(child, out var path) ? path : "";
+                return true;
+            }
+        runtime = null!; ownerId = 0; lifecycle = 0; rootPath = relative = ""; return false;
+    }
+    private static bool IsDetached(Transform child, Graph graph) =>
+        graph.Root == null || child != graph.Root && !child.IsChildOf(graph.Root);
     internal static HealthManager? HealthOf(Transform child) =>
         (DetachedOwner(child) ?? child).GetComponentInParent<HealthManager>(true);
     internal static void BeforeParentChange(Transform child)
@@ -47,10 +64,19 @@ internal static class NativeChildOwnership
         if (owner == null || WorldCombat.IsLocalBossNode(child)) return;
         Register(owner, child);
     }
+    internal static void ObserveTree(Transform root)
+    {
+        if (root == null || Room.RoomPlugin.Client?.IsConnected != true) return;
+        // Seed identities when an actor is admitted, including inactive authored
+        // children that may detach later without a managed parent-change call.
+        Register(root, root);
+    }
     private static void Register(Transform root, Transform child)
     {
         if (!graphs.TryGetValue(root, out var graph)) graphs.Add(root, graph = new Graph(root));
-        string origin = TransformPath.PathOf(root);
+        if (WorldCombat.TryGetBoundIdentity(root.gameObject, out var runtime, out var ownerId, out var lifecycle))
+        { graph.Runtime = runtime; graph.OwnerId = ownerId; graph.OwnerLifecycle = lifecycle; }
+        string origin = graph.RootPath;
         foreach (var item in child.GetComponentsInChildren<Transform>(true))
         {
             // Independent nested enemies/projectiles keep their own stream.
@@ -111,7 +137,10 @@ internal static class NativeChildOwnership
     internal static string PathOf(Transform child)
     {
         var root = DetachedOwner(child);
-        return root == null ? CombatSceneObjects.PathOf(child) : CombatSceneObjects.PathOf(root) + "/" + Relative(root, child);
+        if (root != null) return CombatSceneObjects.PathOf(root) + "/" + Relative(root, child);
+        if (TryDetachedIdentity(child, out _, out _, out _, out var rootPath, out var relative))
+            return rootPath + (relative.Length == 0 ? "" : "/" + relative);
+        return CombatSceneObjects.PathOf(child);
     }
     internal static void AddAliases(Transform root, Dictionary<string, GameObject> objects)
     {

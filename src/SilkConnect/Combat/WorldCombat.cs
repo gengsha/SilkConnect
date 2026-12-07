@@ -300,6 +300,7 @@ internal sealed class WorldCombat
             NextSample = Time.unscaledTime + SampleInterval * (id % 17) / 17f
         };
         actors.Add(id, actor); objects.Add(item, actor); sampling.Add(actor);
+        NativeChildOwnership.ObserveTree(item.transform);
         if (scopeId == 0 && !spawned) actor.BoneReplica = BoneReplica.Bind(scene, actor.Health, actor.Body);
         if (actor.BoneReplica == null) ObserveNative(item);
         Freeze(actor, !ready || !owns);
@@ -390,6 +391,10 @@ internal sealed class WorldCombat
     {
         if (encounters.IsLocalBossNode(transform)) return null;
         var detachedOwner = NativeChildOwnership.DetachedOwner(transform);
+        if (detachedOwner == null && NativeChildOwnership.TryDetachedIdentity(transform, out var detachedRuntime,
+            out var detachedId, out var detachedLifecycle, out _, out _) &&
+            detachedRuntime.actors.TryGetValue(detachedId, out var detachedActor) && detachedActor.Lifecycle == detachedLifecycle)
+            return detachedActor;
         for (var current = detachedOwner ?? transform; current != null; current = current.parent)
         {
             if (objects.TryGetValue(current.gameObject, out var actor)) return actor;
@@ -423,6 +428,12 @@ internal sealed class WorldCombat
                 objects[actor.Path + suffix] = child.gameObject;
             }
         }
+    }
+    internal static bool TryGetBoundIdentity(GameObject item, out WorldCombat runtime, out ulong id, out uint lifecycle)
+    {
+        if (active?.Owner(item.transform) is { } actor)
+        { runtime = actor.Owner; id = actor.Id; lifecycle = actor.Lifecycle; return true; }
+        runtime = null!; id = 0; lifecycle = 0; return false;
     }
     internal static bool IsBoundRoot(Transform transform) => active is { } root &&
         (root.objects.ContainsKey(transform.gameObject) || root.scopes.Values.Any(scope => scope.objects.ContainsKey(transform.gameObject)));
@@ -1484,7 +1495,12 @@ internal sealed class WorldCombat
             reused.NextSample = Time.unscaledTime;
             return;
         }
-        if (!dispatchCombatSource || __result.GetComponent<HealthManager>() == null && __result.GetComponentInChildren<DamageHero>(true) == null) return;
+        if (!dispatchCombatSource) return;
+        if (__result.GetComponent<HealthManager>() == null && __result.GetComponentInChildren<DamageHero>(true) == null)
+        {
+            if (dispatchOwner != null) WorldAuxRuntime.ObserveVisual(__result, dispatchOwner.Object, runtime);
+            return;
+        }
         string objectPath = CombatSceneObjects.PathOf(__result.transform);
         runtime.Bind(__result, runtime.NextSpawnId(), objectPath, PrefabName(__result.name), true);
         if (dispatchOwner != null) SilkConnect.Targeting.TargetingRuntime.NotifyAuthoritySpawn(dispatchOwner.Object, __result);
@@ -1549,5 +1565,37 @@ internal sealed class WorldCombat
         epoch = spawnSequence = 0; visit = 0; scene = ""; owns = ready = false; nextScan = 0; pendingReady = false;
         scopeBaseline = false;
     }
+    internal static bool TryAuxiliaryContext(GameObject source, out WorldAuxPacket packet) => TryAuxiliaryContext(source, null, out packet);
+    internal static bool TryAuxiliaryContext(GameObject source, WorldCombat? preferred, out WorldAuxPacket packet)
+    {
+        packet = new WorldAuxPacket();
+        // Detached native children must carry an observed owner edge. A nearest-
+        // actor fallback can commit a drop to an unrelated enemy.
+        var actor = active?.Owner(source.transform);
+        if (actor == null) return false;
+        var runtime = preferred != null && ReferenceEquals(actor.Owner, preferred) ? preferred : actor.Owner;
+        if (runtime is not { owns: true, ready: true } || !runtime.room.IsConnected || actor.Life != EnemyLife.Dead && actor.Life != EnemyLife.Alive) return false;
+        packet.Session = runtime.room.SessionId; packet.Visit = runtime.visit; packet.Epoch = runtime.epoch;
+        packet.Scope = runtime.scopeId; packet.Attempt = runtime.attempt; packet.Source = actor.Id; packet.SourceLife = actor.Lifecycle;
+        packet.Scene = runtime.scene; packet.X = source.transform.position.x; packet.Y = source.transform.position.y; packet.Z = source.transform.position.z;
+        return true;
+    }
+    internal static bool RefreshAuxiliary(WorldAuxPacket packet, bool requireAuthority)
+    {
+        if (active == null || packet.Scope != 0 && !active.scopes.TryGetValue(packet.Scope, out _)) return false;
+        var runtime = packet.Scope == 0 ? active : active.scopes[packet.Scope];
+        if (!runtime.room.IsConnected || runtime.visit != packet.Visit || runtime.epoch != packet.Epoch || runtime.attempt != packet.Attempt) return false;
+        return !requireAuthority || runtime.owns && runtime.ready;
+    }
+    internal static bool AuxiliarySourceDead(ulong id, uint lifecycle)
+    {
+        if (active == null) return false;
+        if (active.AuxiliarySourceDeadLocal(id, lifecycle)) return true;
+        return active.scopes.Values.Any(scope => scope.AuxiliarySourceDeadLocal(id, lifecycle));
+    }
+    private bool AuxiliarySourceDeadLocal(ulong id, uint lifecycle) => actors.TryGetValue(id, out var actor) &&
+        actor.Lifecycle == lifecycle && (actor.Life == EnemyLife.Dead || actor.Health is { isDead: true });
+    internal static bool AuxiliaryEpochValid(WorldAuxPacket packet) => RefreshAuxiliary(packet, false);
+
 }
 #endif

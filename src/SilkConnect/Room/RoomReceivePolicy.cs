@@ -1,4 +1,5 @@
 #if WITH_SSMP
+using System.Globalization;
 using SilkConnect.Combat;
 
 namespace SilkConnect.Room;
@@ -13,6 +14,13 @@ internal static class RoomReceivePolicy
         {
             key = new(kind, sample.Session, 0, sample.Connection, sample.VisitRevision, 0, sample.Player, 0, 0);
             sequence = sample.Sequence; presence = true; return true;
+        }
+        if (packet is WorldAuxPacket auxiliary && auxiliary.Kind == WorldAuxKind.Frame && auxiliary.Id.Length == 32 &&
+            ulong.TryParse(auxiliary.Id.Substring(0, 16), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong visualEntity))
+        {
+            key = new(kind, auxiliary.Session, auxiliary.Visit, auxiliary.Epoch, auxiliary.Scope, auxiliary.Attempt,
+                visualEntity, auxiliary.SourceLife, auxiliary.Source);
+            sequence = auxiliary.Sequence; return true;
         }
         if (packet is not CombatPacket combat || !combat.IsPose || combat.HasNativeState ||
             (combat.Kind != CombatKind.PlayerPresentation && combat.HasPresentation)) return false;

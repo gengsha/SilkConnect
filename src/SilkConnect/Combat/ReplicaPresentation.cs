@@ -112,8 +112,19 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private JObject CaptureRenderer(Renderer renderer)
     {
         var state = new JObject { ["enabled"] = renderer.enabled };
+        if (renderer.sharedMaterial != null)
+        {
+            string key = VisualAssetIdentity.MaterialKey(renderer.sharedMaterial);
+            if (ReferenceEquals(VisualAssetIdentity.Material(key), renderer.sharedMaterial)) state["materialAsset"] = key;
+        }
         if (renderer is not SpriteRenderer sprite) return state;
         state["color"] = ColorData(sprite.color);
+        if (sprite.sprite == null) state["spriteNull"] = true;
+        else
+        {
+            string key = VisualAssetIdentity.SpriteKey(sprite.sprite);
+            if (ReferenceEquals(VisualAssetIdentity.Sprite(key), sprite.sprite)) state["spriteAsset"] = key;
+        }
         if (IsSpinnerBellRenderer(sprite))
         {
             if (sprite.sprite == null) state["spinnerSprite"] = JValue.CreateNull();
@@ -305,9 +316,10 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             {
                 if (renderer == null) continue;
                 Add(renderer.enabled ? 1 : 0);
+                if (renderer.sharedMaterial != null) Add(VisualAssetIdentity.MaterialKey(renderer.sharedMaterial).GetHashCode());
                 if (renderer is not SpriteRenderer sprite) continue;
                 Color(sprite.color);
-                if (IsSpinnerBellRenderer(sprite)) Add(sprite.sprite == null ? 0 : sprite.sprite.GetInstanceID());
+                Add(sprite.sprite == null ? 0 : VisualAssetIdentity.SpriteKey(sprite.sprite).GetHashCode());
             }
             bool playing = false;
             foreach (var animator in fields.Animations) if (animator != null)
@@ -400,12 +412,19 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     if (item == null) continue;
                     bool rendererEnabled = renderer.Value<bool>("enabled") && (item != bellRenderer || visibleBell);
                     if (item.enabled != rendererEnabled) item.enabled = rendererEnabled;
+                    if (renderer["materialAsset"]?.Type == JTokenType.String &&
+                        VisualAssetIdentity.Material(renderer.Value<string>("materialAsset")!) is { } material && item.sharedMaterial != material)
+                        item.sharedMaterial = material;
                     if (item is not SpriteRenderer sprite) continue;
                     if (renderer["color"] is JArray color)
                     {
                         var tint = ReadColor(color);
                         if (!sprite.color.Equals(tint)) sprite.color = tint;
                     }
+                    if (renderer.Value<bool?>("spriteNull") == true) sprite.sprite = null;
+                    else if (renderer["spriteAsset"]?.Type == JTokenType.String &&
+                        VisualAssetIdentity.Sprite(renderer.Value<string>("spriteAsset")!) is { } sharedSprite && sprite.sprite != sharedSprite)
+                        sprite.sprite = sharedSprite;
                     if (!IsSpinnerBellRenderer(sprite) || renderer["spinnerSprite"] is not { } identity) continue;
                     if (identity.Type == JTokenType.Null) sprite.sprite = null;
                     else if (identity.Type == JTokenType.String && SpinnerSprite(identity.Value<string>()!) is { } asset) sprite.sprite = asset;

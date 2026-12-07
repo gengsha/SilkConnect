@@ -22,6 +22,7 @@ internal sealed class CombatRuntime
     private readonly NativeHitSettlement settlement;
     private readonly EncounterRuntime encounter;
     private readonly WorldCombat world;
+    private WorldAuxRuntime? auxiliary;
     private HealthManager? enemy;
     private PlayMakerFSM? cocoon;
     private PlayMakerFSM? motherControl;
@@ -104,6 +105,7 @@ internal sealed class CombatRuntime
             projectiles = new GlobProjectiles(harmony, room.SendCombat, log);
             encounter = new EncounterRuntime(harmony, room, log, settlement);
             world = new WorldCombat(harmony, room, settlement, IsReserved, log, encounter);
+            auxiliary = new WorldAuxRuntime(room, harmony, log);
             active = this;
         }
         catch
@@ -281,8 +283,11 @@ internal sealed class CombatRuntime
         health.gameObject.scene.name == CombatCatalog.CollectorScene && TransformPath.PathOf(health.transform) == CombatCatalog.CollectorPath ||
         health.name == "Gloomfly(Clone)" && health.gameObject.scene.name == CombatCatalog.GloomflyScene;
 
+    internal void ReceiveAuxiliary(WorldAuxPacket packet) => auxiliary?.Receive(packet);
+
     internal void Reset()
     {
+        auxiliary?.Reset();
         world.Reset();
         settlement.Clear();
         RapidAttackIsolation.Clear();
@@ -551,6 +556,7 @@ internal sealed class CombatRuntime
         using (PerformanceTrace.BeginSync(22)) PlayerMotion.Tick(room, presentationVisit);
         using (PerformanceTrace.BeginSync(23)) encounter.Tick();
         using (PerformanceTrace.BeginSync(24)) world.Tick();
+        auxiliary?.Tick(world);
         if (!room.IsConnected) return;
         if (IsMother) TickMother();
         if (IsCollector) projectiles.Tick();

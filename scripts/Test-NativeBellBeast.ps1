@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$HostProfile='native-bell-a',[string]$GuestProfile='native-bell-b',[int]$Port=28559,[switch]$VerifyCombat,[switch]$VerifyHandoff)
+param([string]$HostProfile='native-bell-a',[string]$GuestProfile='native-bell-b',[int]$Port=28559,[switch]$VerifyCombat,[switch]$VerifyHandoff,[switch]$VerifyOutcome,[switch]$UsePrebuilt)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
 $profiles=@($HostProfile,$GuestProfile)
@@ -13,7 +13,7 @@ function Save([int]$side,[string]$label,$data){
  [IO.File]::WriteAllText((Join-Path $case.CaseDirs[$side] "$label.json"),($data | ConvertTo-Json -Depth 22))
 }
 function Read-Battle([int]$side,[string]$label) {
- $result=(Rpc $side 'scene.query' @{nameRegex='^Bone Beast$|^BoneBeast .+Bell |^Return Battle$';includeInactive=$true;includeAdditive=$true;limit=20;playerDataFields=@('encounteredBellBeast','defeatedBellBeast')}).data
+ $result=(Rpc $side 'scene.query' @{nameRegex='^Bone Beast$|^BoneBeast .+Bell |^Return Battle$|^Boss Scene$|^Silk Heart$';includeInactive=$true;includeAdditive=$true;limit=28;playerDataFields=@('encounteredBellBeast','defeatedBellBeast')}).data
  if($label){Save $side $label $result}
  return $result
 }
@@ -40,7 +40,7 @@ function Walk-In([int]$side){
  Save $side 'native-route' $route
 }
 try {
- $case=Initialize-RoomTestCase $profiles $fixtures $Port 'native-bell' $fixture $false $started
+ $case=Initialize-RoomTestCase $profiles $fixtures $Port 'native-bell' $fixture $false $started $false @($Port,$Port) $false ([bool]$UsePrebuilt)
  Save 0 'case' $case
  foreach($side in 0,1){
   $null=Rpc $side 'legacy' @{target='Bone_05';argument='left1';slot=$side+1} 40
@@ -79,6 +79,54 @@ try {
    Start-Sleep -Milliseconds 80
   }while([DateTime]::UtcNow -lt $deadline)
   Save 0 'after-needle-samples' $projectiles
+   $visibleBySide=@($false,$false)
+   foreach($sample in $projectiles){
+    $observations=if($sample -is [array]){$sample}elseif($sample.PSObject.Properties['value']){@($sample.value)}else{@($sample)}
+    for($side=0;$side -lt [Math]::Min(2,$observations.Count);$side++){
+     $observation=$observations[$side]
+     if(!$observation){continue}
+     $visible=@($observation.objects|Where-Object {$_.name -like 'BoneBeast AtkBell *' -and $_.active -and $_.spriteRenderer.enabled -and $_.spriteRenderer.sprite})
+     if($visible.Count -gt 0){$visibleBySide[$side]=$true}
+    }
+   }
+   if(!$visibleBySide[0] -or !$visibleBySide[1]){throw "Bell projectile visual did not reach both clients. host=$($visibleBySide[0]) guest=$($visibleBySide[1])"}
+ }
+ if($VerifyOutcome){
+  $debug=Join-Path $PSScriptRoot 'Invoke-DebugWarp.ps1'
+  $defeated=$false
+  for($round=0;$round -lt 12;$round++){
+   $before=Read-Battle 0 ''
+   $boss=$before.objects | Where-Object name -eq 'Bone Beast' | Select-Object -First 1
+   if(!$boss -or $boss.health.hp -le 0 -or $boss.health.dead){$defeated=$true;break}
+   $strike=& $debug -Profile $HostProfile -Slot 1 -EncounterStrike 'Boss Scene[0]/Bone Beast[0]' -AttackCount 14 -Label "terminal-$round" -ArchiveDir $case.CaseDirs[0]
+   $result=Get-Content -Raw -LiteralPath $strike | ConvertFrom-Json
+   Save 0 "terminal-strike-$round" $result
+   if($result.defeated -or $result.hp -le 0){$defeated=$true;break}
+  }
+  foreach($side in 0,1){Save $side 'terminal-observed' (Read-Battle $side '')}
+  if(!$defeated){throw 'Bell Beast did not reach its terminal native death in the bounded strike window.'}
+  foreach($side in 0,1){
+   $deadline=[DateTime]::UtcNow.AddSeconds(12)
+   $complete=$false
+   do{
+    $current=Read-Battle $side ''
+    $sceneRoot=$current.objects | Where-Object name -eq 'Boss Scene' | Select-Object -First 1
+    $battleEnd=$sceneRoot.fsms | Where-Object name -eq 'Battle End' | Select-Object -First 1
+    $heart=@($current.objects | Where-Object name -eq 'Silk Heart' | Where-Object active | Select-Object -First 1)
+    if($battleEnd.state -eq 'Activate Silk Heart' -and $heart.active){$complete=$true;break}
+    Start-Sleep -Milliseconds 100
+   }while([DateTime]::UtcNow -lt $deadline)
+   Save $side 'terminal-continuation' $current
+   if(!$complete){throw "Client $side did not activate its native Silk Heart continuation. Evidence $($case.CaseDirs[$side])"}
+  }
+  foreach($side in 0,1){
+   $shot=& $debug -Profile $profiles[$side] -Screenshot -NoArchive
+   $shotPath=[string]($shot|Select-Object -Last 1)
+   if(!(Test-Path -LiteralPath $shotPath -PathType Leaf)){throw "Client $side terminal screenshot was not captured."}
+   $destination=Join-Path $case.CaseDirs[$side] 'terminal-screen.png'
+   Copy-Item -LiteralPath $shotPath -Destination $destination -Force
+   if((Get-Item -LiteralPath $destination).Length -lt 65536){throw "Client $side terminal screenshot is unexpectedly small."}
+  }
  }
  if($VerifyHandoff){
   $null=Rpc 1 'legacy' @{target='@room-leave'}

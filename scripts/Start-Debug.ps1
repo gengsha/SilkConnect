@@ -146,7 +146,7 @@ try {
         $existingGame = Get-Item -LiteralPath $profileGameLink -Force
         if (!($existingGame.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Refusing to replace an existing physical profile game copy: $profileGameLink" }
         $existingTarget = (Resolve-Path -LiteralPath $profileGameLink).Path
-        if ($existingTarget -ine [IO.Path]::GetFullPath($game)) { Remove-Item -LiteralPath $profileGameLink -Force }
+        if ($existingTarget -ine [IO.Path]::GetFullPath($game)) { [IO.Directory]::Delete($profileGameLink, $false) }
     }
     if (!(Test-Path -LiteralPath $profileGameLink)) { New-Item -ItemType Junction -Path $profileGameLink -Target $game | Out-Null }
     if (Get-Process -Name $product -ErrorAction SilentlyContinue | Where-Object Path -eq $launchExe) { throw "Runtime slot '$RuntimeSlot' is already running (profile '$Profile' cannot share it)." }
@@ -163,7 +163,7 @@ try {
                 Remove-Item -LiteralPath $slotPath -Force
             } else {
                 $currentTarget = (Resolve-Path -LiteralPath $slotPath).Path
-                if ($currentTarget -ine [IO.Path]::GetFullPath($profilePath)) { Remove-Item -LiteralPath $slotPath -Force }
+                if ($currentTarget -ine [IO.Path]::GetFullPath($profilePath)) { [IO.Directory]::Delete($slotPath, $false) }
             }
         }
         if (!(Test-Path -LiteralPath $slotPath)) { New-Item -ItemType Junction -Path $slotPath -Target $profilePath | Out-Null }
@@ -424,7 +424,13 @@ try {
     $logLimitMarker = Join-Path $run 'log-limit-exceeded.txt'
     $watchConfig = [ordered]@{ processId = $process.Id; paths = @($unityLog, $eventLog, $bepinexLog); maxBytes = 64MB; marker = $logLimitMarker } | ConvertTo-Json -Compress
     $watchConfigBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($watchConfig))
-    $monitor = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -WindowStyle Hidden -PassThru -ArgumentList @(
+    # $PSHOME points at Windows PowerShell when launched by powershell.exe.
+    # Resolve PowerShell 7 explicitly for the bounded log watcher.
+    $pwshCommand = Get-Command -Name 'pwsh.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($pwshCommand) { $pwshPath = $pwshCommand.Source }
+    elseif ((Split-Path -Leaf $PSHOME) -ieq 'PowerShell' -and (Test-Path -LiteralPath (Join-Path $PSHOME 'pwsh.exe') -PathType Leaf)) { $pwshPath = Join-Path $PSHOME 'pwsh.exe' }
+    else { throw 'The test log monitor requires pwsh.exe (PowerShell 7), but it was not found on PATH.' }
+    $monitor = Start-Process -FilePath $pwshPath -WindowStyle Hidden -PassThru -ArgumentList @(
         '-NoProfile', '-File', (Join-Path $PSScriptRoot 'Monitor-TestLogs.ps1'), '-Config', $watchConfigBase64
     )
 
@@ -490,3 +496,4 @@ try {
 } finally {
     $lease.Dispose()
 }
+

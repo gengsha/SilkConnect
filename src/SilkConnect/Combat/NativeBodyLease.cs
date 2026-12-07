@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using HutongGames.PlayMaker;
 using UnityEngine;
 
 namespace SilkConnect.Combat;
@@ -23,6 +24,7 @@ internal static class NativeBodyLease
     }
     private static readonly ConditionalWeakTable<Rigidbody2D, Motion> suspended = new();
     private static readonly Dictionary<MethodBase, MethodInfo> writers = new();
+    private static readonly HashSet<MethodBase> parentWriters = new();
     private static readonly Dictionary<short, OpCode> opcodes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Where(field => field.FieldType == typeof(OpCode)).Select(field => (OpCode)field.GetValue(null)).ToDictionary(code => code.Value);
 
@@ -38,9 +40,9 @@ internal static class NativeBodyLease
         AddReader("linearVelocity", nameof(GetVelocity));
         AddReader("velocity", nameof(GetVelocity));
         AddReader("angularVelocity", nameof(GetAngular));
-        writers[AccessTools.PropertySetter(typeof(Transform), "parent")] = AccessTools.Method(typeof(NativeBodyLease), nameof(SetParentProperty));
-        writers[AccessTools.Method(typeof(Transform), "SetParent", new[] { typeof(Transform) })] = AccessTools.Method(typeof(NativeBodyLease), nameof(SetParent));
-        writers[AccessTools.Method(typeof(Transform), "SetParent", new[] { typeof(Transform), typeof(bool) })] = AccessTools.Method(typeof(NativeBodyLease), nameof(SetParentWithSpace));
+        AddParentWriter(AccessTools.PropertySetter(typeof(Transform), "parent"), nameof(SetParentProperty));
+        AddParentWriter(AccessTools.Method(typeof(Transform), "SetParent", new[] { typeof(Transform) }), nameof(SetParent));
+        AddParentWriter(AccessTools.Method(typeof(Transform), "SetParent", new[] { typeof(Transform), typeof(bool) }), nameof(SetParentWithSpace));
         var transpiler = new HarmonyMethod(typeof(NativeBodyLease), nameof(Transpile));
         foreach (var type in typeof(HealthManager).Assembly.GetTypes())
         foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Cast<MethodBase>()
@@ -50,6 +52,23 @@ internal static class NativeBodyLease
             var il = method.GetMethodBody()?.GetILAsByteArray();
             if (il != null && CallsWriter(method, il)) harmony.Patch(method, transpiler: transpiler);
         }
+        // PlayMaker actions live in PlayMaker.dll, outside Assembly-CSharp. Their
+        // SetTransformParent action otherwise bypasses the game-assembly scan and
+        // can detach an authored child before its stable owner/path is recorded.
+        foreach (var type in typeof(Fsm).Assembly.GetTypes())
+        foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Cast<MethodBase>()
+            .Concat(type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)))
+        {
+            if (method.ContainsGenericParameters || method.IsAbstract) continue;
+            var il = method.GetMethodBody()?.GetILAsByteArray();
+            if (il != null && CallsWriter(method, il, parentOnly: true)) harmony.Patch(method, transpiler: transpiler);
+        }
+    }
+    private static void AddParentWriter(MethodBase? writer, string replacement)
+    {
+        if (writer == null) return;
+        writers[writer] = AccessTools.Method(typeof(NativeBodyLease), replacement);
+        parentWriters.Add(writer);
     }
     private static void AddWriter(string property, string replacement)
     {
@@ -65,7 +84,7 @@ internal static class NativeBodyLease
     private static bool GetKinematic(Rigidbody2D body) => GetBodyType(body) == RigidbodyType2D.Kinematic;
     private static Vector2 GetVelocity(Rigidbody2D body) => suspended.TryGetValue(body, out var motion) ? motion.Velocity : body.linearVelocity;
     private static float GetAngular(Rigidbody2D body) => suspended.TryGetValue(body, out var motion) ? motion.Angular : body.angularVelocity;
-    private static bool CallsWriter(MethodBase method, byte[] il)
+    private static bool CallsWriter(MethodBase method, byte[] il, bool parentOnly = false)
     {
         for (int offset = 0; offset < il.Length;)
         {
@@ -75,7 +94,7 @@ internal static class NativeBodyLease
             if (opcode.OperandType == OperandType.InlineMethod && (opcode == OpCodes.Call || opcode == OpCodes.Callvirt))
             {
                 var target = method.Module.ResolveMethod(BitConverter.ToInt32(il, offset));
-                if (target != null && writers.ContainsKey(target)) return true;
+                if (target != null && (parentOnly ? parentWriters.Contains(target) : writers.ContainsKey(target))) return true;
             }
             offset += opcode.OperandType switch
             {

@@ -1219,7 +1219,7 @@ internal sealed class DebugWarp
         internal readonly int Visit, Slot, Count;
         internal readonly HealthManager Enemy;
         internal readonly int InitialHp;
-        internal readonly float Deadline = Time.realtimeSinceStartup + 24f;
+        internal readonly float Deadline = Time.realtimeSinceStartup + 45f;
         internal int Sent, LastHp, Misses;
         internal float NextAttack;
 

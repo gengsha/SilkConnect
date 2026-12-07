@@ -107,12 +107,12 @@ public sealed class RoomPlugin : BaseUnityPlugin
     }
 }
 
-internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, Ranking, Presence, Teleport }
+internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, Ranking, Presence, Teleport, WorldAuxiliary }
 
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "58";
+    internal const string Protocol = "60";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -240,6 +240,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             RoomMessage.Ranking => new PacketDataCollection<RankingPacket>(),
             RoomMessage.Presence => new PresencePacket(),
             RoomMessage.Teleport => new PacketDataCollection<TeleportPacket>(),
+            RoomMessage.WorldAuxiliary => new PacketDataCollection<WorldAuxPacket>(),
             _ => new PacketDataCollection<RoomPacket>()
         });
         receiver.RegisterPacketHandler<RoomPacket>(RoomMessage.Member, packet =>
@@ -248,6 +249,8 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             QueueIncoming(RoomMessage.Combat, "recv:Combat", packet));
         receiver.RegisterPacketHandler<CombatPacket>(RoomMessage.CombatPose, packet =>
             QueueIncoming(RoomMessage.CombatPose, "recv:CombatPose", packet));
+        receiver.RegisterPacketHandler<WorldAuxPacket>(RoomMessage.WorldAuxiliary, packet =>
+            QueueIncoming(RoomMessage.WorldAuxiliary, "recv:WorldAuxiliary", packet));
         if (RoomPlugin.SupportedGameBuild)
         {
             try { combat = new CombatRuntime(this, log); SyncStartupWarmup.Run(log); }
@@ -349,6 +352,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
 
     private void QueueIncoming(RoomMessage kind, string channel, object packet)
     {
+        if (packet is WorldAuxPacket auxiliary && !auxiliary.Valid) { log("[room] dropped invalid world auxiliary packet"); return; }
         int generation = incoming.Generation;
         if (TestRuntime.InterceptPacket is { } hook && InterceptIncoming(hook, generation, kind, channel, packet)) return;
         EnqueueIncoming(generation, kind, packet);
@@ -453,6 +457,9 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         switch (delivery.Packet)
         {
             case RoomPacket packet: Receive(packet); break;
+            case WorldAuxPacket packet when IsConnected && packet.Session == session && published is { } current &&
+                packet.Visit == current.Visit:
+                combat?.ReceiveAuxiliary(packet); break;
             case CombatPacket packet:
                 packet.PoseQueuedAt = delivery.EnqueuedAt;
                 ReceiveCombat(packet);
@@ -561,6 +568,15 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     internal bool MatchesPresentation(CombatPacket packet) => published is { } local && packet.Visit == local.Visit &&
         members.TryGetValue(packet.Attacker, out var member) && member.IsInScene(local.Scene) &&
         member.Stamp.Connection == packet.AttackerConnection && member.Visit == packet.AttackerVisit;
+    internal void SendAuxiliary(WorldAuxPacket packet)
+    {
+        if (!IsConnected || sender == null) return;
+        packet.Session = session; packet.Visit = CurrentVisit;
+        if (TryGetLocalParticipant(out var player, out var connection) &&
+            RoomPlugin.Server?.OfferLocalAuxiliary(player, connection, packet) == true) return;
+        sender.SendCollectionData(RoomMessage.WorldAuxiliary, packet);
+    }
+
     internal void SendCombat(CombatPacket packet)
     {
         if (!IsConnected || sender == null) return;
@@ -866,6 +882,7 @@ internal sealed partial class RoomServer : ServerAddon
                 hitReceipts.Clear();
                 pendingMotherUpdates.Clear();
                 progress.Clear();
+                auxiliary.Clear(); auxiliaryAudience.Clear(); auxiliaryReceipts.Clear(); outcomes.Clear();
                 foreach (var encounter in encounters.Values) encounter.Clear();
                 foreach (var combat in combatScenes.Values) combat.Clear();
             }
@@ -878,6 +895,7 @@ internal sealed partial class RoomServer : ServerAddon
             RoomMessage.Ranking => new PacketDataCollection<RankingPacket>(),
             RoomMessage.Presence => new PresencePacket(),
             RoomMessage.Teleport => new PacketDataCollection<TeleportPacket>(),
+            RoomMessage.WorldAuxiliary => new PacketDataCollection<WorldAuxPacket>(),
             _ => new PacketDataCollection<RoomPacket>()
         });
         receiver.RegisterPacketHandler<RoomPacket>(RoomMessage.Visit, Receive);
@@ -886,6 +904,7 @@ internal sealed partial class RoomServer : ServerAddon
         receiver.RegisterPacketHandler<ProgressPacket>(RoomMessage.Progress, ReceiveProgress);
         receiver.RegisterPacketHandler<CombatPacket>(RoomMessage.Combat, ReceiveCombat);
         receiver.RegisterPacketHandler<CombatPacket>(RoomMessage.CombatPose, ReceiveCombat);
+        receiver.RegisterPacketHandler<WorldAuxPacket>(RoomMessage.WorldAuxiliary, ReceiveAuxiliary);
         api.ServerManager.PlayerChatEvent += e =>
         {
             // Never log player chat outside the isolated QA session.
@@ -990,6 +1009,7 @@ internal sealed partial class RoomServer : ServerAddon
             SendProgress(id, entry, ProgressId.None);
             foreach (var claim in progress.Claims) SendProgress(id, entry, claim);
         }
+        ReplayAuxiliary(id, entry);
         if (first)
             foreach (var pair in entries)
                 if (pair.Key != id && pair.Value.Session.Length != 0)
@@ -1095,6 +1115,17 @@ internal sealed partial class RoomServer : ServerAddon
             if (Api?.NetServer.IsStarted != true || !entries.TryGetValue(id, out var entry) ||
                 entry.Generation != connection || entry.Session.Length == 0 || entry.Session != packet.Session) return false;
             MergeProgress(id, entry, packet);
+            return true;
+        }
+    }
+
+    internal bool OfferLocalAuxiliary(ushort id, ulong connection, WorldAuxPacket packet)
+    {
+        lock (gate)
+        {
+            if (Api?.NetServer.IsStarted != true || !entries.TryGetValue(id, out var entry) ||
+                entry.Generation != connection || entry.Session.Length == 0 || entry.Session != packet.Session) return false;
+            ReceiveWorldAuxiliary(id, packet);
             return true;
         }
     }
@@ -1441,6 +1472,8 @@ internal sealed partial class RoomServer : ServerAddon
                 break;
         }
     }
+
+    private void ReceiveAuxiliary(ushort id, WorldAuxPacket packet) => ReceiveWorldAuxiliary(id, packet);
 
     private void ReceiveCombat(ushort id, CombatPacket packet)
     {
