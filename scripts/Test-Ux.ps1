@@ -381,16 +381,16 @@ try {
     $report.cases.case2_chatHistoryAndTabCompletion = 'passed'
 
     # =========================================================================
-    # CASE 3: Cross-Room Teammate Locator & Same-Room Off-Screen Arrow
+    # CASE 3: Same-Room Off-Screen Arrow (cross-room list removed)
     # =========================================================================
-    Write-Host "`n=== Case 3: Cross-Room & Off-Screen Teammate Locators ==="
+    Write-Host "`n=== Case 3: Same-Room Off-Screen Teammate Locator ==="
     Start-Sleep -Milliseconds 700
     Mark-LogOffset $HostProfile
     Mark-LogOffset $GuestProfile
     Send-Chat $HostProfile '/scux locator'
     Send-Chat $GuestProfile '/scux locator'
-    [void](Wait-LogLine $HostProfile "probe\.locator suppressed='' offscreen=0 .*crossRoom=1 crossRoomDetail='SilkGuest:Tut_01'")
-    [void](Wait-LogLine $GuestProfile "probe\.locator suppressed='' offscreen=0 .*crossRoom=1 crossRoomDetail='SilkHost:Tut_02'")
+    [void](Wait-LogLine $HostProfile "probe\.locator suppressed='' offscreen=0")
+    [void](Wait-LogLine $GuestProfile "probe\.locator suppressed='' offscreen=0")
 
     # Warp Host into Tut_01/right1 (opposite end of Tut_01 from Guest at Tut_01/left1)
     Warp-To $HostProfile 1 'Tut_02' 'Tut_01' 'right1'
@@ -400,9 +400,9 @@ try {
     Mark-LogOffset $GuestProfile
     Send-Chat $HostProfile '/scux locator'
     Send-Chat $GuestProfile '/scux locator'
-    [void](Wait-LogLine $HostProfile "probe\.locator suppressed='' offscreen=1 .*crossRoom=0")
-    [void](Wait-LogLine $GuestProfile "probe\.locator suppressed='' offscreen=1 .*crossRoom=0")
-    $report.cases.case3_offscreenAndCrossRoomLocators = 'passed'
+    [void](Wait-LogLine $HostProfile "probe\.locator suppressed='' offscreen=1")
+    [void](Wait-LogLine $GuestProfile "probe\.locator suppressed='' offscreen=1")
+    $report.cases.case3_offscreenLocator = 'passed'
 
     # =========================================================================
     # CASE 4: F9 Diagnostics Panel, Redacted Export, Transient Recovery &

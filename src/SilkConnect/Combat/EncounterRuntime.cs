@@ -119,10 +119,10 @@ internal sealed class EncounterRuntime
     internal bool Contains(HealthManager health) => controllers.Any(controller => controller.OwnsEnemy(health));
     internal BattleEncounter? ForEnemy(HealthManager health) => controllers.FirstOrDefault(controller => controller.OwnsEnemy(health));
     internal BattleEncounter? ById(ushort id) => controllers.FirstOrDefault(controller => controller.Definition.Id == id);
-    internal (ulong Epoch, ulong Attempt, bool Entered, bool Simulating)? StateFor(ushort id)
+    internal (ulong Epoch, ulong Attempt, EncounterPhase Phase, bool Entered, bool Simulating)? StateFor(ushort id)
     {
-        if (ById(id) is { } battle) return (battle.CurrentEpoch, battle.Attempt, battle.HasEntered, battle.CanSimulate);
-        if (bosses.FirstOrDefault(boss => boss.Id == id) is { } native) return (native.Epoch, native.Attempt, native.HasEntered, native.CanSimulate);
+        if (ById(id) is { } battle) return (battle.CurrentEpoch, battle.Attempt, battle.Phase, battle.HasEntered, battle.CanSimulate);
+        if (bosses.FirstOrDefault(boss => boss.Id == id) is { } native) return (native.Epoch, native.Attempt, native.Phase, native.HasEntered, native.CanSimulate);
         return null;
     }
     internal bool CompletesThroughActorDeath(ushort id, string path) => bosses.Any(boss => boss.Id == id &&

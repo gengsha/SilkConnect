@@ -6,6 +6,14 @@ namespace SilkConnect.Combat;
 
 internal enum EncounterPhase : byte { Idle, Opening, Fighting, Settling, Completed }
 
+// Scene visitors can observe a running encounter without personally entering it.
+// Entry still controls simulation, damage requests, and native completion logic.
+internal static class EncounterViewRules
+{
+    internal static bool CanObserve(bool baselineReceived, ulong attempt, EncounterPhase phase) =>
+        baselineReceived && attempt != 0 && phase >= EncounterPhase.Fighting;
+}
+
 // Published as a single reliable value. Zero HP is a terminal receipt, and -1 denotes
 // a future slot. Every started wave remains represented when the next wave queues.
 internal sealed class EncounterSnapshot

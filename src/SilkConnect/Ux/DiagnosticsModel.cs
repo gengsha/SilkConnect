@@ -126,7 +126,6 @@ public sealed class SilkSafetySnapshot
     public int PeerCount;
     public int LocalRttMs = -1;
     public int OffscreenVisibleCount;
-    public int CrossRoomVisibleCount;
     public uint RescueRound;
     public bool Connected;
     public bool IsInSceneTransition;
@@ -210,7 +209,6 @@ public static class SafeDiagnosticsFormatter
         Number(b, "peerCount", snapshot.PeerCount);
         Number(b, "localRttMs", snapshot.LocalRttMs);
         Number(b, "offscreenVisibleCount", snapshot.OffscreenVisibleCount);
-        Number(b, "crossRoomVisibleCount", snapshot.CrossRoomVisibleCount);
         Number(b, "rescueRound", (long)snapshot.RescueRound);
         Bool(b, "connected", snapshot.Connected);
         Bool(b, "isInSceneTransition", snapshot.IsInSceneTransition);

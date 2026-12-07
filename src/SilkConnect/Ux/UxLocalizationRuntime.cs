@@ -1,8 +1,7 @@
 #if WITH_SSMP
 // Runtime localization & native Silksong area/font lookup for SilkConnect.Ux.
 // Adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only).
-// Uses verified Silksong 1.0.30000 APIs: TeamCherry.Localization.Language.CurrentLanguage(),
-// GameMap.GetMapZoneFromSceneName(string), and GameManager.GetFormattedMapZoneString(MapZone).
+// Uses verified Silksong APIs for language selection and localized map-zone names.
 
 using System;
 using System.Collections.Generic;
@@ -155,18 +154,10 @@ internal sealed class UxLocalizationRuntime
                     if (!string.IsNullOrWhiteSpace(formatted) &&
                         !formatted.StartsWith("!!", StringComparison.Ordinal) &&
                         !string.Equals(formatted, zone.ToString(), StringComparison.OrdinalIgnoreCase))
-                    {
                         display = formatted.Trim() + " (" + baseScene + ")";
-                    }
-                    else
-                    {
-                        display = baseScene;
-                    }
+                    else display = baseScene;
                 }
-                else
-                {
-                    display = baseScene;
-                }
+                else display = baseScene;
             }
         }
         catch

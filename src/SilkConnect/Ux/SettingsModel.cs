@@ -113,11 +113,6 @@ public static class SettingsCatalog
             "屏外队友方位（本机）",
             "当同场景队友离开当前视野时，在屏幕边缘显示方向箭头、名字与距离。"),
 
-        new("ux.crossRoom", UxPluginGuid, "Interface", "CrossRoomIndicator",
-            SettingCategory.LocalInterface, SettingKind.Toggle,
-            "跨房间队友提示（本机）",
-            "在左下角精简显示不在同一场景的队友所在区域与房间名，开图或暂停时自动隐藏。"),
-
         new("ux.chatEnhance", UxPluginGuid, "Chat", "HistoryAndCompletion",
             SettingCategory.LocalInterface, SettingKind.Toggle,
             "聊天历史与 Tab 补全（本机）",

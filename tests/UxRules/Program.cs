@@ -231,7 +231,7 @@ CheckEq(ChatCompletionEngine.ComputeGhostSuffix("/scde", "/scdebug "), "bug ",
 CheckEq(ChatCompletionEngine.ComputeGhostSuffix("/tp \"Silk", "/tp \"Silk Guest\""), " Guest\"",
     "ghost suffix keeps closing quote when user typed opening quote");
 
-// 5. Off-screen & cross-room locator rules
+// 5. Same-room off-screen locator rules
 var onScreen = LocatorRules.ProjectOffscreen(0.5f, 0.5f, 10f, 1280f, 720f);
 Check(onScreen.VisibleOnScreen, "center viewport is visible");
 
@@ -264,23 +264,6 @@ var overlaps = new List<OffscreenMarkerLayout>
 LocatorRules.SeparateVerticalOverlaps(overlaps, minGap: 30f, minY: 40f, maxY: 680f);
 Check(Math.Abs(overlaps[1].ScreenY - overlaps[0].ScreenY) >= 29.5f, "same-edge markers separated");
 Check(Math.Abs(overlaps[2].ScreenY - 362f) < 0.01f, "opposite-edge marker untouched");
-
-var crossInputs = new[]
-{
-    new CrossRoomInput(2, "GuestB", "Tut_02", "Moss Grotto (Tut_02)", PeerLocatorState.Alive, true),
-    new CrossRoomInput(1, "HostA", "Tut_01", "Moss Grotto (Tut_01)", PeerLocatorState.Alive, true),
-    new CrossRoomInput(3, "DownC", "Bone_04", "The Marrow (Bone_04)", PeerLocatorState.Down, true),
-    new CrossRoomInput(4, "StaleD", "Song_04", "", PeerLocatorState.Alive, false)
-};
-var (crossRows, overflow) = LocatorRules.BuildCrossRoomRows(crossInputs, "Tut_01", "EN", maxRows: 2);
-CheckEq(crossRows.Length, 2, "cross-room excludes local scene and caps at maxRows");
-CheckEq(overflow, 1, "cross-room reports overflow count");
-CheckEq(crossRows[0].FormattedLine, "● GuestB · Moss Grotto (Tut_02)", "cross-room row 0 EN");
-CheckEq(crossRows[1].FormattedLine, "● DownC [Down] · The Marrow (Bone_04)", "cross-room row 1 EN with Down tag");
-
-var (allCross, zeroOver) = LocatorRules.BuildCrossRoomRows(crossInputs, "Tut_01", "EN", maxRows: 6);
-CheckEq(zeroOver, 0, "no overflow when under limit");
-Check(allCross[2].FormattedLine.Contains("Updating location", StringComparison.Ordinal), "stale peer shows updating label");
 
 // 6. Diagnostics event ring, emergency bench resolver, risks & redacted JSON
 var ring = new UxDebugEventRing(capacity: 3);

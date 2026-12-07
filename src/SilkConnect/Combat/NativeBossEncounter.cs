@@ -56,6 +56,7 @@ internal sealed class NativeBossEncounter
     internal ushort Id => Profile.Encounter.Id;
     internal ulong Epoch => epoch;
     internal ulong Attempt => state?.Attempt ?? 0;
+    internal EncounterPhase Phase => state?.Phase ?? EncounterPhase.Idle;
     internal bool HasEntered => admitted && !dead;
     internal bool AwaitingNativeEntry => !entryRequested;
     // Final Bind Burst writes the terminal flag before Fade/Get Needolin/Memory.
@@ -320,7 +321,8 @@ internal sealed class NativeBossEncounter
         }
         // Outside visitors may use an authored open entrance even if a delayed
         // local rule tried to quick-close it. Do not open Start Closed gates yet.
-        if (Terminal && Profile.HasAftermath) ReleaseTerminalGates();
+        if (Terminal && (Profile.HasAftermath || state?.Phase == EncounterPhase.Completed && Profile.CompletesThroughActorDeath))
+            ReleaseTerminalGates();
         if (HasEntered && Profile.CompletesThroughActorDeath && state?.Phase >= EncounterPhase.Fighting)
             TickActorDeath();
         if (control == null || !LocalHeroReady()) return;
@@ -475,16 +477,18 @@ internal sealed class NativeBossEncounter
     private void ReleaseTerminalGates()
     {
         ClearDeferredGates();
+        bool completed = state?.Phase == EncounterPhase.Completed;
         foreach (var gate in gates.Values.ToArray())
         {
             var machine = gate.Machine;
-            if (machine == null || !machine.isActiveAndEnabled || !HasEntered && gate.StartsClosed) continue;
-            // Retry at the receiver's native open transition. A previous Tick
-            // can have observed Close 1 before it reached Close 2.
+            if (machine == null || !machine.isActiveAndEnabled || !HasEntered && gate.StartsClosed && !completed) continue;
+            // A completed shared attempt opens this visitor's local gates too,
+            // even when this visitor never ran the local intro or enemy death.
+            // Retry at the receiver's native open transition across close states.
             if (machine.Fsm.ActiveState?.Transitions.Any(edge => edge.EventName == Profile.BarrierSignal) == true)
                 machine.SendEvent(Profile.BarrierSignal);
         }
-        if (!HasEntered || barriersReleased || gates.Count == 0 || gates.Values.Any(gate => gate.Machine != null &&
+        if ((!HasEntered && !completed) || barriersReleased || gates.Count == 0 || gates.Values.Any(gate => gate.Machine != null &&
             gate.Machine.GetComponentsInChildren<Collider2D>(true).Any(collider => collider.isActiveAndEnabled && !collider.isTrigger))) return;
         barriersReleased = true;
         log($"[native-boss] barriers-released visit={visit} id={Id} count={gates.Count} state={StateName(control)}");

@@ -78,6 +78,17 @@ internal sealed class WorldCombat
     private long nativeRestoreTicks;
     private float nextReplicaPrefabs;
     private string scene = "";
+    private bool CanApplyScopeState
+    {
+        get
+        {
+            if (scopeId == 0) return true;
+            var controller = encounters.StateFor(scopeId);
+            return scopeBaseline && controller is { } state &&
+                (state.Entered || EncounterViewRules.CanObserve(scopeBaseline, state.Attempt, state.Phase));
+        }
+    }
+    private bool CanReceiveRemotePresentation => scopeId == 0 ? ready : CanApplyScopeState;
     private sealed class Actor
     {
         internal GameObject Object;
@@ -624,7 +635,7 @@ internal sealed class WorldCombat
                 DiscardInvalidUpdate(poseWork, packet);
                 DiscardInvalidUpdate(checkpointWork, packet);
                 break;
-            case CombatKind.WorldImpact or CombatKind.WorldDeathEffect when !owns && ready && settlement.AcceptPresentation(packet):
+            case CombatKind.WorldImpact or CombatKind.WorldDeathEffect when !owns && CanReceiveRemotePresentation && settlement.AcceptPresentation(packet):
                 if (actors.TryGetValue(packet.Entity, out var currentActor) && currentActor.Revision != 0 &&
                     currentActor.Lifecycle == packet.Lifecycle && currentActor.Life == EnemyLife.Alive && !currentActor.LocalAftermath &&
                     currentActor.Health != null && currentActor.Object.activeInHierarchy)
@@ -639,7 +650,7 @@ internal sealed class WorldCombat
             case CombatKind.WorldPose when !owns:
                 KeepLatest(poseWork, packet);
                 break;
-            case CombatKind.WorldAudio when !owns && ready && !pending.ContainsKey(packet.Entity) &&
+            case CombatKind.WorldAudio when !owns && CanReceiveRemotePresentation && !pending.ContainsKey(packet.Entity) &&
                 actors.TryGetValue(packet.Entity, out var audible) && audible.Revision != 0 &&
                 audible.Lifecycle == packet.Lifecycle && audible.Life == EnemyLife.Alive && !audible.LocalAftermath && packet.Revision > audible.Audio:
                 audible.Audio = packet.Revision;
@@ -691,7 +702,7 @@ internal sealed class WorldCombat
     private void Apply(CombatPacket packet)
     {
         using var measurement = CombatTiming.Measure("WorldCombat.ApplySnapshot");
-        if (scopeId != 0 && encounters.StateFor(scopeId)?.Entered != true) return;
+        if (scopeId != 0 && !CanApplyScopeState) return;
         if (!actors.TryGetValue(packet.Entity, out var actor))
         {
             if (packet.Life != EnemyLife.Alive && !presentationWork.ContainsKey(packet.Entity))
@@ -890,7 +901,7 @@ internal sealed class WorldCombat
 
     private void ApplyQueued(ref int snapshots, ref int updates, ref long poseTicks)
     {
-        if (scopeId != 0 && (!scopeBaseline || encounters.StateFor(scopeId)?.Entered != true)) return;
+        if (scopeId != 0 && !CanApplyScopeState) return;
         using var measure = CombatTiming.Measure("WorldCombat.ApplyQueued");
         int remaining = Math.Min(snapshotWork.Count, snapshots);
         while (remaining-- > 0 && poseTicks < PoseApplyBudgetTicks && snapshotWork.TryDequeue(out ulong entity))
@@ -904,7 +915,7 @@ internal sealed class WorldCombat
             else PerformanceTrace.AppliedSync(10, snapshot.PoseQueuedAt);
         }
         ApplyUpdates(checkpointWork, ref updates, ref poseTicks);
-        if (!owns && ready)
+        if (!owns && CanReceiveRemotePresentation)
         {
             ApplyUpdates(visualWork, ref updates, ref poseTicks);
             ApplyUpdates(poseWork, ref updates, ref poseTicks);
@@ -922,7 +933,7 @@ internal sealed class WorldCombat
         if (CombatTiming.IsWindowOpen) CombatTiming.ObserveBacklog("WorldAudio", audioWork.Count, oldest.QueuedAt);
         long now = Stopwatch.GetTimestamp();
         while (audioWork.TryPeek(out oldest) && now - oldest.QueuedAt >= AudioLifetime) audioWork.Dequeue();
-        if (scopeId != 0 && (!scopeBaseline || encounters.StateFor(scopeId)?.Entered != true)) return;
+        if (scopeId != 0 && !CanReceiveRemotePresentation) return;
         for (int remaining = 4; remaining > 0 && audioWork.TryPeek(out var next); remaining--)
         {
             var audio = next.Packet;
@@ -1173,7 +1184,10 @@ internal sealed class WorldCombat
             }
         }
     }
-    private bool IsOrdinaryActor(Actor actor) => scopeId == 0 && !actor.AuthoredBell && actor.Health?.hasSpecialDeath != true;
+    // BellBeast's eight authored bells use the regular pose/keyframe lane. Their
+    // full per-sample hierarchy capture flooded frames when multiple bells moved.
+    private bool IsOrdinaryActor(Actor actor) => scopeId == 0 &&
+        (actor.AuthoredBell || actor.Health?.hasSpecialDeath != true);
     private bool UsesSoloCadence(Actor actor) => !room.HasSceneAudience &&
         (IsOrdinaryActor(actor) || scopeId != 0 && !encounters.IsBossScope(scopeId));
 
@@ -1542,7 +1556,7 @@ internal sealed class WorldCombat
     {
         foreach (var scope in scopes.Values) scope.Reset();
         scopes.Clear();
-        owns = ready = false;
+        owns = ready = scopeBaseline = false;
         foreach (var actor in actors.Values)
         {
             actor.NativeCheckpoint = null; actor.RestoredNative = false;

@@ -1,5 +1,5 @@
 #if WITH_SSMP
-// Off-screen same-room teammate arrows and bottom-left cross-room teammate location list.
+// Off-screen same-room teammate arrows.
 // Adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only):
 // src/HollowConnect/MapService.cs.
 // Read-only consumer of SSMP IClientApi, RoomPlugin.Client, and RescuePlugin.Client;
@@ -22,42 +22,25 @@ internal sealed class TeammateLocatorOverlay
 {
     private readonly UxLocalizationRuntime localization;
     private readonly Func<bool> offscreenEnabled;
-    private readonly Func<bool> crossRoomEnabled;
     private readonly Func<bool> isSettingsOpen;
     private readonly Func<IClientApi?> getApi;
 
     private readonly List<OffscreenMarkerLayout> offscreenMarkers = new();
-    private CrossRoomRow[] crossRoomRows = Array.Empty<CrossRoomRow>();
-    private int crossRoomOverflow;
-    private readonly HashSet<ushort> crossRoomSeen = new();
-    private readonly List<CrossRoomInput> crossRoomInputs = new();
-    private readonly List<CrossRoomInput> displayedCrossRoomInputs = new();
-    private string displayedScene = "", displayedLanguage = "";
-    private string? crossRoomSummary;
-
     private GUIStyle? pillStyle;
-    private GUIStyle? crossRoomStyle;
-    private GUIStyle? crossRoomHeaderStyle;
     private Texture2D? pillBg;
 
     internal int LastOffscreenCount { get; private set; }
-    internal int LastCrossRoomCount { get; private set; }
     internal string LastSuppressionReason { get; private set; } = "";
     internal string LastOffscreenSummary => string.Join("; ",
         offscreenMarkers.ConvertAll(m => $"{m.Arrow} {m.PlayerId}@{m.ScreenX:F0},{m.ScreenY:F0}"));
-    internal string LastCrossRoomSummary => LastCrossRoomCount == 0 ? "" :
-        crossRoomSummary ??= string.Join("; ", Array.ConvertAll(crossRoomRows, r => $"{r.Name}:{r.Scene}"));
-
     internal TeammateLocatorOverlay(
         UxLocalizationRuntime localization,
         Func<bool> offscreenEnabled,
-        Func<bool> crossRoomEnabled,
         Func<bool> isSettingsOpen,
         Func<IClientApi?> getApi)
     {
         this.localization = localization;
         this.offscreenEnabled = offscreenEnabled;
-        this.crossRoomEnabled = crossRoomEnabled;
         this.isSettingsOpen = isSettingsOpen;
         this.getApi = getApi;
     }
@@ -71,7 +54,6 @@ internal sealed class TeammateLocatorOverlay
         if (reason != null)
         {
             LastOffscreenCount = 0;
-            LastCrossRoomCount = 0;
             return;
         }
 
@@ -81,21 +63,16 @@ internal sealed class TeammateLocatorOverlay
         if (offscreenEnabled())
             SampleOffscreen(localBaseScene, lang);
 
-        if (crossRoomEnabled())
-            SampleCrossRoom(localBaseScene, lang);
-
         LastOffscreenCount = offscreenMarkers.Count;
-        LastCrossRoomCount = crossRoomEnabled() ? crossRoomRows.Length : 0;
     }
 
     internal void Draw()
     {
         if (LastSuppressionReason.Length != 0) return;
-        if (offscreenMarkers.Count == 0 && LastCrossRoomCount == 0) return;
+        if (offscreenMarkers.Count == 0) return;
 
         EnsureStyles();
-        if (offscreenMarkers.Count > 0) DrawOffscreenMarkers();
-        if (LastCrossRoomCount > 0) DrawCrossRoomList();
+        DrawOffscreenMarkers();
     }
 
     private string? GetSuppressionReason()
@@ -208,59 +185,6 @@ internal sealed class TeammateLocatorOverlay
             LocatorRules.SeparateVerticalOverlaps(offscreenMarkers, minGap: 30f, minY: 42f, maxY: Math.Max(80f, screenH - 42f));
     }
 
-    private void SampleCrossRoom(string localBaseScene, string lang)
-    {
-        crossRoomInputs.Clear();
-        crossRoomSeen.Clear();
-
-        if (RoomPlugin.Client is { IsConnected: true } room)
-        {
-            foreach (var entry in room.TeammateMapEntries())
-            {
-                crossRoomSeen.Add(entry.Player);
-                string peerBase = string.IsNullOrEmpty(entry.Scene) ? "" : GameManager.GetBaseSceneName(entry.Scene);
-                var state = ResolvePeerState(entry.Player, fallbackDead: entry.Dead);
-                crossRoomInputs.Add(new CrossRoomInput(entry.Player, entry.Name, peerBase, "", state, entry.Fresh || peerBase.Length > 0));
-            }
-        }
-
-        if (RescuePlugin.Client is { Connected: true } rescue)
-        {
-            foreach (var pair in rescue.Peers)
-            {
-                if (!crossRoomSeen.Add(pair.Key)) continue;
-                var peer = pair.Value;
-                string peerBase = string.IsNullOrEmpty(peer.Scene) ? "" : GameManager.GetBaseSceneName(peer.Scene);
-                var state = Spectate.SpectateRuntime.IsPeerObserving(pair.Key) ? PeerLocatorState.Spectating : MapRescueLife(peer.Life);
-                string name = string.IsNullOrWhiteSpace(peer.Name) ? ("P" + pair.Key) : peer.Name;
-                crossRoomInputs.Add(new CrossRoomInput(pair.Key, name, peerBase, "", state, peerBase.Length > 0));
-            }
-        }
-
-        bool changed = displayedScene != localBaseScene || displayedLanguage != lang ||
-            displayedCrossRoomInputs.Count != crossRoomInputs.Count;
-        for (int i = 0; !changed && i < crossRoomInputs.Count; i++)
-        {
-            var a = displayedCrossRoomInputs[i];
-            var b = crossRoomInputs[i];
-            changed = a.PlayerId != b.PlayerId || a.Name != b.Name || a.Scene != b.Scene || a.State != b.State || a.Fresh != b.Fresh;
-        }
-        if (!changed) return;
-
-        displayedScene = localBaseScene;
-        displayedLanguage = lang;
-        displayedCrossRoomInputs.Clear();
-        displayedCrossRoomInputs.AddRange(crossRoomInputs);
-        for (int i = 0; i < crossRoomInputs.Count; i++)
-        {
-            var row = crossRoomInputs[i];
-            crossRoomInputs[i] = new CrossRoomInput(row.PlayerId, row.Name, row.Scene,
-                localization.FormatSceneLocation(row.Scene), row.State, row.Fresh);
-        }
-        (crossRoomRows, crossRoomOverflow) = LocatorRules.BuildCrossRoomRows(crossRoomInputs, localBaseScene, lang);
-        crossRoomSummary = null;
-    }
-
     private static PeerLocatorState ResolvePeerState(ushort playerId, bool fallbackDead)
     {
         if (Spectate.SpectateRuntime.IsPeerObserving(playerId))
@@ -295,37 +219,6 @@ internal sealed class TeammateLocatorOverlay
         }
     }
 
-    private void DrawCrossRoomList()
-    {
-        // Bottom-left anchor: avoids top-left Silk/Health HUD and top-right RoomHud status/ranking.
-        int lineCount = crossRoomRows.Length + (crossRoomOverflow > 0 ? 1 : 0);
-        float rowH = 22f;
-        float headerH = 20f;
-        float totalH = headerH + lineCount * rowH + 14f;
-        float panelW = Mathf.Min(360f, Screen.width * 0.42f);
-        float x = 16f;
-        float y = Mathf.Max(120f, Screen.height - totalH - 18f);
-
-        GUI.Box(new Rect(x, y, panelW, totalH), GUIContent.none, pillStyle);
-        float curY = y + 6f;
-        GUI.Label(new Rect(x + 10f, curY, panelW - 20f, headerH), localization.T("其他房间"), crossRoomHeaderStyle);
-        curY += headerH;
-
-        foreach (var row in crossRoomRows)
-        {
-            crossRoomStyle!.normal.textColor = TeammateMapService.PeerColor(row.PlayerId);
-            GUI.Label(new Rect(x + 10f, curY, panelW - 20f, rowH), row.FormattedLine, crossRoomStyle);
-            curY += rowH;
-        }
-
-        if (crossRoomOverflow > 0)
-        {
-            crossRoomStyle!.normal.textColor = new Color(0.75f, 0.78f, 0.82f, 0.9f);
-            GUI.Label(new Rect(x + 10f, curY, panelW - 20f, rowH),
-                localization.Tf("+{0} 位队友", crossRoomOverflow), crossRoomStyle);
-        }
-    }
-
     private void EnsureStyles()
     {
         var font = localization.ResolveUiFont();
@@ -343,23 +236,7 @@ internal sealed class TeammateLocatorOverlay
             wordWrap = false,
             normal = { background = pillBg, textColor = Color.white }
         };
-        crossRoomHeaderStyle ??= new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 12,
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleLeft,
-            normal = { textColor = new Color(0.66f, 0.82f, 0.96f, 0.92f) }
-        };
-        crossRoomStyle ??= new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 13,
-            fontStyle = FontStyle.Normal,
-            alignment = TextAnchor.MiddleLeft,
-            wordWrap = false,
-            normal = { textColor = Color.white }
-        };
-        if (font != null)
-            pillStyle.font = crossRoomHeaderStyle.font = crossRoomStyle.font = font;
+        if (font != null) pillStyle.font = font;
     }
 
     internal void Dispose()

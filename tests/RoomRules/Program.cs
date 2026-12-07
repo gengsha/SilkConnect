@@ -208,6 +208,14 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(WorldSnapshotOrder.Accept(3, 4, 1, 2, 3, 5), "new checkout starts its own revision");
         Expect(!WorldSnapshotOrder.Accept(0, 1, 1, 0, 1, 0), "unadmitted epoch rejected");
     }),
+    ("EncounterSceneView", Expect =>
+    {
+        Expect(!EncounterViewRules.CanObserve(false, 4, EncounterPhase.Fighting), "no scene baseline means no replica view");
+        Expect(!EncounterViewRules.CanObserve(true, 0, EncounterPhase.Fighting), "idle encounter has no replica attempt");
+        Expect(!EncounterViewRules.CanObserve(true, 4, EncounterPhase.Opening), "opening does not activate passive enemy replicas");
+        Expect(EncounterViewRules.CanObserve(true, 4, EncounterPhase.Fighting), "scene visitor sees combat without local entry");
+        Expect(EncounterViewRules.CanObserve(true, 4, EncounterPhase.Completed), "completed attempt remains visible to late visitors");
+    }),
     ("EncounterFrames", Expect =>
     {
         var frames = new EncounterFrames<string>();

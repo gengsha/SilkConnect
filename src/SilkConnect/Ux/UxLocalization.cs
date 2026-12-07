@@ -131,7 +131,6 @@ public static class UxLocalization
         ("同步显示队友使用红道具的精简无伤害特效（防卡顿池化），透明度自动跟随队友透明度设置。", "Show simplified, non-damaging pooled visual cues for teammates' red tools; opacity follows Teammate Opacity.", "仲間が使う赤道具の軽量・無害エフェクトを同期表示します。透明度は仲間の透明度設定に連動。"),
         ("屏外队友方位（本机）", "Off-Screen Teammate Arrows (Local)", "画面外の味方方向（ローカル）"),
         ("当同场景队友离开当前视野时，在屏幕边缘显示方向箭头、名字与距离。", "Show edge arrows, names, and distance for same-room teammates outside the camera.", "同じ部屋の味方が画面外にいるとき、画面端に矢印・名前・距離を表示します。"),
-        ("跨房间队友提示（本机）", "Cross-Room Teammate Locations (Local)", "別部屋の味方位置（ローカル）"),
         ("在左下角精简显示不在同一场景的队友所在区域与房间名，开图或暂停时自动隐藏。", "Show a compact bottom-left list of teammates in other scenes; auto-hides on map or pause.", "別シーンにいる仲間のエリアと部屋名を左下に表示。マップ・一時停止時は自動非表示。"),
         ("聊天历史与 Tab 补全（本机）", "Chat History & Tab Completion (Local)", "チャット履歴と Tab 補完（ローカル）"),
         ("聊天框支持 ↑/↓ 浏览历史消息、输入 / 显示命令提示，按 Tab 补全命令和队友名。", "Use Up/Down for chat history, inline / command previews, and Tab completion for commands and player names.", "チャット欄で ↑/↓ 履歴、/ コマンド候補表示、Tab でのコマンド・仲間名補完を有効にします。"),
@@ -201,8 +200,6 @@ public static class UxLocalization
         (" [回椅中]", " [Returning]", " [帰還中]"),
         (" [离线]", " [Offline]", " [オフライン]"),
         ("定位更新中", "Updating location", "位置更新中"),
-        ("其他房间", "Other Rooms", "別の部屋"),
-        ("+{0} 位队友", "+{0} more", "ほか {0} 名"),
 
         // Diagnostics panel & commands
         ("SilkConnect 诊断（只读；F9 开关）", "SilkConnect Diagnostics (Read-Only; F9 Toggle)", "SilkConnect 診断（読み取り専用・F9 切替）"),
@@ -212,7 +209,7 @@ public static class UxLocalization
         ("联机：已连={0} · 队友={1} · 延迟={2} · 语言={3}", "Room: Connected={0} · Peers={1} · RTT={2} · Lang={3}", "通信：接続={0} · 仲間={1} · RTT={2} · 言語={3}"),
         ("救援：启用={0} 倒地={1} 观战={2} 返回={3} 重置={4} 轮次={5}", "Rescue: On={0} Down={1} Spectate={2} Return={3} Reset={4} Round={5}", "救助：有効={0} ダウン={1} 観戦={2} 帰還={3} リセット={4} ラウンド={5}"),
         ("复活点：{0} / {1} (type={2}) · 临时={3}", "Respawn: {0} / {1} (type={2}) · Temp={3}", "復活地点：{0} / {1} (type={2}) · 一時={3}"),
-        ("定位：屏外箭头={0} · 跨房列表={1}", "Locator: Offscreen={0} · CrossRoom={1}", "位置表示：画面外矢印={0} · 別部屋={1}"),
+        ("定位：屏外箭头={0}", "Locator: Offscreen={0}", "位置表示：画面外矢印={0}"),
         ("风险：未发现临时锁异常", "Risks: No transient lock anomaly detected", "リスク：一時的なロック異常なし"),
         ("风险：{0}", "Risks: {0}", "リスク：{0}"),
         ("事件记录（最近 {0}/{1}）", "Recent Events ({0}/{1})", "イベント履歴（直近 {0}/{1}）"),

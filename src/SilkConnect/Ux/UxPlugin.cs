@@ -2,7 +2,7 @@
 // Standalone BepInEx plugin entry for SilkConnect UX / Quality-of-Life features:
 // 1. Localization (ZH / EN / JA) & In-game Settings Panel (F8 / /scsettings)
 // 2. Chat History (Up/Down) & Command/Teammate Tab Completion
-// 3. Off-Screen Teammate Edge Arrows & Cross-Room Teammate Locations
+// 3. Off-Screen Teammate Edge Arrows
 // 4. Local Diagnostics Panel (F9 / /scdebug) & Emergency Bench Recovery (Ctrl+Alt+F12)
 //
 // Strictly isolated in src/SilkConnect/Ux/* with NeedsNetwork=false ClientAddon,
@@ -27,7 +27,6 @@ public sealed class UxPlugin : BaseUnityPlugin
 
     private ConfigEntry<LanguagePreference>? languagePref;
     private ConfigEntry<bool>? offscreenIndicators;
-    private ConfigEntry<bool>? crossRoomIndicator;
     private ConfigEntry<bool>? chatHistoryAndCompletion;
     private ConfigEntry<bool>? emergencyBenchEnabled;
     private ConfigEntry<bool>? showSsmpSteamLobbyEntry;
@@ -53,8 +52,6 @@ public sealed class UxPlugin : BaseUnityPlugin
             "UI language preference: Auto (follow game), Zh, En, or Ja.");
         offscreenIndicators = Config.Bind("Interface", "OffscreenIndicators", true,
             "Show edge arrows, names, and distance for off-screen teammates in the same room.");
-        crossRoomIndicator = Config.Bind("Interface", "CrossRoomIndicator", true,
-            "Show a compact bottom-left list of teammates currently in other rooms.");
         settingsKey = Config.Bind("Interface", "SettingsKey", KeyCode.F8,
             "Hotkey to toggle the in-game SilkConnect settings panel.");
         chatHistoryAndCompletion = Config.Bind("Chat", "HistoryAndCompletion", true,
@@ -87,7 +84,6 @@ public sealed class UxPlugin : BaseUnityPlugin
         locator = new TeammateLocatorOverlay(
             localization,
             () => offscreenIndicators.Value,
-            () => crossRoomIndicator.Value,
             () => settings.IsOpen,
             () => addon?.Api);
         diagnostics = new DiagnosticsAndRecovery(
@@ -112,7 +108,7 @@ public sealed class UxPlugin : BaseUnityPlugin
         addon = new UxClientAddon(this);
         ClientAddon.RegisterAddon(addon);
 
-        LogUx($"[ux] ready lang={localization.ActiveLanguage} offscreen={offscreenIndicators.Value} crossRoom={crossRoomIndicator.Value} chat={chatHistoryAndCompletion.Value} steamEntry={showSsmpSteamLobbyEntry.Value}");
+        LogUx($"[ux] ready lang={localization.ActiveLanguage} offscreen={offscreenIndicators.Value} chat={chatHistoryAndCompletion.Value} steamEntry={showSsmpSteamLobbyEntry.Value}");
     }
 
     private void Update()
@@ -237,7 +233,7 @@ public sealed class UxPlugin : BaseUnityPlugin
         switch (sub)
         {
             case "status":
-                LogUx($"[ux] probe.status lang={localization.ActiveLanguage} settingsOpen={settings.IsOpen} bound={settings.BoundEntryCount} chatAttached={chatEnhancer.IsAttached} hist={chatEnhancer.HistoryCount} offscreen={locator.LastOffscreenCount} crossRoom={locator.LastCrossRoomCount} suppressed={locator.LastSuppressionReason} diagOpen={diagnostics.PanelOpen} events={diagnostics.EventCount} emergency={diagnostics.LastEmergencyResult}");
+                LogUx($"[ux] probe.status lang={localization.ActiveLanguage} settingsOpen={settings.IsOpen} bound={settings.BoundEntryCount} chatAttached={chatEnhancer.IsAttached} hist={chatEnhancer.HistoryCount} offscreen={locator.LastOffscreenCount} suppressed={locator.LastSuppressionReason} diagOpen={diagnostics.PanelOpen} events={diagnostics.EventCount} emergency={diagnostics.LastEmergencyResult}");
                 break;
             case "settings":
                 if (args.Length >= 3 && string.Equals(args[2], "open", StringComparison.OrdinalIgnoreCase))
@@ -282,7 +278,7 @@ public sealed class UxPlugin : BaseUnityPlugin
                 break;
             case "locator":
                 locator.Sample();
-                LogUx($"[ux] probe.locator suppressed='{locator.LastSuppressionReason}' offscreen={locator.LastOffscreenCount} offscreenDetail='{locator.LastOffscreenSummary}' crossRoom={locator.LastCrossRoomCount} crossRoomDetail='{locator.LastCrossRoomSummary}'");
+                LogUx($"[ux] probe.locator suppressed='{locator.LastSuppressionReason}' offscreen={locator.LastOffscreenCount} offscreenDetail='{locator.LastOffscreenSummary}'");
                 break;
             case "diag":
                 if (args.Length >= 3 && string.Equals(args[2], "export", StringComparison.OrdinalIgnoreCase))

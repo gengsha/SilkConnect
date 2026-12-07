@@ -112,7 +112,7 @@ internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, 
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "60";
+    internal const string Protocol = "61";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -842,7 +842,6 @@ internal sealed partial class RoomServer : ServerAddon
         internal float X;
         internal float Y;
         internal bool Dead;
-        internal DateTime PresenceUtc;
         internal readonly string Name;
         internal Entry(ulong generation, string name)
         {
@@ -1040,7 +1039,6 @@ internal sealed partial class RoomServer : ServerAddon
             entry.X = validPos ? packet.X : 0f;
             entry.Y = validPos ? packet.Y : 0f;
             entry.Dead = packet.Dead;
-            entry.PresenceUtc = DateTime.UtcNow;
 
             long now = Stopwatch.GetTimestamp();
             if (now >= entry.NextPresenceEcho)
@@ -1084,23 +1082,16 @@ internal sealed partial class RoomServer : ServerAddon
             {
                 Session = requester.Session, Serial = packet.Serial, TargetPlayer = packet.TargetPlayer
             };
-            if (packet.TargetPlayer == id)
-                reply.Result = TeleportResult.SameTarget;
-            else if (!IsSsmpScene(id, requester.Visit.Scene))
-                reply.Result = TeleportResult.RequesterBusy;
-            else if (!entries.TryGetValue(packet.TargetPlayer, out var target) || target.Session.Length == 0 || !target.Visit.Connected)
+            if (!entries.TryGetValue(packet.TargetPlayer, out var target) || target.Session.Length == 0 || !target.Visit.Connected)
                 reply.Result = TeleportResult.TargetMissing;
-            else if (!IsSsmpScene(packet.TargetPlayer, target.Visit.Scene) || target.Visit.Scene.StartsWith("Menu_", StringComparison.Ordinal) ||
-                target.Visit.Scene == "Quit_To_Menu" || target.Visit.Scene == "Opening_Sequence")
-                reply.Result = TeleportResult.InvalidScene;
-            else if (!target.HasPosition || target.Dead || (DateTime.UtcNow - target.PresenceUtc).TotalSeconds > 5.0)
-                reply.Result = TeleportResult.TargetBusy;
             else
             {
                 reply.Result = TeleportResult.Granted;
                 reply.Scene = target.Visit.Scene;
-                reply.X = target.X;
-                reply.Y = target.Y;
+                // Missing/stale coordinates are the traveler's risk; default to
+                // the scene origin rather than rejecting the teleport request.
+                reply.X = target.HasPosition ? target.X : 0f;
+                reply.Y = target.HasPosition ? target.Y : 0f;
             }
             Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(RoomMessage.Teleport, reply, id);
             if (TestRuntime.IsRoomTest)

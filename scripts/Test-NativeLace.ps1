@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)][string]$HostFixture,
     [Parameter(Mandatory)][string]$GuestFixture,
     [ValidateRange(1024, 65535)][int]$Port = 28371,
-    [switch]$KeepClients, [switch]$ReuseClients
+    [switch]$KeepClients, [switch]$ReuseClients, [switch]$SkipBuild
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
@@ -96,7 +96,7 @@ function Read-Ranking([int]$side, [string]$label) {
     return $hud
 }
 try {
-    $roomCase = Initialize-RoomTestCase $profiles @($HostFixture,$GuestFixture) $Port 'native-lace' $fixture $ReuseClients.IsPresent $started -BossRanking $true
+    $roomCase = Initialize-RoomTestCase $profiles @($HostFixture,$GuestFixture) $Port 'native-lace' $fixture $ReuseClients.IsPresent $started -BossRanking $true -SkipBuild $SkipBuild.IsPresent
     $roomCase | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $roomCase.CaseDirs[0] 'case.json')
     Enter-From-Docks 0
     Enter-From-Docks 1
@@ -104,7 +104,10 @@ try {
     $initial = Wait-Lace 0 'original-authority' {param($d) $d.nativeBosses[0].authority -and $d.nativeBosses[0].phase -eq 'Fighting' -and @($d.worldObjects | Where-Object prefab -ceq 'Lace Boss1')[0].hp -gt 0}
     $outside = Inventory 1
     Write-Evidence 1 'outside' $outside
-    if ($outside.nativeBosses[0].entered -or @($outside.worldObjects | Where-Object {$_.prefab -ceq 'Lace Boss1' -and $_.samples -gt 0}).Count) { throw 'Outside client applied the battle baseline before native entry.' }
+    $outsideBoss = @($outside.worldObjects | Where-Object {$_.prefab -ceq 'Lace Boss1'} | Select-Object -First 1)
+    if ($outside.nativeBosses[0].entered -or !$outsideBoss -or $outsideBoss[0].samples -lt 1 -or $outsideBoss[0].hp -le 0) {
+        throw 'The scene visitor did not see the live Lace replica before native entry.'
+    }
     Enter-Arena 1
     $baseline = Wait-Lace 1 'guest-late-entrant' {param($d) $d.nativeBosses[0].entered -and !$d.nativeBosses[0].authority -and @($d.worldObjects | Where-Object {$_.prefab -ceq 'Lace Boss1' -and $_.samples -gt 0}).Count}
     $priorHp = @($baseline.worldObjects | Where-Object prefab -ceq 'Lace Boss1')[0].hp
@@ -155,7 +158,10 @@ try {
     Enter-From-Docks 0
     $null = Wait-Lace 0 'completed-outside-after-rejoin' {param($d) $d.nativeBosses[0].phase -eq 'Completed' -and !$d.nativeBosses[0].entered}
     Enter-Arena 0
-    $null = Wait-Lace 0 'late-native-death-and-release' {param($d) $d.nativeBosses[0].phase -eq 'Completed' -and $d.nativeBosses[0].continued -and $d.nativeBosses[0].barriersReleased}
+    $null = Wait-Lace 0 'late-completion-and-release' {param($d)
+        $d.nativeBosses[0].phase -eq 'Completed' -and $d.nativeBosses[0].barriersReleased -and
+        (!$d.nativeBosses[0].entered -or $d.nativeBosses[0].continued)
+    }
     for ($side=0;$side -lt 2;$side++) {
         $end = Query-Aftermath $side 'defeated-with-gates-open'
         if (!$end.playerData.defeatedLace1 -or @($end.objects | Where-Object {$_.name -match '^Battle Gate' -and $_.active -and @($_.colliders | Where-Object {$_.active -and !$_.trigger}).Count}).Count) { throw "Lace flag or gate state is wrong on side $side." }

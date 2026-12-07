@@ -128,6 +128,9 @@ internal sealed partial class RoomServer
                 var packet = fact.Copy();
                 var ledger = AuxiliaryWorld(entry, packet);
                 if (ledger != null) packet.Epoch = ledger.Epoch;
+                // A late scene visitor has no earlier Spawn in its local cache.
+                // Replay the retained Frame as a full visual keyframe.
+                packet.Kind = WorldAuxKind.Spawn;
                 SendAuxiliary(id, entry, packet);
             }
         }

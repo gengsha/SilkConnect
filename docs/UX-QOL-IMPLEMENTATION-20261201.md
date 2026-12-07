@@ -1,6 +1,8 @@
 # 体验与工具链增强四模块（`SilkConnect.Ux`）实现、溯源与验证记录（2026-12-01）
 
-本记录覆盖四个与战斗主线零冲突的独立模块：**① 多语言本地化 + 游戏内设置面板（`F8`）**、**② 聊天历史与命令/队友名 Tab 补全**、**③ 同房屏外队友方位箭头与跨房间队友位置提示**、**④ 本地诊断面板（`F9`）与紧急回椅（`Ctrl+Alt+F12`）**。
+本记录描述 2026-12-01 时的四个独立模块：**① 多语言本地化 + 游戏内设置面板（`F8`）**、**② 聊天历史与命令/队友名 Tab 补全**、**③ 同房屏外队友方位箭头与跨房间队友位置提示**、**④ 本地诊断面板（`F9`）与紧急回椅（`Ctrl+Alt+F12`）**。
+
+> 2026-12-08 更新：已移除左下角跨房间队友地点列表与对应设置，保留同场景屏外方向箭头。`/tp` 也不再检查已访问场景或安全落点；用户承担目标地点风险。
 
 所有代码严格隔离在 `src/SilkConnect/Ux/*`、`tests/UxRules/*`、`scripts/Test-Ux.ps1` 与本文档内，采用独立 BepInEx 入口 `org.silkconnect.ux` 与无需服务端协议扩展的 `ClientAddon`（`SilkConnectUx`，`NeedsNetwork = false`），**未修改** `Combat/*`、`Room/*`、`Progress/*`、`Rescue/*`、`SilkConnect.TestHarness/*`、`SilkConnect.csproj`、`tests/RoomRules/*`、`docs/TODO.md`、`docs/COOP-VERIFICATION.md` 或仓库 `src/SilkConnect/bin|obj`。
 

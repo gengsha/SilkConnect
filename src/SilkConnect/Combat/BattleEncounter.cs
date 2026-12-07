@@ -330,6 +330,7 @@ internal sealed class BattleEncounter
     internal bool CanSimulate => authority && admitted && !dead && state?.Phase < EncounterPhase.Settling;
     internal bool HasEntered => admitted && !dead;
     internal ulong Attempt => state?.Attempt ?? 0;
+    internal EncounterPhase Phase => state?.Phase ?? EncounterPhase.Idle;
     internal ulong CurrentEpoch => epoch;
 
     private static bool BeforeWaveEnd(BattleScene __instance) => active?.BoundController(__instance) == null;
@@ -558,8 +559,9 @@ internal sealed class BattleEncounter
                 RefreshActors();
                 log($"[encounter] local.authority visit={visit} epoch={epoch} attempt={state.Attempt} encounter={Definition.Id}");
                 break;
-            case CombatKind.EncounterImpact or CombatKind.EncounterDeathEffect when !authority && HasEntered &&
-                state.IsLive(packet.Entity) && settlement.AcceptPresentation(packet):
+            case CombatKind.EncounterImpact or CombatKind.EncounterDeathEffect when !authority && state is { } visibleState &&
+                EncounterViewRules.CanObserve(hasBaseline, visibleState.Attempt, visibleState.Phase) &&
+                visibleState.IsLive(packet.Entity) && settlement.AcceptPresentation(packet):
                 if (enemies[(int)packet.Entity - 1].Health is { } presentationTarget)
                     settlement.PlayPresentation(packet, presentationTarget);
                 break;
@@ -640,7 +642,19 @@ internal sealed class BattleEncounter
                 nextRequest = Time.unscaledTime + 0.4f;
             }
         }
-        if (!admitted || snapshot == null || !battle.isActiveAndEnabled) return;
+        if (!admitted)
+        {
+            // A scene visitor mirrors the active wave and its latest poses without
+            // starting the visitor's native cutscene or admitting local combat.
+            if (snapshot != null && battle.isActiveAndEnabled &&
+                EncounterViewRules.CanObserve(hasBaseline, snapshot.Attempt, snapshot.Phase))
+            {
+                ApplySnapshot(snapshot);
+                ApplyPendingPoses(snapshot);
+            }
+            return;
+        }
+        if (snapshot == null || !battle.isActiveAndEnabled) return;
         if (snapshot.Phase == EncounterPhase.Settling && !nativeStarted && !pendingOwner) return;
         if (snapshot.Phase == EncounterPhase.Completed || !authority && !pendingOwner && nativeStarted && snapshot.Phase == EncounterPhase.Settling)
         {

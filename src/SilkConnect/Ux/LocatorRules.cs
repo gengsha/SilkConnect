@@ -1,6 +1,6 @@
 // Adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only):
 // src/HollowConnect.Core/Geometry.cs & src/HollowConnect/MapService.cs.
-// Pure C# off-screen edge projection, overlap de-cluttering, and cross-room teammate aggregation.
+// Pure C# off-screen edge projection and overlap de-cluttering.
 
 using System;
 using System.Collections.Generic;
@@ -42,48 +42,8 @@ public sealed class OffscreenMarkerLayout
     public string Text { get; set; } = "";
 }
 
-public readonly struct CrossRoomInput
-{
-    public ushort PlayerId { get; }
-    public string Name { get; }
-    public string Scene { get; }
-    public string DisplayLocation { get; }
-    public PeerLocatorState State { get; }
-    public bool Fresh { get; }
-
-    public CrossRoomInput(ushort playerId, string name, string scene, string displayLocation, PeerLocatorState state, bool fresh)
-    {
-        PlayerId = playerId;
-        Name = name;
-        Scene = scene;
-        DisplayLocation = displayLocation;
-        State = state;
-        Fresh = fresh;
-    }
-}
-
-public readonly struct CrossRoomRow
-{
-    public ushort PlayerId { get; }
-    public string Name { get; }
-    public string Scene { get; }
-    public string FormattedLine { get; }
-    public PeerLocatorState State { get; }
-
-    public CrossRoomRow(ushort playerId, string name, string scene, string formattedLine, PeerLocatorState state)
-    {
-        PlayerId = playerId;
-        Name = name;
-        Scene = scene;
-        FormattedLine = formattedLine;
-        State = state;
-    }
-}
-
 public static class LocatorRules
 {
-    public const int DefaultMaxCrossRoomRows = 6;
-
     public static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
     public static void Edge(float dx, float dy, float halfWidth, float halfHeight, out float x, out float y)
@@ -200,32 +160,5 @@ public static class LocatorRules
             : $"{arrow} {name}{tag}";
     }
 
-    public static (CrossRoomRow[] Rows, int OverflowCount) BuildCrossRoomRows(
-        IEnumerable<CrossRoomInput> inputs,
-        string localBaseScene,
-        string language,
-        int maxRows = DefaultMaxCrossRoomRows)
-    {
-        var list = new List<CrossRoomRow>();
-        foreach (var input in inputs.OrderBy(i => i.PlayerId))
-        {
-            if (string.IsNullOrWhiteSpace(input.Name)) continue;
-            if (!string.IsNullOrEmpty(localBaseScene) &&
-                !string.IsNullOrEmpty(input.Scene) &&
-                string.Equals(input.Scene, localBaseScene, StringComparison.Ordinal))
-            {
-                continue;
-            }
-            string tag = StateTag(input.State, language);
-            string location = input.Fresh && !string.IsNullOrWhiteSpace(input.DisplayLocation)
-                ? input.DisplayLocation
-                : UxLocalization.Get("定位更新中", language);
-            string line = $"● {input.Name}{tag} · {location}";
-            list.Add(new CrossRoomRow(input.PlayerId, input.Name, input.Scene, line, input.State));
-        }
 
-        if (list.Count <= maxRows)
-            return (list.ToArray(), 0);
-        return (list.Take(maxRows).ToArray(), list.Count - maxRows);
-    }
 }

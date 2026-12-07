@@ -239,7 +239,6 @@ internal sealed class DiagnosticsAndRecovery
             LocalRttMs = room?.LocalRttMs ?? -1,
             LanguageCode = localization.ActiveLanguage,
             OffscreenVisibleCount = locator?.LastOffscreenCount ?? 0,
-            CrossRoomVisibleCount = locator?.LastCrossRoomCount ?? 0,
             RescueEnabled = rescue != null && rescue.RescueEnabled,
             RescueDown = rescue != null && rescue.Down,
             RescueSpectating = rescue != null && rescue.Spectating,
@@ -536,7 +535,7 @@ internal sealed class DiagnosticsAndRecovery
         GUILayout.Label(localization.Tf("联机：已连={0} · 队友={1} · 延迟={2} · 语言={3}", snap.Connected, snap.PeerCount, rttText, snap.LanguageCode), labelStyle);
         GUILayout.Label(localization.Tf("救援：启用={0} 倒地={1} 观战={2} 返回={3} 重置={4} 轮次={5}", snap.RescueEnabled, snap.RescueDown, snap.RescueSpectating, snap.RescueReturning, snap.RescueResetting, snap.RescueRound), labelStyle);
         GUILayout.Label(localization.Tf("复活点：{0} / {1} (type={2}) · 临时={3}", snap.RespawnScene, snap.RespawnMarkerName, snap.RespawnType, snap.TempRespawnScene), labelStyle);
-        GUILayout.Label(localization.Tf("定位：屏外箭头={0} · 跨房列表={1}", snap.OffscreenVisibleCount, snap.CrossRoomVisibleCount), labelStyle);
+        GUILayout.Label(localization.Tf("定位：屏外箭头={0}", snap.OffscreenVisibleCount), labelStyle);
 
         var risks = snap.RiskCodes();
         if (risks.Count == 0)

@@ -6,7 +6,6 @@ using System;
 using System.Globalization;
 using System.Linq;
 using GlobalEnums;
-using SilkConnect.Rescue;
 using SSMP.Api.Command.Client;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -80,12 +79,6 @@ internal sealed class TeammateTeleportRuntime
             Say(parseError);
             return;
         }
-        if (!CanStartLocalTeleport())
-        {
-            Say("SilkConnect: 当前状态无法传送，请等待操作或转场结束");
-            return;
-        }
-
         var teammates = client.OnlineTeammateNames();
         if (!TeleportCommandParser.TryResolveTarget(query, teammates, out var targetId, out var matchedName, out var resolveError))
         {
@@ -121,26 +114,20 @@ internal sealed class TeammateTeleportRuntime
             return;
         }
 
-        if (!CanStartLocalTeleport() || string.IsNullOrEmpty(reply.Scene) || !IsFinite(reply.X) || !IsFinite(reply.Y))
+        if (string.IsNullOrEmpty(reply.Scene) || !IsFinite(reply.X) || !IsFinite(reply.Y) ||
+            HeroController.instance is not { } hero || GameManager.instance is not { } manager)
         {
-            LastStatus = "denied:LocalBusy";
-            Say("SilkConnect: 当前状态无法传送");
+            LastStatus = "denied:InvalidTarget";
+            Say("SilkConnect: 队友位置暂不可用");
             return;
         }
 
-        var hero = HeroController.instance!;
-        var manager = GameManager.instance!;
         string activeScene = SceneManager.GetActiveScene().name;
         LastTargetScene = reply.Scene;
 
         if (reply.Scene == activeScene)
         {
-            if (!TryPlaceHeroAt(hero, reply.X, reply.Y))
-            {
-                LastStatus = "denied:UnsafeLanding";
-                Say("SilkConnect: 队友附近没有安全落点");
-                return;
-            }
+            PlaceHeroAt(hero, reply.X, reply.Y);
             LastStatus = "arrived:same-scene";
             log(string.Format(CultureInfo.InvariantCulture,
                 "[tp] arrived mode=same-scene scene={0} x={1:F2} y={2:F2}", activeScene, reply.X, reply.Y));
@@ -148,22 +135,9 @@ internal sealed class TeammateTeleportRuntime
             return;
         }
 
-        if (PlayerData.instance?.scenesVisited?.Contains(reply.Scene) != true)
-        {
-            LastStatus = "denied:UnvisitedScene";
-            log($"[tp] denied serial={reply.Serial} reason=unvisited scene={reply.Scene}");
-            Say("SilkConnect: 当前存档尚未到过目标场景");
-            return;
-        }
-
-        string? gate = ResolveEntryGate(reply.Scene);
-        if (gate == null)
-        {
-            LastStatus = "denied:UnreachableScene";
-            log($"[tp] denied serial={reply.Serial} reason=no-entry-gate scene={reply.Scene}");
-            Say($"SilkConnect: 无法载入场景 {reply.Scene}");
-            return;
-        }
+        // Prefer the scene's authored entry, but let the game try its default if
+        // this save has no map entry. The caller accepts the destination risk.
+        string gate = ResolveEntryGate(reply.Scene) ?? string.Empty;
 
         pendingLanding = (reply.Scene, req.Name, reply.X, reply.Y, Time.unscaledTime + LandingTimeoutSeconds);
         LastStatus = "transitioning";
@@ -214,42 +188,22 @@ internal sealed class TeammateTeleportRuntime
             !hero.isHeroInPosition || SceneManager.GetActiveScene().name != landing.Scene) return;
 
         pendingLanding = null;
-        if (hero.cState.dead || hero.controlReqlinquished || !TryPlaceHeroAt(hero, landing.X, landing.Y))
-        {
-            LastStatus = "arrived:entry-gate";
-            log($"[tp] kept native entry point scene={landing.Scene}");
-            Say("SilkConnect: 已留在场景入口");
-            return;
-        }
+        PlaceHeroAt(hero, landing.X, landing.Y);
         LastStatus = "arrived:cross-scene";
         log(string.Format(CultureInfo.InvariantCulture,
             "[tp] arrived mode=cross-scene scene={0} x={1:F2} y={2:F2}", landing.Scene, landing.X, landing.Y));
         Say($"SilkConnect: 已传送到 {landing.Name} 附近");
     }
 
-    private static bool CanStartLocalTeleport()
-    {
-        var manager = GameManager.instance;
-        var hero = HeroController.instance;
-        // SSMP chat submission can temporarily hold input focus / relinquish control for the frame Execute runs.
-        return manager != null && hero != null && !manager.IsInSceneTransition && !manager.isPaused &&
-            manager.GameState == GameState.PLAYING && !hero.cState.dead && hero.isHeroInPosition &&
-            RescuePlugin.Client is not ({ Down: true } or { Returning: true } or { Resetting: true }) &&
-            !Spectate.SpectateRuntime.IsObservingOrTransitioning;
-    }
-
-    private static bool TryPlaceHeroAt(HeroController hero, float x, float y)
+    private static void PlaceHeroAt(HeroController hero, float x, float y)
     {
         var transform = hero.transform;
-        if (RescuePlugin.Client?.FindSafeTeleportLanding(hero, new Vector3(x, y, transform.position.z)) is not { } landing)
-            return false;
         hero.SetHeroParent(null);
-        transform.position = landing;
+        transform.position = new Vector3(x, y, transform.position.z);
         if (hero.GetComponent<Rigidbody2D>() is { } body) body.linearVelocity = Vector2.zero;
         Physics2D.SyncTransforms();
         var cam = GameCameras.instance != null ? GameCameras.instance.cameraController : null;
-        if (cam != null) cam.SnapTo(landing.x, landing.y);
-        return true;
+        if (cam != null) cam.SnapTo(x, y);
     }
 
     private static string? ResolveEntryGate(string sceneName)
