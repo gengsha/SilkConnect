@@ -15,6 +15,7 @@ param(
     [switch]$BossRanking,
     [switch]$TeammateStatus,
     [switch]$ForceFullCopy,
+    [ValidateSet('Host', 'Guest', 'ThirdClient')][string]$RuntimeSlot,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltPluginSha256,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltHarnessSha256
 )
@@ -49,7 +50,8 @@ foreach ($file in $expectedHashes.Keys) {
     }
 }
 
-if (!$PrebuiltPluginSha256) {
+$skipBuildFromEnvironment = $env:SILKCONNECT_SKIP_BUILD -match '^(?i:true|1|yes)$'
+if (!$PrebuiltPluginSha256 -and !$skipBuildFromEnvironment) {
     & (Join-Path $PSScriptRoot 'Build.ps1') -GamePath $source -Configuration $Configuration -WithSSMP:$WithSSMP -NoHarness:(!$EnableWarp)
 }
 $plugin = Join-Path $repo "src\SilkConnect\bin\$Configuration\netstandard2.1\SilkConnect.dll"
@@ -124,9 +126,13 @@ public static class SilkConnectNativeLink {
 $profileRoot = Join-Path $repo "artifacts\profiles\$Profile"
 $runtimeRoot = Join-Path $repo 'test-runtime'
 if (!$RuntimeSlot) {
-    if ($env:SILKCONNECT_RUNTIME_SLOT) { $RuntimeSlot = $env:SILKCONNECT_RUNTIME_SLOT }
-    elseif ($Profile -match '(?i)(guest|client2|side-b|[-_]b$)') { $RuntimeSlot = 'Guest' }
-    elseif ($Profile -match '(?i)(third|client3|side-c|[-_]c$)') { $RuntimeSlot = 'ThirdClient' }
+    if ($env:SILKCONNECT_RUNTIME_SLOT) {
+        if ($env:SILKCONNECT_RUNTIME_SLOT -notin @('Host', 'Guest', 'ThirdClient')) { throw 'SILKCONNECT_RUNTIME_SLOT must be Host, Guest or ThirdClient.' }
+        $RuntimeSlot = $env:SILKCONNECT_RUNTIME_SLOT
+    }
+    elseif ($Profile -match '(?i)(?:third|client3|side-c)|(?:^|[-_])c\d*$') { $RuntimeSlot = 'ThirdClient' }
+    elseif ($Profile -match '(?i)(?:^|[-_])a\d*$') { $RuntimeSlot = 'Host' }
+    elseif ($Profile -match '(?i)(?:guest|client2|side-b)|(?:^|[-_])b\d*$') { $RuntimeSlot = 'Guest' }
     else { $RuntimeSlot = 'Host' }
 }
 if ($ForceFullCopy) { throw '-ForceFullCopy is disabled; use one of the fixed runtime slots.' }

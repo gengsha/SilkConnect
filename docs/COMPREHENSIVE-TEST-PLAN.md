@@ -7,7 +7,7 @@
 所有自动化联机测试均使用隐藏窗口、静音、独立 `LocalLow/SC*` 存档目录的隔离 Profile（见 [Start-Debug.ps1](file:///e:/projects/SilkConnect/scripts/Start-Debug.ps1)），严禁污染个人 Steam 存档。
 
 ```powershell
-# 查看全部 6 阶段 22 项套件目录
+# 查看全部 6 阶段 25 项套件目录
 pwsh -NoProfile -File scripts/Test-Comprehensive.ps1 -List
 
 # 仅运行 Stage 0 预检（双构建 + 目标游戏哈希 + 9 组规则 + DevTools + MCP 语法）

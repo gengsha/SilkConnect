@@ -147,6 +147,7 @@ function Wait-RoomTestStatus([string]$Profile, [scriptblock]$Accept, [string]$De
 function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]$Port, [string]$Case,
     $FixtureState, [bool]$Reuse, [Collections.Generic.List[string]]$Started, [bool]$AllowAudio = $false,
     [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false, [bool]$SkipBuild = $false) {
+    if ($Profiles.Count -ne 2 -or $Fixtures.Count -ne 2) { throw 'Room tests require exactly two profiles and two fixture saves.' }
     if ($JoinPorts.Count -ne 2 -or @($JoinPorts | Where-Object { $_ -lt 1 -or $_ -gt 65535 }).Count) {
         throw 'Expected one valid loopback UDP join port for each participant.'
     }
@@ -154,13 +155,19 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
     if (!$Reuse -and !$SkipBuild) { & (Join-Path $PSScriptRoot 'Build.ps1') -Configuration Release -WithSSMP | ForEach-Object { Write-Host $_ } }
     $hash = Get-RoomTestPluginHash
     $harnessHash = Get-RoomTestHarnessHash
-    $runs = @(foreach ($profile in $Profiles) {
+    $runs = @(for ($profileIndex = 0; $profileIndex -lt $Profiles.Count; $profileIndex++) {
+        $profile = $Profiles[$profileIndex]
+        $runtimeSlot = @('Host', 'Guest')[$profileIndex]
         if (!$Reuse) {
-            & (Join-Path $PSScriptRoot 'Start-Debug.ps1') -Profile $profile -RoomTest -DebugMod -Configuration Release `
+            & (Join-Path $PSScriptRoot 'Start-Debug.ps1') -Profile $profile -RuntimeSlot $runtimeSlot -RoomTest -DebugMod -Configuration Release `
                 -RoomTestAudio:$AllowAudio -BossRanking:$BossRanking -PrebuiltPluginSha256 $hash -PrebuiltHarnessSha256 $harnessHash | ForEach-Object { Write-Host $_ }
             $Started.Add($profile)
         }
-        Get-RoomTestRun $profile $hash $harnessHash $AllowAudio
+        $run = Get-RoomTestRun $profile $hash $harnessHash $AllowAudio
+        if ($run.Data.runtimeSlot -cne $runtimeSlot) {
+            throw "Profile '$profile' is bound to runtime slot '$($run.Data.runtimeSlot)', expected '$runtimeSlot'."
+        }
+        $run
     })
     if ($runs[0].Data.storage -eq $runs[1].Data.storage -or $runs[0].Data.pid -eq $runs[1].Data.pid) {
         throw 'The room test requires separate processes and save directories.'

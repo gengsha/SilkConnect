@@ -48,6 +48,14 @@ $suiteCatalog = @(
 
     # --- Stage 1: Core Room, Progress, Policy Boundaries, Quests & Story Gates ---
     [ordered]@{
+        name        = 'FastDualClient'
+        stage       = 1
+        tiers       = @('Fast')
+        script      = 'Test-FastDualClient.ps1'
+        args        = @('-Probe', 'Room', '-SkipBuild')
+        description = 'Bounded two-client room/membership smoke probe with structured evidence and automatic UDP bind-conflict retry'
+    },
+    [ordered]@{
         name        = 'PolicyBoundaries'
         stage       = 1
         tiers       = @('Fast', 'Core', 'Full')
@@ -370,6 +378,13 @@ try {
                     if ($rulesJson.status -ne 'passed') { throw 'Rule suites reported non-passed status.' }
                     $pre.rules = $rulesJson
 
+                    Write-Host '  [Preflight] Running offline FastDualClient contracts...'
+                    $contractOut = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'Test-FastDualClientContracts.ps1') 2>&1
+                    $contractCode = $LASTEXITCODE
+                    $contractOut | ForEach-Object { $lines.Add([string]$_) }
+                    if ($contractCode -ne 0) { throw "Fast dual-client contracts failed (exit $contractCode)." }
+                    $pre.fastDualClientContracts = 'passed'
+
                     Write-Host '  [Preflight] Running Test-ScriptSyntax & Test-DevTools -WithGameAssets...'
                     $devOut = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'Test-DevTools.ps1') -WithGameAssets 2>&1
                     $devCode = $LASTEXITCODE
@@ -403,8 +418,15 @@ try {
                 }
                 $scriptPath = Join-Path $PSScriptRoot $item.script
                 $callArgs = @($item.args)
-                & pwsh -NoProfile -File $scriptPath @callArgs *> $entry.log
-                $code = $LASTEXITCODE
+                $previousSkipBuild = $env:SILKCONNECT_SKIP_BUILD
+                try {
+                    if ($SkipBuild) { $env:SILKCONNECT_SKIP_BUILD = 'true' }
+                    & pwsh -NoProfile -File $scriptPath @callArgs *> $entry.log
+                    $code = $LASTEXITCODE
+                } finally {
+                    if ($null -eq $previousSkipBuild) { Remove-Item Env:SILKCONNECT_SKIP_BUILD -ErrorAction SilentlyContinue }
+                    else { $env:SILKCONNECT_SKIP_BUILD = $previousSkipBuild }
+                }
                 $entry.exitCode = $code
                 if ($code -ne 0) {
                     $tail = @(Get-Content -LiteralPath $entry.log -Tail 15 -ErrorAction SilentlyContinue) -join "`n"

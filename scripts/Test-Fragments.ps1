@@ -27,7 +27,8 @@ $nativeSources = @(
 $sourceIds = @($nativeSources | ForEach-Object { $_[2] })
 
 function Start-Profile([string]$profile, [int]$slot, [bool]$load) {
-    $launch = & $start -Profile $profile -RoomTest -Configuration Release
+    $runtimeSlot = if ($profile -ceq $HostProfile) { 'Host' } else { 'Guest' }
+    $launch = & $start -Profile $profile -RuntimeSlot $runtimeSlot -RoomTest -Configuration Release
     $launch | Out-Host
     $line = $launch | Where-Object { $_ -like 'Run manifest: *' } | Select-Object -Last 1
     $run = Get-Content -LiteralPath $line.Substring('Run manifest: '.Length) -Raw | ConvertFrom-Json

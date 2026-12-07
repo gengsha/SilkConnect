@@ -668,13 +668,15 @@ try {
     $report.artifactDirectory = $artifact
     $reportPath = Write-JsonEvidence 'report.json' $report
     $summaryPath = Join-Path $artifact 'summary.md'
+    $failureKindText = if ($null -ne $report.failureKind) { $report.failureKind } else { 'none' }
+    $failedStepText = if ($null -ne $report.failedStep) { $report.failedStep } else { 'none' }
     $summary = @(
         "# Fast dual-client probe ($stamp)",
         '',
         ("- Status: **{0}**" -f $report.status),
         ("- Probe: {0} / window {1}s / reuse {2}" -f $Probe, $WindowSeconds, [bool]$ReuseClients),
         ("- Profiles: {0} + {1}" -f $HostProfile, $GuestProfile),
-        ("- Failure kind/step: {0} / {1}" -f ($report.failureKind ?? 'none'), ($report.failedStep ?? 'none')),
+        ("- Failure kind/step: {0} / {1}" -f $failureKindText, $failedStepText),
         ("- Cleanup: {0}; evidence: {1}" -f $report.cleanupStatus, $report.evidenceCompleteness),
         ("- Timings: {0}" -f (($report.timings | ConvertTo-Json -Compress))),
         ("- Report: {0}" -f $reportPath),

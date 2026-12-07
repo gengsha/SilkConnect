@@ -106,11 +106,13 @@ try {
     $summary.testHarnessSha256 = $harnessHash
     if (!$ReuseClients) {
         $launcher = Join-Path $PSScriptRoot 'Start-Debug.ps1'
-        $jobs = @(foreach ($profile in $profiles) {
-            Start-Job -ArgumentList $launcher,$profile,$hash,$harnessHash -ScriptBlock {
-                param($script, $name, $expectedHash, $expectedHarness)
+        $jobs = @(for ($profileIndex = 0; $profileIndex -lt $profiles.Count; $profileIndex++) {
+            $profile = $profiles[$profileIndex]
+            $runtimeSlot = @('Host', 'Guest')[$profileIndex]
+            Start-Job -ArgumentList $launcher,$profile,$runtimeSlot,$hash,$harnessHash -ScriptBlock {
+                param($script, $name, $slot, $expectedHash, $expectedHarness)
                 $ErrorActionPreference = 'Stop'
-                & $script -Profile $name -RoomTest -DebugMod -Configuration Release `
+                & $script -Profile $name -RuntimeSlot $slot -RoomTest -DebugMod -Configuration Release `
                     -PrebuiltPluginSha256 $expectedHash -PrebuiltHarnessSha256 $expectedHarness
             }
         })

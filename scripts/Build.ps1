@@ -13,6 +13,16 @@ if ($Installer) {
     return
 }
 if (-not $GamePath) { $GamePath = 'E:\SteamLibrary\steamapps\common\Hollow Knight Silksong' }
+if ($env:SILKCONNECT_SKIP_BUILD -match '^(?i:true|1|yes)$') {
+    $repo = Split-Path -Parent $PSScriptRoot
+    $required = @(Join-Path $repo "src\SilkConnect\bin\$Configuration\netstandard2.1\SilkConnect.dll")
+    if (-not $NoHarness) { $required += Join-Path $repo "src\SilkConnect.TestHarness\bin\$Configuration\netstandard2.1\SilkConnect.TestHarness.dll" }
+    $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+    if ($missing.Count) { throw "-SkipBuild requested but prebuilt outputs are missing: $($missing -join ', ')" }
+    Write-Output "BUILD_SKIPPED: using existing $Configuration outputs."
+    return
+}
+
 $project = if ($NoHarness) {
     Join-Path $PSScriptRoot '..\src\SilkConnect\SilkConnect.csproj'
 } else {
