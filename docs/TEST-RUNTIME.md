@@ -1,0 +1,33 @@
+# Test runtime slots
+
+The local game copies live under `test-runtime/` and are excluded from Git. Keep exactly three fixed slots: `Host`, `Guest`, and `ThirdClient`. Prepare missing slots from the selected Steam installation with:
+
+```powershell
+pwsh -NoProfile -File scripts/Prepare-TestRuntime.ps1
+```
+
+The setup script refuses to replace existing slots. It excludes `.SilkConnectBackups`, BepInEx plugins/config/cache, and log/temp files. The large `Hollow Knight Silksong_Data/StreamingAssets` tree is NTFS-hardlinked to the Steam installation and shared among the three slots; treat those assets as immutable. Other game files are independent copies. The test copies have Unity's `single-instance=` setting removed so local multiplayer instances can start side by side.
+
+## Launch and isolation
+
+`scripts/Start-Debug.ps1` uses the fixed runtime slots instead of making a full game copy for every logical profile. By default, profile names ending in `-b` / `_b` (or containing `guest`, `client2`, `side-b`) use Guest; names ending in `-c` / `_c` (or containing `third`, `client3`, `side-c`) use ThirdClient; other names use Host. Prefer an explicit `-RuntimeSlot Host|Guest|ThirdClient` when naming is ambiguous. Only one process may use a physical slot at a time; an exclusive slot lock rejects collisions.
+
+Save identity stays per logical profile. `globalgamemanagers` is patched to that profile's isolated Unity company name; `BepInEx/config` and `BepInEx/plugins` resolve to profile-owned directories through junctions. The normal test startup verifies the game build hashes and checks that Steam integration is absent from the test copy.
+
+## Log and artifact bounds
+
+A detached watchdog monitors each active run's Unity `Player.log`, event JSONL, and BepInEx log. If any one file exceeds 64 MiB, it writes `log-limit-exceeded.txt` in that run and stops only the corresponding game process. At each new launch, no more than two previous run directories are retained; together with the current run this caps retained runs at three per profile. Test scripts may keep their own explicitly requested evidence under `artifacts/`.
+
+Inspect generated cleanup targets first:
+
+```powershell
+pwsh -NoProfile -File scripts/Clean-TestArtifacts.ps1
+```
+
+Apply only after reviewing the dry-run list:
+
+```powershell
+pwsh -NoProfile -File scripts/Clean-TestArtifacts.ps1 -Apply
+```
+
+This cleaner excludes fixtures, the selected release ZIP/checksum, source, docs, and the three test game slots. It does not erase Windows logs/history or game saves.

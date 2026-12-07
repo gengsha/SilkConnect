@@ -3,6 +3,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using SSMP.Networking.Packet;
+using SilkConnect.Room;
 
 namespace SilkConnect.Combat;
 
@@ -114,6 +115,7 @@ internal sealed class CombatPacket : IPacketData
 
     public void WriteData(IPacket packet)
     {
+        using var roomTrace = packet is LengthCountingPacket ? default : RoomEventTrace.Measure("packet.encode", this);
         if (TestRuntime.IsRoomTest && packet is not LengthCountingPacket)
         { var counter = new LengthCountingPacket(); WriteData(counter); CombatTiming.Packet(Kind.ToString(), counter.Length, NativeBytes, PresentationBytes); }
         packet.Write((byte)Kind);
@@ -259,6 +261,7 @@ internal sealed class CombatPacket : IPacketData
     }
     public void ReadData(IPacket packet)
     {
+        using var roomTrace = RoomEventTrace.Measure("packet.decode", this);
         Kind = (CombatKind)packet.ReadByte();
         if (Kind == CombatKind.WorldPose) { ReadWorldPose(packet); return; }
         Session = packet.ReadString();

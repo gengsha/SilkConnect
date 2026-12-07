@@ -21,3 +21,6 @@ BepInEx/
 *.unity3d
 *.zip
 *.7z
+
+# Local fixed Steam-derived test slots and their mutable runtime state.
+test-runtime/

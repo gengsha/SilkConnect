@@ -122,20 +122,51 @@ public static class SilkConnectNativeLink {
 }
 
 $profileRoot = Join-Path $repo "artifacts\profiles\$Profile"
+$runtimeRoot = Join-Path $repo 'test-runtime'
+if (!$RuntimeSlot) {
+    if ($env:SILKCONNECT_RUNTIME_SLOT) { $RuntimeSlot = $env:SILKCONNECT_RUNTIME_SLOT }
+    elseif ($Profile -match '(?i)(guest|client2|side-b|[-_]b$)') { $RuntimeSlot = 'Guest' }
+    elseif ($Profile -match '(?i)(third|client3|side-c|[-_]c$)') { $RuntimeSlot = 'ThirdClient' }
+    else { $RuntimeSlot = 'Host' }
+}
+if ($ForceFullCopy) { throw '-ForceFullCopy is disabled; use one of the fixed runtime slots.' }
 foreach ($directory in @((Join-Path $repo 'artifacts'), (Join-Path $repo 'artifacts\profiles'), $profileRoot)) {
     [void](New-Item -ItemType Directory -Path $directory -Force)
-    if ((Get-Item -LiteralPath $directory).Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        throw "Profile directories must be local directories: $directory"
-    }
+    if ((Get-Item -LiteralPath $directory).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Profile directories must be local directories: $directory" }
 }
-
-# Keep setup and launch mutually exclusive for a profile. The live-process check also covers a previous invocation.
-$lease = [IO.File]::Open((Join-Path $profileRoot 'launch.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+$game = Join-Path $runtimeRoot $RuntimeSlot
+$slotMarker = Join-Path $game '.silkconnect-test-slot'
+if (!(Test-Path -LiteralPath $slotMarker -PathType Leaf)) { throw "Prepared runtime slot is missing: $game. Run Prepare-TestRuntime.ps1." }
+$launchExe = Join-Path $game $exe
+# A slot lock protects both its physical mutable directories and profile junctions.
+$lease = [IO.File]::Open((Join-Path $runtimeRoot ($RuntimeSlot + '.lock')), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
-    $game = Join-Path $profileRoot 'game'
-    $launchExe = Join-Path $game $exe
-    if (Get-Process -Name $product -ErrorAction SilentlyContinue | Where-Object Path -eq $launchExe) {
-        throw "Profile '$Profile' is already running."
+    $profileGameLink = Join-Path $profileRoot 'game'
+    if (Test-Path -LiteralPath $profileGameLink) {
+        $existingGame = Get-Item -LiteralPath $profileGameLink -Force
+        if (!($existingGame.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Refusing to replace an existing physical profile game copy: $profileGameLink" }
+        $existingTarget = (Resolve-Path -LiteralPath $profileGameLink).Path
+        if ($existingTarget -ine [IO.Path]::GetFullPath($game)) { Remove-Item -LiteralPath $profileGameLink -Force }
+    }
+    if (!(Test-Path -LiteralPath $profileGameLink)) { New-Item -ItemType Junction -Path $profileGameLink -Target $game | Out-Null }
+    if (Get-Process -Name $product -ErrorAction SilentlyContinue | Where-Object Path -eq $launchExe) { throw "Runtime slot '$RuntimeSlot' is already running (profile '$Profile' cannot share it)." }
+
+    foreach ($mutableName in @('config', 'plugins')) {
+        $slotPath = Join-Path $game "BepInEx\$mutableName"
+        $profilePath = Join-Path $profileRoot "BepInEx\$mutableName"
+        [void](New-Item -ItemType Directory -Path $profilePath -Force)
+        if (Test-Path -LiteralPath $slotPath) {
+            $slotItem = Get-Item -LiteralPath $slotPath -Force
+            if (!($slotItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                $entries = @(Get-ChildItem -LiteralPath $slotPath -Force)
+                if ($entries.Count -gt 0) { throw "Unexpected shared runtime state blocks profile isolation: $slotPath" }
+                Remove-Item -LiteralPath $slotPath -Force
+            } else {
+                $currentTarget = (Resolve-Path -LiteralPath $slotPath).Path
+                if ($currentTarget -ine [IO.Path]::GetFullPath($profilePath)) { Remove-Item -LiteralPath $slotPath -Force }
+            }
+        }
+        if (!(Test-Path -LiteralPath $slotPath)) { New-Item -ItemType Junction -Path $slotPath -Target $profilePath | Out-Null }
     }
 
     $profileFile = Join-Path $profileRoot 'profile.json'
@@ -148,52 +179,20 @@ try {
     }
 
     $storage = Join-Path (Split-Path -Parent $env:LOCALAPPDATA) "LocalLow\$($identity.company)\$product"
-    $streamingAssetsMode = 'existing'
-    # Prepare a fresh staging directory on first launch so a failed copy cannot become a runnable profile.
     $readyMarker = Join-Path $game '.silkconnect-profile'
-    if (-not (Test-Path -LiteralPath $readyMarker)) {
-        if (Test-Path -LiteralPath $game) { throw "An unrecognized game directory already exists: $game" }
-        $stage = Join-Path $profileRoot ('staging-' + [guid]::NewGuid().ToString('N'))
-        [void](New-Item -ItemType Directory -Path $stage)
-        try {
-            $fileList = @($exe, 'UnityPlayer.dll', 'UnityCrashHandler64.exe', 'winhttp.dll', 'doorstop_config.ini')
-            foreach ($file in $fileList) { Copy-Item -LiteralPath (Join-Path $source $file) -Destination $stage }
-            # Copy everything except the 7.7 GB read-only StreamingAssets directory, which is hardlinked on NTFS.
-            $stageData = Join-Path $stage $data
-            [void](New-Item -ItemType Directory -Path $stageData -Force)
-            $dataCopyArgs = @((Join-Path $source $data), $stageData, '/E', '/XJ', '/XD', (Join-Path $source "$data\StreamingAssets"), '/XF', 'steam_api64.dll', '/R:0', '/W:0', '/NJH', '/NJS', '/NP', '/NFL', '/NDL')
-            & (Join-Path $PSScriptRoot 'Invoke-DevTool.ps1') -Tool 'robocopy' -Arguments $dataCopyArgs -SuccessExitCodes (0..7)
-            $streamingAssetsMode = Copy-ReadOnlyAssetsWithHardLinks (Join-Path $source "$data\StreamingAssets") (Join-Path $stageData 'StreamingAssets') (!$ForceFullCopy)
-
-            foreach ($dir in @('MonoBleedingEdge', 'D3D12', 'BepInEx\core')) {
-                $destination = Join-Path $stage $dir
-                [void](New-Item -ItemType Directory -Path $destination -Force)
-                $copyArgs = @((Join-Path $source $dir), $destination, '/E', '/XJ', '/XF', 'steam_api64.dll', '/R:0', '/W:0', '/NJH', '/NJS', '/NP', '/NFL', '/NDL')
-                try { & (Join-Path $PSScriptRoot 'Invoke-DevTool.ps1') -Tool 'robocopy' -Arguments $copyArgs -SuccessExitCodes (0..7) }
-                catch { throw "Could not copy $dir to the isolated profile. $($_.Exception.Message)" }
-            }
-
-            # Unity's serialized company string is length-prefixed. Preserve its width and all file offsets.
-            $path = Join-Path $stage $metadata
-            $bytes = [IO.File]::ReadAllBytes($path)
-            $companyBytes = [Text.Encoding]::ASCII.GetBytes($identity.company)
-            $view = [Text.Encoding]::ASCII.GetString($bytes)
-            $offset = $view.IndexOf($originalCompany, [StringComparison]::Ordinal)
-            if ($offset -lt 4 -or $view.LastIndexOf($originalCompany, [StringComparison]::Ordinal) -ne $offset -or
-                [BitConverter]::ToInt32($bytes, $offset - 4) -ne $companyBytes.Length) {
-                throw 'The copied Unity PlayerSettings company field did not match the verified layout.'
-            }
-            [Array]::Copy($companyBytes, 0, $bytes, $offset, $companyBytes.Length)
-            [IO.File]::WriteAllBytes($path, $bytes)
-            $identity.company | Set-Content -LiteralPath (Join-Path $stage '.silkconnect-profile') -Encoding ASCII
-            Move-Item -LiteralPath $stage -Destination $game
-        } catch {
-            if (Test-Path -LiteralPath $stage) {
-                try { [IO.Directory]::Delete($stage, $true) } catch { }
-            }
-            throw
-        }
+    $slotCompany = if (Test-Path -LiteralPath $readyMarker -PathType Leaf) { (Get-Content -LiteralPath $readyMarker -Raw).Trim() } else { $originalCompany }
+    $profileMetadata = Join-Path $game $metadata
+    $profileBytes = [IO.File]::ReadAllBytes($profileMetadata)
+    $profileView = [Text.Encoding]::ASCII.GetString($profileBytes)
+    $companyOffset = $profileView.IndexOf($slotCompany, [StringComparison]::Ordinal)
+    if ($companyOffset -lt 4 -or [BitConverter]::ToInt32($profileBytes, $companyOffset - 4) -ne $slotCompany.Length) { throw "Runtime slot PlayerSettings company field was not recognized: $profileMetadata" }
+    if ($slotCompany.Length -ne $identity.company.Length) { throw 'Runtime slot and profile company names must have equal length.' }
+    if ($slotCompany -cne $identity.company) {
+        [Array]::Copy([Text.Encoding]::ASCII.GetBytes($identity.company), 0, $profileBytes, $companyOffset, $identity.company.Length)
+        [IO.File]::WriteAllBytes($profileMetadata, $profileBytes)
+        $identity.company | Set-Content -LiteralPath $readyMarker -Encoding ASCII
     }
+    $streamingAssetsMode = 'fixed-slot-hardlink'
 
     # Unity otherwise forwards the launch to the already running instance. Use the
     # verified config and remove the standalone single-instance key only in the copy.
@@ -344,11 +343,21 @@ try {
     $eventLog = Join-Path $run 'events.jsonl'
     $bepinexLog = Join-Path $game 'BepInEx\LogOutput.log'
     if (Test-Path -LiteralPath $bepinexLog) {
-        if (!$previousRun) { throw 'Found an existing BepInEx log without a run directory.' }
-        Move-Item -LiteralPath $bepinexLog -Destination (Join-Path $previousRun.FullName 'BepInEx.log') -Force
+        if ($previousRun) {
+            Move-Item -LiteralPath $bepinexLog -Destination (Join-Path $previousRun.FullName 'BepInEx.log') -Force
+        } else {
+            # Fixed runtime slots are shared by short-lived profile identities. An orphaned
+            # BepInEx log is disposable slot state, not evidence for this new profile.
+            Remove-Item -LiteralPath $bepinexLog -Force
+        }
+    }
+    $closedRuns = @(Get-ChildItem -LiteralPath $runsRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'run.json') } | Sort-Object Name)
+    if ($closedRuns.Count -gt 2) {
+        foreach ($oldRun in ($closedRuns | Select-Object -First ($closedRuns.Count - 2))) { [IO.Directory]::Delete($oldRun.FullName, $true) }
     }
     $manifest = [ordered]@{
         profile = $Profile
+        runtimeSlot = $RuntimeSlot
         warpEnabled = [bool]$EnableWarp
         roomTest = [bool]$RoomTest
         roomTestAudio = [bool]$RoomTestAudio
@@ -412,6 +421,12 @@ try {
     }
     $process = Start-Process -FilePath $launchExe -WorkingDirectory $game -WindowStyle $windowStyle -PassThru `
         -ArgumentList $launchArguments
+    $logLimitMarker = Join-Path $run 'log-limit-exceeded.txt'
+    $watchConfig = [ordered]@{ processId = $process.Id; paths = @($unityLog, $eventLog, $bepinexLog); maxBytes = 64MB; marker = $logLimitMarker } | ConvertTo-Json -Compress
+    $watchConfigBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($watchConfig))
+    $monitor = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -WindowStyle Hidden -PassThru -ArgumentList @(
+        '-NoProfile', '-File', (Join-Path $PSScriptRoot 'Monitor-TestLogs.ps1'), '-Config', $watchConfigBase64
+    )
 
     try {
         $manifest.pid = $process.Id

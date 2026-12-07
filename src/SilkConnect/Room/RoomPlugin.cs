@@ -46,6 +46,8 @@ public sealed class RoomPlugin : BaseUnityPlugin
 
     private void LateUpdate()
     {
+        RoomEventTrace.MarkFrame();
+        using var roomTrace = RoomEventTrace.Measure("RoomPlugin.LateUpdate");
         using var syncFrame = PerformanceTrace.BeginSync(15);
         long traceStarted = PerformanceTrace.Enabled ? Stopwatch.GetTimestamp() : 0;
         Client?.DrainIncoming();
@@ -358,6 +360,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
 
     private void EnqueueIncoming(int generation, RoomMessage kind, object packet)
     {
+        RoomEventTrace.Mark("client.enqueue", packet, kind, depth: incoming.Count, generation: generation);
         long now = Stopwatch.GetTimestamp();
         if (RoomReceivePolicy.TryState(kind, packet, out var key, out ulong sequence, out bool presence))
             incoming.EnqueueState(generation, kind, packet, now, key, sequence, presence ? PresenceLifetime : MotionLifetime);
@@ -446,6 +449,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
 
     private void ApplyIncoming(RoomReceiveQueue<RoomMessage>.Delivery delivery)
     {
+        using var roomTrace = RoomEventTrace.Measure("client.apply", delivery.Packet, delivery.Kind, queuedAt: delivery.EnqueuedAt, depth: incoming.Count, generation: incoming.Generation);
         switch (delivery.Packet)
         {
             case RoomPacket packet: Receive(packet); break;
@@ -486,6 +490,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
 
     private void DispatchSend(string channel, object packet, Action send)
     {
+        RoomEventTrace.Mark("client.submit", packet, outcome: channel);
         if (TestRuntime.InterceptPacket is { } hook && hook(channel, packet, () => TrySend(send))) return;
         TrySend(send);
     }
@@ -1439,6 +1444,7 @@ internal sealed partial class RoomServer : ServerAddon
 
     private void ReceiveCombat(ushort id, CombatPacket packet)
     {
+        RoomEventTrace.Mark("server.receive", packet, RoomMessage.Combat, peer: id);
         lock (gate)
         {
             if (!entries.TryGetValue(id, out var entry) || entry.Session.Length == 0 || entry.Session != packet.Session ||

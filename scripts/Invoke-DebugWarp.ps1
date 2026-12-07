@@ -85,7 +85,16 @@ $manifest = Get-Content -LiteralPath (Join-Path $run.FullName 'run.json') -Raw |
 if (!$manifest.storageVerified -or !$manifest.warpEnabled) {
     throw "Start profile '$Profile' with Start-Debug.ps1 -EnableWarp first."
 }
-$game = (Resolve-Path -LiteralPath (Join-Path $profileRoot 'game')).Path
+$runtimeRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\test-runtime'))
+if ($manifest.runtimeSlot -notin @('Host', 'Guest', 'ThirdClient')) { throw "Profile '$Profile' has no recognized fixed runtime slot." }
+$expectedGame = [IO.Path]::GetFullPath((Join-Path $runtimeRoot ([string]$manifest.runtimeSlot)))
+$gameLink = Get-Item -LiteralPath (Join-Path $profileRoot 'game') -Force
+if (!($gameLink.Attributes -band [IO.FileAttributes]::ReparsePoint) -or @($gameLink.Target).Count -ne 1 -or
+    [IO.Path]::GetFullPath([string]$gameLink.Target) -ine $expectedGame -or
+    !(Test-Path -LiteralPath (Join-Path $expectedGame '.silkconnect-test-slot') -PathType Leaf)) {
+    throw "Profile '$Profile' game link does not match its fixed runtime slot."
+}
+$game = $expectedGame
 $process = Get-Process -Id $manifest.pid -ErrorAction SilentlyContinue
 if (!$process -or $process.Path -ne (Join-Path $game 'Hollow Knight Silksong.exe')) {
     throw "Profile '$Profile' is not running."

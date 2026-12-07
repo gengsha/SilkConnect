@@ -36,6 +36,7 @@ internal sealed class DebugWarp
     private DebugWait? activeWait;
 #if WITH_SSMP
     private DebugMotionTrace? motionTrace;
+    private Room.RoomEventTrace? roomEventTrace;
     private DebugShrinePresentation? shrinePresentation;
     internal void RecordMotion()
     {
@@ -260,6 +261,7 @@ internal sealed class DebugWarp
                     var report = shrinePresentation?.Report() ?? new JObject();
                     shrinePresentation?.Dispose(); shrinePresentation = null;
         motionTrace?.Stop("shutdown"); motionTrace = null;
+        roomEventTrace?.Stop(); roomEventTrace = null;
                     WriteStateResult(id, "shrinePresentation", report);
                 }
                 else
@@ -269,6 +271,23 @@ internal sealed class DebugWarp
                     string prefix = song04 ? "song04-" : "shrine-";
                     shrinePresentation = new DebugShrinePresentation(Path.Combine(screenshotDirectory, prefix + Guid.NewGuid().ToString("N")), song04);
                     WriteStateResult(id, "shrinePresentation", new JObject { ["started"] = true });
+                }
+                return;
+            case "debug.roomEventTrace":
+                if (p.Value<bool?>("stop") == true)
+                {
+                    var trace = roomEventTrace;
+                    roomEventTrace = null;
+                    if (trace == null) { WriteStateResult(id, "roomEventTrace", new JObject()); return; }
+                    string tracePath = Path.Combine(screenshotDirectory, "room-events-" + Guid.NewGuid().ToString("N") + ".json");
+                    File.WriteAllText(tracePath, new JObject { ["roomEventTrace"] = trace.Export() }.ToString(Formatting.None));
+                    WriteStateResult(id, "roomEventTrace", new JObject { ["path"] = tracePath });
+                }
+                else
+                {
+                    roomEventTrace?.Stop();
+                    roomEventTrace = Room.RoomEventTrace.Start();
+                    WriteStateResult(id, "roomEventTrace", new JObject { ["started"] = true });
                 }
                 return;
             case "debug.motion":
@@ -418,6 +437,7 @@ internal sealed class DebugWarp
 #if WITH_SSMP
         shrinePresentation?.Dispose(); shrinePresentation = null;
         motionTrace?.Stop("shutdown"); motionTrace = null;
+        roomEventTrace?.Stop(); roomEventTrace = null;
 #endif
         StopAbilityProbe();
         StopCombatProbe();
@@ -1290,6 +1310,7 @@ internal sealed class DebugWarp
 #if WITH_SSMP
         shrinePresentation?.Dispose(); shrinePresentation = null;
         motionTrace?.Stop("shutdown"); motionTrace = null;
+        roomEventTrace?.Stop(); roomEventTrace = null;
 #endif
         StopAbilityProbe();
         StopCombatProbe();
@@ -1346,7 +1367,7 @@ internal sealed class DebugWarp
         "stateVerified" or "catalog" or "inventory" or "abilityProbePassed" or "roomAccepted" or "roomJoin" or
         "roomHud" or "roomPose" or "roomProjectiles" or "combatInventory" or "combatAttack" or "combatApproach" or "collectorExtraDamage" or "healthAction" or
         "progressProbe" or "returningToTitle" or "nativeUi" or "testStatus" or "inputRoute" or "capabilities" or "sceneQuery" or
-        "fsmAct" or "waitMatched" or "faultStatus" or "sessionReset" or "hitOptions" or "nativeProfile" or "nativeCheckpoint" or "motionTrace" or "sceneIndexCheck" or "shrinePresentation" or "syncTrace";
+        "fsmAct" or "waitMatched" or "faultStatus" or "sessionReset" or "hitOptions" or "nativeProfile" or "nativeCheckpoint" or "motionTrace" or "roomEventTrace" or "sceneIndexCheck" or "shrinePresentation" or "syncTrace";
 
     private sealed class PendingWarp
     {

@@ -106,6 +106,7 @@ internal static class CombatTiming
     private static Counters counters = new();
     private static int visit;
     private static long started;
+    internal static Action<string, long, long>? TracePhase;
     private static volatile Window? activeWindow;
     internal sealed class Window
     {
@@ -233,6 +234,7 @@ internal static class CombatTiming
         {
             if (name == null) return;
             long elapsed = Stopwatch.GetTimestamp() - started;
+            TracePhase?.Invoke(name, started, elapsed);
             if (visit == CombatTiming.visit) counters.Record(name, elapsed);
             window?.Record(name, elapsed);
             if (frameRoot && --frameScopeDepth == 0)

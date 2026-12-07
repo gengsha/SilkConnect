@@ -37,7 +37,16 @@ function Get-RoomTestRun([string]$Profile, [string]$PluginSha256, [string]$Harne
     $identity = Get-Content -Raw -LiteralPath (Join-Path $root 'profile.json') | ConvertFrom-Json
     if ($identity.company -cnotmatch '^SC[0-9a-f]{9}$') { throw "Invalid test identity for '$Profile'." }
     $storage = Join-Path (Split-Path -Parent $env:LOCALAPPDATA) "LocalLow/$($identity.company)/Hollow Knight Silksong"
-    $exe = (Resolve-Path -LiteralPath (Join-Path $root 'game/Hollow Knight Silksong.exe')).Path
+    $runtimeRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\test-runtime'))
+    if ($data.runtimeSlot -notin @('Host', 'Guest', 'ThirdClient')) { throw "Profile '$Profile' has no recognized fixed runtime slot." }
+    $game = [IO.Path]::GetFullPath((Join-Path $runtimeRoot ([string]$data.runtimeSlot)))
+    $gameLink = Get-Item -LiteralPath (Join-Path $root 'game') -Force
+    if (!($gameLink.Attributes -band [IO.FileAttributes]::ReparsePoint) -or @($gameLink.Target).Count -ne 1 -or
+        [IO.Path]::GetFullPath([string]$gameLink.Target) -ine $game -or
+        !(Test-Path -LiteralPath (Join-Path $game '.silkconnect-test-slot') -PathType Leaf)) {
+        throw "Profile '$Profile' game link does not match its fixed runtime slot."
+    }
+    $exe = Join-Path $game 'Hollow Knight Silksong.exe'
     $process = Get-Process -Id $data.pid -ErrorAction SilentlyContinue
     $harnessMismatch = $HarnessSha256 -and ($data.PSObject.Properties['testHarnessSha256']) -and ($data.testHarnessSha256 -ne $HarnessSha256)
     if ($data.profile -ne $Profile -or $data.storage -ne $storage -or !$data.storageVerified -or
@@ -137,12 +146,12 @@ function Wait-RoomTestStatus([string]$Profile, [scriptblock]$Accept, [string]$De
 
 function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]$Port, [string]$Case,
     $FixtureState, [bool]$Reuse, [Collections.Generic.List[string]]$Started, [bool]$AllowAudio = $false,
-    [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false) {
+    [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false, [bool]$SkipBuild = $false) {
     if ($JoinPorts.Count -ne 2 -or @($JoinPorts | Where-Object { $_ -lt 1 -or $_ -gt 65535 }).Count) {
         throw 'Expected one valid loopback UDP join port for each participant.'
     }
     $debug = Join-Path $PSScriptRoot 'Invoke-DebugWarp.ps1'
-    if (!$Reuse) { & (Join-Path $PSScriptRoot 'Build.ps1') -Configuration Release -WithSSMP | ForEach-Object { Write-Host $_ } }
+    if (!$Reuse -and !$SkipBuild) { & (Join-Path $PSScriptRoot 'Build.ps1') -Configuration Release -WithSSMP | ForEach-Object { Write-Host $_ } }
     $hash = Get-RoomTestPluginHash
     $harnessHash = Get-RoomTestHarnessHash
     $runs = @(foreach ($profile in $Profiles) {
