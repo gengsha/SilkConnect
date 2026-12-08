@@ -112,7 +112,7 @@ internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, 
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "61";
+    internal const string Protocol = "62";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -1431,7 +1431,7 @@ internal sealed partial class RoomServer : ServerAddon
             case CombatKind.EncounterImpact or CombatKind.EncounterDeathEffect when encounter.Owns(member, packet.Epoch, packet.Attempt) &&
                 encounter.CanHit(member, packet.Epoch, packet.Attempt, packet.Entity) && packet.Lifecycle == 1 && AcceptCombatPresentation(entry, packet):
                 foreach (var recipient in entries)
-                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene && encounter.HasEntered(Participant(recipient.Key, recipient.Value)))
+                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
                         SendEncounter(recipient.Key, recipient.Value, encounter, packet.Copy());
                 break;
             case CombatKind.EncounterHitResult when encounter.Ready && encounter.Owns(member, packet.Epoch, packet.Attempt):

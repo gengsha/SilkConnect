@@ -1,0 +1,684 @@
+#if WITH_SSMP
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using HutongGames.PlayMaker;
+using HutongGames.PlayMaker.Actions;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SilkConnect.Combat;
+
+// Event-driven signal-only synchronization for dynamic Boss/gauntlet stage objects
+// (41/47 Bosses), dynamic terrain colliders (20/47 Bosses), reward pickups, and
+// out-of-subtree telegraph VFX (PlayParticleEmitter*, SetParticleEmission*,
+// FadeNestedFadeGroup*, FadeGroupUp/Down).
+// Zero per-frame hierarchy polling: authoritative PlayMaker actions emit compact
+// WorldAuxKind.StageState signals and peers replay native Unity VFX locally.
+internal static class BossStageSync
+{
+    internal const byte StageActive = 1;
+    internal const byte StageCollider = 3;
+    internal const byte StageRenderer = 4;
+    internal const byte StageParticlePlay = 5;
+    internal const byte StageParticleStop = 6;
+    internal const byte StageParticleEmission = 7;
+    internal const byte StageParticleChildrenPlay = 8;
+    internal const byte StageParticleChildrenStop = 9;
+    internal const byte StageParticleChildrenEmission = 10;
+    internal const byte StageFadeGroup = 11;
+
+    private static Action<WorldAuxPacket>? sendPacket;
+    private static Action<string>? log;
+    private static bool installed, replaying;
+    private static uint sequence;
+    private static int loggedVfxInVisit;
+
+    private static Type? nestedFadeBaseType;
+    private static MethodInfo? nestedFadeToMethod;
+    private static readonly Dictionary<Type, (FieldInfo? Target, FieldInfo? Alpha, FieldInfo? Time)> nestedFadeFields = new();
+
+    private sealed class StageMeta
+    {
+        internal int SceneHandle;
+        internal bool Eligible;
+        internal bool RewardPickup;
+        internal string Path = "";
+    }
+
+    private static readonly ConditionalWeakTable<GameObject, StageMeta> metaCache = new();
+    private static readonly Dictionary<string, (bool State, float X, float Y, float Extra)> lastSent = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, float> lastPulseSent = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, Transform?> resolvedTargets = new(StringComparer.Ordinal);
+
+    internal static void Install(Harmony harmony, Action<WorldAuxPacket> send, Action<string>? logger = null)
+    {
+        sendPacket = send;
+        log = logger;
+        if (installed) return;
+        installed = true;
+
+        PatchMethod(harmony, typeof(ActivateGameObject), "DoActivateGameObject", nameof(AfterActivateGameObject));
+        PatchMethod(harmony, typeof(ActivateGameObject), "OnExit", nameof(AfterActivateGameObjectExit));
+        PatchMethod(harmony, typeof(ActivateGameObjectDelay), "DoActivateGameObject", nameof(AfterActivateGameObjectDelay));
+        PatchMethod(harmony, typeof(ActivateGameObjectDelay), "OnExit", nameof(AfterActivateGameObjectDelayExit));
+        PatchMethod(harmony, typeof(HutongGames.PlayMaker.Actions.ActivateAllChildren), "OnEnter", nameof(AfterActivateAllChildren));
+        PatchMethod(harmony, typeof(SetCollider), "OnEnter", nameof(AfterSetCollider));
+        PatchMethod(harmony, typeof(SetCollider), "OnExit", nameof(AfterSetColliderExit));
+        PatchMethod(harmony, typeof(SetMeshRenderer), "OnEnter", nameof(AfterSetMeshRenderer));
+
+        // Signal-only telegraph particle emitters (outside bound actor subtrees).
+        PatchMethod(harmony, typeof(PlayParticleEmitter), "OnEnter", nameof(AfterPlayParticleEmitter));
+        PatchMethod(harmony, typeof(PlayParticleEmitterInState), "OnEnter", nameof(AfterPlayParticleEmitterInStateEnter));
+        PatchMethod(harmony, typeof(PlayParticleEmitterInState), "OnExit", nameof(AfterPlayParticleEmitterInStateExit));
+        PatchMethod(harmony, typeof(PlayParticleEmitterChildren), "OnEnter", nameof(AfterPlayParticleEmitterChildrenEnter));
+        PatchMethod(harmony, typeof(PlayParticleEmitterChildren), "OnExit", nameof(AfterPlayParticleEmitterChildrenExit));
+        PatchMethod(harmony, typeof(StopParticleEmitter), "OnEnter", nameof(AfterStopParticleEmitter));
+        PatchMethod(harmony, typeof(SetParticleEmission), "OnEnter", nameof(AfterSetParticleEmission));
+        PatchMethod(harmony, typeof(SetParticleEmission), "OnExit", nameof(AfterSetParticleEmissionExit));
+        PatchMethod(harmony, typeof(SetParticleEmissionChildren), "DoAction", nameof(AfterSetParticleEmissionChildren));
+        PatchMethod(harmony, typeof(SetParticleEmissionChildren), "OnExit", nameof(AfterSetParticleEmissionChildrenExit));
+
+        // Signal-only fade groups (NestedFadeGroup V1/V2/V3 via cached reflection + legacy FadeGroupUp/Down).
+        nestedFadeBaseType = AccessTools.TypeByName("TeamCherry.NestedFadeGroup.NestedFadeGroupBase");
+        if (nestedFadeBaseType != null)
+        {
+            nestedFadeToMethod = AccessTools.Method(nestedFadeBaseType, "FadeTo", new[]
+            {
+                typeof(float), typeof(float), typeof(AnimationCurve), typeof(bool), typeof(Action<bool>)
+            });
+            foreach (string actionName in new[]
+            {
+                "HutongGames.PlayMaker.Actions.FadeNestedFadeGroup",
+                "HutongGames.PlayMaker.Actions.FadeNestedFadeGroupV2",
+                "HutongGames.PlayMaker.Actions.FadeNestedFadeGroupV3"
+            })
+            {
+                if (AccessTools.TypeByName(actionName) is { } actionType &&
+                    AccessTools.Method(actionType, "OnEnter", Type.EmptyTypes) is { } onEnter)
+                {
+                    nestedFadeFields[actionType] = (
+                        AccessTools.Field(actionType, "Target"),
+                        AccessTools.Field(actionType, "ToAlpha"),
+                        AccessTools.Field(actionType, "FadeTime")
+                    );
+                    harmony.Patch(onEnter, postfix: new HarmonyMethod(typeof(BossStageSync), nameof(AfterFadeNestedFadeGroup)));
+                }
+            }
+        }
+        PatchMethod(harmony, typeof(FadeGroupUp), "OnEnter", nameof(AfterFadeGroupUp));
+        PatchMethod(harmony, typeof(FadeGroupDown), "OnEnter", nameof(AfterFadeGroupDown));
+    }
+
+    private static void PatchMethod(Harmony harmony, Type type, string methodName, string postfixName)
+    {
+        if (AccessTools.Method(type, methodName, Type.EmptyTypes) is { } method)
+            harmony.Patch(method, postfix: new HarmonyMethod(typeof(BossStageSync), postfixName));
+    }
+
+    internal static void Reset()
+    {
+        lastSent.Clear();
+        lastPulseSent.Clear();
+        resolvedTargets.Clear();
+        loggedVfxInVisit = 0;
+    }
+
+    private static void AfterActivateGameObject(ActivateGameObject __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveState(__instance.Owner, target, StageActive, target.activeSelf, includePose: true);
+    }
+
+    private static void AfterActivateGameObjectExit(ActivateGameObject __instance)
+    {
+        if (replaying || __instance == null || !__instance.resetOnExit) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveState(__instance.Owner, target, StageActive, target.activeSelf, includePose: true);
+    }
+
+    private static void AfterActivateGameObjectDelay(ActivateGameObjectDelay __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveState(__instance.Owner, target, StageActive, target.activeSelf, includePose: true);
+    }
+
+    private static void AfterActivateGameObjectDelayExit(ActivateGameObjectDelay __instance)
+    {
+        if (replaying || __instance == null || !__instance.resetOnExit) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveState(__instance.Owner, target, StageActive, target.activeSelf, includePose: true);
+    }
+
+    private static void AfterActivateAllChildren(HutongGames.PlayMaker.Actions.ActivateAllChildren __instance)
+    {
+        if (replaying || __instance?.gameObject == null || __instance.gameObject.Value == null) return;
+        var parent = __instance.gameObject.Value.transform;
+        int limit = Math.Min(parent.childCount, 24);
+        for (int i = 0; i < limit; i++)
+        {
+            var child = parent.GetChild(i).gameObject;
+            ObserveState(__instance.Owner, child, StageActive, child.activeSelf, includePose: false);
+        }
+    }
+
+    private static void AfterSetCollider(SetCollider __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null && target.GetComponent<Collider2D>() is { } col)
+            ObserveState(__instance.Owner, target, StageCollider, col.enabled, includePose: false);
+    }
+
+    private static void AfterSetColliderExit(SetCollider __instance)
+    {
+        if (replaying || __instance == null || !__instance.resetOnExit) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null && target.GetComponent<Collider2D>() is { } col)
+            ObserveState(__instance.Owner, target, StageCollider, col.enabled, includePose: false);
+    }
+
+    private static void AfterSetMeshRenderer(SetMeshRenderer __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null && target.GetComponent<MeshRenderer>() is { } mr)
+            ObserveState(__instance.Owner, target, StageRenderer, mr.enabled, includePose: false);
+    }
+
+    private static void AfterPlayParticleEmitter(PlayParticleEmitter __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target == null) return;
+        int emitCount = __instance.emit != null ? __instance.emit.Value : 0;
+        ObserveParticlePulse(__instance.Owner, target, StageParticlePlay, emitCount, __instance.resetIfPlaying);
+    }
+
+    private static void AfterPlayParticleEmitterInStateEnter(PlayParticleEmitterInState __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveParticlePulse(__instance.Owner, target, StageParticlePlay, 0, resetIfPlaying: false);
+    }
+
+    private static void AfterPlayParticleEmitterInStateExit(PlayParticleEmitterInState __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveParticlePulse(__instance.Owner, target, StageParticleStop, 0, resetIfPlaying: false);
+    }
+
+    private static void AfterPlayParticleEmitterChildrenEnter(PlayParticleEmitterChildren __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveParticlePulse(__instance.Owner, target, StageParticleChildrenPlay, 0, __instance.resetTimeIfPlaying);
+    }
+
+    private static void AfterPlayParticleEmitterChildrenExit(PlayParticleEmitterChildren __instance)
+    {
+        if (replaying || __instance == null || !__instance.stopOnStateExit) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveParticlePulse(__instance.Owner, target, StageParticleChildrenStop, 0, resetIfPlaying: false);
+    }
+
+    private static void AfterStopParticleEmitter(StopParticleEmitter __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveParticlePulse(__instance.Owner, target, StageParticleStop, 0, resetIfPlaying: false);
+    }
+
+    private static void AfterSetParticleEmission(SetParticleEmission __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null && target.GetComponent<ParticleSystem>() is { } ps)
+            ObserveState(__instance.Owner, target, StageParticleEmission, ps.emission.enabled, includePose: true);
+    }
+
+    private static void AfterSetParticleEmissionExit(SetParticleEmission __instance)
+    {
+        if (replaying || __instance == null || !__instance.resetOnExit) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null && target.GetComponent<ParticleSystem>() is { } ps)
+            ObserveState(__instance.Owner, target, StageParticleEmission, ps.emission.enabled, includePose: true);
+    }
+
+    private static void AfterSetParticleEmissionChildren(SetParticleEmissionChildren __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.Target);
+        if (target == null) return;
+        bool enable = __instance.SetEmission != null && __instance.SetEmission.Value;
+        ObserveState(__instance.Owner, target, StageParticleChildrenEmission, enable, includePose: true);
+    }
+
+    private static void AfterSetParticleEmissionChildrenExit(SetParticleEmissionChildren __instance)
+    {
+        if (replaying || __instance == null || !__instance.stopOnExit) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.Target);
+        if (target != null) ObserveState(__instance.Owner, target, StageParticleChildrenEmission, false, includePose: false);
+    }
+
+    private static void AfterFadeNestedFadeGroup(FsmStateAction __instance)
+    {
+        if (replaying || __instance == null || !nestedFadeFields.TryGetValue(__instance.GetType(), out var fields)) return;
+        if (fields.Target?.GetValue(__instance) is not FsmOwnerDefault ownerDefault) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(ownerDefault);
+        if (target == null) return;
+        float toAlpha = (fields.Alpha?.GetValue(__instance) as FsmFloat)?.Value ?? 1f;
+        float fadeTime = (fields.Time?.GetValue(__instance) as FsmFloat)?.Value ?? 0f;
+        ObserveFade(__instance.Owner, target, toAlpha, fadeTime, legacyFadeGroup: false, fast: false);
+    }
+
+    private static void AfterFadeGroupUp(FadeGroupUp __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.target);
+        if (target != null) ObserveFade(__instance.Owner, target, 1f, 0f, legacyFadeGroup: true, fast: false);
+    }
+
+    private static void AfterFadeGroupDown(FadeGroupDown __instance)
+    {
+        if (replaying || __instance == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.target);
+        if (target != null) ObserveFade(__instance.Owner, target, 0f, 0f, legacyFadeGroup: true, fast: __instance.fast != null && __instance.fast.Value);
+    }
+
+    private static void ObserveParticlePulse(GameObject? source, GameObject target, byte subtype, int emitCount, bool resetIfPlaying)
+    {
+        if (sendPacket == null || target == null || !target.scene.IsValid()) return;
+        if (!WorldCombat.TrySceneCueContext(source, out var packet)) return;
+        var meta = GetStageMeta(target);
+        if (!meta.Eligible || meta.RewardPickup) return;
+        if (packet.Scope == 0 && !BossOutcomeSync.IsBossScene(packet.Scene)) return;
+
+        string path = meta.Path;
+        if (path.Length == 0 || path.Length > 256) return;
+
+        string pulseKey = subtype + "|" + path;
+        float now = Time.unscaledTime;
+        if (lastPulseSent.TryGetValue(pulseKey, out float prevTime) && now - prevTime < .05f) return;
+        if (lastPulseSent.Count >= 256 && !lastPulseSent.ContainsKey(pulseKey)) return;
+        lastPulseSent[pulseKey] = now;
+
+        bool includePose = subtype is StageParticlePlay or StageParticleChildrenPlay;
+        packet.Kind = WorldAuxKind.StageState;
+        packet.Outcome = subtype;
+        packet.Prefab = path;
+        packet.PersistentDrop = resetIfPlaying;
+        packet.SemiPersistent = includePose;
+        packet.ScaleX = Mathf.Clamp(emitCount, 0, 100);
+        packet.ScaleY = 1f;
+        if (includePose)
+        {
+            var pos = target.transform.position;
+            packet.X = pos.x; packet.Y = pos.y; packet.Z = pos.z;
+            packet.Angle = target.transform.eulerAngles.z;
+        }
+        packet.Sequence = checked(++sequence);
+        packet.Id = Guid.NewGuid().ToString("N");
+        sendPacket(packet);
+    }
+
+    private static void ObserveFade(GameObject? source, GameObject target, float toAlpha, float fadeTime, bool legacyFadeGroup, bool fast)
+    {
+        if (sendPacket == null || target == null || !target.scene.IsValid()) return;
+        if (!WorldCombat.TrySceneCueContext(source, out var packet)) return;
+        var meta = GetStageMeta(target);
+        if (!meta.Eligible || meta.RewardPickup) return;
+        if (packet.Scope == 0 && !BossOutcomeSync.IsBossScene(packet.Scene)) return;
+
+        string path = meta.Path;
+        if (path.Length == 0 || path.Length > 256) return;
+
+        float clampedAlpha = Mathf.Clamp01(toAlpha);
+        float clampedTime = Mathf.Clamp(fadeTime, 0f, 30f);
+        string stateKey = StageFadeGroup + "|" + path;
+        if (lastSent.TryGetValue(stateKey, out var prior) && prior.State == legacyFadeGroup &&
+            Math.Abs(prior.Extra - clampedAlpha) < .01f && Math.Abs(prior.X - clampedTime) < .05f)
+            return;
+        if (lastSent.Count >= 256 && !lastSent.ContainsKey(stateKey)) return;
+        lastSent[stateKey] = (legacyFadeGroup, clampedTime, 0f, clampedAlpha);
+
+        packet.Kind = WorldAuxKind.StageState;
+        packet.Outcome = StageFadeGroup;
+        packet.Prefab = path;
+        packet.PersistentDrop = legacyFadeGroup;
+        packet.SemiPersistent = fast;
+        packet.ScaleX = clampedAlpha;
+        packet.ScaleY = clampedTime;
+        packet.Sequence = checked(++sequence);
+        packet.Id = Guid.NewGuid().ToString("N");
+        sendPacket(packet);
+    }
+
+    private static void ObserveState(GameObject? source, GameObject target, byte subtype, bool enabled, bool includePose)
+    {
+        if (sendPacket == null || target == null || !target.scene.IsValid()) return;
+        if (!WorldCombat.TrySceneCueContext(source, out var packet)) return;
+        var meta = GetStageMeta(target);
+        if (!meta.Eligible) return;
+        if (!meta.RewardPickup && packet.Scope == 0 && !BossOutcomeSync.IsBossScene(packet.Scene)) return;
+        // For Boss/gauntlet reward pickups (non-quest CollectableItemPickup or their wrapper
+        // chunks), only forward one-way activation so collecting on Host never hides Guest's
+        // independent local pickup.
+        if (meta.RewardPickup && (subtype != StageActive || !enabled)) return;
+
+        string path = meta.Path;
+        if (path.Length == 0 || path.Length > 256) return;
+
+        var pos = target.transform.position;
+        string stateKey = subtype + "|" + path;
+        if (lastSent.TryGetValue(stateKey, out var prior) && prior.State == enabled &&
+            (!includePose || (Math.Abs(prior.X - pos.x) < .05f && Math.Abs(prior.Y - pos.y) < .05f)))
+            return;
+
+        if (lastSent.Count >= 256 && !lastSent.ContainsKey(stateKey)) return;
+        lastSent[stateKey] = (enabled, pos.x, pos.y, 0f);
+
+        packet.Kind = WorldAuxKind.StageState;
+        packet.Outcome = subtype;
+        packet.Prefab = path;
+        packet.PersistentDrop = enabled;
+        packet.SemiPersistent = includePose;
+        if (includePose)
+        {
+            packet.X = pos.x; packet.Y = pos.y; packet.Z = pos.z;
+            packet.Angle = target.transform.eulerAngles.z;
+        }
+        packet.Sequence = checked(++sequence);
+        packet.Id = Guid.NewGuid().ToString("N");
+        sendPacket(packet);
+    }
+
+    private static StageMeta GetStageMeta(GameObject target)
+    {
+        int handle = target.scene.handle;
+        if (metaCache.TryGetValue(target, out var meta) && meta.SceneHandle == handle) return meta;
+        bool eligible = ComputeEligibleStageObject(target, out bool rewardPickup);
+        string path = eligible ? NativeChildOwnership.AuthoredStagePathOf(target.transform) : "";
+        if (meta == null)
+        {
+            meta = new StageMeta();
+            metaCache.Add(target, meta);
+        }
+        meta.SceneHandle = handle;
+        meta.Eligible = eligible;
+        meta.RewardPickup = rewardPickup;
+        meta.Path = path;
+        return meta;
+    }
+
+    private static bool ComputeEligibleStageObject(GameObject target, out bool rewardPickup)
+    {
+        rewardPickup = false;
+        if (HeroController.UnsafeInstance is { } hero &&
+            (target == hero.gameObject || target.transform.IsChildOf(hero.transform)))
+            return false;
+        if (WorldCombat.IsLocalBossNode(target.transform) || WorldCombat.IsOwnedByBoundActor(target.transform) ||
+            WorldCombat.IsPerPlayerAftermathNode(target.transform))
+            return false;
+        if (target.GetComponent<HealthManager>() != null ||
+            target.GetComponent<CameraLockArea>() != null ||
+            target.GetComponent<TransitionPoint>() != null)
+            return false;
+        // Non-quest scene-placed Boss/gauntlet reward pickups (tools, relics, crests, etc.).
+        // Quest-capped drops remain owned by WorldAuxRuntime.
+        if (target.GetComponent<CollectableItemPickup>() is { } directPickup)
+        {
+            if (WorldAuxRuntime.IsQuestCappedPickup(directPickup)) return false;
+            rewardPickup = true;
+            return true;
+        }
+        // Skip ALL battle gates, doors, and entry hatches (both BG Control and non-BG gates
+        // such as Threaded Bell Gate, Flower Gate, Big Battle Gate, Great Gate, Pipe_Vent_Hatch)
+        // so Host entering a Boss arena can never remotely slam a gate shut on a latecomer.
+        if (IsGateOrEntryBarrier(target.transform)) return false;
+        // Direct gameplay-visible collision, hazard, rendering, particle, or fade surface.
+        if (target.GetComponent<DamageHero>() != null ||
+            target.GetComponent<Collider2D>() != null ||
+            target.GetComponent<Renderer>() != null ||
+            target.GetComponent<ParticleSystem>() != null ||
+            target.GetComponent<tk2dBaseSprite>() != null ||
+            target.GetComponent<FadeGroup>() != null ||
+            (nestedFadeBaseType != null && target.GetComponent(nestedFadeBaseType) != null))
+            return true;
+        // Also support multi-child dynamic stage/terrain containers, particle emitter parents,
+        // and Boss/gauntlet reward wrappers (e.g. Battle End Floor, Wall L/R, Lava Plats,
+        // Item Spawn, Item Chunk), provided the subtree contains no Boss actors, Battle Gates,
+        // camera locks, doors, or quest-capped drops.
+        if (target.transform.childCount == 0) return false;
+        if (target.GetComponentInChildren<HealthManager>(true) != null ||
+            target.GetComponentInChildren<CameraLockArea>(true) != null ||
+            target.GetComponentInChildren<TransitionPoint>(true) != null)
+            return false;
+        var childPickups = target.GetComponentsInChildren<CollectableItemPickup>(true);
+        if (childPickups.Length != 0)
+        {
+            for (int i = 0; i < childPickups.Length; i++)
+                if (WorldAuxRuntime.IsQuestCappedPickup(childPickups[i])) return false;
+            rewardPickup = true;
+        }
+        foreach (var childTransform in target.GetComponentsInChildren<Transform>(true))
+            if (childTransform != null && IsGateName(childTransform.name)) return false;
+        foreach (var fsm in target.GetComponentsInChildren<PlayMakerFSM>(true))
+            if (fsm != null && fsm.FsmName == "BG Control") return false;
+        return rewardPickup ||
+               target.GetComponentInChildren<DamageHero>(true) != null ||
+               target.GetComponentInChildren<Collider2D>(true) != null ||
+               target.GetComponentInChildren<Renderer>(true) != null ||
+               target.GetComponentInChildren<ParticleSystem>(true) != null;
+    }
+
+    private static bool IsGateOrEntryBarrier(Transform transform)
+    {
+        for (var cur = transform; cur != null; cur = cur.parent)
+        {
+            if (IsGateName(cur.name)) return true;
+            foreach (var fsm in cur.GetComponents<PlayMakerFSM>())
+                if (fsm != null && fsm.FsmName == "BG Control") return true;
+        }
+        return false;
+    }
+
+    private static bool IsGateName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        if (name.IndexOf("Gate", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (name.IndexOf("Hatch", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (name.IndexOf("Door", StringComparison.OrdinalIgnoreCase) >= 0 &&
+            name.IndexOf("Trapdoor", StringComparison.OrdinalIgnoreCase) < 0)
+            return true;
+        return false;
+    }
+
+    internal static void Apply(WorldAuxPacket packet)
+    {
+        if (packet.Kind != WorldAuxKind.StageState || string.IsNullOrEmpty(packet.Prefab)) return;
+        var target = ResolveTarget(packet.Prefab);
+        if (target == null) return;
+        if (WorldCombat.IsOwnedByBoundActor(target)) return;
+        bool isRewardPickup = target.GetComponent<CollectableItemPickup>() != null ||
+            target.GetComponentInChildren<CollectableItemPickup>(true) != null;
+        if (isRewardPickup && (packet.Outcome != StageActive || !packet.PersistentDrop)) return;
+
+        replaying = true;
+        try
+        {
+            switch (packet.Outcome)
+            {
+                case StageActive:
+                    if (packet.SemiPersistent && packet.PersistentDrop)
+                        ApplyPoseIfMoved(target, packet);
+                    if (target.gameObject.activeSelf != packet.PersistentDrop)
+                    {
+                        target.gameObject.SetActive(packet.PersistentDrop);
+                        if (isRewardPickup)
+                            log?.Invoke($"[boss-stage] activated reward-pickup path={packet.Prefab} scene={packet.Scene}");
+                    }
+                    break;
+                case StageCollider:
+                    if (target.GetComponent<Collider2D>() is { } col && col.enabled != packet.PersistentDrop)
+                        col.enabled = packet.PersistentDrop;
+                    if (!packet.PersistentDrop &&
+                        target.name.IndexOf("Challenge Region", StringComparison.OrdinalIgnoreCase) >= 0)
+                        DisableChallengeRegion(target);
+                    break;
+                case StageRenderer:
+                    if (target.GetComponent<MeshRenderer>() is { } mr && mr.enabled != packet.PersistentDrop)
+                        mr.enabled = packet.PersistentDrop;
+                    break;
+                case StageParticlePlay:
+                    if (packet.SemiPersistent) ApplyPoseIfMoved(target, packet);
+                    if (target.GetComponent<ParticleSystem>() is { } playPs)
+                    {
+                        int emitCount = (int)Math.Round(packet.ScaleX);
+                        if (emitCount > 0) playPs.Emit(Mathf.Clamp(emitCount, 1, 100));
+                        else
+                        {
+                            if (packet.PersistentDrop && playPs.isPlaying) playPs.Stop();
+                            playPs.Play();
+                        }
+                        LogVfxSample("particle-play", packet);
+                    }
+                    break;
+                case StageParticleStop:
+                    if (target.GetComponent<ParticleSystem>() is { } stopPs && stopPs.isPlaying)
+                    {
+                        stopPs.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+                        LogVfxSample("particle-stop", packet);
+                    }
+                    break;
+                case StageParticleEmission:
+                    if (packet.SemiPersistent && packet.PersistentDrop) ApplyPoseIfMoved(target, packet);
+                    if (target.GetComponent<ParticleSystem>() is { } emPs)
+                    {
+                        var emission = emPs.emission;
+                        if (emission.enabled != packet.PersistentDrop) emission.enabled = packet.PersistentDrop;
+                        LogVfxSample("particle-emission", packet);
+                    }
+                    break;
+                case StageParticleChildrenPlay:
+                    if (packet.SemiPersistent) ApplyPoseIfMoved(target, packet);
+                    foreach (var childPs in target.GetComponentsInChildren<ParticleSystem>(false))
+                    {
+                        if (childPs == null) continue;
+                        if (packet.PersistentDrop && childPs.isPlaying) childPs.Stop();
+                        childPs.Play();
+                    }
+                    LogVfxSample("particle-children-play", packet);
+                    break;
+                case StageParticleChildrenStop:
+                    foreach (var childPs in target.GetComponentsInChildren<ParticleSystem>(false))
+                        if (childPs != null && childPs.isPlaying) childPs.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+                    LogVfxSample("particle-children-stop", packet);
+                    break;
+                case StageParticleChildrenEmission:
+                    if (packet.SemiPersistent && packet.PersistentDrop) ApplyPoseIfMoved(target, packet);
+                    foreach (var childPs in target.GetComponentsInChildren<ParticleSystem>(false))
+                    {
+                        if (childPs == null) continue;
+                        var emission = childPs.emission;
+                        if (emission.enabled != packet.PersistentDrop) emission.enabled = packet.PersistentDrop;
+                    }
+                    LogVfxSample("particle-children-emission", packet);
+                    break;
+                case StageFadeGroup:
+                    if (packet.PersistentDrop)
+                    {
+                        if (target.GetComponent<FadeGroup>() is { } fg)
+                        {
+                            if (packet.ScaleX >= .5f) fg.FadeUp();
+                            else if (packet.SemiPersistent) fg.FadeDownFast();
+                            else fg.FadeDown();
+                            LogVfxSample("fade-group", packet);
+                        }
+                    }
+                    else if (nestedFadeBaseType != null && nestedFadeToMethod != null &&
+                             target.GetComponent(nestedFadeBaseType) is { } nfg)
+                    {
+                        nestedFadeToMethod.Invoke(nfg, new object?[]
+                        {
+                            Mathf.Clamp01(packet.ScaleX), Mathf.Clamp(packet.ScaleY, 0f, 30f), null, false, null
+                        });
+                        LogVfxSample("nested-fade", packet);
+                    }
+                    break;
+            }
+        }
+        finally { replaying = false; }
+    }
+
+    private static void DisableChallengeRegion(Transform target)
+    {
+        foreach (var childCol in target.GetComponentsInChildren<Collider2D>(true))
+            if (childCol != null) childCol.enabled = false;
+        if (target.gameObject.activeSelf)
+            target.gameObject.SetActive(false);
+        if (HeroController.UnsafeInstance is { } hero)
+        {
+            foreach (var fsm in hero.GetComponents<PlayMakerFSM>())
+            {
+                if (fsm != null && fsm.FsmName == "Silk Specials" &&
+                    fsm.FsmVariables.FindFsmBool("In Challenge Region") is { } inRegion)
+                    inRegion.Value = false;
+            }
+        }
+    }
+
+    private static void ApplyPoseIfMoved(Transform target, WorldAuxPacket packet)
+    {
+        var pos = new Vector3(packet.X, packet.Y, packet.Z);
+        if ((target.position - pos).sqrMagnitude > .0004f) target.position = pos;
+        var rot = Quaternion.Euler(0f, 0f, packet.Angle);
+        if (Quaternion.Angle(target.rotation, rot) > .25f) target.rotation = rot;
+    }
+
+    private static void LogVfxSample(string kind, WorldAuxPacket packet)
+    {
+        if (loggedVfxInVisit >= 8) return;
+        loggedVfxInVisit++;
+        log?.Invoke($"[boss-stage] applied {kind} path={packet.Prefab} scene={packet.Scene}");
+    }
+
+    private static Transform? ResolveTarget(string path)
+    {
+        if (resolvedTargets.TryGetValue(path, out var cached))
+        {
+            if (cached != null) return cached;
+            if (ReferenceEquals(cached, null)) return null;
+        }
+        Transform? found = null;
+        string lookup = path;
+        string? sceneFilter = null;
+        if (path.StartsWith("$scene:", StringComparison.Ordinal))
+        {
+            int slash = path.IndexOf('/');
+            if (slash > 7)
+            {
+                sceneFilter = path.Substring(7, slash - 7);
+                lookup = path.Substring(slash + 1);
+            }
+        }
+        int firstSlash = lookup.IndexOf('/');
+        string rootToken = firstSlash > 0 ? lookup.Substring(0, firstSlash) : lookup;
+        foreach (var root in CombatSceneObjects.Roots())
+        {
+            if (root == null) continue;
+            if (sceneFilter != null && root.scene.name != sceneFilter) continue;
+            if (TransformPath.PathOf(root.transform) != rootToken) continue;
+            found = TransformPath.Find(root.transform, lookup);
+            if (found != null) break;
+        }
+        if (resolvedTargets.Count < 512) resolvedTargets[path] = found;
+        return found;
+    }
+}
+#endif

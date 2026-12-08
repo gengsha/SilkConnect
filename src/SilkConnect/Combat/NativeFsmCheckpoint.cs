@@ -334,19 +334,31 @@ internal static class NativeFsmCheckpoint
                 string name = action.GetType().FullName ?? "";
                 bool wait = name is "HutongGames.PlayMaker.Actions.Tk2dPlayAnimationWait" or "HutongGames.PlayMaker.Actions.Tk2dPlayAnimationWaitV2";
                 bool events = name is "HutongGames.PlayMaker.Actions.Tk2dPlayAnimationWithEvents" or "HutongGames.PlayMaker.Actions.Tk2dPlayAnimationWithEventsV2" or "HutongGames.PlayMaker.Actions.Tk2dPlayAnimationWithEventsV3";
-                if (!wait && !events) continue;
-                var animator = AccessTools.Field(action.GetType(), wait ? "sprite" : "_sprite")?.GetValue(action) as tk2dSpriteAnimator;
+                bool watch = name is "HutongGames.PlayMaker.Actions.Tk2dWatchAnimationEvents" or "HutongGames.PlayMaker.Actions.Tk2dWatchAnimationEventsV2" or "HutongGames.PlayMaker.Actions.Tk2dWatchAnimationEventsV3";
+                if (!wait && !events && !watch) continue;
+                var actionType = action.GetType();
+                var animator = AccessTools.Field(actionType, wait ? "sprite" : "_sprite")?.GetValue(action) as tk2dSpriteAnimator;
                 if (animator == null) continue;
-                AccessTools.Field(action.GetType(), "expectedClip")?.SetValue(action, animator.CurrentClip);
-                AccessTools.Field(action.GetType(), "hasExpectedClip")?.SetValue(action, animator.CurrentClip != null);
-                if (wait || AccessTools.Field(action.GetType(), "animationCompleteEvent")?.GetValue(action) != null)
+                if (!watch)
+                {
+                    AccessTools.Field(actionType, "expectedClip")?.SetValue(action, animator.CurrentClip);
+                    AccessTools.Field(actionType, "hasExpectedClip")?.SetValue(action, animator.CurrentClip != null);
+                }
+                else if (name == "HutongGames.PlayMaker.Actions.Tk2dWatchAnimationEventsV3")
+                {
+                    var currentClipField = AccessTools.Field(actionType, "_currentClip");
+                    if (currentClipField != null && currentClipField.GetValue(action) == null)
+                        currentClipField.SetValue(action, animator.CurrentClip);
+                }
+                bool wantsComplete = wait || AccessTools.Field(actionType, "animationCompleteEvent")?.GetValue(action) != null;
+                if (wantsComplete)
                     animator.AnimationCompleted += (Action<tk2dSpriteAnimator, tk2dSpriteAnimationClip>)Delegate.CreateDelegate(typeof(Action<tk2dSpriteAnimator, tk2dSpriteAnimationClip>), action, "AnimationCompleteDelegate");
-                if (events && AccessTools.Field(action.GetType(), "animationTriggerEvent")?.GetValue(action) != null)
+                if ((events || watch) && AccessTools.Field(actionType, "animationTriggerEvent")?.GetValue(action) != null)
                     animator.AnimationEventTriggered += (Action<tk2dSpriteAnimator, tk2dSpriteAnimationClip, int>)Delegate.CreateDelegate(typeof(Action<tk2dSpriteAnimator, tk2dSpriteAnimationClip, int>), action, "AnimationEventDelegate");
                 // Completion may occur while the ready acknowledgement is in
                 // flight. Only the promoted owner resumes this already-ended
                 // authored Once animation; arbitrary Stop never implies Finish.
-                if ((wait || AccessTools.Field(action.GetType(), "animationCompleteEvent")?.GetValue(action) != null) &&
+                if (wantsComplete &&
                     !animator.Playing && animator.CurrentClip is { } clip && clip.wrapMode == tk2dSpriteAnimationClip.WrapMode.Once &&
                     animator.CurrentFrame >= clip.frames.Length - 1)
                 {

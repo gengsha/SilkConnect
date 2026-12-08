@@ -205,8 +205,7 @@ internal sealed partial class RoomServer
             case CombatKind.WorldImpact or CombatKind.WorldDeathEffect when ledger.Ready && ledger.Owns(member, packet.Epoch) &&
                 ledger.IsLive(packet.Entity, packet.Lifecycle) && AcceptCombatPresentation(entry, packet):
                 foreach (var recipient in entries)
-                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene &&
-                        (encounter == null || encounter.HasEntered(Participant(recipient.Key, recipient.Value))))
+                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
                         SendWorld(recipient.Key, recipient.Value, ledger, packet);
                 break;
             case CombatKind.WorldAudio when ledger.Ready && ledger.Owns(member, packet.Epoch) && ledger.IsLive(packet.Entity, packet.Lifecycle):

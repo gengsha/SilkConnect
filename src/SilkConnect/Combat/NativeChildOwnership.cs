@@ -30,6 +30,7 @@ internal static class NativeChildOwnership
     }
     private static readonly ConditionalWeakTable<Transform, Graph> graphs = new();
     private static readonly ConditionalWeakTable<Transform, Link> links = new();
+    private static readonly ConditionalWeakTable<Transform, string> detachedStagePaths = new();
     internal static Transform? DetachedOwner(Transform child)
     {
         for (var current = child; current != null; current = current.parent)
@@ -55,6 +56,22 @@ internal static class NativeChildOwnership
     internal static void BeforeParentChange(Transform child)
     {
         if (child == null || Room.RoomPlugin.Client?.IsConnected != true) return;
+        // Preserve authored scene paths for pre-placed reward pickups (or their wrapper chunks)
+        // before FlingSelf / SetParent(null) detaches them to scene root, even when there is no
+        // ancestor HealthManager (e.g. Boss Scene Trobbio / Item Spawn / Item Chunk).
+        if (child.parent != null && child.GetComponentInParent<HeroController>(true) == null)
+        {
+            if (child.GetComponentInChildren<CollectableItemPickup>(true) != null)
+            {
+                if (!detachedStagePaths.TryGetValue(child, out _))
+                    detachedStagePaths.Add(child, CombatSceneObjects.PathOf(child));
+                foreach (var pickup in child.GetComponentsInChildren<CollectableItemPickup>(true))
+                {
+                    if (pickup != null && !detachedStagePaths.TryGetValue(pickup.transform, out _))
+                        detachedStagePaths.Add(pickup.transform, CombatSceneObjects.PathOf(pickup.transform));
+                }
+            }
+        }
         Transform? owner = null;
         for (var current = child.parent; current != null; current = current.parent)
         {
@@ -63,6 +80,13 @@ internal static class NativeChildOwnership
         }
         if (owner == null || WorldCombat.IsLocalBossNode(child)) return;
         Register(owner, child);
+        WorldCombat.InvalidateDispatchCache();
+    }
+    internal static string AuthoredStagePathOf(Transform child)
+    {
+        if (child != null && detachedStagePaths.TryGetValue(child, out string? saved) && !string.IsNullOrEmpty(saved))
+            return saved;
+        return child != null ? PathOf(child) : "";
     }
     internal static void ObserveTree(Transform root)
     {

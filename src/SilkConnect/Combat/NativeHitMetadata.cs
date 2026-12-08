@@ -50,16 +50,26 @@ internal static class NativeHitMetadata
         .Select(field => new ScalarField(field)).ToArray();
     private static readonly HashSet<string> ScalarNames = new(Fields.Select(field => field.Field.Name), StringComparer.Ordinal);
     private static readonly HashSet<string> AssetFields = new(StringComparer.Ordinal) { "Tool", "Imbuement", "SlashEffects" };
-    private static readonly Dictionary<string, NailImbuementConfig> imbuements = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, GameObject> effects = new(StringComparer.Ordinal);
-    private static T? Asset<T>(string name, Dictionary<string, T> cache) where T : UnityEngine.Object
+    private static readonly Dictionary<string, NailImbuementConfig?> imbuements = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, GameObject?> effects = new(StringComparer.Ordinal);
+    private static float nextAssetRescan;
+    private static T? Asset<T>(string name, Dictionary<string, T?> cache) where T : UnityEngine.Object
     {
         if (name.Length == 0) return null;
-        if (cache.TryGetValue(name, out var found) && found != null) return found;
-        var candidates = Resources.FindObjectsOfTypeAll<T>().Where(item => item.name == name &&
-            (item is not GameObject go || !go.scene.IsValid())).ToArray();
-        if (candidates.Length == 0) return null;
-        return cache[name] = candidates[0];
+        if (cache.TryGetValue(name, out var found))
+        {
+            if (found != null || Time.unscaledTime < nextAssetRescan) return found;
+        }
+        nextAssetRescan = Time.unscaledTime + 5f;
+        T? match = null;
+        foreach (var item in Resources.FindObjectsOfTypeAll<T>())
+        {
+            if (item == null || item.name != name) continue;
+            if (item is GameObject go && go.scene.IsValid()) continue;
+            match = item;
+            break;
+        }
+        return cache[name] = match;
     }
     private static bool Scalar(Type type) => type.IsEnum || type == typeof(bool) || type == typeof(int) || type == typeof(float);
     private static JObject Parse(string data)

@@ -130,11 +130,12 @@ internal sealed class BattleEncounter
         Patch(harmony, typeof(ObjectPool), "RemoveSpawnedObject", nameof(BeforeRecycle), arguments: new[] { typeof(GameObject) });
         var dispatch = new HarmonyMethod(typeof(BattleEncounter), nameof(BeginAttackDispatch));
         var endDispatch = new HarmonyMethod(typeof(BattleEncounter), nameof(EndAttackDispatch));
-        foreach (string method in new[] { "Update", "FixedUpdate", "LateUpdate", "Event", "SetState" })
+        foreach (string method in new[] { "Update", "FixedUpdate", "LateUpdate", "Event", "ProcessEvent", "SetState" })
         {
             var arguments = method switch
             {
                 "Event" => new[] { typeof(FsmEvent) },
+                "ProcessEvent" => new[] { typeof(FsmEvent), typeof(FsmEventData) },
                 "SetState" => new[] { typeof(string) },
                 _ => Type.EmptyTypes
             };
@@ -329,6 +330,7 @@ internal sealed class BattleEncounter
     internal bool OwnsEnemy(HealthManager health) => enemyIds.ContainsKey(health);
     internal bool CanSimulate => authority && admitted && !dead && state?.Phase < EncounterPhase.Settling;
     internal bool HasEntered => admitted && !dead;
+    private bool HasRemoteActiveFight => hasBaseline && state is { Attempt: > 0, Phase: >= EncounterPhase.Fighting } && !authority;
     internal ulong Attempt => state?.Attempt ?? 0;
     internal EncounterPhase Phase => state?.Phase ?? EncounterPhase.Idle;
     internal ulong CurrentEpoch => epoch;
@@ -366,11 +368,11 @@ internal sealed class BattleEncounter
     }
 
     internal bool AllowsEnemyUpdate(Fsm fsm) => applying || !enemyMachines.TryGetValue(fsm, out int id) ||
-        IsNativeEntryActor(id) && Definition.Enemy(id).Wave > appliedWave ||
+        IsNativeEntryActor(id) && Definition.Enemy(id).Wave > appliedWave && !HasRemoteActiveFight ||
         authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
 
     internal bool AllowsEnemyUpdate(HealthManager health) => applying || !enemyIds.TryGetValue(health, out int id) ||
-        IsNativeEntryActor(id) && Definition.Enemy(id).Wave > appliedWave ||
+        IsNativeEntryActor(id) && Definition.Enemy(id).Wave > appliedWave && !HasRemoteActiveFight ||
         authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
 
     internal void ObserveControllerWake(Fsm machine, string wakeEvent)
@@ -633,6 +635,12 @@ internal sealed class BattleEncounter
                 battle.StartCoroutine(CheckCompletion(battle));
         }
         var snapshot = state;
+        if (HasRemoteActiveFight && !entryRequested && !admitted && IsAtLateJoinEntry(hero))
+        {
+            entryRequested = true;
+            nextRequest = 0;
+            log($"[encounter] late.entry visit={visit} hero={hero.transform.position} controller={Definition.Id}");
+        }
         if (entryRequested && !admitted)
         {
             if (snapshot?.Phase == EncounterPhase.Completed) admitted = true;
@@ -669,7 +677,15 @@ internal sealed class BattleEncounter
             finally { allowNativeStart = false; }
             nativeStarted = true;
         }
-        if (!(bool)Started.GetValue(battle) && !nativeEnding && snapshot.Phase < EncounterPhase.Settling) return;
+        if (!(bool)Started.GetValue(battle) && !nativeEnding && snapshot.Phase < EncounterPhase.Settling)
+        {
+            if (!authority && !pendingOwner)
+            {
+                ApplySnapshot(snapshot);
+                ApplyPendingPoses(snapshot);
+            }
+            return;
+        }
         if (!authority)
         {
             ApplySnapshot(snapshot);
@@ -712,6 +728,31 @@ internal sealed class BattleEncounter
         }
 
         static int remaining(EncounterSnapshot current) => current.Hp.Count(hp => hp > 0);
+    }
+
+    private bool IsAtLateJoinEntry(HeroController hero) => IsAtNativeTrigger() || IsInsideGateBounds(hero);
+
+    private bool IsInsideGateBounds(HeroController hero)
+    {
+        if (gateColliders.Length < 2) return false;
+        float minX = float.PositiveInfinity, maxX = float.NegativeInfinity;
+        float minY = float.PositiveInfinity, maxY = float.NegativeInfinity;
+        int valid = 0;
+        for (int i = 0; i < gateColliders.Length; i++)
+        {
+            var gate = gateColliders[i];
+            if (gate == null) continue;
+            var pos = gate.transform.position;
+            if (pos.x < minX) minX = pos.x;
+            if (pos.x > maxX) maxX = pos.x;
+            if (pos.y < minY) minY = pos.y;
+            if (pos.y > maxY) maxY = pos.y;
+            valid++;
+        }
+        if (valid < 2 || maxX - minX < 3f) return false;
+        var heroPos = hero.transform.position;
+        return heroPos.x > minX + 0.5f && heroPos.x < maxX - 0.5f &&
+            heroPos.y >= minY - 6f && heroPos.y <= maxY + 12f;
     }
 
     private void RunQueuedWave(byte index)
@@ -850,7 +891,7 @@ internal sealed class BattleEncounter
             if (actor.Health == null || actor.Health.isDead || !actor.WasAlive) continue;
             var body = actor.Body;
             bool maySimulate = authority && admitted && Definition.Enemy(i).Wave <= Math.Max(appliedWave, runningQueue) ||
-                IsNativeEntryActor(i) && Definition.Enemy(i).Wave > appliedWave;
+                IsNativeEntryActor(i) && Definition.Enemy(i).Wave > appliedWave && !HasRemoteActiveFight;
             if (!maySimulate && (!actor.Frozen || Time.unscaledTime >= actor.NextSuspend))
             {
                 if (!actor.Frozen) EndInterruptedEntryRoar(i);

@@ -59,6 +59,21 @@ internal static class DynamicHealthRuntime
         {
             harmony.Patch(extraHit, prefix: new HarmonyMethod(typeof(DynamicHealthRuntime), nameof(BeforeApplyExtraDamageHit)));
         }
+        var setHp = AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.SetHP), "OnEnter", Type.EmptyTypes);
+        if (setHp != null)
+        {
+            harmony.Patch(setHp, postfix: new HarmonyMethod(typeof(DynamicHealthRuntime), nameof(AfterSetHpAction)));
+        }
+    }
+
+    private static void AfterSetHpAction(HutongGames.PlayMaker.Actions.SetHP __instance)
+    {
+        if (__instance == null || __instance.hp == null || __instance.hp.IsNone) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.target);
+        var health = target != null ? target.GetComponent<HealthManager>() : null;
+        if (health == null || CombatRuntime.IsManagedReplica(health)) return;
+        budgets.Remove(health);
+        WorldCombat.NotifyAuthorityHealthReset(health);
     }
 
     internal static void Uninstall()

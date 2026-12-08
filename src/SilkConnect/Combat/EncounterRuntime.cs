@@ -81,7 +81,10 @@ internal sealed class EncounterRuntime
     internal void RegisterEnemy(HealthManager health, BattleEncounter owner)
     {
         if (!enemyOwners.TryGetValue(health, out var prior) || IndexOf(owner) < IndexOf(prior))
+        {
             enemyOwners[health] = owner;
+            WorldCombat.InvalidateDispatchCache();
+        }
     }
 
     internal void RegisterMachine(Fsm fsm, BattleEncounter owner)
@@ -92,6 +95,7 @@ internal sealed class EncounterRuntime
             machineOwners.Remove(fsm);
         }
         machineOwners.Add(fsm, owner);
+        WorldCombat.InvalidateDispatchCache();
     }
 
     private int IndexOf(BattleEncounter owner) => Array.IndexOf(controllers, owner);
@@ -115,26 +119,77 @@ internal sealed class EncounterRuntime
     internal BattleEncounter? StartingWave(BattleWave wave) => controllers.FirstOrDefault(candidate => candidate.IsStarting(wave));
     internal bool AllowsEnemyUpdate(Fsm fsm) => ForEnemyMachine(fsm)?.AllowsEnemyUpdate(fsm) ?? true;
     internal int Visit => visit;
-    internal bool OwnsAuthority(HealthManager health) => controllers.Any(controller => controller.OwnsAuthority(health));
-    internal bool Contains(HealthManager health) => controllers.Any(controller => controller.OwnsEnemy(health));
-    internal BattleEncounter? ForEnemy(HealthManager health) => controllers.FirstOrDefault(controller => controller.OwnsEnemy(health));
-    internal BattleEncounter? ById(ushort id) => controllers.FirstOrDefault(controller => controller.Definition.Id == id);
+    internal bool OwnsAuthority(HealthManager health)
+    {
+        for (int i = 0; i < controllers.Length; i++) if (controllers[i].OwnsAuthority(health)) return true;
+        return false;
+    }
+    internal bool Contains(HealthManager health)
+    {
+        if (enemyOwners.ContainsKey(health)) return true;
+        for (int i = 0; i < controllers.Length; i++) if (controllers[i].OwnsEnemy(health)) return true;
+        return false;
+    }
+    internal BattleEncounter? ForEnemy(HealthManager health)
+    {
+        if (enemyOwners.TryGetValue(health, out var cached)) return cached;
+        for (int i = 0; i < controllers.Length; i++) if (controllers[i].OwnsEnemy(health)) return controllers[i];
+        return null;
+    }
+    internal BattleEncounter? ById(ushort id)
+    {
+        for (int i = 0; i < controllers.Length; i++) if (controllers[i].Definition.Id == id) return controllers[i];
+        return null;
+    }
     internal (ulong Epoch, ulong Attempt, EncounterPhase Phase, bool Entered, bool Simulating)? StateFor(ushort id)
     {
         if (ById(id) is { } battle) return (battle.CurrentEpoch, battle.Attempt, battle.Phase, battle.HasEntered, battle.CanSimulate);
-        if (bosses.FirstOrDefault(boss => boss.Id == id) is { } native) return (native.Epoch, native.Attempt, native.Phase, native.HasEntered, native.CanSimulate);
+        for (int i = 0; i < bosses.Length; i++)
+            if (bosses[i].Id == id) { var native = bosses[i]; return (native.Epoch, native.Attempt, native.Phase, native.HasEntered, native.CanSimulate); }
         return null;
     }
-    internal bool CompletesThroughActorDeath(ushort id, string path) => bosses.Any(boss => boss.Id == id &&
-        boss.Profile.CompletesThroughActorDeath && boss.Profile.Encounter.ControllerPath == path);
-    internal bool IsBossScope(ushort id) => bosses.Any(boss => boss.Id == id);
-    internal NativeBossEncounter? ForBossGate(Fsm machine) => bosses.FirstOrDefault(boss => boss.OwnsGate(machine));
-    internal NativeBossEncounter? ForBossMachine(Fsm machine) => bosses.FirstOrDefault(boss => boss.Owns(machine));
+    internal bool CompletesThroughActorDeath(ushort id, string path)
+    {
+        for (int i = 0; i < bosses.Length; i++)
+            if (bosses[i].Id == id && bosses[i].Profile.CompletesThroughActorDeath && bosses[i].Profile.Encounter.ControllerPath == path) return true;
+        return false;
+    }
+    internal bool IsBossScope(ushort id)
+    {
+        for (int i = 0; i < bosses.Length; i++) if (bosses[i].Id == id) return true;
+        return false;
+    }
+    internal NativeBossEncounter? ForBossGate(Fsm machine)
+    {
+        for (int i = 0; i < bosses.Length; i++) if (bosses[i].OwnsGate(machine)) return bosses[i];
+        return null;
+    }
+    internal NativeBossEncounter? ForBossMachine(Fsm machine)
+    {
+        for (int i = 0; i < bosses.Length; i++) if (bosses[i].Owns(machine)) return bosses[i];
+        return null;
+    }
     internal ushort BossScope => bosses.Length == 1 ? bosses[0].Id : (ushort)0;
-    internal bool AwaitingBossEntry(ushort id) => bosses.FirstOrDefault(boss => boss.Id == id)?.AwaitingNativeEntry == true;
-    internal bool UsesLocalAftermathAudio(PlayMakerFSM machine) => bosses.Any(boss => boss.OwnsAftermathAudio(machine));
-    internal bool BossWithQuietAftermath(Fsm machine) => bosses.Any(boss => boss.QuietAftermath(machine));
-    internal bool IsLocalBossNode(Transform target) => bosses.Any(boss => boss.IsLocalNode(target));
+    internal bool AwaitingBossEntry(ushort id)
+    {
+        for (int i = 0; i < bosses.Length; i++) if (bosses[i].Id == id) return bosses[i].AwaitingNativeEntry;
+        return false;
+    }
+    internal bool UsesLocalAftermathAudio(PlayMakerFSM machine)
+    {
+        for (int i = 0; i < bosses.Length; i++) if (bosses[i].OwnsAftermathAudio(machine)) return true;
+        return false;
+    }
+    internal bool BossWithQuietAftermath(Fsm machine)
+    {
+        for (int i = 0; i < bosses.Length; i++) if (bosses[i].QuietAftermath(machine)) return true;
+        return false;
+    }
+    internal bool IsLocalBossNode(Transform target)
+    {
+        for (int i = 0; i < bosses.Length; i++) if (bosses[i].IsLocalNode(target)) return true;
+        return false;
+    }
     internal IEnumerable<(ushort Id, GameObject Object)> SimulationRoots(IEnumerable<GameObject> roots)
     {
         var available = roots.ToArray();

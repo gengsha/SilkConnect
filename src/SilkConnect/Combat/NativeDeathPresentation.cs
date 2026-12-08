@@ -45,7 +45,10 @@ internal static class NativeDeathPresentation
     private static void EmitLive(EnemyDeathEffects effects, GameObject? corpse)
     {
         if (effects.GetComponent<HealthManager>() is { } health && health != null && DeathEffects(health) == effects)
+        {
             CombatRuntime.ObserveDeathEffect(health, effects.SkipKillFreeze);
+            BossOutcomeSync.ObserveAuthoritativeDeathEffects(effects, health);
+        }
         Emit(effects, corpse);
     }
 

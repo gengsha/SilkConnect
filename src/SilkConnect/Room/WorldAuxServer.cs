@@ -14,6 +14,9 @@ internal sealed partial class RoomServer
     private readonly Dictionary<string, HashSet<(string Session, int Slot)>> auxiliaryAudience = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<(string Session, int Slot)>> auxiliaryReceipts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, WorldAuxPacket> outcomes = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Scene, byte Subtype), WorldAuxPacket> sceneCues = new();
+    private readonly Dictionary<string, WorldAuxPacket> journalAwards = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Scene, string StageKey, byte Subtype), WorldAuxPacket> stageStates = new();
     private WorldCombatLedger? AuxiliaryWorld(Entry entry, WorldAuxPacket packet)
     {
         if (packet.Scope == 0) return worlds.TryGetValue(entry.Visit.Scene, out var world) ? world : null;
@@ -64,6 +67,53 @@ internal sealed partial class RoomServer
                     { audience.Add((recipient.Value.Session, recipient.Value.ProgressSlot)); SendAuxiliary(recipient.Key, recipient.Value, grant); }
                 auxiliaryAudience[grant.Id] = audience;
                 log($"[world-drop] committed id={grant.Id} source={grant.Source} item={grant.Item} recipients={audience.Count}");
+                return;
+            }
+            if (packet.Kind == WorldAuxKind.SceneCue)
+            {
+                if (!ledger.Owns(Participant(id, entry), packet.Epoch)) return;
+                var acceptedCue = packet.Copy();
+                acceptedCue.Scene = entry.Visit.Scene;
+                // Stateful BGM cues (1=MusicCue, 2=AudioSnapshot) are retained per scene for late-join replay.
+                // Transient cues (3=CameraShake, 4=ScreenFlash, 5=ScreenFlashBomb, 6=AudioStop) forward live only.
+                if (acceptedCue.Outcome is 1 or 2)
+                    sceneCues[(entry.Visit.Scene, acceptedCue.Outcome)] = acceptedCue;
+                foreach (var recipient in entries)
+                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
+                        SendAuxiliary(recipient.Key, recipient.Value, acceptedCue);
+                return;
+            }
+            if (packet.Kind == WorldAuxKind.JournalAward)
+            {
+                if (!ledger.Owns(Participant(id, entry), packet.Epoch)) return;
+                if (journalAwards.ContainsKey(packet.Id) || journalAwards.Count >= 256) return;
+                var acceptedAward = packet.Copy();
+                acceptedAward.Scene = entry.Visit.Scene;
+                journalAwards[acceptedAward.Id] = acceptedAward;
+                foreach (var recipient in entries)
+                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
+                        SendAuxiliary(recipient.Key, recipient.Value, acceptedAward);
+                return;
+            }
+            if (packet.Kind == WorldAuxKind.StageState)
+            {
+                if (!ledger.Owns(Participant(id, entry), packet.Epoch)) return;
+                // Retain stateful stage mutations (Active=1, Collider=3, Renderer=4,
+                // ParticleEmission=7, ParticleChildrenEmission=10, FadeGroup=11) for late-join replay.
+                // Transient particle pulses (5, 6, 8, 9) forward live only without occupying cache slots.
+                if (packet.Outcome is 1 or 3 or 4 or 7 or 10 or 11)
+                {
+                    var stageKey = (entry.Visit.Scene, packet.Prefab, packet.Outcome);
+                    if (stageStates.Count < 128 || stageStates.ContainsKey(stageKey))
+                    {
+                        var acceptedStage = packet.Copy();
+                        acceptedStage.Scene = entry.Visit.Scene;
+                        stageStates[stageKey] = acceptedStage;
+                    }
+                }
+                foreach (var recipient in entries)
+                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
+                        SendAuxiliary(recipient.Key, recipient.Value, packet);
                 return;
             }
             if (!ledger.Owns(Participant(id, entry), packet.Epoch) || !ledger.TryGet(packet.Source, out var source) ||
@@ -142,6 +192,30 @@ internal sealed partial class RoomServer
             if (ledger != null) packet.Epoch = ledger.Epoch;
             SendAuxiliary(id, entry, packet);
         }
+        foreach (var pair in sceneCues)
+        {
+            if (pair.Key.Scene != entry.Visit.Scene) continue;
+            var packet = pair.Value.Copy();
+            var ledger = AuxiliaryWorld(entry, packet);
+            if (ledger != null) packet.Epoch = ledger.Epoch;
+            SendAuxiliary(id, entry, packet);
+        }
+        foreach (var fact in journalAwards.Values)
+        {
+            if (fact.Scene != entry.Visit.Scene) continue;
+            var packet = fact.Copy();
+            var ledger = AuxiliaryWorld(entry, packet);
+            if (ledger != null) packet.Epoch = ledger.Epoch;
+            SendAuxiliary(id, entry, packet);
+        }
+        foreach (var pair in stageStates)
+        {
+            if (pair.Key.Scene != entry.Visit.Scene) continue;
+            var packet = pair.Value.Copy();
+            var ledger = AuxiliaryWorld(entry, packet);
+            if (ledger != null) packet.Epoch = ledger.Epoch;
+            SendAuxiliary(id, entry, packet);
+        }
     }
     private void ClearAuxiliaryScene(string scene)
     {
@@ -149,6 +223,12 @@ internal sealed partial class RoomServer
         foreach (var pair in auxiliary)
             if (pair.Value.Scene == scene && pair.Value.Kind != WorldAuxKind.Grant) remove.Add(pair.Key);
         foreach (var key in remove) auxiliary.Remove(key);
+        var removeCues = new List<(string, byte)>();
+        foreach (var key in sceneCues.Keys) if (key.Scene == scene) removeCues.Add(key);
+        foreach (var key in removeCues) sceneCues.Remove(key);
+        var removeStages = new List<(string, string, byte)>();
+        foreach (var key in stageStates.Keys) if (key.Scene == scene) removeStages.Add(key);
+        foreach (var key in removeStages) stageStates.Remove(key);
     }
 }
 #endif

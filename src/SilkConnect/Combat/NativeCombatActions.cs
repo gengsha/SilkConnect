@@ -15,8 +15,13 @@ namespace SilkConnect.Combat;
 // rerun its waits, variables, branching and callbacks on the visitor.
 internal static class NativeCombatActions
 {
-    private static readonly Dictionary<string, AudioClip> clips = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, AudioClip?> clips = new(StringComparer.Ordinal);
+    private static bool clipsScanned;
     private static float nextClipScan;
+    private const int AudioPoolSize = 16;
+    private static GameObject? audioPoolRoot;
+    private static readonly AudioSource[] audioPool = new AudioSource[AudioPoolSize];
+    private static int audioPoolCursor;
 
     internal static void Install(Harmony harmony)
     {
@@ -93,31 +98,80 @@ internal static class NativeCombatActions
     internal static bool ValidAudio(CombatPacket packet) => packet.HitData.Length is > 0 and <= 256 &&
         packet.VelocityX is > 0 and <= 3 && packet.VelocityY is > 0 and <= 1;
 
+    private static AudioSource RentAudioSource(float x, float y)
+    {
+        if (audioPoolRoot == null)
+        {
+            audioPoolRoot = new GameObject("SilkConnect combat audio pool") { hideFlags = HideFlags.HideAndDontSave };
+            Object.DontDestroyOnLoad(audioPoolRoot);
+            Array.Clear(audioPool, 0, audioPool.Length);
+        }
+        for (int i = 0; i < AudioPoolSize; i++)
+        {
+            int slot = (audioPoolCursor + i) % AudioPoolSize;
+            var existing = audioPool[slot];
+            if (existing == null)
+            {
+                var child = new GameObject("AudioSlot_" + slot) { hideFlags = HideFlags.HideAndDontSave };
+                child.transform.SetParent(audioPoolRoot.transform, false);
+                existing = child.AddComponent<AudioSource>();
+                existing.spatialBlend = 1;
+                audioPool[slot] = existing;
+            }
+            if (!existing.isPlaying)
+            {
+                audioPoolCursor = (slot + 1) % AudioPoolSize;
+                existing.transform.position = new Vector3(x, y);
+                return existing;
+            }
+        }
+        int steal = audioPoolCursor;
+        audioPoolCursor = (audioPoolCursor + 1) % AudioPoolSize;
+        var stolen = audioPool[steal];
+        stolen.transform.position = new Vector3(x, y);
+        return stolen;
+    }
+
     internal static void Replay(CombatPacket packet)
     {
         if (!ValidAudio(packet) || AudioListener.volume == 0) return;
-        if (!clips.TryGetValue(packet.HitData, out var clip) || clip == null)
+        if (!clips.TryGetValue(packet.HitData, out var clip))
         {
-            if (Time.unscaledTime < nextClipScan) return;
-            nextClipScan = Time.unscaledTime + .5f;
+            if (clipsScanned && Time.unscaledTime < nextClipScan) return;
+            clipsScanned = true;
+            nextClipScan = Time.unscaledTime + 5f;
             clips.Clear();
-            foreach (var group in Resources.FindObjectsOfTypeAll<AudioClip>().GroupBy(candidate => candidate.name))
-                if (group.Count() == 1) clips.Add(group.Key, group.First());
-            if (!clips.TryGetValue(packet.HitData, out clip)) return;
+            foreach (var candidate in Resources.FindObjectsOfTypeAll<AudioClip>())
+            {
+                if (candidate == null) continue;
+                string name = candidate.name;
+                if (!clips.TryGetValue(name, out var prior)) clips.Add(name, candidate);
+                else if (prior != candidate) clips[name] = null;
+            }
+            if (!clips.TryGetValue(packet.HitData, out clip)) clips[packet.HitData] = null;
         }
-        var obj = new GameObject("SilkConnect combat audio") { hideFlags = HideFlags.DontSave };
-        obj.transform.position = new Vector3(packet.X, packet.Y);
-        var source = obj.AddComponent<AudioSource>();
-        source.spatialBlend = 1;
+        if (clip == null) return;
+        var source = RentAudioSource(packet.X, packet.Y);
         source.pitch = packet.VelocityX;
         source.volume = packet.VelocityY;
         source.PlayOneShot(clip);
-        Object.Destroy(obj, clip.length / source.pitch + .1f);
+    }
+
+    internal static void StopClip(string clipName)
+    {
+        if (string.IsNullOrEmpty(clipName)) return;
+        for (int i = 0; i < audioPool.Length; i++)
+        {
+            var source = audioPool[i];
+            if (source != null && source.isPlaying && source.clip != null && source.clip.name == clipName)
+                source.Stop();
+        }
     }
 
     internal static void Clear()
     {
         clips.Clear();
+        clipsScanned = false;
         nextClipScan = 0;
     }
 }

@@ -37,6 +37,11 @@ internal sealed class WorldAuxRuntime
     private readonly HashSet<string> appliedNativeCollects = new(StringComparer.Ordinal);
     private readonly Dictionary<(ulong Source, uint Life, ulong Epoch), uint> sourceSequences = new();
     private readonly WorldAuxOrder order = new();
+    private readonly Dictionary<string, (GameObject? Prefab, bool Ambiguous)> prefabIndex = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GameObject> visualTemplates = new(StringComparer.Ordinal);
+    private GameObject? templateHolder;
+    private float nextPrefabScan;
+    private bool prefabIndexBuilt, nativeCollectablesDirty = true;
     private SceneData? save;
     private int slot, visit;
     private string session = "";
@@ -70,6 +75,9 @@ internal sealed class WorldAuxRuntime
             AccessTools.Method(typeof(HealthManager), "SpawnItemDrop") })
             harmony.Patch(method, prefix: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(BeginDrop)),
                 finalizer: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(EndDrop)));
+        BossCueSync.Install(harmony, Send);
+        BossOutcomeSync.Install(harmony, Send, log);
+        BossStageSync.Install(harmony, Send, log);
     }
     private static void BeginDrop(Component __instance, out (Component? Source, PersistentEnemyItemDrop? Persistent) __state)
     {
@@ -102,9 +110,15 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
             machine.GetComponentInChildren<DamageHero>(true) == null &&
             machine.GetComponentInChildren<DamageEnemies>(true) == null;
     }
+    internal static void NotifyNativeDropActivity()
+    {
+        if (active is { } self) self.nativeCollectablesDirty = true;
+    }
+
     private void ScanNativeCollectables(WorldCombat runtime)
     {
-        if (Time.unscaledTime < nextNativeScan) return;
+        if (!nativeCollectablesDirty || Time.unscaledTime < nextNativeScan) return;
+        nativeCollectablesDirty = false;
         nextNativeScan = Time.unscaledTime + 1f;
         foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
         foreach (var machine in root.GetComponentsInChildren<PlayMakerFSM>(true))
@@ -123,6 +137,7 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
         self.Claim(entity); return false;
     }
     private static bool Classified(SavedItem? item) => item is CollectableItem collectable && collectable.UseQuestForCap != null;
+    internal static bool IsQuestCappedPickup(CollectableItemPickup? pickup) => pickup != null && Classified(pickup.Item);
     private static void ItemAssigned(CollectableItemPickup __instance)
     {
         if (restoring || active is not { } self || !self.room.IsConnected || dropSource == null || !Classified(__instance.Item)) return;
@@ -144,10 +159,14 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
     }
     internal static void ObserveVisual(GameObject obj, GameObject source, WorldCombat runtime)
     {
-        if (restoring || active is not { } self || obj == null || source == null || self.objects.ContainsKey(obj) || self.entities.Count >= 256 ||
-            obj.GetComponentInChildren<CollectableItemPickup>(true) != null || obj.GetComponentInChildren<HealthManager>(true) != null ||
+        if (restoring || active is not { } self || obj == null || source == null || self.objects.ContainsKey(obj) || self.entities.Count >= 256) return;
+        // Outside boss scopes, skip tracking pure transient visual VFX when nobody else is in the scene,
+        // and cap non-boss VFX slots so ordinary enemy hit dust cannot flood the 256-entity cap.
+        bool bossContext = runtime.IsBossOrBellContext;
+        if (!bossContext && (!self.room.HasSceneAudience || self.entities.Count >= 64)) return;
+        if (obj.GetComponentInChildren<CollectableItemPickup>(true) != null || obj.GetComponentInChildren<HealthManager>(true) != null ||
             obj.GetComponentInChildren<DamageHero>(true) != null || obj.GetComponentInChildren<DamageEnemies>(true) != null ||
-            obj.GetComponentsInChildren<Renderer>(true).Length == 0 ||
+            obj.GetComponentInChildren<Renderer>(true) == null ||
             !WorldCombat.TryAuxiliaryContext(source, runtime, out var context)) return;
         self.Track(obj, context, null);
     }
@@ -214,7 +233,12 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
         if (visit != room.CurrentVisit)
         {
             foreach (var entity in entities.Values) if (entity.Replica && !entity.NativeCollect && entity.Object != null) Object.Destroy(entity.Object);
-            entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear(); persistentSources.Clear(); receivedOutcomes.Clear(); order.Clear(); visit = room.CurrentVisit;
+            ClearVisualTemplates();
+            BossCueSync.Reset();
+            BossOutcomeSync.Reset();
+            BossStageSync.Reset();
+            entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear(); persistentSources.Clear(); receivedOutcomes.Clear(); order.Clear();
+            prefabIndex.Clear(); prefabIndexBuilt = false; nextPrefabScan = 0; nativeCollectablesDirty = true; visit = room.CurrentVisit;
         }
         if (Time.unscaledTime < nextTick) return;
         nextTick = Time.unscaledTime + .1f;
@@ -262,6 +286,24 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
     internal void Receive(WorldAuxPacket packet)
     {
         if (!packet.Valid || packet.Visit != room.CurrentVisit) return;
+        if (packet.Kind == WorldAuxKind.SceneCue)
+        {
+            if (packet.Scene == SceneManager.GetActiveScene().name && WorldCombat.AuxiliaryEpochValid(packet))
+                BossCueSync.Replay(packet);
+            return;
+        }
+        if (packet.Kind == WorldAuxKind.JournalAward)
+        {
+            if (packet.Scene == SceneManager.GetActiveScene().name && WorldCombat.AuxiliaryEpochValid(packet))
+                BossOutcomeSync.Apply(packet);
+            return;
+        }
+        if (packet.Kind == WorldAuxKind.StageState)
+        {
+            if (packet.Scene == SceneManager.GetActiveScene().name && WorldCombat.AuxiliaryEpochValid(packet))
+                BossStageSync.Apply(packet);
+            return;
+        }
         if (packet.Kind == WorldAuxKind.Outcome)
         {
             if (packet.Scene != SceneManager.GetActiveScene().name || !WorldCombat.AuxiliaryEpochValid(packet) ||
@@ -319,10 +361,71 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
         if (entity.Object == null) CreateReplica(entity);
         ApplyVisual(entity);
     }
+    private GameObject? FindUnambiguousPrefab(string name)
+    {
+        if (prefabIndex.TryGetValue(name, out var entry))
+        {
+            if (entry.Ambiguous) return null;
+            if (entry.Prefab != null) return entry.Prefab;
+            if (prefabIndexBuilt && Time.unscaledTime < nextPrefabScan) return null;
+        }
+        if (!prefabIndexBuilt || Time.unscaledTime >= nextPrefabScan)
+        {
+            prefabIndexBuilt = true;
+            nextPrefabScan = Time.unscaledTime + 5f;
+            prefabIndex.Clear();
+            foreach (var candidate in Resources.FindObjectsOfTypeAll<GameObject>())
+            {
+                if (candidate == null || candidate.scene.IsValid()) continue;
+                string key = candidate.name;
+                if (!prefabIndex.TryGetValue(key, out var existing))
+                    prefabIndex[key] = (candidate, false);
+                else if (existing.Prefab != candidate)
+                    prefabIndex[key] = (null, true);
+            }
+        }
+        if (!prefabIndex.TryGetValue(name, out entry))
+        {
+            prefabIndex[name] = (null, false);
+            return null;
+        }
+        return entry.Ambiguous ? null : entry.Prefab;
+    }
+
+    private GameObject? GetOrBuildVisualTemplate(string prefabKey, GameObject sourcePrefab)
+    {
+        if (visualTemplates.TryGetValue(prefabKey, out var cached) && cached != null) return cached;
+        if (templateHolder == null)
+        {
+            templateHolder = new GameObject("SilkConnect visual templates") { hideFlags = HideFlags.HideAndDontSave };
+            templateHolder.SetActive(false);
+        }
+        var template = Object.Instantiate(sourcePrefab, templateHolder.transform);
+        template.SetActive(false);
+        foreach (var component in template.GetComponentsInChildren<Component>(true))
+        {
+            if (component == null || component is Transform || component is Renderer || component is MeshFilter ||
+                component is ParticleSystem || component is tk2dBaseSprite) continue;
+            // Animator events, physics, damage, PlayMaker and every gameplay
+            // behaviour are stripped once on the cached template while inactive.
+            if (component is Animator animator) { animator.fireEvents = false; animator.applyRootMotion = false; continue; }
+            Object.DestroyImmediate(component);
+        }
+        template.name = prefabKey + " [template]";
+        visualTemplates[prefabKey] = template;
+        return template;
+    }
+
+    private void ClearVisualTemplates()
+    {
+        visualTemplates.Clear();
+        if (templateHolder != null) { Object.Destroy(templateHolder); templateHolder = null; }
+    }
+
     private void CreateReplica(Entity entity)
     {
         var p = entity.Packet;
-        GameObject[] candidates;
+        GameObject? sourcePrefab;
         if (p.Prefab.StartsWith("path:", StringComparison.Ordinal))
         {
             string path = p.Prefab.Substring(5);
@@ -330,28 +433,22 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
             var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 && TransformPath.PathOf(item.transform) == parts[0]);
             var authored = root == null ? null : TransformPath.Find(root.transform, path);
             if (authored == null) return;
-            candidates = new[] { authored.gameObject };
+            sourcePrefab = authored.gameObject;
         }
-        else candidates = Resources.FindObjectsOfTypeAll<GameObject>().Where(o => o != null && !o.scene.IsValid() && o.name == p.Prefab).Take(2).ToArray();
-        if (candidates.Length != 1) return;
-        var staging = new GameObject("SilkConnect visual staging"); staging.SetActive(false);
+        else sourcePrefab = FindUnambiguousPrefab(p.Prefab);
+        if (sourcePrefab == null) return;
         restoring = true;
         try
         {
-            var copy = Object.Instantiate(candidates[0], staging.transform); copy.SetActive(false);
-            foreach (var component in copy.GetComponentsInChildren<Component>(true))
-            {
-                if (component == null || component is Transform || component is Renderer || component is MeshFilter ||
-                    component is ParticleSystem || component is tk2dBaseSprite) continue;
-                // Animator events, physics, damage, PlayMaker and every gameplay
-                // behaviour are removed while the hierarchy is inactive.
-                if (component is Animator animator) { animator.fireEvents = false; animator.applyRootMotion = false; continue; }
-                Object.DestroyImmediate(component);
-            }
-            copy.name = p.Prefab + " [visual]"; copy.transform.SetParent(null, false);
-            entity.Object = copy; ApplyVisual(entity);
+            var template = GetOrBuildVisualTemplate(p.Prefab, sourcePrefab);
+            if (template == null) return;
+            var copy = Object.Instantiate(template);
+            copy.SetActive(false);
+            copy.name = p.Prefab + " [visual]";
+            entity.Object = copy;
+            ApplyVisual(entity);
         }
-        finally { restoring = false; Object.Destroy(staging); }
+        finally { restoring = false; }
     }
     private static void ApplyVisual(Entity entity)
     {
@@ -510,8 +607,13 @@ private void ApplyNativeCollects()
     private void Clear()
     {
         foreach (var entity in entities.Values) if (entity.Replica && !entity.NativeCollect && entity.Object != null) Object.Destroy(entity.Object);
+        ClearVisualTemplates();
+        BossCueSync.Reset();
+        BossOutcomeSync.Reset();
+        BossStageSync.Reset();
         entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear(); persistentSources.Clear(); grants.Clear(); pendingOutcomes.Clear();
         receivedOutcomes.Clear(); outcomeRetry.Clear(); appliedOutcomes.Clear(); appliedNativeCollects.Clear(); order.Clear(); sourceSequences.Clear();
+        prefabIndex.Clear(); prefabIndexBuilt = false; nextPrefabScan = 0; nativeCollectablesDirty = true;
         save = null; slot = visit = 0; session = "";
     }
 }

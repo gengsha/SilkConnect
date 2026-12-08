@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using System.Text;
 using HarmonyLib;
 using HutongGames.PlayMaker;
@@ -73,6 +74,23 @@ internal static class TargetingRuntime
     private static readonly DateTime EpochUtc = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private static double Now => (DateTime.UtcNow - EpochUtc).TotalSeconds;
 
+    private sealed class ObjectMetaCache
+    {
+        internal int SceneHandle;
+        internal string Path = "";
+        internal bool ExcludedNonCombat;
+        internal bool HasBossFlag;
+        internal bool IsBoss;
+    }
+
+    private static readonly ConditionalWeakTable<GameObject, ObjectMetaCache> ObjectMeta = new();
+    private static readonly ConditionalWeakTable<AlertRange, Collider2D[]> AlertColliders = new();
+    private static int cachedSceneFrame = -1;
+    private static string cachedBaseScene = "";
+    private static int cachedCandidateFrame = -1;
+    private static string cachedCandidateScene = "";
+    private static bool cachedCandidateResult, cachedLocalResetting, cachedLocalReturning, cachedLocalAlive;
+
     private static Harmony? harmony;
     private static Action<string>? logger;
     private static string lastTrackedScene = "";
@@ -124,6 +142,7 @@ internal static class TargetingRuntime
                 ("HutongGames.PlayMaker.Actions.RigidBody2DGetPosition", "DoGet", null),
                 ("HutongGames.PlayMaker.Actions.CheckXPosition", "DoCompare", null),
                 ("HutongGames.PlayMaker.Actions.CheckYPosition", "DoCompare", null),
+                ("HutongGames.PlayMaker.Actions.CheckYPositionV2", "DoCompare", null),
                 ("HutongGames.PlayMaker.Actions.GetDistance", "DoGetDistance", "target"),
                 ("HutongGames.PlayMaker.Actions.GetDistanceV2", "DoGetDistance", "target"),
                 ("HutongGames.PlayMaker.Actions.GetDistanceXYZ", "DoGetDistanceXYZ", "target"),
@@ -220,6 +239,26 @@ internal static class TargetingRuntime
             // 4. Silksong native C# ground walkers: Walker & WalkerV2
             PatchWalkerTargets();
 
+            // 5. Additional targeting actions verified in 47-Boss static scan:
+            //    FindClosest (23.4%), GetHeroCState/GetHeroCStateEvent (53.2%).
+            //    Note: GetHero / FindGameObject intentionally retain local HeroController so
+            //    all 46 downstream transpiled actions dynamically resolve per-action targets.
+            if (AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.FindClosest), "DoFindClosest") is { } findClosest)
+            {
+                harmony.Patch(findClosest, postfix: new HarmonyMethod(typeof(TargetingRuntime), nameof(AfterFindClosest)));
+                HookedActionNames.Add("FindClosest.DoFindClosest");
+            }
+            if (AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.GetHeroCState), "DoAction") is { } getHeroCState)
+            {
+                harmony.Patch(getHeroCState, postfix: new HarmonyMethod(typeof(TargetingRuntime), nameof(AfterGetHeroCState)));
+                HookedActionNames.Add("GetHeroCState.DoAction");
+            }
+            if (AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.GetHeroCStateEvent), "DoAction") is { } getHeroCStateEvent)
+            {
+                harmony.Patch(getHeroCStateEvent, prefix: new HarmonyMethod(typeof(TargetingRuntime), nameof(BeforeGetHeroCStateEvent)));
+                HookedActionNames.Add("GetHeroCStateEvent.DoAction");
+            }
+
             log($"[targeting] runtime.installed hooked={HookedActionNames.Count} skipped={SkippedActionNames.Count}");
         }
         catch (Exception ex)
@@ -241,6 +280,8 @@ internal static class TargetingRuntime
     {
         TrackedByInstanceId.Clear();
         RemoteCommitments.Clear();
+        cachedSceneFrame = cachedCandidateFrame = -1;
+        cachedBaseScene = cachedCandidateScene = "";
         ResetTelemetry();
     }
 
@@ -599,6 +640,51 @@ internal static class TargetingRuntime
         }
     }
 
+    private static void AfterFindClosest(HutongGames.PlayMaker.Actions.FindClosest __instance)
+    {
+        if (__instance?.storeObject == null || __instance.storeObject.IsNone) return;
+        var current = __instance.storeObject.Value;
+        var hero = HeroController.UnsafeInstance;
+        if (hero == null || current == null || !ReferenceEquals(current, hero.gameObject)) return;
+        var redirected = ResolveActionTarget(current, __instance);
+        if (redirected == null || ReferenceEquals(redirected, current)) return;
+        __instance.storeObject.Value = redirected;
+        if (__instance.storeDistance != null && !__instance.storeDistance.IsNone)
+        {
+            var origin = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+            if (origin != null)
+                __instance.storeDistance.Value = Vector3.Distance(origin.transform.position, redirected.transform.position);
+        }
+    }
+
+    private static bool IsRemoteTargetAliveOverride(FsmStateAction action, string? varName)
+    {
+        if (string.IsNullOrEmpty(varName)) return false;
+        if (varName is not ("dead" or "hazardDeath" or "hazardRespawning")) return false;
+        var owner = action.Fsm?.GameObject;
+        var hero = HeroController.UnsafeInstance;
+        if (owner == null || hero == null) return false;
+        var resolved = EvaluateForObject(owner, decisionBoundary: false, out _, out _, out _);
+        return resolved != null && !ReferenceEquals(resolved, hero.gameObject);
+    }
+
+    private static void AfterGetHeroCState(HutongGames.PlayMaker.Actions.GetHeroCState __instance)
+    {
+        if (__instance?.StoreValue == null || __instance.StoreValue.IsNone || !__instance.StoreValue.Value) return;
+        if (IsRemoteTargetAliveOverride(__instance, __instance.VariableName?.Value))
+            __instance.StoreValue.Value = false;
+    }
+
+    private static bool BeforeGetHeroCStateEvent(HutongGames.PlayMaker.Actions.GetHeroCStateEvent __instance)
+    {
+        if (__instance == null || !IsRemoteTargetAliveOverride(__instance, __instance.VariableName?.Value)) return true;
+        if (__instance.StoreValue != null && !__instance.StoreValue.IsNone)
+            __instance.StoreValue.Value = false;
+        if (__instance.FalseEvent != null)
+            __instance.Fsm?.Event(__instance.FalseEvent);
+        return false;
+    }
+
     // --- Core Resolution Helpers (invoked from transpiled IL) ---
 
     public static GameObject? ResolveActionTarget(GameObject? original, FsmStateAction? action)
@@ -767,15 +853,32 @@ internal static class TargetingRuntime
             : null;
     }
 
+    private static ObjectMetaCache GetObjectMeta(GameObject owner)
+    {
+        int sceneHandle = owner.scene.handle;
+        if (ObjectMeta.TryGetValue(owner, out var meta) && meta.SceneHandle == sceneHandle) return meta;
+        string path = BuildHierarchyPath(owner.transform);
+        bool excluded = TargetingRules.IsExcludedNonCombatObjectName(owner.name, path);
+        if (meta == null)
+        {
+            meta = new ObjectMetaCache();
+            ObjectMeta.Add(owner, meta);
+        }
+        meta.SceneHandle = sceneHandle;
+        meta.Path = path;
+        meta.ExcludedNonCombat = excluded;
+        meta.HasBossFlag = false;
+        return meta;
+    }
+
     private static bool IsEligibleAuthorityCombatant(GameObject owner, out GameObject combatRoot)
     {
         combatRoot = owner;
         if (owner == null) return false;
         if (CombatRuntime.IsAnyReplicaObject(owner)) return false;
 
-        // Exclude known story/bench/shop/NPC/door/camera objects.
-        string path = BuildHierarchyPath(owner.transform);
-        if (TargetingRules.IsExcludedNonCombatObjectName(owner.name, path)) return false;
+        // Exclude known story/bench/shop/NPC/door/camera objects (cached per GameObject + scene).
+        if (GetObjectMeta(owner).ExcludedNonCombat) return false;
 
         // Check HealthManager (on self or parent) first.
         var hm = owner.GetComponent<HealthManager>() ?? owner.GetComponentInParent<HealthManager>();
@@ -798,12 +901,20 @@ internal static class TargetingRuntime
     {
         if (hm != null)
         {
+            var meta = GetObjectMeta(obj);
+            if (meta.HasBossFlag) return meta.IsBoss;
+            bool result;
             if (CombatRuntime.IsDedicatedBoss(hm) || CombatRuntime.IsInNativeBossScope(hm))
-                return true;
-            int initHp = ReadInitHp(hm);
-            string scene = obj.scene.name ?? "";
-            string path = BuildHierarchyPath(obj.transform);
-            return HealthScalingRules.ClassifyEnemy(scene, obj.name, path, initHp, false, false) == EnemyScalingKind.Boss;
+                result = true;
+            else
+            {
+                int initHp = ReadInitHp(hm);
+                string scene = obj.scene.name ?? "";
+                result = HealthScalingRules.ClassifyEnemy(scene, obj.name, meta.Path, initHp, false, false) == EnemyScalingKind.Boss;
+            }
+            meta.IsBoss = result;
+            meta.HasBossFlag = true;
+            return result;
         }
         // Spawned projectile/sub-object inherited from Boss
         return TrackedByInstanceId.TryGetValue(obj.GetInstanceID(), out var tracked) && tracked.IsBoss;
@@ -817,7 +928,11 @@ internal static class TargetingRuntime
             return false;
         if (localResetting || localReturning) return false;
 
-        var colliders = range.GetComponents<Collider2D>();
+        if (!AlertColliders.TryGetValue(range, out var colliders))
+        {
+            colliders = range.GetComponents<Collider2D>();
+            AlertColliders.Add(range, colliders);
+        }
         if (colliders == null || colliders.Length == 0) return false;
 
         bool checkLos = range.ChecksLineOfSight;
@@ -869,6 +984,15 @@ internal static class TargetingRuntime
         out bool localReturning,
         out bool localAlive)
     {
+        int frame = Time.frameCount;
+        if (frame == cachedCandidateFrame && string.Equals(cachedCandidateScene, localScene, StringComparison.Ordinal))
+        {
+            localResetting = cachedLocalResetting;
+            localReturning = cachedLocalReturning;
+            localAlive = cachedLocalAlive;
+            return cachedCandidateResult;
+        }
+
         CandidateScratch.Clear();
         AvatarScratch.Clear();
         PeerMetaScratch.Clear();
@@ -977,13 +1101,19 @@ internal static class TargetingRuntime
             }
         }
 
-        return CandidateScratch.Count > 0;
+        cachedCandidateFrame = frame;
+        cachedCandidateScene = localScene;
+        cachedLocalResetting = localResetting;
+        cachedLocalReturning = localReturning;
+        cachedLocalAlive = localAlive;
+        cachedCandidateResult = CandidateScratch.Count > 0;
+        return cachedCandidateResult;
     }
 
     private static TrackedTarget CreateTracked(GameObject obj, HealthManager? hm) => new()
     {
         IsBoss = IsBossObject(obj, hm),
-        EntityKey = BuildHierarchyPath(obj.transform),
+        EntityKey = GetObjectMeta(obj).Path,
         LastName = obj.name
     };
 
@@ -1031,13 +1161,16 @@ internal static class TargetingRuntime
 
     private static string ResolveLocalBaseScene()
     {
+        int frame = Time.frameCount;
+        if (frame == cachedSceneFrame) return cachedBaseScene;
         try
         {
             string raw = UnitySceneManager.GetActiveScene().name;
-            if (string.IsNullOrEmpty(raw)) return "";
-            return GameManager.GetBaseSceneName(raw) ?? raw;
+            cachedBaseScene = string.IsNullOrEmpty(raw) ? "" : (GameManager.GetBaseSceneName(raw) ?? raw);
         }
-        catch { return ""; }
+        catch { cachedBaseScene = ""; }
+        cachedSceneFrame = frame;
+        return cachedBaseScene;
     }
 
     private static string NormalizeScene(string? raw)

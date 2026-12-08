@@ -15,7 +15,7 @@ internal sealed class NativeBossDefinition
     internal readonly string AftermathOwnedFlag, AftermathGrantState, AftermathCounter;
     internal readonly int AftermathCounterInitial;
     internal readonly string EntryPositionState, EntryLeftGate, EntryRightGate;
-    internal readonly string[] CompletedEntryStates, LocalSubtrees;
+    internal readonly string[] CompletedEntryStates, LocalSubtrees, IntroSubtrees;
     internal readonly bool CompletesThroughActorDeath;
     internal bool HasAftermath => AftermathPath.Length != 0;
     internal NativeBossDefinition(ushort id, string scene, string path, string fsm, string entry, string terminal, string flag,
@@ -26,6 +26,7 @@ internal sealed class NativeBossDefinition
         string aftermathCounter = "", int aftermathCounterInitial = 0,
         string entryPositionState = "", string[]? completedEntryStates = null,
         string entryLeftGate = "", string entryRightGate = "", string[]? localSubtrees = null,
+        string[]? introSubtrees = null,
         bool completesThroughActorDeath = false)
     {
         SimulationScene = simulationScene; SimulationRoot = simulationRoot;
@@ -35,6 +36,7 @@ internal sealed class NativeBossDefinition
         AftermathCounter = aftermathCounter; AftermathCounterInitial = aftermathCounterInitial;
         EntryPositionState = entryPositionState; CompletedEntryStates = completedEntryStates ?? Array.Empty<string>();
         EntryLeftGate = entryLeftGate; EntryRightGate = entryRightGate; LocalSubtrees = localSubtrees ?? Array.Empty<string>();
+        IntroSubtrees = introSubtrees ?? Array.Empty<string>();
         CompletesThroughActorDeath = completesThroughActorDeath;
         FsmName = fsm; EntryState = entry; TerminalState = terminal;
         Encounter = new EncounterDefinition(id, scene, path, flag, null, -1, new byte[] { 0 },
@@ -48,7 +50,9 @@ internal static class NativeBossCatalog
     {
         new(500, "Cog_Dancers", "Boss Scene[0]", "Sequence", "Gates Close", "Wait", "defeatedCogworkDancers",
             "Cog_Dancers_boss", "Dancer Control[0]",
-            "Boss Scene[0]/Battle Gates[0]", "Lock Inspect Idle", "BG OPEN"),
+            "Boss Scene[0]/Battle Gates[0]", "Lock Inspect Idle", "BG OPEN",
+            entryLeftGate: "Boss Scene[0]/Battle Gates[0]/Battle Gate Cog (2)[0]",
+            entryRightGate: "Boss Scene[0]/Battle Gates[0]/Battle Gate Cog (3)[0]"),
         // Shrine has no additive Boss scene: the nested controller owns Spinner,
         // HarpShots and Ground Bells. Resolve this exact subtree, not Spinner alone
         // or the entire Black Thread variant. See SHRINE-BOSS-ADAPTER-20261201.md.
@@ -71,12 +75,15 @@ internal static class NativeBossCatalog
             // Native visitor-specific cinematics, benches and reward machinery
             // are not the controller's combat simulation or projectile graph.
             localSubtrees: new[] { "Intro Spinner[0]", "Speak Region[0]", "Bell Bench[0]",
-                "Bellshrine Sequence Bellhart[0]", "Challenge Region[0]" }),
+                "Bellshrine Sequence Bellhart[0]", "Challenge Region[0]" },
+            introSubtrees: new[] { "Intro Spinner[0]", "Speak Region[0]", "Challenge Region[0]" }),
         // Lace's Control runs the local intro and the shared combat AI.
         // Native death spawns the corpse that releases both battle gates.
         new(502, "Bone_East_12", "Boss Scene[0]/Lace Boss1[0]", "Control", "Start Battle", "", "defeatedLace1",
             simulationScene: "Bone_East_12", simulationRoot: "Boss Scene[0]/Lace Boss1[0]",
             barrierRoot: "Boss Scene[0]/Battle Gates[0]", barrierSignal: "BG OPEN",
+            entryLeftGate: "Boss Scene[0]/Battle Gates[0]/Battle Gate Left[0]",
+            entryRightGate: "Boss Scene[0]/Battle Gates[0]/Battle Gate[0]",
             completesThroughActorDeath: true)
     };
 }

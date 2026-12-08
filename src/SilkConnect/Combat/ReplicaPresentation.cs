@@ -52,6 +52,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private SpriteRenderer? bellRenderer;
     private Sprite?[]? bellSprites;
     private CircleCollider2D? bellCollider;
+    private HealthManager? rootHealth;
     private bool restoreBellRenderer, initialBellRenderer;
     private readonly Dictionary<DamageHero, bool> suppressedDamage = new();
     private readonly Dictionary<Collider2D, bool> suppressedColliders = new();
@@ -112,7 +113,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private JObject CaptureRenderer(Renderer renderer)
     {
         var state = new JObject { ["enabled"] = renderer.enabled };
-        if (renderer.sharedMaterial != null)
+        if (renderer.sharedMaterial != null && !VisualAssetIdentity.IsRuntimeInstance(renderer.sharedMaterial))
         {
             string key = VisualAssetIdentity.MaterialKey(renderer.sharedMaterial);
             if (ReferenceEquals(VisualAssetIdentity.Material(key), renderer.sharedMaterial)) state["materialAsset"] = key;
@@ -174,6 +175,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     {
         using var measurement = CombatTiming.MeasureWindow("ReplicaPresentation.Build");
         DiscoverBell();
+        rootHealth = GetComponent<HealthManager>();
         // Stagger maps for objects initially published on the same frame.
         nextRebuild = Time.unscaledTime + .65f + (GetInstanceID() & 15) * .024f;
         using var paths = TransformPath.ReadSnapshot();
@@ -244,6 +246,11 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             {
                 node["rootScale"] = Vector(target.localScale);
                 node["rootWorldScale"] = Vector(target.lossyScale);
+                if (rootHealth != null)
+                {
+                    node["inv"] = rootHealth.IsInvincible;
+                    node["invDir"] = rootHealth.InvincibleFromDirection;
+                }
             }
             else
             {
@@ -300,7 +307,12 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             Add(target.gameObject.activeSelf ? 1 : 0);
             if (target == transform && bellRenderer != null)
             { Add(bellRenderer.sprite == null ? 0 : bellRenderer.sprite.GetInstanceID()); Add(transform.eulerAngles.z.GetHashCode()); }
-            if (target == transform) { Add(target.localScale.GetHashCode()); Add(target.lossyScale.GetHashCode()); }
+            if (target == transform)
+            {
+                Add(target.localScale.GetHashCode());
+                Add(target.lossyScale.GetHashCode());
+                if (rootHealth != null) { Add(rootHealth.IsInvincible ? 1 : 0); Add(rootHealth.InvincibleFromDirection); }
+            }
             else { Add(target.localPosition.GetHashCode()); Add(target.localRotation.GetHashCode()); Add(target.localScale.GetHashCode()); Add(target.parent == null ? 0 : target.parent.GetInstanceID()); }
             if (!visualFields.TryGetValue(target, out var fields)) continue;
             if (fields.ContactDamage.Length != 0 || fields.ContactColliders.Length != 0)
@@ -316,10 +328,10 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             {
                 if (renderer == null) continue;
                 Add(renderer.enabled ? 1 : 0);
-                if (renderer.sharedMaterial != null) Add(VisualAssetIdentity.MaterialKey(renderer.sharedMaterial).GetHashCode());
+                if (renderer.sharedMaterial != null) Add(renderer.sharedMaterial.GetInstanceID());
                 if (renderer is not SpriteRenderer sprite) continue;
                 Color(sprite.color);
-                Add(sprite.sprite == null ? 0 : VisualAssetIdentity.SpriteKey(sprite.sprite).GetHashCode());
+                Add(sprite.sprite == null ? 0 : sprite.sprite.GetInstanceID());
             }
             bool playing = false;
             foreach (var animator in fields.Animations) if (animator != null)
@@ -360,6 +372,13 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                 if (node.Value<bool>("gone")) { if (path.Length != 0) target.gameObject.SetActive(false); continue; }
                 if (target == transform)
                 {
+                    if (rootHealth != null)
+                    {
+                        if (node["inv"] is JValue { Type: JTokenType.Boolean } inv && rootHealth.IsInvincible != inv.Value<bool>())
+                            rootHealth.IsInvincible = inv.Value<bool>();
+                        if (node["invDir"] is JValue { Type: JTokenType.Integer } invDir && rootHealth.InvincibleFromDirection != invDir.Value<int>())
+                            rootHealth.InvincibleFromDirection = invDir.Value<int>();
+                    }
                     bool detachedClone = target.parent == null && target.GetComponent<RemoteCombatObject>() != null;
                     if (node[detachedClone ? "rootWorldScale" : "rootScale"] is JArray { Count: 3 } scale)
                     {

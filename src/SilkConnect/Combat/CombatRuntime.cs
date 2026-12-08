@@ -15,6 +15,8 @@ internal sealed class CombatRuntime
     private static CombatRuntime? active;
     private static readonly Action<HealthManager, bool> SetJournalAward = AccessTools.MethodDelegate<Action<HealthManager, bool>>(
         AccessTools.PropertySetter(typeof(HealthManager), nameof(HealthManager.WillAwardJournalKill)));
+    private static readonly System.Reflection.FieldInfo MotherBattleStarted = AccessTools.Field(typeof(BattleScene), "started");
+    private static readonly System.Reflection.FieldInfo MotherBattleGates = AccessTools.Field(typeof(BattleScene), "gates");
     private readonly RoomClient room;
     private readonly Action<string> log;
     private readonly Harmony harmony = new("org.silkconnect.combat");
@@ -26,8 +28,11 @@ internal sealed class CombatRuntime
     private HealthManager? enemy;
     private PlayMakerFSM? cocoon;
     private PlayMakerFSM? motherControl;
+    private BattleScene? motherBattle;
+    private Collider2D[] motherGateColliders = Array.Empty<Collider2D>();
     private bool motherOpened;
     private bool motherFinished;
+    private bool motherLateObserved;
     private bool reportedMotherDefeat;
     private EnemyState? pendingMotherState;
     private bool IsMother => entity == CombatCatalog.Mother;
@@ -90,6 +95,8 @@ internal sealed class CombatRuntime
             foreach (string method in new[] { "Update", "FixedUpdate", "LateUpdate" })
                 harmony.Patch(AccessTools.Method(fsmType, method, Type.EmptyTypes),
                     prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeFsmUpdate)));
+            harmony.Patch(AccessTools.Method(fsmType, "ProcessEvent", new[] { typeof(HutongGames.PlayMaker.FsmEvent), typeof(HutongGames.PlayMaker.FsmEventData) }),
+                prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeFsmUpdate)));
             var transition = AccessTools.Method(fsmType, "Event", new[] { typeof(HutongGames.PlayMaker.FsmEvent) });
             harmony.Patch(transition, prefix: suspend);
             harmony.Patch(AccessTools.DeclaredMethod(typeof(DamageEnemies), "DoEnemyDamageNailImbuement",
@@ -169,7 +176,14 @@ internal sealed class CombatRuntime
         crawler = target.GetComponent<Crawler>();
         body = target.GetComponent<Rigidbody2D>();
         if (IsMother)
+        {
             motherControl = target.GetComponents<PlayMakerFSM>().SingleOrDefault(fsm => fsm.FsmName == "Control");
+            motherBattle = target.GetComponentInParent<BattleScene>(true);
+            var gatesObj = motherBattle != null ? MotherBattleGates?.GetValue(motherBattle) as GameObject : null;
+            motherGateColliders = gatesObj != null
+                ? gatesObj.GetComponentsInChildren<Collider2D>(true).Where(c => c != null && !c.isTrigger).ToArray()
+                : Array.Empty<Collider2D>();
+        }
         else if (!target.isDead && target.hp > 0) PauseAi();
         log($"[combat] bound visit={visit} hp={target.hp} entity={entity} active={target.gameObject.activeSelf}");
     }
@@ -304,9 +318,12 @@ internal sealed class CombatRuntime
         enemy = null;
         cocoon = null;
         motherControl = null;
+        motherBattle = null;
+        motherGateColliders = Array.Empty<Collider2D>();
         pendingMotherState = null;
         motherOpened = false;
         motherFinished = false;
+        motherLateObserved = false;
         reportedMotherDefeat = false;
         entity = 0;
         body = null;
@@ -371,7 +388,17 @@ internal sealed class CombatRuntime
                 pendingAuthority = false;
                 authority = true;
                 if (IsCollector) projectiles.EnableAuthority();
-                if (Revision == 0 || Life == EnemyLife.Alive) ResumeAi();
+                if (Revision == 0 || Life == EnemyLife.Alive)
+                {
+                    ResumeAi();
+                    if (IsMother && Revision != 0 && Life == EnemyLife.Alive && enemy != null &&
+                        motherControl != null && motherControl.ActiveStateName is "Dormant" or "Init" or "Return Ready" or "Return Ready 2")
+                    {
+                        enemy.IsInvincible = false;
+                        motherControl.Fsm.SetState("Idle");
+                        log($"[boss] mossbone.resume-idle visit={visit} epoch={Epoch} hp={enemy.hp}");
+                    }
+                }
                 if (Revision == 0 && !IsGloomfly && !IsMother) PublishCurrent();
                 log($"[combat] authority visit={visit} epoch={Epoch} hp={(enemy != null ? enemy.hp : 0)}");
                 break;
@@ -390,7 +417,7 @@ internal sealed class CombatRuntime
                 break;
             case CombatKind.Pose when !authority && timeline.AcceptsLiveTraffic(packet.Epoch) && packet.Entity == entity &&
                 packet.Revision > poseRevision && enemy != null && body != null && enemy.gameObject.activeInHierarchy &&
-                !enemy.isDead && (!IsMother || motherOpened && !motherFinished):
+                !enemy.isDead && (!IsMother || (motherOpened || motherLateObserved) && !motherFinished):
                 poseRevision = packet.Revision;
                 replicaVelocity = new Vector2(packet.VelocityX, packet.VelocityY);
                 ReplicaMotion.For(enemy.transform).Push(new Vector3(packet.X, packet.Y, enemy.transform.position.z));
@@ -442,6 +469,17 @@ internal sealed class CombatRuntime
         if (IsMother)
         {
             pendingMotherState = state;
+            if (!authority && !motherOpened && !motherFinished && enemy != null)
+            {
+                // Host already started Mossbone Mother. Freeze local Dormant intro immediately
+                // so a latecomer spectating outside sees the live fight instead of the sleeping cocoon.
+                motherLateObserved = true;
+                if (state.Life == EnemyLife.Alive)
+                {
+                    PauseAi();
+                    enemy.hp = state.Hp;
+                }
+            }
             ApplyMotherState();
             return;
         }
@@ -494,8 +532,37 @@ internal sealed class CombatRuntime
                 SetJournalAward(enemy, true);
                 enemy.Die(null, AttackTypes.Nail, false);
             }
+            if (motherBattle != null && MotherBattleStarted?.GetValue(motherBattle) is false)
+                ReleaseMotherGates();
         }
         log($"[combat] snapshot visit={visit} epoch={Epoch} rev={state.Revision} hp={state.Hp} life={state.Life}");
+    }
+
+    private void ReleaseMotherGates()
+    {
+        if (motherBattle == null || MotherBattleGates?.GetValue(motherBattle) is not GameObject gatesObj || gatesObj == null) return;
+        foreach (var fsm in gatesObj.GetComponentsInChildren<PlayMakerFSM>(true))
+            if (fsm != null && fsm.FsmName == "BG Control" && fsm.ActiveStateName is "Close" or "Closed" or "Quick Close" or "Tinked")
+                fsm.SendEvent("BG OPEN");
+    }
+
+    private bool IsHeroInsideMotherGates(HeroController hero)
+    {
+        if (motherGateColliders.Length < 2) return false;
+        float minX = float.PositiveInfinity, maxX = float.NegativeInfinity;
+        int valid = 0;
+        for (int i = 0; i < motherGateColliders.Length; i++)
+        {
+            var gate = motherGateColliders[i];
+            if (gate == null) continue;
+            float gx = gate.transform.position.x;
+            if (gx < minX) minX = gx;
+            if (gx > maxX) maxX = gx;
+            valid++;
+        }
+        if (valid < 2 || maxX - minX < 3f) return false;
+        float hx = hero.transform.position.x;
+        return hx > minX + 0.5f && hx < maxX - 0.5f;
     }
 
     private void SendReady() => room.SendCombat(new CombatPacket { Kind = CombatKind.Ready, Visit = visit, Epoch = Epoch });
@@ -515,6 +582,19 @@ internal sealed class CombatRuntime
         {
             motherOpened = true;
             log($"[boss] mossbone.opened visit={visit} authority={authority}");
+        }
+        else if (!motherOpened && !authority && (motherLateObserved || pendingMotherState != null || Revision != 0) &&
+            HeroController.instance is { isHeroInPosition: true } hero && !hero.cState.dead &&
+            !GameManager.instance.IsInSceneTransition && IsHeroInsideMotherGates(hero))
+        {
+            motherOpened = true;
+            motherLateObserved = true;
+            PlayerData.instance.encounteredMossMother = true;
+            if (enemy != null && Life == EnemyLife.Alive) PauseAi();
+            if (motherBattle != null && Life == EnemyLife.Alive &&
+                MotherBattleStarted?.GetValue(motherBattle) is false)
+                motherBattle.StartBattle();
+            log($"[boss] mossbone.late-entry visit={visit} hero={hero.transform.position} hp={(pendingMotherState?.Hp ?? timeline.State.Hp)}");
         }
         if (!motherOpened) return;
         // A pending baseline is applied only after the native opening. While a

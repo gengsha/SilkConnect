@@ -27,6 +27,7 @@ internal sealed class NativeBossEncounter
     private CheckYPosition? entryPosition;
     private readonly Dictionary<Fsm, LocalGate> gates = new();
     private readonly List<Transform> localBranches = new();
+    private readonly List<Transform> introBranches = new();
     private readonly HashSet<string> aftermathStates = new(StringComparer.Ordinal);
     private readonly HashSet<string> grantStates = new(StringComparer.Ordinal);
     private EncounterSnapshot? state;
@@ -34,6 +35,7 @@ internal sealed class NativeBossEncounter
     private int visit;
     private bool baseline, entryRequested, admitted, serverAdmitted, dead, authority, pendingOwner, sentReady, continued;
     private bool barriersReleased, controlContinued, nativeAftermathEntered, nativeGrantReached, localAftermath, ownedOnArrival;
+    private bool localIntroSuppressed, controlSuppressed;
     private float nextRequest;
     private uint receivedPresentation;
     private CombatPacket? pendingStagger;
@@ -58,7 +60,8 @@ internal sealed class NativeBossEncounter
     internal ulong Attempt => state?.Attempt ?? 0;
     internal EncounterPhase Phase => state?.Phase ?? EncounterPhase.Idle;
     internal bool HasEntered => admitted && !dead;
-    internal bool AwaitingNativeEntry => !entryRequested;
+    private bool HasRemoteActiveFight => baseline && state is { Attempt: > 0, Phase: >= EncounterPhase.Fighting } && !authority;
+    internal bool AwaitingNativeEntry => !entryRequested && !HasRemoteActiveFight;
     // Final Bind Burst writes the terminal flag before Fade/Get Needolin/Memory.
     // Keep the authority's native ending alive across Settling/Completed. The
     // explicitly admitted local aftermath lease also survives an authority change.
@@ -171,6 +174,9 @@ internal sealed class NativeBossEncounter
             localBranches.Clear();
             foreach (string path in Profile.LocalSubtrees)
                 if (TransformPath.Find(root, Profile.Encounter.ControllerPath + "/" + path) is { } branch) localBranches.Add(branch);
+            introBranches.Clear();
+            foreach (string path in Profile.IntroSubtrees)
+                if (TransformPath.Find(root, Profile.Encounter.ControllerPath + "/" + path) is { } introBranch) introBranches.Add(introBranch);
             if (Profile.EntryLeftGate.Length != 0) entryLeftGate = TransformPath.Find(root, Profile.EntryLeftGate);
             if (Profile.EntryRightGate.Length != 0) entryRightGate = TransformPath.Find(root, Profile.EntryRightGate);
             entryPosition = control.FsmStates.FirstOrDefault(item => item.Name == Profile.EntryPositionState)?.Actions.OfType<CheckYPosition>().SingleOrDefault();
@@ -233,13 +239,49 @@ internal sealed class NativeBossEncounter
         if (name != Profile.EntryState || entryRequested || !LocalHeroReady()) return;
         RequestEntry(name);
     }
-    private bool LocalHeroReady() => !dead && control != null && control.isActiveAndEnabled &&
+    private bool LocalHeroReady() => !dead && control != null &&
+        (control.isActiveAndEnabled || controlSuppressed || HasRemoteActiveFight) &&
         HeroController.instance is { isHeroInPosition: true } hero &&
         !hero.cState.dead && !GameManager.instance.IsInSceneTransition;
     private void RequestEntry(string source)
     {
         entryRequested = true;
         log($"[native-boss] native-entry visit={visit} id={Id} state={source}");
+    }
+    private void SuppressLateJoinIntro()
+    {
+        if (control == null || !HasRemoteActiveFight || localIntroSuppressed || entryRequested) return;
+        localIntroSuppressed = true;
+        foreach (var branch in introBranches)
+            if (branch != null && branch.gameObject.activeSelf) branch.gameObject.SetActive(false);
+        if (!Profile.CompletesThroughActorDeath && control != null && control.enabled)
+        {
+            control.enabled = false;
+            controlSuppressed = true;
+        }
+        log($"[native-boss] suppress-intro visit={visit} id={Id} attempt={Attempt} phase={state?.Phase} controlSuppressed={controlSuppressed}");
+    }
+    private void RestoreSuppressedControl()
+    {
+        if (!controlSuppressed) return;
+        controlSuppressed = false;
+        if (control != null && !control.enabled) control.enabled = true;
+    }
+    private void ObserveLateJoinEntry(HeroController hero)
+    {
+        if (!HasRemoteActiveFight || entryRequested || !LocalHeroReady() || entryLeftGate == null || entryRightGate == null) return;
+        float leftX = Math.Min(entryLeftGate.position.x, entryRightGate.position.x);
+        float rightX = Math.Max(entryLeftGate.position.x, entryRightGate.position.x);
+        float x = hero.transform.position.x;
+        if (x <= leftX + 0.5f || x >= rightX - 0.5f) return;
+        if (Profile.EntryPositionState.Length != 0)
+        {
+            if (entryPosition is not { } check || check.lessThan?.Name != "NEXT" || check.space != Space.World ||
+                !check.activeBool.IsNone && !check.activeBool.Value) return;
+            float y = hero.transform.position.y, threshold = check.compareTo.Value + check.compareToOffset.Value;
+            if (Mathf.Abs(y - threshold) <= check.tolerance.Value || y >= threshold) return;
+        }
+        RequestEntry("late-join-arena");
     }
     private void ObserveCompletedEntry(HeroController hero)
     {
@@ -270,6 +312,11 @@ internal sealed class NativeBossEncounter
             if (state is { } old && (next == null || next.Attempt != old.Attempt))
             {
                 ClearDeferredGates();
+                RestoreSuppressedControl();
+                if (localIntroSuppressed && next == null)
+                    foreach (var branch in introBranches)
+                        if (branch != null && !branch.gameObject.activeSelf) branch.gameObject.SetActive(true);
+                localIntroSuppressed = false;
                 continued = controlContinued = barriersReleased = false;
                 nativeAftermathEntered = nativeGrantReached = localAftermath = false;
                 receivedPresentation = 0;
@@ -325,8 +372,10 @@ internal sealed class NativeBossEncounter
             ReleaseTerminalGates();
         if (HasEntered && Profile.CompletesThroughActorDeath && state?.Phase >= EncounterPhase.Fighting)
             TickActorDeath();
+        SuppressLateJoinIntro();
         if (control == null || !LocalHeroReady()) return;
         Entering(control.ActiveStateName);
+        ObserveLateJoinEntry(hero);
         ObserveCompletedEntry(hero);
         if (entryRequested && !admitted)
         {
@@ -352,6 +401,7 @@ internal sealed class NativeBossEncounter
             if (!continued)
             {
                 continued = true;
+                RestoreSuppressedControl();
                 if (!PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag)) control.Fsm.SetState(Profile.TerminalState);
                 log($"[native-boss] continued visit={visit} id={Id} epoch={epoch} attempt={Attempt} state={control.ActiveStateName}");
             }
@@ -438,6 +488,7 @@ internal sealed class NativeBossEncounter
         if (state?.Phase == EncounterPhase.Completed && !controlContinued && nativeGrantReached && PlayerData.instance.GetBool(Profile.AftermathOwnedFlag) && control != null)
         {
             controlContinued = true;
+            RestoreSuppressedControl();
             control.Fsm.SetState(Profile.TerminalState);
             log($"[native-boss] aftermath-granted visit={visit} id={Id} epoch={epoch} attempt={Attempt} state={StateName(aftermath)}");
         }
