@@ -14,6 +14,58 @@ internal static class EncounterViewRules
         baselineReceived && attempt != 0 && phase >= EncounterPhase.Fighting;
 }
 
+internal static class EncounterEntryRules
+{
+    internal static bool CanAutoDetectEntryActor(bool hasExplicitEntryAlert, bool hasNativeTriggerCollider, byte wave,
+        bool activeInHierarchy, bool hasBattleSceneEnemy, bool canTriggerNativeBattleStart) =>
+        !hasExplicitEntryAlert && !hasNativeTriggerCollider && wave == 1 && activeInHierarchy &&
+        !hasBattleSceneEnemy && canTriggerNativeBattleStart;
+
+    internal static bool AllowsPreBattleSimulation(bool isEntryActor, byte enemyWave, byte appliedWave, bool hasRemoteActiveFight) =>
+        isEntryActor && enemyWave > appliedWave && !hasRemoteActiveFight;
+
+    internal static bool AcceptsNativeStartCall(bool heroReady, bool hasExplicitEntryAlert, bool hasOwnTriggerCollider,
+        bool atNativeTrigger, bool scannedLayout, bool entryAlertSeen) =>
+        heroReady && (atNativeTrigger || scannedLayout && (entryAlertSeen || !hasExplicitEntryAlert && !hasOwnTriggerCollider));
+
+    internal const float EnclosingHorizontalGateSpan = 8f;
+    internal const float EnclosingVerticalGateSpan = 8f;
+
+    internal static bool CanAdmitLateJoin(bool atNativeTrigger, bool insideGateBounds, bool inEntryAlertRange,
+        bool nearUnenclosedArena) =>
+        atNativeTrigger || insideGateBounds || inEntryAlertRange || nearUnenclosedArena;
+
+    internal static bool HasEnclosingHorizontalGates(int validGates, float minX, float maxX) =>
+        validGates >= 2 && maxX - minX >= EnclosingHorizontalGateSpan;
+
+    internal static bool HasEnclosingVerticalGates(int validGates, float minX, float maxX, float minY, float maxY) =>
+        validGates >= 2 && maxX - minX < EnclosingHorizontalGateSpan && maxY - minY >= EnclosingVerticalGateSpan;
+
+    internal static bool IsInsideGateEnclosure(int validGates, float minX, float maxX, float minY, float maxY,
+        float heroX, float heroY)
+    {
+        if (HasEnclosingHorizontalGates(validGates, minX, maxX))
+            return heroX > minX + 0.5f && heroX < maxX - 0.5f && heroY >= minY - 6f && heroY <= maxY + 12f;
+        if (HasEnclosingVerticalGates(validGates, minX, maxX, minY, maxY))
+            return heroY > minY + 0.5f && heroY < maxY - 0.5f && heroX >= minX - 14f && heroX <= maxX + 14f;
+        return false;
+    }
+
+    internal static bool IsOnArenaSideOfSingleGate(int validGates, float minGateX, float maxGateX,
+        float arenaAnchorX, float heroX)
+    {
+        if (validGates <= 0) return true;
+        if (arenaAnchorX > maxGateX + 1f) return heroX > maxGateX + 0.5f;
+        if (arenaAnchorX < minGateX - 1f) return heroX < minGateX - 0.5f;
+        return true;
+    }
+
+    internal static bool IsNativeSettlementComplete(bool hasController, bool nativeCompleted, bool nativeEnding,
+        bool nativeEndFinished, bool hasCompletionFlag, bool completionFlagSet, bool allGateCollidersDisabled) =>
+        hasController && nativeCompleted && (!nativeEnding || nativeEndFinished) &&
+        (hasCompletionFlag ? completionFlagSet : allGateCollidersDisabled);
+}
+
 // Published as a single reliable value. Zero HP is a terminal receipt, and -1 denotes
 // a future slot. Every started wave remains represented when the next wave queues.
 internal sealed class EncounterSnapshot

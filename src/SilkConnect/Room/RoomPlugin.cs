@@ -112,7 +112,7 @@ internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, 
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "62";
+    internal const string Protocol = "63";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -882,6 +882,7 @@ internal sealed partial class RoomServer : ServerAddon
                 pendingMotherUpdates.Clear();
                 progress.Clear();
                 auxiliary.Clear(); auxiliaryAudience.Clear(); auxiliaryReceipts.Clear(); outcomes.Clear();
+                sceneCues.Clear(); journalAwards.Clear(); stageStates.Clear();
                 foreach (var encounter in encounters.Values) encounter.Clear();
                 foreach (var combat in combatScenes.Values) combat.Clear();
             }

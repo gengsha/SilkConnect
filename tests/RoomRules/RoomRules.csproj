@@ -36,6 +36,8 @@
     <Compile Include="../../src/SilkConnect/Combat/EncounterCatalog.Generated.cs" Link="EncounterCatalog.Generated.cs" />
     <Compile Include="../../src/SilkConnect/Combat/EncounterLedger.cs" Link="EncounterLedger.cs" />
     <Compile Include="../../src/SilkConnect/Combat/SceneCombatLedger.cs" Link="SceneCombatLedger.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/WorldAuxOrder.cs" Link="WorldAuxOrder.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/BossOutcomeRules.cs" Link="BossOutcomeRules.cs" />
     <Compile Include="../../src/SilkConnect/Progress/ProgressCatalog.cs" Link="ProgressCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Progress/QuestCatalog.cs" Link="QuestCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Progress/ProgressLedger.cs" Link="ProgressLedger.cs" />
@@ -51,6 +53,7 @@
     <Compile Include="../../src/SilkConnect/PerformanceTrace.cs" Link="PerformanceTrace.cs" />
     <Compile Include="../../src/SilkConnect/Room/RoomReceivePolicy.cs" Link="RoomReceivePolicy.cs" />
     <Compile Include="../../src/SilkConnect/Combat/CombatPacket.cs" Link="CombatPacket.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/WorldAuxPacket.cs" Link="WorldAuxPacket.cs" />
     <Compile Include="../../src/SilkConnect/Room/PresencePacket.cs" Link="PresencePacket.cs" />
     <Compile Include="../../src/SilkConnect/Combat/CombatTiming.cs" Link="CombatTiming.cs" />
   </ItemGroup>

@@ -46,6 +46,7 @@ internal sealed partial class RoomServer
             worldReadyDeadlines.Remove(scene);
             foreach (var key in new List<(string Scene, ushort Scope, ulong Entity)>(worldFrames.Keys))
                 if (key.Scene == scene && key.Scope == 0) { worldFrames.Remove(key); worldCheckpoints.Remove(key); worldVisuals.Remove(key); }
+            ClearAuxiliaryScene(scene);
             return;
         }
         StartWorldReadyDeadline(scene, ledger);

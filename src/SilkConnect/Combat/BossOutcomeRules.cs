@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+
+namespace SilkConnect.Combat;
+
+internal enum LocalAftermathAction : byte
+{
+    None = 0,
+    CradleDeathSequence = 1,
+    CoralKingHeartDeath = 2,
+    WardConductorSilkHeart = 3,
+    FirstWeaverSpireNpc = 4,
+    LostLaceSuperjump = 5
+}
+
+// Pure scene/event routing rules for per-player Boss aftermath (H5) and endings.
+// Keeps memory-exit events (BOSS DEFEAT, END KING SCENE) strictly local so each
+// teammate finishes their own Heart Death / Bind / NPC / Superjump sequence.
+internal static class BossOutcomeRules
+{
+    internal const string CradleClearEffectsEvent = "CLEAR EFFECTS";
+    internal const string FirstWeaverSpireNpcEvent = "SPIRE NPC ACTIVATE";
+    internal const string FirstWeaverBattleEndEvent = "BATTLE END";
+    internal const string LostLaceDefeatedEvent = "LACE DEFEATED";
+    internal const string LostLaceDeathStartEvent = "LACE DEATH START";
+    internal const string LostLaceDeathBoomEvent = "LACE DEATH BOOM";
+    internal const string LostLaceArenaMuffleEvent = "ARENA MUFFLE";
+    internal const string CoralKingSpearEndEvent = "SPEAR ANTIC END";
+    internal const string CoralKingExitEvent = "END KING SCENE";
+
+    internal static readonly string[] GeneralAftermathEvents =
+    {
+        "SILK HEART APPEAR",
+        "WARD TRAPDOOR OPEN",
+        "GATE SPIKES DESTROY",
+        "GATE SPIKES REMOVE",
+        "BLACK THREAD GATE OPEN",
+        "BLOCKER OFF",
+        "ALL EXHAUST OFF",
+        "HATCH OPEN",
+        "FLAMES OFF",
+        "WISPS END",
+        "UPDRAFTS END",
+        "NPC COWER END",
+        "CLEAN UP PROJECTILES",
+        "GOLEM DEATH",
+        "LACE FIGHT END",
+        "TROBBIO KILLED",
+        "BOSS DEATH",
+        "BOSS DEFEATED",
+        "MOORWING LEFT",
+        "CHAPEL MUSIC START",
+        "FANFARE BOSS DEFEAT"
+    };
+
+    private static readonly HashSet<string> GeneralAftermathSet = new(GeneralAftermathEvents, StringComparer.Ordinal);
+
+    internal static readonly string[] ScopedAftermathEvents =
+    {
+        CradleClearEffectsEvent,
+        FirstWeaverSpireNpcEvent,
+        FirstWeaverBattleEndEvent,
+        LostLaceDefeatedEvent,
+        LostLaceDeathStartEvent,
+        LostLaceDeathBoomEvent,
+        LostLaceArenaMuffleEvent,
+        CoralKingSpearEndEvent
+    };
+
+    private static readonly Dictionary<(string Scene, string Path), string?> LocalCorpseBosses = new()
+    {
+        [("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]")] = "Boss Scene[0]/Dancer Control[0]/Dancer B[0]",
+        [("Shellwood_11b_memory", "Boss Scene[0]/Flower Queen Boss[0]")] = null,
+        [("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]")] = null,
+        [("Song_Tower_01", "Boss Scene[0]/Lace Boss2 New[0]")] = null
+    };
+
+    internal static bool TryGetLocalCorpseAftermath(string scene, string objectPath, out string? companionPath)
+    {
+        companionPath = null;
+        if (string.IsNullOrEmpty(scene) || string.IsNullOrEmpty(objectPath)) return false;
+        foreach (var pair in LocalCorpseBosses)
+        {
+            if (string.Equals(pair.Key.Scene, scene, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(pair.Key.Path, objectPath, StringComparison.Ordinal))
+            {
+                companionPath = pair.Value;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    internal static bool ShouldRelayAftermathEvent(string scene, string eventName)
+    {
+        if (string.IsNullOrEmpty(scene) || string.IsNullOrEmpty(eventName)) return false;
+        if (GeneralAftermathSet.Contains(eventName))
+        {
+            // Song_Tower_01 spawns a local Corpse Lace2/NPC per player; that local
+            // NPC fires SILK HEART APPEAR once each player finishes their own dialogue.
+            if (eventName == "SILK HEART APPEAR" && string.Equals(scene, "Song_Tower_01", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return true;
+        }
+        if (eventName == CradleClearEffectsEvent)
+            return string.Equals(scene, "Cradle_03", StringComparison.OrdinalIgnoreCase);
+        if (eventName is FirstWeaverSpireNpcEvent or FirstWeaverBattleEndEvent)
+            return string.Equals(scene, "Slab_10b", StringComparison.OrdinalIgnoreCase);
+        if (eventName is LostLaceDefeatedEvent or LostLaceDeathStartEvent or LostLaceDeathBoomEvent or LostLaceArenaMuffleEvent)
+            return string.Equals(scene, "Abyss_Cocoon", StringComparison.OrdinalIgnoreCase);
+        if (eventName == CoralKingSpearEndEvent)
+            return string.Equals(scene, "Memory_Coral_Tower", StringComparison.OrdinalIgnoreCase);
+        return false;
+    }
+
+    internal static LocalAftermathAction GetSceneAftermathAction(string scene, string eventName)
+    {
+        if (string.IsNullOrEmpty(scene) || string.IsNullOrEmpty(eventName)) return LocalAftermathAction.None;
+        if (eventName == CradleClearEffectsEvent && string.Equals(scene, "Cradle_03", StringComparison.OrdinalIgnoreCase))
+            return LocalAftermathAction.CradleDeathSequence;
+        if (eventName == "BOSS DEFEATED" && string.Equals(scene, "Memory_Coral_Tower", StringComparison.OrdinalIgnoreCase))
+            return LocalAftermathAction.CoralKingHeartDeath;
+        if (eventName == "SILK HEART APPEAR" &&
+            (string.Equals(scene, "Ward_02", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(scene, "Ward_02_boss", StringComparison.OrdinalIgnoreCase)))
+            return LocalAftermathAction.WardConductorSilkHeart;
+        if (eventName == FirstWeaverSpireNpcEvent && string.Equals(scene, "Slab_10b", StringComparison.OrdinalIgnoreCase))
+            return LocalAftermathAction.FirstWeaverSpireNpc;
+        if (eventName == LostLaceDefeatedEvent && string.Equals(scene, "Abyss_Cocoon", StringComparison.OrdinalIgnoreCase))
+            return LocalAftermathAction.LostLaceSuperjump;
+        return LocalAftermathAction.None;
+    }
+}

@@ -216,6 +216,160 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(EncounterViewRules.CanObserve(true, 4, EncounterPhase.Fighting), "scene visitor sees combat without local entry");
         Expect(EncounterViewRules.CanObserve(true, 4, EncounterPhase.Completed), "completed attempt remains visible to late visitors");
     }),
+    ("EncounterEntryRules", Expect =>
+    {
+        // Auto-detection of Wave 1 self-waking entry actors (e.g., Bone_East_25, Hang_04, Bone_Steel_Servant).
+        Expect(EncounterEntryRules.CanAutoDetectEntryActor(false, false, 1, true, false, true),
+            "wave 1 active non-BattleSceneEnemy actor without trigger collider auto-detects as entry actor");
+        Expect(!EncounterEntryRules.CanAutoDetectEntryActor(true, false, 1, true, false, true),
+            "explicit EntryAlert controllers defer to catalog entry actor list");
+        Expect(!EncounterEntryRules.CanAutoDetectEntryActor(false, true, 1, true, false, true),
+            "trigger-started arenas never unfreeze wave 1 enemies before entry");
+        Expect(!EncounterEntryRules.CanAutoDetectEntryActor(false, false, 3, true, false, true),
+            "later waves (e.g., Dust_03 wave 3/5/7 or Hang_04_boss wave 8/14) never auto-detect");
+        Expect(!EncounterEntryRules.CanAutoDetectEntryActor(false, false, 1, false, false, true),
+            "inactive wave 1 enemies stay frozen");
+        Expect(!EncounterEntryRules.CanAutoDetectEntryActor(false, false, 1, true, true, true),
+            "BattleSceneEnemy-managed wave actors do not auto-detect");
+        Expect(!EncounterEntryRules.CanAutoDetectEntryActor(false, false, 1, true, false, false),
+            "ordinary wave 1 enemies without StartBattle or controller wake event stay frozen");
+
+        // Pre-battle simulation isolation during remote active fights.
+        Expect(EncounterEntryRules.AllowsPreBattleSimulation(true, 1, 0, false),
+            "detected entry actor may wake locally before any active fight");
+        Expect(!EncounterEntryRules.AllowsPreBattleSimulation(true, 1, 0, true),
+            "late visitor freezes detected entry actor while remote fight is active");
+        Expect(!EncounterEntryRules.AllowsPreBattleSimulation(true, 1, 1, false),
+            "already applied wave transitions to authority simulation rules");
+        Expect(!EncounterEntryRules.AllowsPreBattleSimulation(false, 1, 0, false),
+            "non-entry actors remain frozen before admission");
+
+        // Native StartBattle acceptance across Category A, explicit EntryAlert, and Category B controllers.
+        Expect(!EncounterEntryRules.AcceptsNativeStartCall(false, false, false, false, true, false),
+            "dead or transitioning hero never starts an encounter");
+        Expect(EncounterEntryRules.AcceptsNativeStartCall(true, false, false, false, true, false),
+            "scanned controller without own trigger collider or explicit EntryAlert accepts native StartBattle");
+        Expect(!EncounterEntryRules.AcceptsNativeStartCall(true, false, true, false, true, false),
+            "trigger-collider controller still requires local trigger contact or native OnTriggerEnter2D");
+        Expect(EncounterEntryRules.AcceptsNativeStartCall(true, false, true, false, true, true),
+            "trigger-collider controller accepts after verified local OnTriggerEnter2D");
+        Expect(!EncounterEntryRules.AcceptsNativeStartCall(true, true, false, false, true, false),
+            "explicit EntryAlert controller still requires its alert range or wake event");
+        Expect(!EncounterEntryRules.AcceptsNativeStartCall(true, false, false, false, false, false),
+            "manual non-scanned controller (e.g., Song_04) keeps strict native trigger verification");
+
+        // Late-join admission covers triggers, 2+ gate bounds, detected alert ranges, and unenclosed arenas.
+        Expect(!EncounterEntryRules.CanAdmitLateJoin(false, false, false, false),
+            "remote visitor far outside arena is not prematurely admitted");
+        Expect(EncounterEntryRules.CanAdmitLateJoin(false, false, true, false),
+            "late visitor entering detected Wake Range is admitted");
+        Expect(EncounterEntryRules.CanAdmitLateJoin(false, false, false, true),
+            "late visitor approaching single-gate or gateless active/completed arena is admitted");
+
+        // Gate enclosure distinguishes opposing horizontal/vertical gates from single-sided multi-collider gate clusters.
+        Expect(!EncounterEntryRules.HasEnclosingHorizontalGates(3, 25.6f, 28.4f),
+            "Dust_Chef 3-collider single-side gate (dx=2.8) is not misclassified as horizontal enclosure");
+        Expect(!EncounterEntryRules.HasEnclosingHorizontalGates(4, 17.9f, 22.3f),
+            "Bone_18 4-collider single-side gate (dx=4.4) is not misclassified as horizontal enclosure");
+        Expect(!EncounterEntryRules.HasEnclosingHorizontalGates(2, 2.9f, 2.9f),
+            "Ward_09 2-collider single gate (dx=0) is not misclassified as horizontal enclosure");
+        Expect(EncounterEntryRules.HasEnclosingHorizontalGates(4, 39.3f, 76.4f),
+            "Song_04 opposing left/right gates (dx=37.1) form a horizontal enclosure");
+        Expect(EncounterEntryRules.IsInsideGateEnclosure(4, 39.3f, 76.4f, 5.4f, 5.4f, 56f, 6f),
+            "hero between opposing horizontal gates is inside enclosure");
+        Expect(!EncounterEntryRules.IsInsideGateEnclosure(4, 39.3f, 76.4f, 5.4f, 5.4f, 20f, 6f),
+            "hero outside opposing horizontal gates is not inside enclosure");
+        Expect(EncounterEntryRules.HasEnclosingVerticalGates(6, 14.4f, 15.7f, 74.6f, 91.5f),
+            "Cog_10_Destroyed vertical shaft gates (dx=1.3, dy=16.8) form a vertical enclosure");
+        Expect(EncounterEntryRules.IsInsideGateEnclosure(6, 14.4f, 15.7f, 74.6f, 91.5f, 15f, 80f),
+            "hero inside vertical shaft gates is inside enclosure");
+        Expect(!EncounterEntryRules.IsInsideGateEnclosure(6, 14.4f, 15.7f, 74.6f, 91.5f, 15f, 70f),
+            "hero below vertical shaft gates is not inside enclosure");
+        Expect(!EncounterEntryRules.IsOnArenaSideOfSingleGate(3, 25.6f, 28.4f, 43.1f, 21.5f),
+            "Dust_Chef visitor on approach ledge outside gate is kept out until crossing the gate");
+        Expect(EncounterEntryRules.IsOnArenaSideOfSingleGate(3, 25.6f, 28.4f, 43.1f, 38.0f),
+            "Dust_Chef visitor on kitchen arena side of gate is eligible for late-join");
+        Expect(EncounterEntryRules.IsOnArenaSideOfSingleGate(1, 143.8f, 143.8f, 137.6f, 133.0f),
+            "Bone_East_25 visitor on arena side of right exit gate is eligible for late-join");
+        Expect(!EncounterEntryRules.IsOnArenaSideOfSingleGate(1, 143.8f, 143.8f, 137.6f, 146.0f),
+            "visitor past right exit gate is not treated as inside arena");
+        Expect(EncounterEntryRules.IsOnArenaSideOfSingleGate(0, 0f, 0f, 34.6f, 30f),
+            "gateless arena imposes no gate-side restriction");
+
+        // Native BattleScene settlement must never skip EndBattle just because EnemyDeathEffects or BossOutcomeSync set the PD flag early.
+        Expect(!EncounterEntryRules.IsNativeSettlementComplete(true, false, false, false, true, true, false),
+            "pre-set defeat flag (e.g. Dust_Chef EDE or BossOutcomeSync) must NOT treat unended BattleScene as complete");
+        Expect(!EncounterEntryRules.IsNativeSettlementComplete(true, true, true, false, true, true, false),
+            "running EndBattle coroutine (during battleEndPause) is not complete until coroutine finishes");
+        Expect(EncounterEntryRules.IsNativeSettlementComplete(true, true, true, true, true, true, false),
+            "finished EndBattle coroutine with completion flag set completes settlement");
+        Expect(!EncounterEntryRules.IsNativeSettlementComplete(true, true, true, false, false, false, true),
+            "flagless BattleScene waits for running EndBattle coroutine to finish");
+        Expect(!EncounterEntryRules.IsNativeSettlementComplete(true, true, true, true, false, false, false),
+            "flagless BattleScene waits for gate colliders to disable");
+        Expect(EncounterEntryRules.IsNativeSettlementComplete(true, true, true, true, false, false, true),
+            "flagless BattleScene completes once EndBattle finishes and gates disable");
+        Expect(EncounterEntryRules.IsNativeSettlementComplete(true, true, false, false, true, true, false),
+            "already-completed native controller without active EndBattle reports complete");
+    }),
+    ("StageStateCache", Expect =>
+    {
+        var cache = new StageStateCache<int>();
+        for (int i = 0; i < StageStateCache<int>.PerSceneCapacity; i++)
+            Expect(cache.Store("Memory_Coral_Tower", $"Node[{i}]", 1, i), $"accepts stage state {i} within per-scene budget");
+        Expect(!cache.Store("Memory_Coral_Tower", "OverflowNode", 1, 999),
+            "per-scene budget caps unbounded growth in a single scene");
+        Expect(cache.Store("Memory_Coral_Tower", "Node[0]", 1, 777),
+            "updating an existing stage key succeeds even when the scene is at capacity");
+        Expect(cache.Store("Bone_East_08", "Song Golem Floor[0]", 3, 42) && cache.CountForScene("Bone_East_08") == 1,
+            "a full Boss arena never starves stage states in another scene");
+        Expect(cache.ClearScene("Memory_Coral_Tower") && cache.CountForScene("Memory_Coral_Tower") == 0 &&
+            cache.CountForScene("Bone_East_08") == 1,
+            "vacating a scene clears only that scene's stale stage states for clean retries");
+        cache.Clear();
+        for (int s = 0; s < StageStateCache<int>.MaxScenes; s++)
+            Expect(cache.Store($"Scene_{s}", "Obj", 1, s), $"tracks scene {s} within max scene cap");
+        Expect(!cache.Store("Scene_Overflow", "Obj", 1, 0), "max scene cap prevents unbounded cross-scene growth");
+    }),
+    ("BossOutcomeRules", Expect =>
+    {
+        // All 4 external corpsePrefab H5 Bosses map to local corpse spawning (Clover_10 includes Dancer B cleanup).
+        Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]", out var companion) &&
+            companion == "Boss Scene[0]/Dancer Control[0]/Dancer B[0]",
+            "Clover Dancers spawns local Corpse Green Prince and hides Dancer B");
+        Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Shellwood_11b_memory", "Boss Scene[0]/Flower Queen Boss[0]", out companion) && companion == null,
+            "Flower Queen spawns local Corpse Flower Queen");
+        Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]", out companion) && companion == null,
+            "Hunter Queen spawns local Corpse Hunter Queen");
+        Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Song_Tower_01", "Boss Scene[0]/Lace Boss2 New[0]", out companion) && companion == null,
+            "Lace (Tower) spawns local Corpse Lace2");
+        Expect(!BossOutcomeRules.TryGetLocalCorpseAftermath("Bone_East_25", "Battle Scene[0]/Wave 1[0]/Bone Hunter Throw[0]", out _),
+            "ordinary enemies do not spawn local Boss aftermath corpses");
+
+        // Scene-scoped aftermath event relay and premature exit/silk-heart guards.
+        Expect(!BossOutcomeRules.ShouldRelayAftermathEvent("Song_Tower_01", "SILK HEART APPEAR"),
+            "Song_Tower_01 keeps SILK HEART APPEAR local to each player's Corpse Lace2 dialogue");
+        Expect(BossOutcomeRules.ShouldRelayAftermathEvent("Ward_02", "SILK HEART APPEAR") &&
+            BossOutcomeRules.GetSceneAftermathAction("Ward_02", "SILK HEART APPEAR") == LocalAftermathAction.WardConductorSilkHeart,
+            "Ward_02 advances guest Boss Scene[Control] to Silk Heart");
+        Expect(BossOutcomeRules.ShouldRelayAftermathEvent("Memory_Coral_Tower", "BOSS DEFEATED") &&
+            BossOutcomeRules.GetSceneAftermathAction("Memory_Coral_Tower", "BOSS DEFEATED") == LocalAftermathAction.CoralKingHeartDeath,
+            "Coral King triggers per-player Heart Death on guest");
+        Expect(BossOutcomeRules.ShouldRelayAftermathEvent("Slab_10b", BossOutcomeRules.FirstWeaverSpireNpcEvent) &&
+            !BossOutcomeRules.ShouldRelayAftermathEvent("Bone_05", BossOutcomeRules.FirstWeaverSpireNpcEvent) &&
+            BossOutcomeRules.GetSceneAftermathAction("Slab_10b", BossOutcomeRules.FirstWeaverSpireNpcEvent) == LocalAftermathAction.FirstWeaverSpireNpc,
+            "First Weaver SPIRE NPC ACTIVATE is scoped to Slab_10b");
+        Expect(BossOutcomeRules.ShouldRelayAftermathEvent("Abyss_Cocoon", BossOutcomeRules.LostLaceDefeatedEvent) &&
+            !BossOutcomeRules.ShouldRelayAftermathEvent("Song_Tower_01", BossOutcomeRules.LostLaceDefeatedEvent) &&
+            BossOutcomeRules.GetSceneAftermathAction("Abyss_Cocoon", BossOutcomeRules.LostLaceDefeatedEvent) == LocalAftermathAction.LostLaceSuperjump,
+            "Lost Lace LACE DEFEATED is scoped to Abyss_Cocoon and starts local Superjump finale");
+        Expect(BossOutcomeRules.ShouldRelayAftermathEvent("Cradle_03", BossOutcomeRules.CradleClearEffectsEvent) &&
+            BossOutcomeRules.GetSceneAftermathAction("Cradle_03", BossOutcomeRules.CradleClearEffectsEvent) == LocalAftermathAction.CradleDeathSequence,
+            "Cradle_03 preserves local Silk Boss Death Type aftermath");
+        Expect(!BossOutcomeRules.ShouldRelayAftermathEvent("Clover_10", "BOSS DEFEAT") &&
+            !BossOutcomeRules.ShouldRelayAftermathEvent("Memory_Coral_Tower", BossOutcomeRules.CoralKingExitEvent),
+            "memory exit events never yank teammates out before their own Heart Death completes");
+    }),
     ("EncounterFrames", Expect =>
     {
         var frames = new EncounterFrames<string>();

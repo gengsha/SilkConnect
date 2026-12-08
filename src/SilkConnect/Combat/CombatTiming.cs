@@ -106,7 +106,7 @@ internal static class CombatTiming
     private static Counters counters = new();
     private static int visit;
     private static long started;
-    internal static Action<string, long, long>? TracePhase;
+    internal static Action<string, long, long>? TracePhase { get; set; }
     private static volatile Window? activeWindow;
     internal sealed class Window
     {

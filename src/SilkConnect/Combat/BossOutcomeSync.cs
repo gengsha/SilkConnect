@@ -24,6 +24,7 @@ internal static class BossOutcomeSync
     internal const byte AwardJournalComplete = 2;
     internal const byte AwardDefeatFlag = 3;
     internal const byte AwardAftermathEvent = 4;
+    internal const byte AwardLocalCorpse = 5;
 
     // All 45 distinct scenes hosting the 47 canonical Bosses (+ additive Boss scenes).
     private static readonly HashSet<string> BossScenes = new(StringComparer.OrdinalIgnoreCase)
@@ -79,41 +80,15 @@ internal static class BossOutcomeSync
         "roofCrabDefeated"
     };
 
-    // Safe once-per-battle post-defeat barrier-release, hazard-cleanup, and local aftermath
-    // EventRegister signals verified across all 54 Boss scene bundles (47 canonical Bosses).
-    // Excludes repeatable mid-fight cues, Hero UI/bench events, and already-cataloged Bell Beast
-    // / Mossbone Mother controller triggers to prevent double-firing.
-    private static readonly HashSet<string> AllowedAftermathEvents = new(StringComparer.Ordinal)
-    {
-        "SILK HEART APPEAR",
-        "WARD TRAPDOOR OPEN",
-        "GATE SPIKES DESTROY",
-        "GATE SPIKES REMOVE",
-        "BLACK THREAD GATE OPEN",
-        "BLOCKER OFF",
-        "ALL EXHAUST OFF",
-        "HATCH OPEN",
-        "FLAMES OFF",
-        "WISPS END",
-        "UPDRAFTS END",
-        "NPC COWER END",
-        "CLEAN UP PROJECTILES",
-        "GOLEM DEATH",
-        "LACE FIGHT END",
-        "TROBBIO KILLED",
-        "BOSS DEATH",
-        "BOSS DEFEATED",
-        "MOORWING LEFT",
-        "CHAPEL MUSIC START",
-        "FANFARE BOSS DEFEAT"
-    };
-    private const string CradleClearEffectsEvent = "CLEAR EFFECTS";
-    private static readonly int CradleClearEffectsHash = EventRegister.GetEventHashCode(CradleClearEffectsEvent);
-    private static readonly Dictionary<int, string> AllowedAftermathByHash = new();
+    private static readonly int CoralKingExitHash = EventRegister.GetEventHashCode(BossOutcomeRules.CoralKingExitEvent);
+    private static readonly Dictionary<int, string> ObservedAftermathByHash = new();
 
     private static readonly FieldInfo? EdeSetPdBoolField = AccessTools.Field(typeof(EnemyDeathEffects), "setPlayerDataBool");
     private static readonly FieldInfo? EdeJournalRecordField = AccessTools.Field(typeof(EnemyDeathEffects), "journalRecord");
     private static readonly FieldInfo? EdeAwardFullJournalField = AccessTools.Field(typeof(EnemyDeathEffects), "awardFullJournalEntry");
+    private static readonly FieldInfo? EdeCorpsePrefabField = AccessTools.Field(typeof(EnemyDeathEffects), "corpsePrefab");
+    private static readonly FieldInfo? EdeCorpseSpawnPointField = AccessTools.Field(typeof(EnemyDeathEffects), "corpseSpawnPoint");
+    private static readonly FieldInfo? EdeCorpseRecyclableField = AccessTools.Field(typeof(EnemyDeathEffects), "isCorpseRecyclable");
 
     private static Action<WorldAuxPacket>? sendPacket;
     private static Action<string>? log;
@@ -121,6 +96,7 @@ internal static class BossOutcomeSync
     private static uint sequence;
     private static readonly HashSet<string> sentInVisit = new(StringComparer.Ordinal);
     private static readonly HashSet<string> appliedInVisit = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (GameObject Prefab, Vector3 SpawnPoint, bool Recyclable)> localCorpseTemplates = new(StringComparer.Ordinal);
 
     internal static bool IsBossScene(string scene) => !string.IsNullOrEmpty(scene) && BossScenes.Contains(scene);
     internal static bool IsSyncableDefeatFlag(string flag) => !string.IsNullOrEmpty(flag) && SyncableDefeatFlags.Contains(flag);
@@ -140,9 +116,11 @@ internal static class BossOutcomeSync
         if (AccessTools.Method(typeof(PlayerData), nameof(PlayerData.SetBool), new[] { typeof(string), typeof(bool) }) is { } setBool)
             harmony.Patch(setBool, postfix: new HarmonyMethod(typeof(BossOutcomeSync), nameof(AfterPlayerDataSetBool)));
 
-        AllowedAftermathByHash.Clear();
-        foreach (string name in AllowedAftermathEvents)
-            AllowedAftermathByHash[EventRegister.GetEventHashCode(name)] = name;
+        ObservedAftermathByHash.Clear();
+        foreach (string name in BossOutcomeRules.GeneralAftermathEvents)
+            ObservedAftermathByHash[EventRegister.GetEventHashCode(name)] = name;
+        foreach (string name in BossOutcomeRules.ScopedAftermathEvents)
+            ObservedAftermathByHash[EventRegister.GetEventHashCode(name)] = name;
 
         // Patch the int-hash overload because SendEventToRegisterDelay bypasses the string overload
         // and calls EventRegister.SendEvent(int, GameObject) directly, while the string overload
@@ -163,6 +141,17 @@ internal static class BossOutcomeSync
     {
         sentInVisit.Clear();
         appliedInVisit.Clear();
+        localCorpseTemplates.Clear();
+    }
+
+    internal static void CacheLocalCorpseSource(string scene, string objectPath, GameObject actor)
+    {
+        if (actor == null || !BossOutcomeRules.TryGetLocalCorpseAftermath(scene, objectPath, out _)) return;
+        if (actor.GetComponent<EnemyDeathEffects>() is not { } effects || effects == null) return;
+        if (EdeCorpsePrefabField?.GetValue(effects) is not GameObject prefab || prefab == null) return;
+        var spawnPoint = EdeCorpseSpawnPointField?.GetValue(effects) is Vector3 offset ? offset : Vector3.zero;
+        bool recyclable = EdeCorpseRecyclableField?.GetValue(effects) is true;
+        localCorpseTemplates[objectPath] = (prefab, spawnPoint, recyclable);
     }
 
     internal static void ObserveAuthoritativeDeathEffects(EnemyDeathEffects effects, HealthManager health)
@@ -171,6 +160,15 @@ internal static class BossOutcomeSync
         if (CombatRuntime.IsDedicatedBoss(health)) return;
         if (!WorldCombat.TryBossOutcomeContext(health.gameObject, out var basePacket)) return;
         if (basePacket.Scene == CombatCatalog.MotherScene || basePacket.Scene == "Bone_East_12") return;
+
+        string actorPath = CombatSceneObjects.PathOf(health.transform);
+        if (BossOutcomeRules.TryGetLocalCorpseAftermath(basePacket.Scene, actorPath, out _))
+        {
+            var spawnPoint = EdeCorpseSpawnPointField?.GetValue(effects) is Vector3 offset ? offset : Vector3.zero;
+            var worldPos = health.transform.TransformPoint(spawnPoint);
+            float facing = health.transform.localScale.x < 0f ? -1f : 1f;
+            Publish(basePacket, AwardLocalCorpse, actorPath, false, worldPos.x, worldPos.y, worldPos.z, facing);
+        }
 
         string pdFlag = EdeSetPdBoolField?.GetValue(effects) as string ?? "";
         if (pdFlag.Length != 0 && SyncableDefeatFlags.Contains(pdFlag))
@@ -227,19 +225,22 @@ internal static class BossOutcomeSync
 
     private static void AfterEventRegisterSendHash(int __0)
     {
+        if (__0 == CoralKingExitHash &&
+            string.Equals(SceneManager.GetActiveScene().name, "Memory_Coral_Tower", StringComparison.OrdinalIgnoreCase))
+        {
+            EnsureCoralKingExitMemory();
+            return;
+        }
         if (replaying) return;
-        string? eventName = null;
-        bool cradleOnly = false;
-        if (AllowedAftermathByHash.TryGetValue(__0, out string? mapped)) eventName = mapped;
-        else if (__0 == CradleClearEffectsHash) { eventName = CradleClearEffectsEvent; cradleOnly = true; }
-        else return;
+        if (!ObservedAftermathByHash.TryGetValue(__0, out string? eventName)) return;
         if (!WorldCombat.TryBossOutcomeContext(null, out var packet)) return;
         if (!IsBossScene(packet.Scene)) return;
-        if (cradleOnly && packet.Scene != "Cradle_03") return;
+        if (!BossOutcomeRules.ShouldRelayAftermathEvent(packet.Scene, eventName)) return;
         Publish(packet, AwardAftermathEvent, eventName, false);
     }
 
-    private static void Publish(WorldAuxPacket basePacket, byte subtype, string name, bool popup)
+    private static void Publish(WorldAuxPacket basePacket, byte subtype, string name, bool popup,
+        float x = 0f, float y = 0f, float z = 0f, float scaleX = 1f)
     {
         if (sendPacket == null || string.IsNullOrEmpty(name) || name.Length > 256) return;
         string dedupKey = subtype + ":" + name;
@@ -249,6 +250,8 @@ internal static class BossOutcomeSync
         packet.Outcome = subtype;
         packet.Prefab = name;
         packet.PersistentDrop = popup;
+        packet.X = x; packet.Y = y; packet.Z = z;
+        packet.ScaleX = scaleX < 0f ? -1f : 1f;
         packet.Sequence = checked(++sequence);
         packet.Id = StableAwardId(packet.Session, packet.Visit, packet.Scene, subtype, name);
         sendPacket(packet);
@@ -292,15 +295,32 @@ internal static class BossOutcomeSync
                     }
                     ReleaseStandardBattleGates();
                     break;
+                case AwardLocalCorpse:
+                    SpawnLocalAftermathCorpse(packet);
+                    break;
                 case AwardAftermathEvent:
-                    if (packet.Prefab == CradleClearEffectsEvent && packet.Scene == "Cradle_03")
+                    if (!BossOutcomeRules.ShouldRelayAftermathEvent(packet.Scene, packet.Prefab)) return;
+                    switch (BossOutcomeRules.GetSceneAftermathAction(packet.Scene, packet.Prefab))
                     {
-                        TriggerCradleDeathAftermath();
-                        log?.Invoke($"[boss-outcome] applied aftermath-event event={packet.Prefab} scene={packet.Scene}");
-                        break;
+                        case LocalAftermathAction.CradleDeathSequence:
+                            TriggerCradleDeathAftermath();
+                            break;
+                        case LocalAftermathAction.CoralKingHeartDeath:
+                            TriggerCoralKingAftermath();
+                            break;
+                        case LocalAftermathAction.WardConductorSilkHeart:
+                            TriggerWardConductorSilkHeart();
+                            break;
+                        case LocalAftermathAction.FirstWeaverSpireNpc:
+                            TriggerFirstWeaverAftermath();
+                            break;
+                        case LocalAftermathAction.LostLaceSuperjump:
+                            TriggerLostLaceAftermath();
+                            break;
+                        default:
+                            EventRegister.SendEvent(packet.Prefab, null);
+                            break;
                     }
-                    if (!AllowedAftermathEvents.Contains(packet.Prefab)) return;
-                    EventRegister.SendEvent(packet.Prefab, null);
                     log?.Invoke($"[boss-outcome] applied aftermath-event event={packet.Prefab} scene={packet.Scene}");
                     break;
             }
@@ -308,12 +328,144 @@ internal static class BossOutcomeSync
         finally { replaying = false; }
     }
 
+    private static void SpawnLocalAftermathCorpse(WorldAuxPacket packet)
+    {
+        if (!BossOutcomeRules.TryGetLocalCorpseAftermath(packet.Scene, packet.Prefab, out string? companionPath)) return;
+        GameObject? corpsePrefab = null;
+        bool recyclable = false;
+        if (localCorpseTemplates.TryGetValue(packet.Prefab, out var cached) && cached.Prefab != null)
+        {
+            corpsePrefab = cached.Prefab;
+            recyclable = cached.Recyclable;
+        }
+        else if (FindSceneTransform(packet.Prefab) is { } live &&
+                 live.GetComponent<EnemyDeathEffects>() is { } effects &&
+                 EdeCorpsePrefabField?.GetValue(effects) is GameObject livePrefab && livePrefab != null)
+        {
+            corpsePrefab = livePrefab;
+            recyclable = EdeCorpseRecyclableField?.GetValue(effects) is true;
+        }
+        HideSceneActor(packet.Prefab);
+        if (companionPath != null) HideSceneActor(companionPath);
+        ReleaseStandardBattleGates();
+        if (corpsePrefab == null)
+        {
+            log?.Invoke($"[boss-outcome] local-corpse missing prefab scene={packet.Scene} path={packet.Prefab}");
+            return;
+        }
+        var spawnPos = new Vector3(packet.X, packet.Y, 0.0085f);
+        var corpse = recyclable
+            ? ObjectPool.Spawn(corpsePrefab, null, spawnPos, Quaternion.identity, true)
+            : UnityEngine.Object.Instantiate(corpsePrefab, spawnPos, Quaternion.identity);
+        if (corpse == null) return;
+        var scale = corpse.transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * (packet.ScaleX < 0f ? -1f : 1f);
+        corpse.transform.localScale = scale;
+        if (!corpse.activeSelf) corpse.SetActive(true);
+        log?.Invoke($"[boss-outcome] spawned local-corpse scene={packet.Scene} path={packet.Prefab} corpse={corpse.name}");
+    }
+
+    private static void TriggerCoralKingAftermath()
+    {
+        if (!string.Equals(SceneManager.GetActiveScene().name, "Memory_Coral_Tower", StringComparison.OrdinalIgnoreCase)) return;
+        EventRegister.SendEvent("BOSS DEFEATED", null);
+        EventRegister.SendEvent(BossOutcomeRules.CoralKingSpearEndEvent, null);
+        var control = WorldCombat.BeginSceneAftermath("Boss Scene[0]/Coral King[0]", "Control")
+            ?? FindSceneFsm("Boss Scene[0]/Coral King[0]", "Control");
+        if (control != null &&
+            control.ActiveStateName is not ("Death Stagger" or "Heart Death Start" or "Death Fall" or "Hornet Dash" or
+                "Hornet Connect" or "Grab Idle" or "Yank" or "Pull Out" or "Hornet Land" or "Seth Check" or
+                "Get Item" or "Final Rumble" or "Event"))
+        {
+            control.SetState("Death Stagger");
+            log?.Invoke("[boss-outcome] started local Memory_Coral_Tower Heart Death via Coral King[Death Stagger]");
+        }
+    }
+
+    private static void EnsureCoralKingExitMemory()
+    {
+        var controller = FindSceneFsm("Boss Scene[0]", "Control");
+        if (controller != null && controller.ActiveStateName == "Pause")
+        {
+            controller.SetState("Exit Memory");
+            log?.Invoke("[boss-outcome] nudged late-join Memory_Coral_Tower Boss Scene[Control] to Exit Memory");
+        }
+    }
+
+    private static void TriggerWardConductorSilkHeart()
+    {
+        PlayMakerFSM? bossScene = null;
+        foreach (var root in CombatSceneObjects.Roots())
+        {
+            if (root == null || !string.Equals(root.scene.name, "Ward_02_boss", StringComparison.OrdinalIgnoreCase)) continue;
+            if (TransformPath.PathOf(root.transform) != "Boss Scene[0]") continue;
+            foreach (var fsm in root.GetComponents<PlayMakerFSM>())
+                if (fsm != null && fsm.FsmName == "Control") { bossScene = fsm; break; }
+            if (bossScene != null) break;
+        }
+        if (bossScene != null && bossScene.ActiveStateName is not ("Silk Heart" or "Battle End" or "Open Gate"))
+        {
+            bossScene.SetState("Silk Heart");
+            log?.Invoke("[boss-outcome] advanced Ward_02_boss Boss Scene[Control] to Silk Heart");
+            return;
+        }
+        EventRegister.SendEvent("SILK HEART APPEAR", null);
+    }
+
+    private static void TriggerFirstWeaverAftermath()
+    {
+        if (!string.Equals(SceneManager.GetActiveScene().name, "Slab_10b", StringComparison.OrdinalIgnoreCase)) return;
+        HideSceneActor("Boss Scene[0]/First Weaver[0]");
+        ReleaseStandardBattleGates();
+        EventRegister.SendEvent(BossOutcomeRules.FirstWeaverBattleEndEvent, null);
+        EventRegister.SendEvent(BossOutcomeRules.FirstWeaverSpireNpcEvent, null);
+    }
+
+    private static void TriggerLostLaceAftermath()
+    {
+        if (!string.Equals(SceneManager.GetActiveScene().name, "Abyss_Cocoon", StringComparison.OrdinalIgnoreCase)) return;
+        HideSceneActor("Boss Control[0]/Lost Lace Boss[0]");
+        EventRegister.SendEvent("CLEAN UP PROJECTILES", null);
+        EventRegister.SendEvent(BossOutcomeRules.LostLaceDefeatedEvent, null);
+        var superjump = FindSceneFsm("Boss Control[0]/Superjump Sequence[0]", "Control");
+        if (superjump != null && superjump.ActiveStateName == "Dormant")
+        {
+            superjump.SetState("Start Pause");
+            log?.Invoke("[boss-outcome] started local Abyss_Cocoon Superjump Sequence via Start Pause");
+        }
+    }
+
+    private static void HideSceneActor(string path)
+    {
+        WorldCombat.HideSceneActor(path);
+        if (FindSceneTransform(path) is { } target && target.gameObject.activeSelf)
+            target.gameObject.SetActive(false);
+    }
+
+    private static Transform? FindSceneTransform(string path)
+    {
+        foreach (var root in CombatSceneObjects.Roots())
+        {
+            if (root == null) continue;
+            if (TransformPath.Find(root.transform, path) is { } found) return found;
+        }
+        return null;
+    }
+
+    private static PlayMakerFSM? FindSceneFsm(string path, string fsmName)
+    {
+        if (FindSceneTransform(path) is not { } target) return null;
+        foreach (var fsm in target.GetComponents<PlayMakerFSM>())
+            if (fsm != null && fsm.FsmName == fsmName) return fsm;
+        return null;
+    }
+
     private static void TriggerCradleDeathAftermath()
     {
         if (SceneManager.GetActiveScene().name != "Cradle_03") return;
         EventRegister.SendEvent("ATTACK CLEAR", null);
         EventRegister.SendEvent("SILK STAGGERED", null);
-        EventRegister.SendEvent(CradleClearEffectsEvent, null);
+        EventRegister.SendEvent(BossOutcomeRules.CradleClearEffectsEvent, null);
         foreach (var root in CombatSceneObjects.Roots())
         {
             if (root == null) continue;
@@ -321,20 +473,8 @@ internal static class BossOutcomeSync
                 challenge.gameObject.activeSelf)
                 challenge.gameObject.SetActive(false);
         }
-        var phase = WorldCombat.BeginSceneAftermath("Boss Scene[0]/Silk Boss[0]", "Phase Control");
-        if (phase == null)
-        {
-            foreach (var root in CombatSceneObjects.Roots())
-            {
-                if (root == null) continue;
-                if (TransformPath.Find(root.transform, "Boss Scene[0]/Silk Boss[0]") is { } silkBoss)
-                {
-                    foreach (var fsm in silkBoss.GetComponents<PlayMakerFSM>())
-                        if (fsm != null && fsm.FsmName == "Phase Control") { phase = fsm; break; }
-                    if (phase != null) break;
-                }
-            }
-        }
+        var phase = WorldCombat.BeginSceneAftermath("Boss Scene[0]/Silk Boss[0]", "Phase Control")
+            ?? FindSceneFsm("Boss Scene[0]/Silk Boss[0]", "Phase Control");
         if (phase != null &&
             phase.ActiveStateName is not ("Death Type" or "Start Death Sequence" or "Start Death Sequence Curse" or "Disappear"))
         {

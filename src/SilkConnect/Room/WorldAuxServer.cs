@@ -16,7 +16,7 @@ internal sealed partial class RoomServer
     private readonly Dictionary<string, WorldAuxPacket> outcomes = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Scene, byte Subtype), WorldAuxPacket> sceneCues = new();
     private readonly Dictionary<string, WorldAuxPacket> journalAwards = new(StringComparer.Ordinal);
-    private readonly Dictionary<(string Scene, string StageKey, byte Subtype), WorldAuxPacket> stageStates = new();
+    private readonly StageStateCache<WorldAuxPacket> stageStates = new();
     private WorldCombatLedger? AuxiliaryWorld(Entry entry, WorldAuxPacket packet)
     {
         if (packet.Scope == 0) return worlds.TryGetValue(entry.Visit.Scene, out var world) ? world : null;
@@ -103,13 +103,9 @@ internal sealed partial class RoomServer
                 // Transient particle pulses (5, 6, 8, 9) forward live only without occupying cache slots.
                 if (packet.Outcome is 1 or 3 or 4 or 7 or 10 or 11)
                 {
-                    var stageKey = (entry.Visit.Scene, packet.Prefab, packet.Outcome);
-                    if (stageStates.Count < 128 || stageStates.ContainsKey(stageKey))
-                    {
-                        var acceptedStage = packet.Copy();
-                        acceptedStage.Scene = entry.Visit.Scene;
-                        stageStates[stageKey] = acceptedStage;
-                    }
+                    var acceptedStage = packet.Copy();
+                    acceptedStage.Scene = entry.Visit.Scene;
+                    stageStates.Store(entry.Visit.Scene, packet.Prefab, packet.Outcome, acceptedStage);
                 }
                 foreach (var recipient in entries)
                     if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
@@ -208,10 +204,9 @@ internal sealed partial class RoomServer
             if (ledger != null) packet.Epoch = ledger.Epoch;
             SendAuxiliary(id, entry, packet);
         }
-        foreach (var pair in stageStates)
+        foreach (var staged in stageStates.ForScene(entry.Visit.Scene))
         {
-            if (pair.Key.Scene != entry.Visit.Scene) continue;
-            var packet = pair.Value.Copy();
+            var packet = staged.Copy();
             var ledger = AuxiliaryWorld(entry, packet);
             if (ledger != null) packet.Epoch = ledger.Epoch;
             SendAuxiliary(id, entry, packet);
@@ -226,9 +221,10 @@ internal sealed partial class RoomServer
         var removeCues = new List<(string, byte)>();
         foreach (var key in sceneCues.Keys) if (key.Scene == scene) removeCues.Add(key);
         foreach (var key in removeCues) sceneCues.Remove(key);
-        var removeStages = new List<(string, string, byte)>();
-        foreach (var key in stageStates.Keys) if (key.Scene == scene) removeStages.Add(key);
-        foreach (var key in removeStages) stageStates.Remove(key);
+        var removeAwards = new List<string>();
+        foreach (var pair in journalAwards) if (pair.Value.Scene == scene) removeAwards.Add(pair.Key);
+        foreach (var key in removeAwards) journalAwards.Remove(key);
+        stageStates.ClearScene(scene);
     }
 }
 #endif

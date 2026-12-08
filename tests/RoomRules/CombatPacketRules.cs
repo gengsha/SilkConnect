@@ -8,6 +8,13 @@ namespace SilkConnect
 {
     internal static class TestRuntime { internal static bool IsRoomTest => true; }
 }
+namespace SilkConnect.Room
+{
+    internal static class RoomEventTrace
+    {
+        internal static IDisposable? Measure(string stage, object? packet = null) => null;
+    }
+}
 namespace SilkConnect.Tests
 {
     // Use the pinned SSMP packet implementation, including its real string and

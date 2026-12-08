@@ -346,6 +346,7 @@ internal sealed class WorldCombat
             if (actor.BoneReplica == null) actor.CompactVisual = CompactVisualReplica.TryBind(actor.Health, actor.Body);
         }
         if (actor.BoneReplica == null) ObserveNative(item);
+        BossOutcomeSync.CacheLocalCorpseSource(scene, objectPath, item);
         Freeze(actor, !ready || !owns);
         if (authoredTombstones.Remove(id, out var terminal) && !pending.ContainsKey(id))
         {
@@ -1412,6 +1413,14 @@ internal sealed class WorldCombat
         ForgetNative(actor); actor.LocalAftermath = true; Freeze(actor, false);
         if (!actor.Object.activeSelf) actor.Object.SetActive(true);
         return machine;
+    }
+    internal static void HideSceneActor(string path)
+    {
+        if (active == null) return;
+        var actor = active.actors.Values.FirstOrDefault(item => item.Path == path && item.Object != null);
+        if (actor == null) return;
+        ForgetNative(actor); actor.LocalAftermath = true;
+        if (actor.Object.activeSelf) actor.Object.SetActive(false);
     }
     private static bool RestoreNative(Actor actor)
     {

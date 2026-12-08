@@ -32,7 +32,7 @@ internal sealed class BattleEncounter
     private static readonly FieldInfo EnemiesToNext = AccessTools.Field(typeof(BattleScene), "enemiesToNext");
     private static readonly FieldInfo ActivateOnStart = AccessTools.Field(typeof(BattleWave), "activateEnemiesOnStart");
     private static readonly MethodInfo StartWave = AccessTools.Method(typeof(BattleScene), "StartWave");
-    private static readonly MethodInfo EndBattle = AccessTools.Method(typeof(BattleScene), "DoEndBattle");
+    private static readonly FieldInfo LastDecrementFrame = AccessTools.Field(typeof(BattleScene), "lastDecrementFrame");
     private static readonly FieldInfo NoEndSlomo = AccessTools.Field(typeof(BattleScene), "noEndSlomo");
     private static readonly MethodInfo EndFromSnapshot = AccessTools.Method(typeof(BattleScene), "EndBattle");
     private static readonly Func<BattleScene, IEnumerator> CheckCompletion = AccessTools.MethodDelegate<Func<BattleScene, IEnumerator>>(
@@ -55,12 +55,16 @@ internal sealed class BattleEncounter
     private Collider2D[] gateColliders = Array.Empty<Collider2D>();
     private readonly HashSet<GameObject> borrowedAttacks = new();
     private readonly Enemy[] enemies;
+    private readonly bool[] nativeEntryActors;
     private readonly int[] sampledHp;
     private List<BattleWave>? waves;
     private BattleScene? battle, awaitingActivation;
     private Collider2D? wakeTrigger;
+    private bool hasOwnTriggerCollider;
     private PlayMakerFSM? entryAlertMachine, controllerWakeMachine;
     private AlertRange? controllerEntryRange;
+    private AlertRange[] entryAlertRanges = Array.Empty<AlertRange>();
+    private Vector2[] entryAnchors = Array.Empty<Vector2>();
     private bool entryAlertSeen;
     private Coroutine? waveRoutine;
     private EncounterSnapshot? state;
@@ -76,7 +80,7 @@ internal sealed class BattleEncounter
     private bool preferCheckpoint = true;
     private bool hasBaseline, entryRequested, admitted, dead, authority, pendingOwner, sentReady;
     internal bool BindingChecked { get; private set; }
-    private bool nativeStarted, nativeEnding, allowNativeStart, allowNativeWave, applying, forwarding;
+    private bool nativeStarted, nativeEnding, nativeEndFinished, allowNativeStart, allowNativeWave, applying, forwarding;
     private bool checkedCompletionObjects;
     private GameObject? hitSource;
     private GameObject? probeBell;
@@ -112,6 +116,7 @@ internal sealed class BattleEncounter
         poses = new CombatPacket?[definition.EnemyCount];
         visuals = new CombatPacket?[definition.EnemyCount];
         enemies = new Enemy[definition.EnemyCount];
+        nativeEntryActors = new bool[definition.EnemyCount];
         sampledHp = new int[definition.EnemyCount];
     }
 
@@ -166,9 +171,11 @@ internal sealed class BattleEncounter
         (CompletionFlag.GetValue(controller) as string ?? "") == Definition.CompletionFlag &&
         TransformPath.PathOf(controller.transform) == Definition.ControllerPath;
 
-    private bool IsComplete => battle != null && (Definition.CompletionFlag.Length != 0
-        ? PlayerData.instance.GetBool(Definition.CompletionFlag)
-        : (bool)Completed.GetValue(battle) && gateColliders.All(gate => gate == null || !gate.isActiveAndEnabled));
+    private bool IsComplete => battle != null && EncounterEntryRules.IsNativeSettlementComplete(
+        true, (bool)Completed.GetValue(battle), nativeEnding, nativeEndFinished,
+        Definition.CompletionFlag.Length != 0,
+        Definition.CompletionFlag.Length != 0 && PlayerData.instance.GetBool(Definition.CompletionFlag),
+        gateColliders.All(gate => gate == null || !gate.isActiveAndEnabled));
 
     private bool Bind(BattleScene controller)
     {
@@ -229,9 +236,30 @@ internal sealed class BattleEncounter
         controllerEntryRange = entryRange;
         controllerWakeMachine = wakeMachine;
         gateColliders = gates != null ? gates.GetComponentsInChildren<Collider2D>(true).Where(collider => !collider.isTrigger).ToArray() : Array.Empty<Collider2D>();
+        hasOwnTriggerCollider = controller.GetComponents<Collider2D>().Any(area => area != null && area.isActiveAndEnabled && area.isTrigger);
+        bool hasNativeTriggerCollider = hasOwnTriggerCollider || trigger != null && trigger.isActiveAndEnabled && trigger.isTrigger;
+        var subscribedEvents = CollectControllerEvents(controller);
+        Array.Clear(nativeEntryActors, 0, nativeEntryActors.Length);
+        List<string>? autoDetectedActors = null;
+        List<AlertRange>? detectedRanges = null;
+        List<Vector2>? anchors = null;
+        bool collectDetectedRanges = Definition.EntryAlert is null or { RangeObject.Length: 0 };
+        bool collectAnchors = !hasOwnTriggerCollider && !HasEnclosingGates(out _, out _, out _, out _, out _);
         for (int i = 0; i < enemies.Length; i++)
         {
             var health = enemies[i].Health;
+            var identity = Definition.Enemy(i);
+            bool explicitEntry = Definition.EntryAlert?.IsEntryActor(identity.Wave, identity.Name) == true;
+            bool autoEntry = EncounterEntryRules.CanAutoDetectEntryActor(
+                Definition.EntryAlert != null, hasNativeTriggerCollider, identity.Wave,
+                health.gameObject.activeInHierarchy, health.GetComponent<BattleSceneEnemy>() != null,
+                CanTriggerNativeBattleStart(health, subscribedEvents));
+            nativeEntryActors[i] = explicitEntry || autoEntry;
+            if (autoEntry) (autoDetectedActors ??= new List<string>()).Add(identity.Name);
+            if (nativeEntryActors[i] && collectDetectedRanges)
+                CollectEntryAlertRanges(health, detectedRanges ??= new List<AlertRange>());
+            if (collectAnchors && (nativeEntryActors[i] || identity.Wave == 1))
+                (anchors ??= new List<Vector2>()).Add(health.transform.position);
             enemyIds.Add(health, i);
             runtime.RegisterEnemy(health, this);
             foreach (var node in NativeChildOwnership.Nodes(health.transform))
@@ -243,8 +271,12 @@ internal sealed class BattleEncounter
             WorldCombat.ObserveNative(health.gameObject);
             if (TestRuntime.IsRoomTest) TraceInitialization(health);
         }
+        entryAlertRanges = detectedRanges != null ? detectedRanges.ToArray() : Array.Empty<AlertRange>();
+        entryAnchors = anchors != null ? anchors.ToArray() : Array.Empty<Vector2>();
         foreach (var machine in gateFsms) gateMachines.Add(machine.Fsm);
         RefreshActors();
+        if (autoDetectedActors != null)
+            log($"[encounter] entry-actors id={Definition.Id} scene={Definition.Scene} actors={string.Join(",", autoDetectedActors)} ranges={entryAlertRanges.Length}");
         log($"[encounter] bound scene={Definition.Scene} visit={visit} controller={Definition.ControllerPath} id={Definition.Id}");
         return true;
     }
@@ -274,13 +306,82 @@ internal sealed class BattleEncounter
     {
         var runtime = active?.ForController(__instance);
         if (runtime == null || !runtime.Bind(__instance) || runtime.allowNativeStart) return true;
-        if (!runtime.entryRequested && !runtime.admitted && !runtime.dead && (runtime.IsAtNativeTrigger() || runtime.Definition.ScannedLayout && runtime.entryAlertSeen))
+        if (!runtime.entryRequested && !runtime.admitted && !runtime.dead &&
+            EncounterEntryRules.AcceptsNativeStartCall(IsLocalHeroReady(), runtime.Definition.EntryAlert != null,
+                runtime.hasOwnTriggerCollider, runtime.IsAtNativeTrigger(), runtime.Definition.ScannedLayout, runtime.entryAlertSeen))
         {
             runtime.entryRequested = true;
             runtime.nextRequest = 0;
             runtime.log($"[encounter] local.entry visit={runtime.visit} hero={HeroController.instance.transform.position} controller={runtime.Definition.Id}");
         }
         return false;
+    }
+
+    private static bool IsLocalHeroReady() =>
+        HeroController.instance is { isHeroInPosition: true } hero && !hero.cState.dead &&
+        !GameManager.instance.IsInSceneTransition;
+
+    private static HashSet<string>? CollectControllerEvents(BattleScene controller)
+    {
+        HashSet<string>? events = null;
+        foreach (var register in controller.GetComponents<EventRegister>())
+        {
+            if (register == null || !register.isActiveAndEnabled) continue;
+            var name = register.SubscribedEvent;
+            if (!string.IsNullOrEmpty(name)) (events ??= new HashSet<string>(StringComparer.Ordinal)).Add(name);
+        }
+        return events;
+    }
+
+    private static bool CanTriggerNativeBattleStart(HealthManager health, HashSet<string>? controllerEvents)
+    {
+        foreach (var component in health.GetComponents<PlayMakerFSM>())
+        {
+            if (component == null || !component.enabled || component.Fsm is not { Initialized: true } machine) continue;
+            var states = machine.States;
+            if (states == null) continue;
+            for (int s = 0; s < states.Length; s++)
+            {
+                var actions = states[s]?.Actions;
+                if (actions == null) continue;
+                for (int a = 0; a < actions.Length; a++)
+                {
+                    switch (actions[a])
+                    {
+                        case HutongGames.PlayMaker.Actions.SendMessage send when string.Equals(send.functionCall?.FunctionName, "StartBattle", StringComparison.Ordinal):
+                        case CallMethodProper call when string.Equals(call.methodName?.Value, "StartBattle", StringComparison.Ordinal):
+                            return true;
+                        case SendEventToRegister reg when controllerEvents != null && reg.eventName?.Value is { Length: > 0 } ev && controllerEvents.Contains(ev):
+                        case SendEventToRegisterV2 reg2 when controllerEvents != null && reg2.EventName?.Value is { Length: > 0 } ev2 && controllerEvents.Contains(ev2):
+                        case SendEventByName byName when controllerEvents != null && byName.sendEvent?.Value is { Length: > 0 } ev3 && controllerEvents.Contains(ev3):
+                            return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void CollectEntryAlertRanges(HealthManager health, List<AlertRange> target)
+    {
+        int before = target.Count;
+        foreach (var component in health.GetComponents<PlayMakerFSM>())
+        {
+            if (component == null || !component.enabled || component.Fsm is not { Initialized: true } machine) continue;
+            var actions = machine.ActiveState?.Actions;
+            if (actions == null) continue;
+            for (int i = 0; i < actions.Length; i++)
+                if (actions[i] is CheckAlertRange check && check.alertRange?.Value is AlertRange range && range != null && !target.Contains(range))
+                    target.Add(range);
+        }
+        if (target.Count != before) return;
+        foreach (var range in health.GetComponentsInChildren<AlertRange>(true))
+        {
+            if (range == null || target.Contains(range)) continue;
+            if (range.name.IndexOf("Wake", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                range.name.IndexOf("Start", StringComparison.OrdinalIgnoreCase) >= 0)
+                target.Add(range);
+        }
     }
 
     private bool IsAtNativeTrigger()
@@ -368,26 +469,22 @@ internal sealed class BattleEncounter
     }
 
     internal bool AllowsEnemyUpdate(Fsm fsm) => applying || !enemyMachines.TryGetValue(fsm, out int id) ||
-        IsNativeEntryActor(id) && Definition.Enemy(id).Wave > appliedWave && !HasRemoteActiveFight ||
+        EncounterEntryRules.AllowsPreBattleSimulation(IsNativeEntryActor(id), Definition.Enemy(id).Wave, appliedWave, HasRemoteActiveFight) ||
         authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
 
     internal bool AllowsEnemyUpdate(HealthManager health) => applying || !enemyIds.TryGetValue(health, out int id) ||
-        IsNativeEntryActor(id) && Definition.Enemy(id).Wave > appliedWave && !HasRemoteActiveFight ||
+        EncounterEntryRules.AllowsPreBattleSimulation(IsNativeEntryActor(id), Definition.Enemy(id).Wave, appliedWave, HasRemoteActiveFight) ||
         authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
 
     internal void ObserveControllerWake(Fsm machine, string wakeEvent)
     {
         if (controllerWakeMachine == null || !ReferenceEquals(controllerWakeMachine.Fsm, machine) ||
             Definition.EntryAlert?.WakeEvent != wakeEvent || machine.ActiveStateName != "Idle" ||
-            HeroController.instance is not { isHeroInPosition: true } hero || hero.cState.dead || GameManager.instance.IsInSceneTransition) return;
+            !IsLocalHeroReady()) return;
         entryAlertSeen = true;
     }
 
-    private bool IsNativeEntryActor(int id)
-    {
-        var enemy = Definition.Enemy(id);
-        return Definition.EntryAlert?.IsEntryActor(enemy.Wave, enemy.Name) == true;
-    }
+    private bool IsNativeEntryActor(int id) => (uint)id < (uint)nativeEntryActors.Length && nativeEntryActors[id];
 
     private static void BeginAttackDispatch(Fsm __instance, out BattleEncounter? __state)
     {
@@ -730,13 +827,67 @@ internal sealed class BattleEncounter
         static int remaining(EncounterSnapshot current) => current.Hp.Count(hp => hp > 0);
     }
 
-    private bool IsAtLateJoinEntry(HeroController hero) => IsAtNativeTrigger() || IsInsideGateBounds(hero);
+    private bool IsAtLateJoinEntry(HeroController hero) =>
+        EncounterEntryRules.CanAdmitLateJoin(IsAtNativeTrigger(), IsInsideGateBounds(hero),
+            IsInDetectedEntryRange(), IsNearUnenclosedArena(hero));
 
-    private bool IsInsideGateBounds(HeroController hero)
+    private bool IsInDetectedEntryRange()
     {
-        if (gateColliders.Length < 2) return false;
-        float minX = float.PositiveInfinity, maxX = float.NegativeInfinity;
-        float minY = float.PositiveInfinity, maxY = float.NegativeInfinity;
+        for (int i = 0; i < entryAlertRanges.Length; i++)
+        {
+            var range = entryAlertRanges[i];
+            if (range != null && range.isActiveAndEnabled && range.IsHeroInRange()) return true;
+        }
+        return false;
+    }
+
+    private bool IsNearUnenclosedArena(HeroController hero)
+    {
+        if (hasOwnTriggerCollider || state is not { } current ||
+            HasEnclosingGates(out int validGates, out float minGateX, out float maxGateX, out _, out _))
+            return false;
+        var heroPos = (Vector2)hero.transform.position;
+        if (validGates > 0 && entryAnchors.Length > 0)
+        {
+            float anchorSumX = 0f;
+            for (int i = 0; i < entryAnchors.Length; i++) anchorSumX += entryAnchors[i].x;
+            if (!EncounterEntryRules.IsOnArenaSideOfSingleGate(validGates, minGateX, maxGateX, anchorSumX / entryAnchors.Length, heroPos.x))
+                return false;
+        }
+        if (current.Phase == EncounterPhase.Fighting)
+        {
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                var actor = enemies[i];
+                if (!actor.WasAlive || current.Hp[i] <= 0 || actor.Health == null || !actor.Health.gameObject.activeInHierarchy) continue;
+                var pos = (Vector2)actor.Health.transform.position;
+                if (Mathf.Abs(heroPos.x - pos.x) <= 14f && Mathf.Abs(heroPos.y - pos.y) <= 10f) return true;
+            }
+            for (int i = 0; i < entryAnchors.Length; i++)
+                if (Mathf.Abs(heroPos.x - entryAnchors[i].x) <= 14f && Mathf.Abs(heroPos.y - entryAnchors[i].y) <= 10f)
+                    return true;
+            return false;
+        }
+        if (current.Phase >= EncounterPhase.Settling)
+        {
+            for (int i = 0; i < gateColliders.Length; i++)
+            {
+                var gate = gateColliders[i];
+                if (gate == null || !gate.isActiveAndEnabled) continue;
+                var center = (Vector2)gate.bounds.center;
+                if (Mathf.Abs(heroPos.x - center.x) <= 14f && Mathf.Abs(heroPos.y - center.y) <= 10f) return true;
+            }
+            for (int i = 0; i < entryAnchors.Length; i++)
+                if (Mathf.Abs(heroPos.x - entryAnchors[i].x) <= 14f && Mathf.Abs(heroPos.y - entryAnchors[i].y) <= 10f)
+                    return true;
+        }
+        return false;
+    }
+
+    private int MeasureGateSpan(out float minX, out float maxX, out float minY, out float maxY)
+    {
+        minX = float.PositiveInfinity; maxX = float.NegativeInfinity;
+        minY = float.PositiveInfinity; maxY = float.NegativeInfinity;
         int valid = 0;
         for (int i = 0; i < gateColliders.Length; i++)
         {
@@ -749,10 +900,21 @@ internal sealed class BattleEncounter
             if (pos.y > maxY) maxY = pos.y;
             valid++;
         }
-        if (valid < 2 || maxX - minX < 3f) return false;
+        return valid;
+    }
+
+    private bool HasEnclosingGates(out int valid, out float minX, out float maxX, out float minY, out float maxY)
+    {
+        valid = MeasureGateSpan(out minX, out maxX, out minY, out maxY);
+        return EncounterEntryRules.HasEnclosingHorizontalGates(valid, minX, maxX) ||
+            EncounterEntryRules.HasEnclosingVerticalGates(valid, minX, maxX, minY, maxY);
+    }
+
+    private bool IsInsideGateBounds(HeroController hero)
+    {
+        int valid = MeasureGateSpan(out float minX, out float maxX, out float minY, out float maxY);
         var heroPos = hero.transform.position;
-        return heroPos.x > minX + 0.5f && heroPos.x < maxX - 0.5f &&
-            heroPos.y >= minY - 6f && heroPos.y <= maxY + 12f;
+        return EncounterEntryRules.IsInsideGateEnclosure(valid, minX, maxX, minY, maxY, heroPos.x, heroPos.y);
     }
 
     private void RunQueuedWave(byte index)
@@ -891,7 +1053,7 @@ internal sealed class BattleEncounter
             if (actor.Health == null || actor.Health.isDead || !actor.WasAlive) continue;
             var body = actor.Body;
             bool maySimulate = authority && admitted && Definition.Enemy(i).Wave <= Math.Max(appliedWave, runningQueue) ||
-                IsNativeEntryActor(i) && Definition.Enemy(i).Wave > appliedWave && !HasRemoteActiveFight;
+                EncounterEntryRules.AllowsPreBattleSimulation(IsNativeEntryActor(i), Definition.Enemy(i).Wave, appliedWave, HasRemoteActiveFight);
             if (!maySimulate && (!actor.Frozen || Time.unscaledTime >= actor.NextSuspend))
             {
                 if (!actor.Frozen) EndInterruptedEntryRoar(i);
@@ -928,17 +1090,31 @@ internal sealed class BattleEncounter
     {
         if (nativeEnding || IsComplete) return;
         nativeEnding = true;
+        nativeEndFinished = false;
         ClearAttacks("completion");
+        bool waitExtra = !quiet && Time.frameCount == (int)LastDecrementFrame.GetValue(battle);
         if (quiet)
         {
             // A cleared encounter can arrive before local entry. Run the native flag,
             // cleanup and open sequence without the final-hit camera freeze.
             var prior = NoEndSlomo.GetValue(battle);
             NoEndSlomo.SetValue(battle, true);
-            try { battle!.StartCoroutine((IEnumerator)EndFromSnapshot.Invoke(battle, new object[] { false })); }
+            try { battle!.StartCoroutine(RunEndBattle((IEnumerator)EndFromSnapshot.Invoke(battle, new object[] { false }))); }
             finally { NoEndSlomo.SetValue(battle, prior); }
         }
-        else EndBattle.Invoke(battle, null);
+        else battle!.StartCoroutine(RunEndBattle((IEnumerator)EndFromSnapshot.Invoke(battle, new object[] { waitExtra })));
+    }
+
+    private IEnumerator RunEndBattle(IEnumerator routine)
+    {
+        try
+        {
+            while (routine.MoveNext()) yield return routine.Current;
+        }
+        finally
+        {
+            nativeEndFinished = true;
+        }
     }
 
     internal bool BeforeHit(HealthManager health, HitInstance hit, out CombatPacket? request)
@@ -1187,11 +1363,15 @@ internal sealed class BattleEncounter
         battle = null;
         waves = null;
         wakeTrigger = null;
+        hasOwnTriggerCollider = false;
         awaitingActivation = null;
         entryAlertMachine = null;
         controllerEntryRange = null;
         controllerWakeMachine = null;
+        entryAlertRanges = Array.Empty<AlertRange>();
+        entryAnchors = Array.Empty<Vector2>();
         entryAlertSeen = false;
+        Array.Clear(nativeEntryActors, 0, nativeEntryActors.Length);
         enemyIds.Clear();
         enemyMachines.Clear();
         gateMachines.Clear();
@@ -1207,7 +1387,7 @@ internal sealed class BattleEncounter
         state = published = appliedSnapshot = null;
         futureSnapshot = null;
         BindingChecked = checkedCompletionObjects = false;
-        hasBaseline = entryRequested = admitted = dead = authority = pendingOwner = sentReady = nativeStarted = nativeEnding = false;
+        hasBaseline = entryRequested = admitted = dead = authority = pendingOwner = sentReady = nativeStarted = nativeEnding = nativeEndFinished = false;
         poseAudienceRevision = null;
         visualCursor = receivedVisualCursor = 0;
         preferCheckpoint = true;
