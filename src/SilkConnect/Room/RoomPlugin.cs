@@ -112,7 +112,7 @@ internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, 
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "63";
+    internal const string Protocol = "64";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -172,6 +172,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     private long maxLatestLatency, maxFirstLatency;
     private static readonly long MotionLifetime = Stopwatch.Frequency / 4;
     private static readonly long PresenceLifetime = Stopwatch.Frequency;
+    private static readonly long VisualLifetime = Stopwatch.Frequency * 5;
     private readonly Dictionary<ushort, MemberVisit> members = new();
     private IClientAddonNetworkSender<RoomMessage>? sender;
     private string session = "";
@@ -253,7 +254,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             QueueIncoming(RoomMessage.WorldAuxiliary, "recv:WorldAuxiliary", packet));
         if (RoomPlugin.SupportedGameBuild)
         {
-            try { combat = new CombatRuntime(this, log); SyncStartupWarmup.Run(log); }
+            try { combat = new CombatRuntime(this, log); SyncStartupWarmup.Run(log); combat.PrewarmNativeCombat(log); }
             catch (Exception ex)
             {
                 log($"[room] combat disabled: native hook initialization failed: {ex.GetBaseException().Message}");
@@ -366,8 +367,9 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     {
         RoomEventTrace.Mark("client.enqueue", packet, kind, depth: incoming.Count, generation: generation);
         long now = Stopwatch.GetTimestamp();
-        if (RoomReceivePolicy.TryState(kind, packet, out var key, out ulong sequence, out bool presence))
-            incoming.EnqueueState(generation, kind, packet, now, key, sequence, presence ? PresenceLifetime : MotionLifetime);
+        if (RoomReceivePolicy.TryState(kind, packet, out var key, out ulong sequence, out bool presence, out bool visual))
+            incoming.EnqueueState(generation, kind, packet, now, key, sequence,
+                visual ? VisualLifetime : presence ? PresenceLifetime : MotionLifetime);
         else incoming.Enqueue(generation, kind, packet, now);
     }
 
@@ -1374,7 +1376,11 @@ internal sealed partial class RoomServer : ServerAddon
                     BroadcastEncounter(encounter, CombatKind.EncounterBaseline);
                     log($"[encounter] authority player={id} connection={member.Connection} visit={member.Visit} epoch={encounter.Epoch} attempt={encounter.Snapshot?.Attempt} encounter={encounter.Definition.Id}");
                 }
-                else SendEncounter(id, entry, encounter, CombatKind.EncounterBaseline);
+                else
+                {
+                    SendEncounter(id, entry, encounter, CombatKind.EncounterBaseline);
+                    ReplayNativeEncounterStage(id, entry, encounter);
+                }
                 break;
             case CombatKind.EncounterWithdraw when encounter.Withdraw(member, packet.Epoch, packet.Attempt):
                 BroadcastEncounter(encounter, CombatKind.EncounterBaseline);
@@ -1441,10 +1447,9 @@ internal sealed partial class RoomServer : ServerAddon
                 break;
             case CombatKind.EncounterCheckpoint when encounter.Owns(member, packet.Epoch, packet.Attempt) &&
                 encounter.CanHit(member, packet.Epoch, packet.Attempt, packet.Entity) && packet.Revision != 0 && packet.ValidPayloads && packet.HasNativeState:
-                if (!RetainEncounterCheckpoint(encounter, packet)) break;
-                foreach (var recipient in entries)
-                    if (recipient.Key != id && recipient.Value.Visit.Scene == encounter.Definition.Scene)
-                        SendEncounter(recipient.Key, recipient.Value, encounter, CopyEncounterFrame(packet, packet.Kind, packet.Revision));
+                // Retain checkpoints server-side and deliver the latest native state to
+                // the promoted authority via SendEncounterFrames on handoff.
+                RetainEncounterCheckpoint(encounter, packet);
                 break;
             case CombatKind.EncounterPose when encounter.Owns(member, packet.Epoch, packet.Attempt) &&
                 encounter.CanHit(member, packet.Epoch, packet.Attempt, packet.Entity) && packet.Revision != 0 &&

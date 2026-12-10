@@ -74,9 +74,11 @@ internal sealed partial class RoomServer
                 if (!ledger.Owns(Participant(id, entry), packet.Epoch)) return;
                 var acceptedCue = packet.Copy();
                 acceptedCue.Scene = entry.Visit.Scene;
-                // Stateful BGM cues (1=MusicCue, 2=AudioSnapshot) are retained per scene for late-join replay.
+                if (NativeStageSync.CogGearState(acceptedCue) is { } gear)
+                    stageStates.Store(gear.Scene, gear.Prefab, gear.Outcome, gear);
+                // Stateful audio cues (1=MusicCue, 2=AudioSnapshot, 10=AtmosCue) are retained per scene for late-join replay.
                 // Transient cues (3=CameraShake, 4=ScreenFlash, 5=ScreenFlashBomb, 6=AudioStop) forward live only.
-                if (acceptedCue.Outcome is 1 or 2)
+                if (acceptedCue.Outcome is 1 or 2 or 10)
                     sceneCues[(entry.Visit.Scene, acceptedCue.Outcome)] = acceptedCue;
                 foreach (var recipient in entries)
                     if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
@@ -98,6 +100,17 @@ internal sealed partial class RoomServer
             if (packet.Kind == WorldAuxKind.StageState)
             {
                 if (!ledger.Owns(Participant(id, entry), packet.Epoch)) return;
+                if (packet.Outcome == NativeStageSync.Subtype)
+                {
+                    if (packet.Scene != entry.Visit.Scene || packet.SemiPersistent ||
+                        !NativeStageSync.IsBinding(packet.Scene, packet.Scope, packet.Prefab, packet.PersistentDrop)) return;
+                    stageStates.Store(packet.Scene, packet.Prefab, packet.Outcome, packet.Copy());
+                    foreach (var recipient in entries)
+                        if (recipient.Key != id && recipient.Value.Visit.Scene == packet.Scene &&
+                            (packet.Scope == 0 || encounters[packet.Scope].HasEntered(Participant(recipient.Key, recipient.Value))))
+                            SendAuxiliary(recipient.Key, recipient.Value, packet);
+                    return;
+                }
                 // Retain stateful stage mutations (Active=1, Collider=3, Renderer=4,
                 // ParticleEmission=7, ParticleChildrenEmission=10, FadeGroup=11) for late-join replay.
                 // Transient particle pulses (5, 6, 8, 9) forward live only without occupying cache slots.
@@ -206,12 +219,34 @@ internal sealed partial class RoomServer
         }
         foreach (var staged in stageStates.ForScene(entry.Visit.Scene))
         {
+            if (staged.Outcome == NativeStageSync.Subtype)
+            {
+                if (staged.Scope == 0 && AuxiliaryWorld(entry, staged) is { } world)
+                {
+                    var recovery = staged.Copy();
+                    recovery.Epoch = world.Epoch;
+                    recovery.SemiPersistent = true;
+                    SendAuxiliary(id, entry, recovery);
+                }
+                continue;
+            }
             var packet = staged.Copy();
             var ledger = AuxiliaryWorld(entry, packet);
             if (ledger != null) packet.Epoch = ledger.Epoch;
             SendAuxiliary(id, entry, packet);
         }
     }
+    private void ReplayNativeEncounterStage(ushort id, Entry entry, EncounterLedger encounter)
+    {
+        if (encounter.Definition.Id != NativeStageSync.CogScope || !encounter.HasEntered(Participant(id, entry)) ||
+            !encounterWorlds.TryGetValue(encounter.Definition.Id, out var world) || !world.Ready ||
+            world.Owns(Participant(id, entry), world.Epoch)) return;
+        foreach (string path in new[] { NativeStageSync.LeftGear, NativeStageSync.RightGear })
+            if (stageStates.TryGet(entry.Visit.Scene, path, NativeStageSync.Subtype, out var state) &&
+                state.Epoch == world.Epoch && state.Attempt == encounter.Snapshot?.Attempt && state.PersistentDrop)
+                SendAuxiliary(id, entry, state);
+    }
+
     private void ClearAuxiliaryScene(string scene)
     {
         var remove = new List<string>();

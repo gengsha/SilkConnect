@@ -52,6 +52,7 @@ internal static class BossStageSync
     private static readonly Dictionary<string, (bool State, float X, float Y, float Extra)> lastSent = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, float> lastPulseSent = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Transform?> resolvedTargets = new(StringComparer.Ordinal);
+    private static readonly List<GameObject> rootScanBuffer = new();
 
     internal static void Install(Harmony harmony, Action<WorldAuxPacket> send, Action<string>? logger = null)
     {
@@ -75,6 +76,7 @@ internal static class BossStageSync
         PatchMethod(harmony, typeof(PlayParticleEmitterInState), "OnExit", nameof(AfterPlayParticleEmitterInStateExit));
         PatchMethod(harmony, typeof(PlayParticleEmitterChildren), "OnEnter", nameof(AfterPlayParticleEmitterChildrenEnter));
         PatchMethod(harmony, typeof(PlayParticleEmitterChildren), "OnExit", nameof(AfterPlayParticleEmitterChildrenExit));
+        PatchMethod(harmony, typeof(StopParticleEmittersInChildren), "OnEnter", nameof(AfterStopParticleEmittersInChildren));
         PatchMethod(harmony, typeof(StopParticleEmitter), "OnEnter", nameof(AfterStopParticleEmitter));
         PatchMethod(harmony, typeof(SetParticleEmission), "OnEnter", nameof(AfterSetParticleEmission));
         PatchMethod(harmony, typeof(SetParticleEmission), "OnExit", nameof(AfterSetParticleEmissionExit));
@@ -120,6 +122,7 @@ internal static class BossStageSync
 
     internal static void Reset()
     {
+        NativeStageSync.Reset();
         lastSent.Clear();
         lastPulseSent.Clear();
         resolvedTargets.Clear();
@@ -130,7 +133,9 @@ internal static class BossStageSync
     {
         if (replaying || __instance == null) return;
         var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
-        if (target != null) ObserveState(__instance.Owner, target, StageActive, target.activeSelf, includePose: true);
+        if (target == null) return;
+        CogDancerStage.ObserveDebris(__instance, target);
+        ObserveState(__instance.Owner, target, StageActive, target.activeSelf, includePose: true);
     }
 
     private static void AfterActivateGameObjectExit(ActivateGameObject __instance)
@@ -227,6 +232,13 @@ internal static class BossStageSync
         if (target != null) ObserveParticlePulse(__instance.Owner, target, StageParticleChildrenStop, 0, resetIfPlaying: false);
     }
 
+    private static void AfterStopParticleEmittersInChildren(StopParticleEmittersInChildren __instance)
+    {
+        if (replaying || __instance?.gameObject == null) return;
+        var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
+        if (target != null) ObserveParticlePulse(__instance.Owner, target, StageParticleChildrenStop, 0, resetIfPlaying: false);
+    }
+
     private static void AfterStopParticleEmitter(StopParticleEmitter __instance)
     {
         if (replaying || __instance == null) return;
@@ -293,7 +305,8 @@ internal static class BossStageSync
 
     private static void ObserveParticlePulse(GameObject? source, GameObject target, byte subtype, int emitCount, bool resetIfPlaying)
     {
-        if (sendPacket == null || target == null || !target.scene.IsValid()) return;
+        if (sendPacket == null || target == null || !target.scene.IsValid() ||
+            BossOutcomeSync.IsLocalAftermathEffect(source) && BossOutcomeSync.IsLocalAftermathEffect(target)) return;
         if (!WorldCombat.TrySceneCueContext(source, out var packet)) return;
         var meta = GetStageMeta(target);
         if (!meta.Eligible || meta.RewardPickup) return;
@@ -362,6 +375,8 @@ internal static class BossStageSync
     private static void ObserveState(GameObject? source, GameObject target, byte subtype, bool enabled, bool includePose)
     {
         if (sendPacket == null || target == null || !target.scene.IsValid()) return;
+        if (subtype is StageParticleEmission or StageParticleChildrenEmission &&
+            BossOutcomeSync.IsLocalAftermathEffect(source) && BossOutcomeSync.IsLocalAftermathEffect(target)) return;
         if (!WorldCombat.TrySceneCueContext(source, out var packet)) return;
         var meta = GetStageMeta(target);
         if (!meta.Eligible) return;
@@ -404,6 +419,8 @@ internal static class BossStageSync
         if (metaCache.TryGetValue(target, out var meta) && meta.SceneHandle == handle) return meta;
         bool eligible = ComputeEligibleStageObject(target, out bool rewardPickup);
         string path = eligible ? NativeChildOwnership.AuthoredStagePathOf(target.transform) : "";
+        if (eligible && IsLocalPresentation(target.scene.name, path))
+            eligible = false;
         if (meta == null)
         {
             meta = new StageMeta();
@@ -416,6 +433,10 @@ internal static class BossStageSync
         return meta;
     }
 
+    private static bool IsLocalPresentation(string scene, string path) =>
+        SilkMotherIntro.OwnsPresentation(scene, path) || SilkMotherWeb.OwnsPresentation(scene, path) ||
+        SilkMotherPresentation.OwnsRubble(scene, path);
+
     private static bool ComputeEligibleStageObject(GameObject target, out bool rewardPickup)
     {
         rewardPickup = false;
@@ -426,6 +447,7 @@ internal static class BossStageSync
             WorldCombat.IsPerPlayerAftermathNode(target.transform))
             return false;
         if (target.GetComponent<HealthManager>() != null ||
+            target.GetComponent<BattleWave>() != null ||
             target.GetComponent<CameraLockArea>() != null ||
             target.GetComponent<TransitionPoint>() != null)
             return false;
@@ -499,12 +521,39 @@ internal static class BossStageSync
         return false;
     }
 
+    internal static void SendNativeStage(WorldAuxPacket packet, string path, bool state)
+    {
+        if (sendPacket == null || replaying) return;
+        packet.Kind = WorldAuxKind.StageState;
+        packet.Outcome = NativeStageSync.Subtype;
+        packet.Prefab = path;
+        packet.PersistentDrop = state;
+        packet.Sequence = checked(++sequence);
+        packet.Id = Guid.NewGuid().ToString("N");
+        sendPacket(packet);
+    }
+
     internal static void Apply(WorldAuxPacket packet)
     {
         if (packet.Kind != WorldAuxKind.StageState || string.IsNullOrEmpty(packet.Prefab)) return;
+        if (packet.Outcome == NativeStageSync.Subtype)
+        {
+            if (!NativeStageSync.IsBinding(packet.Scene, packet.Scope, packet.Prefab, packet.PersistentDrop)) return;
+        }
+        else if (IsLocalPresentation(packet.Scene, packet.Prefab)) return;
         var target = ResolveTarget(packet.Prefab);
         if (target == null) return;
-        if (WorldCombat.IsOwnedByBoundActor(target)) return;
+        // An exact native binding may drive a protected local branch through its
+        // own controller. Generic component mirroring still skips that branch.
+        if (packet.Outcome == NativeStageSync.Subtype)
+        {
+            replaying = true;
+            try { NativeStageSync.Apply(packet, target, log); }
+            finally { replaying = false; }
+            return;
+        }
+        if (WorldCombat.IsLocalBossNode(target) || WorldCombat.IsOwnedByBoundActor(target) ||
+            WorldCombat.IsPerPlayerAftermathNode(target)) return;
         bool isRewardPickup = target.GetComponent<CollectableItemPickup>() != null ||
             target.GetComponentInChildren<CollectableItemPickup>(true) != null;
         if (isRewardPickup && (packet.Outcome != StageActive || !packet.PersistentDrop)) return;
@@ -648,14 +697,13 @@ internal static class BossStageSync
         log?.Invoke($"[boss-stage] applied {kind} path={packet.Prefab} scene={packet.Scene}");
     }
 
-    private static Transform? ResolveTarget(string path)
+    internal static Transform? ResolveTarget(string path)
     {
         if (resolvedTargets.TryGetValue(path, out var cached))
         {
             if (cached != null) return cached;
             if (ReferenceEquals(cached, null)) return null;
         }
-        Transform? found = null;
         string lookup = path;
         string? sceneFilter = null;
         if (path.StartsWith("$scene:", StringComparison.Ordinal))
@@ -667,15 +715,70 @@ internal static class BossStageSync
                 lookup = path.Substring(slash + 1);
             }
         }
+        var targetScene = sceneFilter != null ? SceneManager.GetSceneByName(sceneFilter) : SceneManager.GetActiveScene();
+        if (!targetScene.IsValid() || !targetScene.isLoaded) return null;
+
         int firstSlash = lookup.IndexOf('/');
         string rootToken = firstSlash > 0 ? lookup.Substring(0, firstSlash) : lookup;
-        foreach (var root in CombatSceneObjects.Roots())
+        int rootBracket = rootToken.LastIndexOf('[');
+        Transform? found = null;
+        if (rootBracket >= 0 && rootToken.EndsWith("]", StringComparison.Ordinal) &&
+            int.TryParse(rootToken.Substring(rootBracket + 1, rootToken.Length - rootBracket - 2), out int rootOccurrence) &&
+            rootOccurrence >= 0)
         {
-            if (root == null) continue;
-            if (sceneFilter != null && root.scene.name != sceneFilter) continue;
-            if (TransformPath.PathOf(root.transform) != rootToken) continue;
-            found = TransformPath.Find(root.transform, lookup);
-            if (found != null) break;
+            string rootName = rootToken.Substring(0, rootBracket);
+            Transform? matchedRoot = null;
+            rootScanBuffer.Clear();
+            targetScene.GetRootGameObjects(rootScanBuffer);
+            int seen = 0;
+            for (int i = 0; i < rootScanBuffer.Count; i++)
+            {
+                var root = rootScanBuffer[i];
+                if (root != null && root.name == rootName && seen++ == rootOccurrence)
+                {
+                    matchedRoot = root.transform;
+                    break;
+                }
+            }
+            rootScanBuffer.Clear();
+
+            if (matchedRoot != null)
+            {
+                if (firstSlash < 0)
+                {
+                    found = matchedRoot;
+                }
+                else
+                {
+                    var current = matchedRoot;
+                    int pos = firstSlash + 1;
+                    while (current != null && pos <= lookup.Length)
+                    {
+                        int nextSlash = lookup.IndexOf('/', pos);
+                        int segEnd = nextSlash < 0 ? lookup.Length : nextSlash;
+                        int segLen = segEnd - pos;
+                        if (segLen <= 0) { current = null; break; }
+                        int bracket = lookup.LastIndexOf('[', segEnd - 1, segLen);
+                        if (bracket < pos || lookup[segEnd - 1] != ']' ||
+                            !int.TryParse(lookup.Substring(bracket + 1, segEnd - bracket - 2), out int occ) || occ < 0)
+                        {
+                            current = null;
+                            break;
+                        }
+                        string segName = lookup.Substring(pos, bracket - pos);
+                        Transform? next = null;
+                        for (int c = 0; c < current.childCount; c++)
+                        {
+                            var candidate = current.GetChild(c);
+                            if (candidate.name == segName && occ-- == 0) { next = candidate; break; }
+                        }
+                        current = next;
+                        if (nextSlash < 0) break;
+                        pos = nextSlash + 1;
+                    }
+                    found = current;
+                }
+            }
         }
         if (resolvedTargets.Count < 512) resolvedTargets[path] = found;
         return found;

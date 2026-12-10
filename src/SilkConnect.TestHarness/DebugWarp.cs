@@ -25,7 +25,7 @@ internal sealed class DebugWarp
     private readonly string screenshotDirectory = Path.Combine(Paths.BepInExRootPath, "screenshots");
     private readonly string run;
     private readonly Func<string, string, string> emit;
-    private readonly bool silent = HasArgument("--silkconnect-silent");
+    private readonly bool silent = HasArgument("--silkconnect-silent") || HasArgument("--silkconnect-room-test");
     private readonly Dictionary<string, RpcRequest> pendingRpc = new(StringComparer.Ordinal);
     private DebugRpcServer? rpcServer;
     private DebugFaultInjector? faultInjector;
@@ -135,6 +135,7 @@ internal sealed class DebugWarp
                 var entry = hero.sceneEntryGate;
                 string actualGate = entry != null ? entry.name : "";
                 var position = hero.transform.position;
+                ClearCutsceneCameraEffects(manager, stopTutIntro: false);
                 string details = FormattableString.Invariant($"actualScene=\"{scene}\" actualGate=\"{actualGate}\" x={position.x:F3} y={position.y:F3} facingRight={hero.cState.facingRight.ToString().ToLowerInvariant()}");
                 bool matched = scene == pending.Scene && actualGate == pending.Gate && slot == pending.Slot &&
                                entry != null && entry.gameObject.scene.handle == UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
@@ -462,6 +463,7 @@ internal sealed class DebugWarp
             Time.timeScale = 1f;
             unpaused = true;
         }
+        ClearCutsceneCameraEffects(manager, stopTutIntro: false);
 
         bool leftRoom = false, stoppedServer = false;
 #if WITH_SSMP
@@ -741,8 +743,9 @@ internal sealed class DebugWarp
         }
         if (target == "@encounter-strike")
         {
+            bool silkMother = scene == DebugCombatProbe.SilkMotherScene && gate == DebugCombatProbe.SilkMotherPath;
             if (!ready || !silent || hero == null || requiredSlot != slot || pending != null || combatAttacks != null ||
-                !HasArgument("--silkconnect-room-test") || (Combat.EncounterCatalog.ForScene(scene).Length == 0 && scene != "Bone_05") ||
+                !HasArgument("--silkconnect-room-test") || (Combat.EncounterCatalog.ForScene(scene).Length == 0 && scene != "Bone_05" && !silkMother) ||
                 !int.TryParse(requiredScene, NumberStyles.None, CultureInfo.InvariantCulture, out int limit) || limit is < 0 or > 14)
             {
                 Result(id, "combatUnavailable");
@@ -778,7 +781,11 @@ internal sealed class DebugWarp
                     lastSingleEnemyHp = enemy.hp;
                     lastSingleMisses = 0;
                 }
-                combatAttacks = new PendingCombatAttacks(id, visit, requiredSlot, limit, enemy) { Misses = initialMisses };
+                combatAttacks = new PendingCombatAttacks(id, visit, requiredSlot, limit, enemy)
+                {
+                    Misses = initialMisses,
+                    AwaitNativeDeath = silkMother
+                };
             }
             catch (Exception error)
             {
@@ -786,7 +793,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-spike-offline-fly")
+        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -801,6 +808,8 @@ internal sealed class DebugWarp
                     DebugCombatProbe.Attack(hero, gate);
                     Result(id, "combatAttack");
                 }
+                else if (target == "@combat-spine")
+                    WriteStateResult(id, "combatSpine", DebugCombatProbe.ProbeSpine(hero, gate));
                 else if (target == "@combat-spike-offline-fly")
                 {
                     DebugCombatProbe.SpikeOfflineGloomfly();
@@ -816,6 +825,18 @@ internal sealed class DebugWarp
                     DebugCombatProbe.ApproachLibrary(hero);
                     Result(id, "combatApproach");
                 }
+                else if (target == "@combat-approach-moorwing")
+                {
+                    DebugCombatProbe.ApproachMoorwing(hero);
+                    Result(id, "combatApproach");
+                }
+                else if (target == "@combat-approach-silk-mother")
+                {
+                    DebugCombatProbe.ApproachSilkMother(hero);
+                    Result(id, "combatApproach");
+                }
+                else if (target == "@combat-challenge-silk-mother")
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ChallengeSilkMother(hero));
                 else if (target == "@combat-approach-mother")
                 {
                     DebugCombatProbe.ApproachMother(hero);
@@ -868,6 +889,8 @@ internal sealed class DebugWarp
                     plan.Apply();
                     debugState = plan;
                     debugStateSlot = slot;
+                    if (PlayerData.instance != null && PlayerData.instance.bindCutscenePlayed)
+                        ClearCutsceneCameraEffects(manager, stopTutIntro: scene == "Tut_01");
                 }
                 if (target is "@state" or "@verify-state")
                 {
@@ -972,6 +995,7 @@ internal sealed class DebugWarp
         pending = new PendingWarp(id, visit, target, gate, slot.Value, Time.realtimeSinceStartup + ArrivalTimeout);
         try
         {
+            ClearCutsceneCameraEffects(manager, stopTutIntro: scene == "Tut_01");
             hero.RecordLeaveSceneCState();
             if (HasArgument("--silkconnect-quickwarp"))
             {
@@ -1008,6 +1032,42 @@ internal sealed class DebugWarp
         }
     }
 
+    private static void ClearCutsceneCameraEffects(GameManager? manager, bool stopTutIntro)
+    {
+        if (stopTutIntro)
+        {
+            try
+            {
+                var intro = GameObject.Find("Tutorial Intro Cutscene");
+                if (intro != null && intro.activeSelf)
+                    intro.SetActive(false);
+            }
+            catch { }
+        }
+        try
+        {
+            CameraBlurPlane.Spacing = 0f;
+            CameraBlurPlane.Vibrancy = 0f;
+            CameraBlurPlane.MaskLerp = 0f;
+        }
+        catch { }
+        try
+        {
+            if (GameCameras.SilentInstance?.forceCameraAspect is { } aspect)
+            {
+                aspect.SetFovOffset(0f, 0f, null);
+                aspect.SetExtraFovOffset(0f);
+            }
+        }
+        catch { }
+        try
+        {
+            if (manager == null || !manager.isPaused)
+                AudioListener.pause = false;
+        }
+        catch { }
+    }
+
     private static MethodInfo? FindQuickWarp()
     {
         if (!Chainloader.PluginInfos.TryGetValue("io.github.hk-speedrunning.quickwarp", out var plugin) || plugin.Instance == null)
@@ -1029,7 +1089,7 @@ internal sealed class DebugWarp
         {
             Directory.CreateDirectory(screenshotDirectory);
             var path = Path.Combine(screenshotDirectory, id + ".png");
-            if (silent)
+            if (silent || returnBinary)
             {
                 var image = DebugCapture.Render();
                 if (image == null)
@@ -1222,6 +1282,7 @@ internal sealed class DebugWarp
         internal readonly float Deadline = Time.realtimeSinceStartup + 45f;
         internal int Sent, LastHp, Misses;
         internal float NextAttack;
+        internal bool AwaitNativeDeath;
 
         internal PendingCombatAttacks(string id, int visit, int slot, int count, HealthManager enemy) =>
             (Id, Visit, Slot, Count, Enemy, InitialHp) = (id, visit, slot, count, enemy, enemy.hp);
@@ -1231,11 +1292,14 @@ internal sealed class DebugWarp
     {
         if (combatAttacks is not { } active) return;
         var enemy = active.Enemy;
-        bool defeated = enemy == null || enemy.isDead || enemy.hp <= 0;
+        // Silk Mother checks the previous HP on TOOK DAMAGE before subtracting the hit.
+        // A phase can need one more native strike after reaching zero.
+        bool defeated = enemy == null || enemy.isDead || (!active.AwaitNativeDeath && enemy.hp <= 0);
+        bool silkTransition = active.AwaitNativeDeath && enemy != null && !DebugCombatProbe.SilkMotherCanStrike(enemy);
         string? error = null;
         if (visit != active.Visit || slot != active.Slot || !ready || hero == null || hero.cState.dead)
             error = "The attacker changed scene or save, lost control, or died.";
-        else if (!defeated && !(active.Count > 0 && active.Sent >= active.Count && Time.time >= active.NextAttack))
+        else if (!defeated && !silkTransition && !(active.Count > 0 && active.Sent >= active.Count && Time.time >= active.NextAttack))
         {
             // Space attacks by the native cooldown and wait until the enemy has finished spawning an active hitbox.
             if (Time.realtimeSinceStartup >= active.Deadline || active.Sent >= 32 && Time.time >= active.NextAttack)
@@ -1365,7 +1429,7 @@ internal sealed class DebugWarp
     private static bool IsSuccessStatus(string status) => status is
         "arrived" or "listed" or "captured" or "loaded" or "saved" or "quitting" or "skippedOpening" or
         "stateVerified" or "catalog" or "inventory" or "abilityProbePassed" or "roomAccepted" or "roomJoin" or
-        "roomHud" or "roomPose" or "roomProjectiles" or "combatInventory" or "combatAttack" or "combatApproach" or "collectorExtraDamage" or "healthAction" or
+        "roomHud" or "roomPose" or "roomProjectiles" or "combatInventory" or "combatAttack" or "combatApproach" or "combatSpine" or "collectorExtraDamage" or "healthAction" or
         "progressProbe" or "returningToTitle" or "nativeUi" or "testStatus" or "inputRoute" or "capabilities" or "sceneQuery" or
         "fsmAct" or "waitMatched" or "faultStatus" or "sessionReset" or "hitOptions" or "nativeProfile" or "nativeCheckpoint" or "motionTrace" or "roomEventTrace" or "sceneIndexCheck" or "shrinePresentation" or "syncTrace";
 

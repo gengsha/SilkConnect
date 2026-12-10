@@ -8,9 +8,13 @@ internal sealed class ReplicaMotion : MonoBehaviour
 {
     private readonly PositionHistory history = new();
     private Transform? parent;
+    private float? visualDepth;
+    private float bellAngle, bellSpin, bellAngleTime;
+    private bool spinBell;
     internal bool WorldSpace = true;
     internal bool PredictPlayer;
     internal bool Controlled;
+    internal float InterpolationDelay = .075f;
     internal uint AppliedFrames { get; private set; }
     internal uint Samples { get; private set; }
     // Avatars keep following their peers while the local pause menu is open.
@@ -24,6 +28,25 @@ internal sealed class ReplicaMotion : MonoBehaviour
         Samples++;
         if (history.Add(new System.Numerics.Vector3(point.x, point.y, point.z), MotionTime)) Apply(point);
     }
+    internal void PushBellAngle(float angle, float spin)
+    {
+        bellAngle = angle;
+        bellSpin = spin;
+        bellAngleTime = Time.time;
+        spinBell = true;
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+    }
+    internal void StopBellSpin() => spinBell = false;
+
+    internal void SetVisualDepth(float depth)
+    {
+        visualDepth = depth;
+        var position = transform.position;
+        if (position.z == depth) return;
+        position.z = depth;
+        transform.position = position;
+    }
+
     internal void Flush()
     {
         if (history.HasSamples)
@@ -34,16 +57,24 @@ internal sealed class ReplicaMotion : MonoBehaviour
     }
     private void LateUpdate()
     {
-        if (!Controlled || !history.HasSamples) return;
+        if (!Controlled) return;
+        if (spinBell)
+            transform.rotation = Quaternion.Euler(0f, 0f, bellAngle + bellSpin * Mathf.Min(Time.time - bellAngleTime, .8f));
+        if (!history.HasSamples) return;
         using var measurement = CombatTiming.MeasureWindow("ReplicaMotion.LateUpdate");
         if (parent != transform.parent) { Flush(); parent = transform.parent; return; }
         // World poses arrive at 20 Hz. Leave room for jitter between updates.
-        var p = history.Evaluate(MotionTime, PredictPlayer, PredictPlayer ? PositionHistory.Delay : .075f);
+        var p = history.Evaluate(MotionTime, PredictPlayer, PredictPlayer ? PositionHistory.Delay : InterpolationDelay);
         Apply(new Vector3(p.X, p.Y, p.Z)); AppliedFrames++;
     }
     private void Apply(Vector3 point)
     {
-        if (WorldSpace) transform.position = point; else transform.localPosition = point;
+        if (WorldSpace)
+        {
+            if (visualDepth is float depth) point.z = depth;
+            transform.position = point;
+        }
+        else transform.localPosition = point;
     }
     private void OnDisable() => Flush();
     internal static ReplicaMotion For(Transform target)
@@ -55,7 +86,10 @@ internal sealed class ReplicaMotion : MonoBehaviour
     internal static void Release(Transform target)
     {
         if (target.GetComponent<ReplicaMotion>() is not { } motion) return;
-        motion.Flush(); motion.Controlled = false;
+        motion.Flush();
+        motion.visualDepth = null;
+        motion.StopBellSpin();
+        motion.Controlled = false;
     }
 }
 #endif

@@ -45,6 +45,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         internal Collider2D[] ContactColliders = Array.Empty<Collider2D>();
         internal Collider2D[] Colliders = Array.Empty<Collider2D>();
         internal Rigidbody2D? ContactBody;
+        internal bool ActivationOnly;
         internal bool Visible => Renderers.Length + Sprites.Length + Animations.Length + Unity.Length + Particles.Length + ContactDamage.Length != 0;
     }
     private float nextRebuild, repair;
@@ -54,15 +55,20 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private CircleCollider2D? bellCollider;
     private HealthManager? rootHealth;
     private bool restoreBellRenderer, initialBellRenderer;
+    private readonly Dictionary<ParticleSystem, (ParticleSystemCullingMode Culling, bool AutoSeed)> bellParticles = new();
     private readonly Dictionary<DamageHero, bool> suppressedDamage = new();
     private readonly Dictionary<Collider2D, bool> suppressedColliders = new();
     private readonly Dictionary<Collider2D, bool> unconfirmedColliders = new();
     internal bool Overflowed { get; private set; }
+    // The authored dancers emerge from the background. Their attached eye-beam
+    // warnings inherit this depth while gameplay poses only carry X and Y.
+    private bool SyncRootDepth => gameObject.scene.name == "Cog_Dancers_boss" &&
+        transform.parent != null && transform.parent.name == "Dancer Control" && gameObject.name is "Dancer A" or "Dancer B";
     private bool OwnsChild(Transform child)
     {
         if (WorldCombat.IsLocalBossNode(child)) return false;
         for (var item = child; item != transform && item != null; item = item.parent)
-            if (WorldCombat.IsBoundRoot(item) || item.GetComponent<HealthManager>() != null) return false;
+            if (WorldCombat.IsBoundRoot(item) || item.GetComponent<HealthManager>() is { } health && !WorldCombat.IsActorHealthForRoot(transform, health)) return false;
         return true;
     }
     private static uint Serial(tk2dSpriteAnimator animator) => plays.GetOrCreateValue(animator).Serial;
@@ -177,7 +183,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         DiscoverBell();
         rootHealth = GetComponent<HealthManager>();
         // Stagger maps for objects initially published on the same frame.
-        nextRebuild = Time.unscaledTime + .65f + (GetInstanceID() & 15) * .024f;
+        nextRebuild = Time.unscaledTime + 1.25f + (GetInstanceID() & 15) * .024f;
         using var paths = TransformPath.ReadSnapshot();
         var candidates = NativeChildOwnership.Nodes(transform).Where(child => child == transform || OwnsChild(child)).ToArray();
         var candidateSet = new HashSet<Transform>(candidates);
@@ -188,6 +194,8 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             var fields = new VisualFields { Renderers = child.GetComponents<Renderer>(), Sprites = child.GetComponents<tk2dBaseSprite>(),
                 Animations = child.GetComponents<tk2dSpriteAnimator>(), Unity = child.GetComponents<Animator>(), Particles = child.GetComponents<ParticleSystem>() };
             fields.ContactDamage = child.GetComponents<DamageHero>();
+            fields.ActivationOnly = child.name == "Antic Bell Shaker" &&
+                child.gameObject.scene.name == "Bone_05_boss";
             fields.Colliders = child.GetComponents<Collider2D>();
             if (fields.ContactDamage.Length != 0 || child == transform && (bellCollider != null || child.GetComponent<HealthManager>() != null))
             {
@@ -195,7 +203,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                 fields.ContactBody = child.GetComponent<Rigidbody2D>();
             }
             visualFields[child] = fields;
-            if (!fields.Visible) continue;
+            if (!fields.Visible && !fields.ActivationOnly) continue;
             for (var parent = child; parent != null && candidateSet.Contains(parent); parent = parent.parent)
             { retained.Add(parent); if (parent == transform) break; }
         }
@@ -233,6 +241,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             {
                 node["bellSprite"] = Array.IndexOf(bellSprites, bellRenderer.sprite);
                 node["bellRotation"] = transform.eulerAngles.z;
+                node["bellSpin"] = GetComponent<Rigidbody2D>()?.angularVelocity ?? 0f;
             }
             if (fields.ContactDamage.Length != 0 || fields.ContactColliders.Length != 0)
             {
@@ -246,6 +255,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             {
                 node["rootScale"] = Vector(target.localScale);
                 node["rootWorldScale"] = Vector(target.lossyScale);
+                if (SyncRootDepth) node["rootDepth"] = target.position.z;
                 if (rootHealth != null)
                 {
                     node["inv"] = rootHealth.IsInvincible;
@@ -311,6 +321,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             {
                 Add(target.localScale.GetHashCode());
                 Add(target.lossyScale.GetHashCode());
+                if (SyncRootDepth) Add(target.position.z.GetHashCode());
                 if (rootHealth != null) { Add(rootHealth.IsInvincible ? 1 : 0); Add(rootHealth.InvincibleFromDirection); }
             }
             else { Add(target.localPosition.GetHashCode()); Add(target.localRotation.GetHashCode()); Add(target.localScale.GetHashCode()); Add(target.parent == null ? 0 : target.parent.GetInstanceID()); }
@@ -379,6 +390,8 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                         if (node["invDir"] is JValue { Type: JTokenType.Integer } invDir && rootHealth.InvincibleFromDirection != invDir.Value<int>())
                             rootHealth.InvincibleFromDirection = invDir.Value<int>();
                     }
+                    if (SyncRootDepth && node.Value<float?>("rootDepth") is float depth && Mathf.Abs(depth) < 1000f)
+                        ReplicaMotion.For(target).SetVisualDepth(depth);
                     bool detachedClone = target.parent == null && target.GetComponent<RemoteCombatObject>() != null;
                     if (node[detachedClone ? "rootWorldScale" : "rootScale"] is JArray { Count: 3 } scale)
                     {
@@ -420,7 +433,13 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     int frame = node.Value<int?>("bellSprite") ?? -1;
                     bellRenderer.sprite = frame >= 0 && frame < bellSprites.Length ? bellSprites[frame] : null;
                     visibleBell = bellRenderer.sprite != null;
-                    transform.rotation = Quaternion.Euler(0, 0, node.Value<float>("bellRotation"));
+                    var motion = ReplicaMotion.For(transform);
+                    if (visibleBell && node.Value<float?>("bellRotation") is float angle && !float.IsNaN(angle) && !float.IsInfinity(angle))
+                    {
+                        float spin = node.Value<float?>("bellSpin") ?? 0f;
+                        motion.PushBellAngle(angle, Mathf.Abs(spin) <= 3600f ? spin : 0f);
+                    }
+                    else motion.StopBellSpin();
                 }
                 var renderers = fields.Renderers;
                 int index = 0;
@@ -431,9 +450,16 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     if (item == null) continue;
                     bool rendererEnabled = renderer.Value<bool>("enabled") && (item != bellRenderer || visibleBell);
                     if (item.enabled != rendererEnabled) item.enabled = rendererEnabled;
-                    if (renderer["materialAsset"]?.Type == JTokenType.String &&
-                        VisualAssetIdentity.Material(renderer.Value<string>("materialAsset")!) is { } material && item.sharedMaterial != material)
-                        item.sharedMaterial = material;
+                    if (renderer["materialAsset"]?.Type == JTokenType.String)
+                    {
+                        string materialKey = renderer.Value<string>("materialAsset")!;
+                        if (item.sharedMaterial == null || VisualAssetIdentity.IsRuntimeInstance(item.sharedMaterial) ||
+                            !string.Equals(VisualAssetIdentity.MaterialKey(item.sharedMaterial), materialKey, StringComparison.Ordinal))
+                        {
+                            if (VisualAssetIdentity.Material(materialKey) is { } material && item.sharedMaterial != material)
+                                item.sharedMaterial = material;
+                        }
+                    }
                     if (item is not SpriteRenderer sprite) continue;
                     if (renderer["color"] is JArray color)
                     {
@@ -441,9 +467,15 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                         if (!sprite.color.Equals(tint)) sprite.color = tint;
                     }
                     if (renderer.Value<bool?>("spriteNull") == true) sprite.sprite = null;
-                    else if (renderer["spriteAsset"]?.Type == JTokenType.String &&
-                        VisualAssetIdentity.Sprite(renderer.Value<string>("spriteAsset")!) is { } sharedSprite && sprite.sprite != sharedSprite)
-                        sprite.sprite = sharedSprite;
+                    else if (renderer["spriteAsset"]?.Type == JTokenType.String)
+                    {
+                        string spriteKey = renderer.Value<string>("spriteAsset")!;
+                        if (sprite.sprite == null || !string.Equals(VisualAssetIdentity.SpriteKey(sprite.sprite), spriteKey, StringComparison.Ordinal))
+                        {
+                            if (VisualAssetIdentity.Sprite(spriteKey) is { } sharedSprite && sprite.sprite != sharedSprite)
+                                sprite.sprite = sharedSprite;
+                        }
+                    }
                     if (!IsSpinnerBellRenderer(sprite) || renderer["spinnerSprite"] is not { } identity) continue;
                     if (identity.Type == JTokenType.Null) sprite.sprite = null;
                     else if (identity.Type == JTokenType.String && SpinnerSprite(identity.Value<string>()!) is { } asset) sprite.sprite = asset;
@@ -486,6 +518,8 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                         animator.SetLayerWeight(layer++, item.Value<float>("weight"));
                     }
                 }
+                bool bellAntic = gameObject.scene.name == "Bone_05_boss" && name == "Bone Beast" &&
+                    target.name is "Pt AnticDust" or "Pt AnticDust L" or "Pt AnticRock" or "Pt AnticRock L" or "Pt AnticBell";
                 var particles = fields.Particles; index = 0;
                 foreach (var state in (node["particles"] as JArray ?? new JArray()).OfType<JObject>())
                 {
@@ -493,12 +527,25 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     var particle = particles[index++];
                     if (particle == null) continue;
                     bool playing = state.Value<bool>("playing"), emitting = state.Value<bool>("emitting");
-                    bool restarted = playing && (!particle.isPlaying || particle.randomSeed != state.Value<uint>("seed"));
+                    uint seed = state.Value<uint>("seed");
+                    float remoteTime = state.Value<float>("time");
+                    if (bellAntic)
+                    {
+                        ApplyBellAntic(particle, emitting, seed, remoteTime);
+                        continue;
+                    }
+                    bool restarted = playing && (!particle.isPlaying || emitting && particle.randomSeed != seed);
                     if (restarted)
-                    { particle.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear); particle.randomSeed = state.Value<uint>("seed"); particle.Play(false); }
+                    {
+                        particle.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        particle.useAutoRandomSeed = false;
+                        particle.randomSeed = seed;
+                        particle.Play(false);
+                    }
                     else if (!playing && particle.isPlaying) particle.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    else if (playing && emitting && !particle.isEmitting) particle.Play(false);
                     if (playing && !emitting && particle.isEmitting) particle.Stop(false, ParticleSystemStopBehavior.StopEmitting);
-                    if (playing && (snapshot || restarted || Math.Abs(particle.time - state.Value<float>("time")) > .3f)) particle.time = state.Value<float>("time");
+                    if (playing && (snapshot || restarted || Math.Abs(particle.time - remoteTime) > .3f)) particle.time = remoteTime;
                 }
                 ApplyContact(node, target, fields, target != transform || bellRenderer == null || bellRenderer.enabled);
             }
@@ -600,9 +647,43 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         foreach (var item in unconfirmedColliders) if (item.Key != null) item.Key.enabled = item.Value;
         unconfirmedColliders.Clear();
     }
+    private void ApplyBellAntic(ParticleSystem particle, bool emitting, uint seed, float remoteTime)
+    {
+        if (!bellParticles.ContainsKey(particle))
+        {
+            var main = particle.main;
+            bellParticles.Add(particle, (main.cullingMode, particle.useAutoRandomSeed));
+            // These emitters warn at floor level while their animated parent is underground.
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+        }
+        if (!emitting)
+        {
+            if (particle.isEmitting) particle.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+            return;
+        }
+        if (!particle.isPlaying || particle.randomSeed != seed)
+        {
+            // Seed once per start and allow the simulation to run through regular pose repairs.
+            particle.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            particle.useAutoRandomSeed = false;
+            particle.randomSeed = seed;
+            if (remoteTime > 0f) particle.Simulate(Mathf.Min(remoteTime, .15f), false, true, false);
+            particle.Play(false);
+        }
+        else if (!particle.isEmitting) particle.Play(false);
+    }
+
     internal void Release()
     {
         ReleaseUnconfirmedColliders();
+        foreach (var entry in bellParticles)
+        {
+            if (entry.Key == null) continue;
+            var main = entry.Key.main;
+            main.cullingMode = entry.Value.Culling;
+            entry.Key.useAutoRandomSeed = entry.Value.AutoSeed;
+        }
+        bellParticles.Clear();
         foreach (var item in suppressedColliders) if (item.Key != null) item.Key.enabled = item.Value;
         foreach (var item in suppressedDamage) if (item.Key != null) item.Key.enabled = item.Value;
         suppressedColliders.Clear(); suppressedDamage.Clear();

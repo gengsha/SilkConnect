@@ -122,6 +122,8 @@ internal sealed class CombatRuntime
         }
     }
 
+    internal void PrewarmNativeCombat(Action<string> logger) => world.PrewarmNativeTypes(logger);
+
     internal void Sample(int currentVisit, string scene)
     {
         // Unity changes its active scene before the scene-visit observer commits

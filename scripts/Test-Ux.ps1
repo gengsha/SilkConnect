@@ -60,8 +60,8 @@ function Start-IsolatedWithCustomPlugin([string]$profile, [string]$customPlugin,
     $unityLog = Join-Path $run 'Player.log'
     $eventLog = Join-Path $run 'events.jsonl'
     $launchExe = Join-Path $game 'Hollow Knight Silksong.exe'
-    $launchArgs = "-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile `"$unityLog`" --silkconnect-event-log `"$eventLog`" --silkconnect-debug-warp --silkconnect-room-test -noaudio --silkconnect-silent"
-    $proc = Start-Process -FilePath $launchExe -WorkingDirectory $game -WindowStyle Hidden -PassThru -ArgumentList $launchArgs
+    $launchArgs = "-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile `"$unityLog`" --silkconnect-event-log `"$eventLog`" --silkconnect-debug-warp --silkconnect-room-test --silkconnect-silent"
+    $proc = Start-Process -FilePath $launchExe -WorkingDirectory $game -WindowStyle Normal -PassThru -ArgumentList $launchArgs
 
     $manifest = [ordered]@{
         profile = $profile
@@ -100,11 +100,13 @@ function Start-IsolatedWithCustomPlugin([string]$profile, [string]$customPlugin,
         $silentLine = Select-String -LiteralPath $bepinexLog -Pattern '\[probe\] event=debug\.silent .*muted=true' | Select-Object -First 1
         if (!$silentLine) { continue }
         $proc.Refresh()
-        if ($proc.MainWindowHandle -ne [IntPtr]::Zero) { throw "Silent profile $profile has a visible window." }
+        if ($proc.MainWindowHandle -eq [IntPtr]::Zero) { continue }
         $manifest.run = $warpLine.Matches[0].Groups[1].Value
         $manifest.rpcPort = [int]$rpcLine.Matches[0].Groups[1].Value
-        $manifest.windowHiddenAtStartup = $true
+        $manifest.windowVisibleAtStartup = $true
+        $manifest.windowHiddenAtStartup = $false
         $manifest.audioMutedAtStartup = $true
+        $manifest.audioToggleKey = 'F7'
         $manifest.storageVerified = $true
         $manifest.readyUtc = [DateTime]::UtcNow.ToString('o')
         $manifest | ConvertTo-Json | Set-Content -LiteralPath $runFile -Encoding UTF8

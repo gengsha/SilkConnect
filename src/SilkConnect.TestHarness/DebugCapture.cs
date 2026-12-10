@@ -5,7 +5,7 @@ namespace SilkConnect;
 
 internal static class DebugCapture
 {
-    // A hidden player can tick without presenting a back buffer. Draw its screen cameras into a shared texture.
+    // Render the active display cameras into a shared texture at the current window size.
     internal static byte[]? Render()
     {
         var cameras = Camera.allCameras.Where(camera => camera.targetTexture == null && camera.targetDisplay == 0)
@@ -13,8 +13,8 @@ internal static class DebugCapture
         if (cameras.Length == 0)
             return null;
 
-        const int width = 1280;
-        const int height = 720;
+        int width = Screen.width >= 640 ? Screen.width : 1280;
+        int height = Screen.height >= 360 ? Screen.height : 720;
         var previousTarget = RenderTexture.active;
         var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
         Texture2D? image = null;

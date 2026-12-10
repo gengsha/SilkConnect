@@ -252,6 +252,88 @@ internal sealed class DebugCombatProbe : IDisposable
         if (hero.GetComponent<Rigidbody2D>() is { } body) { body.position = hero.transform.position; body.linearVelocity = Vector2.zero; }
     }
 
+    internal static void ApproachMoorwing(HeroController hero)
+    {
+        if (!TestRuntime.IsRoomTest || SceneManager.GetActiveScene().name != "Greymoor_08" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "right1" || PlayerData.instance.defeatedVampireGnatBoss)
+            throw new InvalidOperationException("Moorwing placement requires a fresh isolated Greymoor_08 test from right1.");
+
+        var arena = SceneManager.GetSceneByName("Greymoor_08_boss");
+        var range = arena.IsValid() && arena.isLoaded
+            ? arena.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BoxCollider2D>())
+                .SingleOrDefault(collider => collider.name == "Fight Start Range" && collider.isTrigger && collider.isActiveAndEnabled)
+            : null;
+        if (range == null || hero.transform.position.x <= range.bounds.max.x + 4f)
+            throw new InvalidOperationException("Moorwing placement requires the loaded native fight range and a hero approaching from the east.");
+
+        // The arena's east approach is level on the y=3 terrain tile.
+        float x = range.bounds.max.x + 4f;
+        var floor = Physics2D.Raycast(new Vector2(x, 8f), Vector2.down, 6f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - 3f) > 0.1f)
+            throw new InvalidOperationException("Moorwing's east approach floor was not found.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var position = new Vector3(x, floor.point.y + 1.9f, hero.transform.position.z);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+    }
+
+    internal const string SilkMotherScene = "Cradle_03";
+    internal const string SilkMotherPath = "Boss Scene[0]/Silk Boss[0]";
+
+    private static Transform SilkMotherIntro(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != SilkMotherScene ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "left2")
+            throw new InvalidOperationException("Silk Mother setup requires an isolated Cradle_03 test entered from left2.");
+        return scene.GetRootGameObjects().Single(root => root.name == "Boss Scene").transform.Find("Intro Sequence");
+    }
+
+    internal static void ApproachSilkMother(HeroController hero)
+    {
+        var intro = SilkMotherIntro(hero);
+        var region = intro.Find("Challenge Region").GetComponent<BoxCollider2D>();
+        if (!region.isActiveAndEnabled || !region.isTrigger ||
+            !intro.GetComponents<PlayMakerFSM>().Any(fsm => fsm.FsmName == "First Challenge" && fsm.ActiveStateName == "Idle"))
+            throw new InvalidOperationException("Silk Mother's native challenge region is not waiting for a visitor.");
+        float x = region.bounds.center.x;
+        var floor = Physics2D.Raycast(new Vector2(x, 134f), Vector2.down, 3f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - 132f) > 0.1f)
+            throw new InvalidOperationException("Silk Mother's challenge floor was not found.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var position = new Vector3(x, floor.point.y + 1.9f, hero.transform.position.z);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+    }
+
+    internal static bool SilkMotherCanStrike(HealthManager enemy) => enemy.GetComponents<PlayMakerFSM>()
+        .FirstOrDefault(machine => machine.FsmName == "Phase Control")?.ActiveStateName is
+            "P1" or "P2" or "P3" or "P4" or "P5" or "P6";
+
+    internal static JObject ChallengeSilkMother(HeroController hero)
+    {
+        var region = SilkMotherIntro(hero).Find("Challenge Region");
+        var fsm = region.GetComponents<PlayMakerFSM>().Single(machine => machine.FsmName == "Challenge");
+        var npc = region.GetComponent<PlayMakerNPC>();
+        string before = fsm.ActiveStateName;
+        var trigger = region.GetComponent<BoxCollider2D>();
+        float x = hero.transform.position.x;
+        if (!trigger.isActiveAndEnabled || before != "In Region" || !hero.CanInteract() ||
+            x < trigger.bounds.min.x || x > trigger.bounds.max.x ||
+            !npc.isActiveAndEnabled || npc.IsDisabled || npc.IsBlocked)
+            throw new InvalidOperationException($"Native Silk Mother challenge is unavailable (state={before}, x={x:F2}, canInteract={hero.CanInteract()}).");
+
+        // The native interaction manager queues this same NPC action on a key edge.
+        npc.QueueInteraction();
+        return new JObject { ["x"] = x, ["before"] = before, ["after"] = fsm.ActiveStateName };
+    }
+
     internal static void ApproachMother(HeroController hero)
     {
         if (!TestRuntime.IsRoomTest || SceneManager.GetActiveScene().name != "Tut_03")
@@ -439,6 +521,88 @@ internal sealed class DebugCombatProbe : IDisposable
 #endif
     }
 
+#if WITH_SSMP
+    private static readonly AccessTools.FieldRef<CollectableItemPickup, double> SpinePickupTime =
+        AccessTools.FieldRefAccess<CollectableItemPickup, double>("canPickupTime");
+    private static readonly AccessTools.FieldRef<CollectableItemPickup, bool> SpinePickupActivated =
+        AccessTools.FieldRefAccess<CollectableItemPickup, bool>("activatedRead");
+#endif
+
+    internal static JObject ProbeSpine(HeroController hero, string argument)
+    {
+#if WITH_SSMP
+        if (!TestRuntime.IsRoomTest || SceneManager.GetActiveScene().name != "Bone_East_14")
+            throw new InvalidOperationException("The spine probe requires the isolated Bone_East_14 room test.");
+        if (argument == "approach")
+        {
+            // The two room variants place their mid-room Spine Floater at x=62.75.
+            const float x = 65.25f;
+            var floor = Physics2D.Raycast(new Vector2(x, 21f), Vector2.down, 10f, 1 << 8);
+            if (floor.collider == null || floor.collider.isTrigger || floor.normal.y < 0.7f)
+                throw new InvalidOperationException("The Spine Floater approach floor was not found.");
+            var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+            var position = new Vector3(x, floor.point.y + 1.9f, hero.transform.position.z);
+            hero.transform.position = position;
+            body.position = position;
+            body.linearVelocity = Vector2.zero;
+            Physics2D.SyncTransforms();
+            return Position(hero.transform);
+        }
+
+        if (argument == "pickups" || argument.StartsWith("collect:", StringComparison.Ordinal))
+        {
+            // Include active native pickups even while their pool places them outside the active scene.
+            var pickups = UnityEngine.Object.FindObjectsByType<CollectableItemPickup>(FindObjectsSortMode.None)
+                .Where(pickup => pickup.isActiveAndEnabled && pickup.Item?.name == "Common Spine" && !SpinePickupActivated(pickup));
+            if (argument == "pickups")
+                return new JObject { ["pickups"] = new JArray(pickups.Select(pickup => new JObject
+                {
+                    ["instance"] = pickup.gameObject.GetInstanceID(),
+                    ["ready"] = Time.timeAsDouble >= SpinePickupTime(pickup),
+                    ["x"] = pickup.transform.position.x,
+                    ["y"] = pickup.transform.position.y
+                })) };
+            if (!int.TryParse(argument.Substring("collect:".Length), out int pickupId) ||
+                pickups.SingleOrDefault(pickup => pickup.gameObject.GetInstanceID() == pickupId) is not { } targetPickup)
+                throw new InvalidOperationException("Choose an active local Common Spine pickup.");
+            if (Time.timeAsDouble < SpinePickupTime(targetPickup))
+                throw new InvalidOperationException("The native pickup delay is still active.");
+            AccessTools.Method(typeof(CollectableItemPickup), "DoPickupInstant").Invoke(targetPickup, Array.Empty<object>());
+            if (!SpinePickupActivated(targetPickup)) throw new InvalidOperationException("Native pickup did not activate.");
+            return new JObject { ["instance"] = pickupId, ["item"] = "Common Spine" };
+        }
+
+        var spines = UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)
+            .Where(machine => machine.FsmName == "Control" && Combat.SpineFloaterVolley.IsSpine(machine.name)).ToArray();
+        if (argument == "state")
+            return new JObject
+            {
+                ["commonSpine"] = CollectableItemManager.GetItemByName("Common Spine")?.CollectedAmount ?? 0,
+                ["spines"] = new JArray(spines.Select(spine => new JObject
+                {
+                    ["instance"] = spine.gameObject.GetInstanceID(),
+                    ["state"] = spine.ActiveStateName,
+                    ["x"] = spine.transform.position.x,
+                    ["y"] = spine.transform.position.y,
+                    ["angle"] = spine.transform.eulerAngles.z,
+                    ["parent"] = spine.transform.parent?.name,
+                    ["hasResponder"] = spine.GetComponent<ReceivedDamageProxy>() != null
+                }))
+            };
+        if (!int.TryParse(argument, out int instance) || !hero.CanAttack())
+            throw new InvalidOperationException("Choose a local spine when the player can attack.");
+        var target = spines.SingleOrDefault(spine => spine.gameObject.GetInstanceID() == instance && spine.ActiveStateName == "Thunk");
+        var hurtbox = target != null ? target.GetComponents<Collider2D>().FirstOrDefault(c => c.isActiveAndEnabled) : null;
+        if (hurtbox == null) throw new InvalidOperationException("The selected local spine has no active hurtbox.");
+        Vector3 anchor = hurtbox.bounds.center;
+        float offset = Physics2D.Linecast(anchor, anchor + Vector3.left, 1 << 8).collider == null ? -0.75f : 0.75f;
+        AttackAt(hero, anchor, offset, 0f);
+        return new JObject { ["instance"] = instance, ["x"] = anchor.x, ["y"] = anchor.y };
+#else
+        throw new InvalidOperationException("The spine probe requires the room build.");
+#endif
+    }
+
     internal static void Attack(HeroController hero, string path)
     {
         var enemy = FindEnemy(path, includeInactive: false);
@@ -523,7 +687,20 @@ internal sealed class DebugCombatProbe : IDisposable
         // are issued. Keep the isolated attacker alive without modifying its hit.
         if (TestRuntime.IsRoomTest) PlayerData.instance.isInvincible = true;
         Vector3 position = anchorOverride ?? enemy.transform.position;
-        hero.transform.position = new Vector3(position.x + xOffset, position.y + yOffset, hero.transform.position.z);
+        float x = position.x + xOffset;
+        float y = position.y + yOffset;
+        if (TestRuntime.IsRoomTest && SceneManager.GetActiveScene().name == "Bone_05" && enemy.name == "Bone Beast")
+        {
+            const float floorClearance = 1.568f;
+            var floor = Physics2D.Raycast(new Vector2(x, 3.568f), Vector2.down, 1.7f, 1 << 8);
+            y = Mathf.Max(y, floor.collider != null ? floor.point.y + floorClearance : 3.568f);
+        }
+        AttackAt(hero, position, xOffset, y - position.y);
+    }
+
+    private static void AttackAt(HeroController hero, Vector3 anchor, float xOffset, float yOffset)
+    {
+        hero.transform.position = new Vector3(anchor.x + xOffset, anchor.y + yOffset, hero.transform.position.z);
         Physics2D.SyncTransforms();
         if (xOffset < 0) hero.FaceRight(); else hero.FaceLeft();
         var attack = AccessTools.Method(typeof(HeroController), "Attack", new[] { typeof(GlobalEnums.AttackDirection) });

@@ -33,7 +33,7 @@ function Start-Profile([string]$profile, [int]$slot, [bool]$load) {
     $line = $launch | Where-Object { $_ -like 'Run manifest: *' } | Select-Object -Last 1
     $run = Get-Content -LiteralPath $line.Substring('Run manifest: '.Length) -Raw | ConvertFrom-Json
     $runs[$profile] = $run
-    if (!$run.storageVerified -or !$run.windowHiddenAtStartup -or !$run.audioMutedAtStartup) {
+    if (!$run.storageVerified -or !$run.windowVisibleAtStartup -or !$run.audioMutedAtStartup) {
         throw "$profile failed storage, window or audio isolation."
     }
     if ($load) {

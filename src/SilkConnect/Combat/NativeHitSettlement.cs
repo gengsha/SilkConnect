@@ -113,7 +113,13 @@ internal sealed class NativeHitSettlement
                 impactSource.transform.position = new Vector3(packet.X, packet.Y, target.transform.position.z);
                 NativeAttackerEffects.PlayImpact(target, Restore(packet, impactSource));
             }
-            else NativeDeathPresentation.Play(target, new Vector2(packet.X, packet.Y), packet.FirstHit);
+            else
+            {
+                var position = new Vector2(packet.X, packet.Y);
+                if (packet.Kind == CombatKind.WorldDeathEffect && NativeDeathPresentation.PlayLocalQuestCorpse(target, position) &&
+                    TestRuntime.IsRoomTest) log($"[combat] quest-corpse.local entity={packet.Entity} life={packet.Lifecycle}");
+                NativeDeathPresentation.Play(target, position, packet.FirstHit);
+            }
             if (TestRuntime.IsRoomTest)
                 log($"[combat] presentation.play kind={packet.Kind} entity={packet.Entity} epoch={packet.Epoch} serial={packet.Revision}");
         }

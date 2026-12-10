@@ -17,6 +17,58 @@ function Read-Battle([int]$side,[string]$label) {
  if($label){Save $side $label $result}
  return $result
 }
+function Assert-TelegraphSamples($samples) {
+ $dustNames=@('Pt AnticDust','Pt AnticDust L')
+ $windows=[Collections.Generic.List[object]]::new()
+ $activeWindow=$null
+ for($i=0;$i -lt $samples.Count;$i++){
+  $hostDust=@($samples[$i][0].objects | Where-Object { $_.name -in $dustNames -and $_.active -and $_.particles.emitting })
+  $names=($hostDust.name | Sort-Object) -join '|'
+  if($activeWindow -and $activeWindow.Names -ne $names){$activeWindow.End=$i-1;$activeWindow=$null}
+  if(!$activeWindow -and $hostDust.Count){
+   $activeWindow=@{Names=$names;Start=$i;End=$samples.Count-1;HostVisible=$false}
+   $windows.Add($activeWindow)
+  }
+  if($activeWindow -and @($hostDust | Where-Object {$_.particles.count -gt 0}).Count){$activeWindow.HostVisible=$true}
+ }
+ $verified=0
+ foreach($window in $windows){
+  if(!$window.HostVisible -or $window.Start -eq 0 -or $window.End -eq $samples.Count-1){continue}
+  $expected=$window.Names -split '\|'
+  for($i=[Math]::Max(0,$window.Start-1);$i -le [Math]::Min($samples.Count-1,$window.End+3);$i++){
+   $guestDust=@($samples[$i][1].objects | Where-Object { $_.name -in $expected -and $_.active -and $_.particles.emitting -and $_.particles.count -gt 0 })
+   if($guestDust.Count -ge $expected.Count){break}
+  }
+  if($i -gt [Math]::Min($samples.Count-1,$window.End+3)){
+   throw "Guest antic dust did not emit particles for $($window.Names) (host samples $($window.Start)-$($window.End)). Evidence $($case.CaseDirs[0])"
+  }
+  $verified++
+ }
+ if($verified -lt 3){throw "Expected at least three complete native antic dust windows, observed $verified. Evidence $($case.CaseDirs[0])"}
+ Write-Host "Verified dust particles on both clients for $verified native pre-emergence windows."
+}
+function Assert-BellSpin($samples) {
+ $previous=@{}
+ foreach($pair in $samples){
+  $current=@{}
+  foreach($bell in $pair[1].objects){
+   if($bell.name -notlike 'BoneBeast AtkBell *' -or !$bell.active -or !$bell.spriteRenderer.enabled -or !$bell.spriteRenderer.sprite){continue}
+   $angle=[double]$bell.spriteRenderer.angle
+   if($previous.ContainsKey($bell.name)){
+    $delta=[Math]::Abs($angle-$previous[$bell.name]);$delta=[Math]::Min($delta,360-$delta)
+    if($delta -gt 2){Write-Host "Verified guest bell rotation on $($bell.name).";return}
+   }
+   $current[$bell.name]=$angle
+  }
+  $previous=$current
+ }
+ throw 'Guest attack bells were visible but showed no rotation between consecutive samples.'
+}
+function Read-GuestBellLog([string]$message){
+ $guestLog=$case.Runs[1].Data.liveBepInExLog
+ Select-String -LiteralPath $guestLog -Pattern $message -SimpleMatch |
+  Where-Object { $_.LineNumber -gt $case.LogOffsets[$guestLog] }
+}
 function Start-Trace([bool]$framesOnly){
  for($side=0;$side -lt 2;$side++){$null=Rpc $side 'debug.motion' @{seconds=8;framesOnly=$framesOnly}}
 }
@@ -74,7 +126,7 @@ try {
   $projectiles=[Collections.Generic.List[object]]::new()
   $deadline=[DateTime]::UtcNow.AddSeconds(20)
   do {
-   $batch=Invoke-RoomRpcParallel @(foreach($side in 0,1){@{RunData=$case.Runs[$side].Data;Method='scene.query';Params=@{nameRegex='^Bone Beast$|^BoneBeast .+Bell ';includeInactive=$true;includeAdditive=$true;limit=18}}})
+   $batch=Invoke-RoomRpcParallel @(foreach($side in 0,1){@{RunData=$case.Runs[$side].Data;Method='scene.query';Params=@{nameRegex='^Bone Beast$|^BoneBeast .+Bell |^Pt Antic|^Antic Bell Shaker$';includeInactive=$true;includeAdditive=$true;limit=30}}})
    $projectiles.Add(@($batch | ForEach-Object {$_.data}))
    Start-Sleep -Milliseconds 80
   }while([DateTime]::UtcNow -lt $deadline)
@@ -94,14 +146,28 @@ try {
  if($VerifyOutcome){
   $debug=Join-Path $PSScriptRoot 'Invoke-DebugWarp.ps1'
   $defeated=$false
+  $phaseObserved=$false
   for($round=0;$round -lt 12;$round++){
    $before=Read-Battle 0 ''
    $boss=$before.objects | Where-Object name -eq 'Bone Beast' | Select-Object -First 1
    if(!$boss -or $boss.health.hp -le 0 -or $boss.health.dead){$defeated=$true;break}
-   $strike=& $debug -Profile $HostProfile -Slot 1 -EncounterStrike 'Boss Scene[0]/Bone Beast[0]' -AttackCount 14 -Label "terminal-$round" -ArchiveDir $case.CaseDirs[0]
-   $result=Get-Content -Raw -LiteralPath $strike | ConvertFrom-Json
-   Save 0 "terminal-strike-$round" $result
+   try {
+    $result=(Rpc 1 'legacy' @{target='@encounter-strike';argument='Boss Scene[0]/Bone Beast[0]';fromScene='14';slot=2} 32).data
+   } catch {
+    $remaining=(Read-Battle 0 '').objects | Where-Object name -eq 'Bone Beast' | Select-Object -First 1
+    if($remaining -and $remaining.health.hp -gt 0 -and !$remaining.health.dead){throw}
+    $defeated=$true;break
+   }
+   Save 1 "terminal-strike-$round" $result
    if($result.defeated -or $result.hp -le 0){$defeated=$true;break}
+   if(!$phaseObserved -and $result.hp -le 75){
+    $phaseDeadline=[DateTime]::UtcNow.AddSeconds(10)
+    do {
+     $phaseObserved=@(Read-GuestBellLog '[boss-cue] Bell Beast phase-two roar replay').Count -gt 0
+     if($phaseObserved){break}
+     Start-Sleep -Milliseconds 100
+    }while([DateTime]::UtcNow -lt $phaseDeadline)
+   }
   }
   foreach($side in 0,1){Save $side 'terminal-observed' (Read-Battle $side '')}
   if(!$defeated){throw 'Bell Beast did not reach its terminal native death in the bounded strike window.'}
@@ -119,6 +185,11 @@ try {
    Save $side 'terminal-continuation' $current
    if(!$complete){throw "Client $side did not activate its native Silk Heart continuation. Evidence $($case.CaseDirs[$side])"}
   }
+  $burst=@(Read-GuestBellLog '[boss-outcome] Bell Beast final hit prefab=Boss Death FinalHit(Clone) active=True')
+  if($burst.Count -ne 1){throw "Expected one active Boss Death FinalHit on the killing guest, observed $($burst.Count). Evidence $($case.CaseDirs[1])"}
+  Write-Host 'Verified the native Boss Death FinalHit prefab on the killing guest.'
+  if(!$phaseObserved -and !(Read-GuestBellLog '[boss-cue] Bell Beast phase-two roar replay')){throw 'Guest did not replay the phase-two roar.'}
+  Write-Host 'Verified the guest replayed the native phase-two roar.'
   foreach($side in 0,1){
    $shot=& $debug -Profile $profiles[$side] -Screenshot -NoArchive
    $shotPath=[string]($shot|Select-Object -Last 1)
@@ -127,6 +198,10 @@ try {
    Copy-Item -LiteralPath $shotPath -Destination $destination -Force
    if((Get-Item -LiteralPath $destination).Length -lt 65536){throw "Client $side terminal screenshot is unexpectedly small."}
   }
+ }
+ if($VerifyCombat){
+  Assert-BellSpin $projectiles
+  Assert-TelegraphSamples $projectiles
  }
  if($VerifyHandoff){
   $null=Rpc 1 'legacy' @{target='@room-leave'}
@@ -163,4 +238,7 @@ try {
   if(!$seen){throw 'The guest did not observe the selected bell in flight after joining.'}
  }
  Write-Host "Native Bell evidence $($case.CaseDirs -join ', ')"
+} catch {
+ Write-Host "Native Bell test failed before shutdown. $($_.Exception.Message)"
+ throw
 } finally { Stop-RoomTestClients $started }

@@ -2,7 +2,7 @@
 .SYNOPSIS
     Short, targeted two-client room probe with bounded evidence capture.
 .DESCRIPTION
-    Reuses already-running hidden RoomTest clients when -ReuseClients is supplied,
+    Reuses already-running visible, default-muted RoomTest clients when -ReuseClients is supplied,
     otherwise starts isolated clients through Initialize-RoomTestCase. Each probe
     has one bounded window, stops on the first failed assertion, validates structured
     room/motion evidence, and emits a machine-readable report plus logs/screenshots.

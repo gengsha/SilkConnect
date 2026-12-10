@@ -49,6 +49,17 @@ internal sealed class StageStateCache<T>
         return true;
     }
 
+    internal bool TryGet(string scene, string stageKey, byte subtype, out T value)
+    {
+        if (scenes.TryGetValue(scene, out var entries) && entries.TryGetValue((stageKey, subtype), out var found))
+        {
+            value = found;
+            return true;
+        }
+        value = default!;
+        return false;
+    }
+
     internal IEnumerable<T> ForScene(string scene) =>
         scenes.TryGetValue(scene, out var entries) ? entries.Values : Array.Empty<T>();
 

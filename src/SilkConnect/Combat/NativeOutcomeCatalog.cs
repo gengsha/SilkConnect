@@ -22,12 +22,12 @@ internal sealed class NativeOutcomeDefinition
 
 internal static class NativeOutcomeCatalog
 {
-    // Bone_05_boss is additive to Bone_05. The Bone Beast/Control FSM enters
-    // Death Broadcast; the local Boss Scene/Battle End FSM owns the Silk Heart
-    // and each visitor's native completion flag.
+    internal const byte BellBeast = 1;
+    // Death Broadcast identifies the authoritative actor. Its corpse's End
+    // state commits the fallback for visitors without a local ending.
     internal static readonly NativeOutcomeDefinition[] Definitions =
     {
-        new(1, "Bone_05", "Bone_05_boss", "$scene:Bone_05_boss/Boss Scene[0]/Bone Beast[0]",
+        new(BellBeast, "Bone_05", "Bone_05_boss", BossOutcomeRules.BellBeastPath,
             "Control", "Death Broadcast", "Bone_05_boss", "Boss Scene[0]", "Battle End",
             "BATTLE END", "defeatedBellBeast")
     };

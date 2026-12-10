@@ -1,6 +1,7 @@
 #if WITH_SSMP
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using HutongGames.PlayMaker;
@@ -90,12 +91,31 @@ internal static class BossOutcomeSync
     private static readonly FieldInfo? EdeCorpseSpawnPointField = AccessTools.Field(typeof(EnemyDeathEffects), "corpseSpawnPoint");
     private static readonly FieldInfo? EdeCorpseRecyclableField = AccessTools.Field(typeof(EnemyDeathEffects), "isCorpseRecyclable");
 
+    private static GameObject? localBellCorpse, localMoorwingCorpse;
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameObject, object> localAftermath = new();
+    private static readonly object LocalMarker = new();
+
+    internal static bool IsLocalAftermathEffect(GameObject? source)
+    {
+        if (source == null) return false;
+        for (var node = source.transform; node != null; node = node.parent)
+            if (localAftermath.TryGetValue(node.gameObject, out _)) return true;
+        return false;
+    }
+
+    private static void MarkLocalAftermath(GameObject corpse)
+    {
+        if (!localAftermath.TryGetValue(corpse, out _)) localAftermath.Add(corpse, LocalMarker);
+        if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-outcome] local aftermath owns effects corpse={corpse.name}");
+    }
+    internal static bool BellEndingInProgress => localBellCorpse != null && localBellCorpse.activeInHierarchy;
     private static Action<WorldAuxPacket>? sendPacket;
     private static Action<string>? log;
     private static bool installed, replaying;
     private static uint sequence;
     private static readonly HashSet<string> sentInVisit = new(StringComparer.Ordinal);
     private static readonly HashSet<string> appliedInVisit = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (WorldAuxPacket Packet, float Deadline)> pendingCorpses = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (GameObject Prefab, Vector3 SpawnPoint, bool Recyclable)> localCorpseTemplates = new(StringComparer.Ordinal);
 
     internal static bool IsBossScene(string scene) => !string.IsNullOrEmpty(scene) && BossScenes.Contains(scene);
@@ -142,6 +162,9 @@ internal static class BossOutcomeSync
         sentInVisit.Clear();
         appliedInVisit.Clear();
         localCorpseTemplates.Clear();
+        pendingCorpses.Clear();
+        NativeDeathPresentation.ResetLocalFinalHits();
+        localBellCorpse = localMoorwingCorpse = null;
     }
 
     internal static void CacheLocalCorpseSource(string scene, string objectPath, GameObject actor)
@@ -154,7 +177,7 @@ internal static class BossOutcomeSync
         localCorpseTemplates[objectPath] = (prefab, spawnPoint, recyclable);
     }
 
-    internal static void ObserveAuthoritativeDeathEffects(EnemyDeathEffects effects, HealthManager health)
+    internal static void ObserveAuthoritativeDeathEffects(EnemyDeathEffects effects, HealthManager health, GameObject? corpse)
     {
         if (replaying || effects == null || health == null) return;
         if (CombatRuntime.IsDedicatedBoss(health)) return;
@@ -164,10 +187,15 @@ internal static class BossOutcomeSync
         string actorPath = CombatSceneObjects.PathOf(health.transform);
         if (BossOutcomeRules.TryGetLocalCorpseAftermath(basePacket.Scene, actorPath, out _))
         {
+            if (corpse != null) MarkLocalAftermath(corpse);
             var spawnPoint = EdeCorpseSpawnPointField?.GetValue(effects) is Vector3 offset ? offset : Vector3.zero;
-            var worldPos = health.transform.TransformPoint(spawnPoint);
-            float facing = health.transform.localScale.x < 0f ? -1f : 1f;
-            Publish(basePacket, AwardLocalCorpse, actorPath, false, worldPos.x, worldPos.y, worldPos.z, facing);
+            var origin = health.transform.TransformPoint(spawnPoint);
+            bool splinterQueen = actorPath == BossOutcomeRules.SplinterQueenPath && corpse != null;
+            var corpsePosition = splinterQueen ? corpse!.transform.position : origin;
+            float facing = splinterQueen ? corpse!.transform.localScale.x : health.transform.localScale.x;
+            Publish(basePacket, AwardLocalCorpse, actorPath,
+                BossOutcomeRules.PlaysOpeningDeathEffectsWithCorpse(basePacket.Scene, actorPath) && effects.SkipKillFreeze,
+                corpsePosition.x, corpsePosition.y, corpsePosition.z, facing);
         }
 
         string pdFlag = EdeSetPdBoolField?.GetValue(effects) as string ?? "";
@@ -225,6 +253,7 @@ internal static class BossOutcomeSync
 
     private static void AfterEventRegisterSendHash(int __0)
     {
+        if (__0 == SilkMotherWeb.ClearHash) SilkMotherWeb.ObserveClear();
         if (__0 == CoralKingExitHash &&
             string.Equals(SceneManager.GetActiveScene().name, "Memory_Coral_Tower", StringComparison.OrdinalIgnoreCase))
         {
@@ -233,6 +262,11 @@ internal static class BossOutcomeSync
         }
         if (replaying) return;
         if (!ObservedAftermathByHash.TryGetValue(__0, out string? eventName)) return;
+        if (eventName == BossOutcomeRules.MoorwingEndEvent && localMoorwingCorpse != null)
+        {
+            localMoorwingCorpse = null;
+            return;
+        }
         if (!WorldCombat.TryBossOutcomeContext(null, out var packet)) return;
         if (!IsBossScene(packet.Scene)) return;
         if (!BossOutcomeRules.ShouldRelayAftermathEvent(packet.Scene, eventName)) return;
@@ -296,10 +330,16 @@ internal static class BossOutcomeSync
                     ReleaseStandardBattleGates();
                     break;
                 case AwardLocalCorpse:
-                    SpawnLocalAftermathCorpse(packet);
+                    if (!SpawnLocalAftermathCorpse(packet))
+                    {
+                        appliedInVisit.Remove(dedupKey);
+                        pendingCorpses[packet.Prefab] = (packet, Time.unscaledTime + 8f);
+                    }
                     break;
                 case AwardAftermathEvent:
                     if (!BossOutcomeRules.ShouldRelayAftermathEvent(packet.Scene, packet.Prefab)) return;
+                    if (packet.Prefab == BossOutcomeRules.MoorwingEndEvent && localMoorwingCorpse != null &&
+                        localMoorwingCorpse.activeInHierarchy) return;
                     switch (BossOutcomeRules.GetSceneAftermathAction(packet.Scene, packet.Prefab))
                     {
                         case LocalAftermathAction.CradleDeathSequence:
@@ -328,9 +368,38 @@ internal static class BossOutcomeSync
         finally { replaying = false; }
     }
 
-    private static void SpawnLocalAftermathCorpse(WorldAuxPacket packet)
+    internal static void RetryLocalCorpses()
     {
-        if (!BossOutcomeRules.TryGetLocalCorpseAftermath(packet.Scene, packet.Prefab, out string? companionPath)) return;
+        if (pendingCorpses.Count == 0) return;
+        foreach (var pair in pendingCorpses.ToArray())
+        {
+            var (packet, deadline) = pair.Value;
+            replaying = true;
+            try
+            {
+                if (SpawnLocalAftermathCorpse(packet))
+                {
+                    appliedInVisit.Add(AwardLocalCorpse + ":" + packet.Prefab);
+                    pendingCorpses.Remove(pair.Key);
+                }
+                else if (Time.unscaledTime >= deadline)
+                {
+                    pendingCorpses.Remove(pair.Key);
+                    log?.Invoke($"[boss-outcome] local-corpse missing prefab scene={packet.Scene} path={packet.Prefab}");
+                }
+            }
+            finally { replaying = false; }
+        }
+    }
+
+    private static bool SpawnLocalAftermathCorpse(WorldAuxPacket packet)
+    {
+        if (!BossOutcomeRules.TryGetLocalCorpseAftermath(packet.Scene, packet.Prefab, out string? companionPath)) return true;
+        bool bellBeast = packet.Prefab == BossOutcomeRules.BellBeastPath;
+        if (bellBeast && PlayerData.instance?.GetBool("defeatedBellBeast") == true) return true;
+        bool playsOpeningEffects = BossOutcomeRules.PlaysOpeningDeathEffectsWithCorpse(packet.Scene, packet.Prefab);
+        var openingEffects = playsOpeningEffects ? FindSceneTransform(packet.Prefab)?.GetComponent<EnemyDeathEffects>() : null;
+        if (playsOpeningEffects && openingEffects == null) return false;
         GameObject? corpsePrefab = null;
         bool recyclable = false;
         if (localCorpseTemplates.TryGetValue(packet.Prefab, out var cached) && cached.Prefab != null)
@@ -345,24 +414,36 @@ internal static class BossOutcomeSync
             corpsePrefab = livePrefab;
             recyclable = EdeCorpseRecyclableField?.GetValue(effects) is true;
         }
+        if (corpsePrefab == null) return false;
         HideSceneActor(packet.Prefab);
         if (companionPath != null) HideSceneActor(companionPath);
-        ReleaseStandardBattleGates();
-        if (corpsePrefab == null)
-        {
-            log?.Invoke($"[boss-outcome] local-corpse missing prefab scene={packet.Scene} path={packet.Prefab}");
-            return;
-        }
-        var spawnPos = new Vector3(packet.X, packet.Y, 0.0085f);
+        if (packet.Prefab != BossOutcomeRules.BellBeastPath && packet.Prefab != BossOutcomeRules.MoorwingPath)
+            ReleaseStandardBattleGates();
+        float depth = packet.Prefab == BossOutcomeRules.SplinterQueenPath ? packet.Z : 0.0085f;
+        var spawnPos = new Vector3(packet.X, packet.Y, depth);
         var corpse = recyclable
             ? ObjectPool.Spawn(corpsePrefab, null, spawnPos, Quaternion.identity, true)
             : UnityEngine.Object.Instantiate(corpsePrefab, spawnPos, Quaternion.identity);
-        if (corpse == null) return;
+        if (corpse == null) return false;
+        MarkLocalAftermath(corpse);
+        if (packet.Prefab == BossOutcomeRules.BellBeastPath) localBellCorpse = corpse;
+        if (packet.Prefab == BossOutcomeRules.MoorwingPath) localMoorwingCorpse = corpse;
         var scale = corpse.transform.localScale;
         scale.x = Mathf.Abs(scale.x) * (packet.ScaleX < 0f ? -1f : 1f);
         corpse.transform.localScale = scale;
         if (!corpse.activeSelf) corpse.SetActive(true);
+        if (openingEffects != null)
+        {
+            // The journal award owns both the corpse and the opening burst. A separate
+            // live-only death packet can be drained after the actor has been hidden.
+            var offset = EdeCorpseSpawnPointField?.GetValue(openingEffects) is Vector3 point ? point : Vector3.zero;
+            var origin = new Vector3(packet.X, packet.Y, packet.Z) - openingEffects.transform.TransformVector(offset);
+            NativeDeathPresentation.Play(openingEffects, origin, packet.PersistentDrop, corpse);
+        }
+        if (NativeDeathPresentation.PlayLocalFinalHit(corpse, bellBeast ? 5.27f : null) is { } burst && TestRuntime.IsRoomTest)
+            log?.Invoke($"[boss-outcome] {(bellBeast ? "Bell Beast" : corpsePrefab.name)} final hit prefab={burst.name} active={burst.activeInHierarchy} position={burst.transform.position}");
         log?.Invoke($"[boss-outcome] spawned local-corpse scene={packet.Scene} path={packet.Prefab} corpse={corpse.name}");
+        return true;
     }
 
     private static void TriggerCoralKingAftermath()
@@ -447,7 +528,10 @@ internal static class BossOutcomeSync
         foreach (var root in CombatSceneObjects.Roots())
         {
             if (root == null) continue;
-            if (TransformPath.Find(root.transform, path) is { } found) return found;
+            string rootPath = CombatSceneObjects.PathOf(root.transform);
+            if (path != rootPath && !path.StartsWith(rootPath + "/", StringComparison.Ordinal)) continue;
+            int prefixLength = rootPath.Length - TransformPath.PathOf(root.transform).Length;
+            if (TransformPath.Find(root.transform, path.Substring(prefixLength)) is { } found) return found;
         }
         return null;
     }
@@ -462,9 +546,10 @@ internal static class BossOutcomeSync
 
     private static void TriggerCradleDeathAftermath()
     {
-        if (SceneManager.GetActiveScene().name != "Cradle_03") return;
+        if (SceneManager.GetActiveScene().name != SilkMotherIntro.Scene) return;
+        SilkMotherIntro.EndFight();
+        SilkMotherPresentation.ClearRubble();
         EventRegister.SendEvent("ATTACK CLEAR", null);
-        EventRegister.SendEvent("SILK STAGGERED", null);
         EventRegister.SendEvent(BossOutcomeRules.CradleClearEffectsEvent, null);
         foreach (var root in CombatSceneObjects.Roots())
         {
@@ -478,6 +563,8 @@ internal static class BossOutcomeSync
         if (phase != null &&
             phase.ActiveStateName is not ("Death Type" or "Start Death Sequence" or "Start Death Sequence Curse" or "Disappear"))
         {
+            // Dispatch after releasing the frozen replica so blade FSMs can handle it.
+            EventRegister.SendEvent("SILK STAGGERED", null);
             phase.SetState("Death Type");
             log?.Invoke("[boss-outcome] started local Cradle_03 Death Sequence via Phase Control[Death Type]");
         }

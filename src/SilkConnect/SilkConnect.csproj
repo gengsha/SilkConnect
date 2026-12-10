@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>0.1.3</Version>
+    <Version>0.1.4</Version>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -28,15 +28,15 @@
     <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(ManagedDirectory)/UnityEngine.ParticleSystemModule.dll" Private="false" />
     <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(ManagedDirectory)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
     <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(ManagedDirectory)/UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(ManagedDirectory)/UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(ManagedDirectory)/UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(ManagedDirectory)/UnityEngine.TextRenderingModule.dll" Private="false" />
   </ItemGroup>
   <PropertyGroup Condition="'$(SsmpPath)' != ''">
     <DefineConstants>$(DefineConstants);WITH_SSMP</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(SsmpPath)' != ''">
-    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(ManagedDirectory)/UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="Unity.InputSystem" HintPath="$(ManagedDirectory)/Unity.InputSystem.dll" Private="false" />
-    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(ManagedDirectory)/UnityEngine.InputLegacyModule.dll" Private="false" />
-    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(ManagedDirectory)/UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="UnityEngine.UIModule" HintPath="$(ManagedDirectory)/UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="UnityEngine.UI" HintPath="$(ManagedDirectory)/UnityEngine.UI.dll" Private="false" />
     <Reference Include="Unity.TextMeshPro" HintPath="$(ManagedDirectory)/Unity.TextMeshPro.dll" Private="false" />

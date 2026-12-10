@@ -35,7 +35,7 @@ internal sealed class NativeBossEncounter
     private int visit;
     private bool baseline, entryRequested, admitted, serverAdmitted, dead, authority, pendingOwner, sentReady, continued;
     private bool barriersReleased, controlContinued, nativeAftermathEntered, nativeGrantReached, localAftermath, ownedOnArrival;
-    private bool localIntroSuppressed, controlSuppressed;
+    private bool localIntroSuppressed, controlSuppressed, joinedLiveFight, defeatedOnArrival;
     private float nextRequest;
     private uint receivedPresentation;
     private CombatPacket? pendingStagger;
@@ -106,7 +106,13 @@ internal sealed class NativeBossEncounter
     internal bool QuietAftermath(Fsm machine) => quietAftermath && aftermath != null &&
         ReferenceEquals(machine, aftermath.Fsm) && aftermath.ActiveStateName == Profile.AftermathState;
     private static void EnteringState(Fsm __instance, FsmState __0)
-    { if (__0 != null) runtime?.ForBossMachine(__instance)?.Entering(__0.Name); }
+    {
+        if (__0 == null || runtime?.ForBossMachine(__instance) is not { } boss) return;
+        if (TestRuntime.IsRoomTest && boss.Profile.PlaysLocalTerminalSequence && boss.HasEntered &&
+            __0.Name is "Wait" or "Rotation Sequence" or "Lift Inspect Wait" or "Lock Inspect Start" or "Lock Inspect Idle")
+            boss.log($"[native-boss] local-sequence visit={boss.visit} id={boss.Id} state={__0.Name}");
+        boss.Entering(__0.Name);
+    }
     private static bool BeforeGateEvent(Fsm __instance, FsmEvent __0)
     {
         if (__0?.Name is not ("BG CLOSE" or "BG QUICK CLOSE" or "BG OPEN" or "BG QUICK OPEN" or "BG DESTROY") ||
@@ -115,6 +121,7 @@ internal sealed class NativeBossEncounter
     }
     internal bool IsLocalNode(Transform target)
     {
+        if (Id == 500 && target.gameObject.scene.name == "Cog_Dancers_boss" && CogDancerStage.IsDeathDebris(target)) return true;
         if (control == null) return false;
         if (!KeepsControllerInCheckpoint && target == control.transform) return true;
         if (localGates != null && (target == localGates || target.IsChildOf(localGates))) return true;
@@ -180,6 +187,7 @@ internal sealed class NativeBossEncounter
             if (Profile.EntryLeftGate.Length != 0) entryLeftGate = TransformPath.Find(root, Profile.EntryLeftGate);
             if (Profile.EntryRightGate.Length != 0) entryRightGate = TransformPath.Find(root, Profile.EntryRightGate);
             entryPosition = control.FsmStates.FirstOrDefault(item => item.Name == Profile.EntryPositionState)?.Actions.OfType<CheckYPosition>().SingleOrDefault();
+            defeatedOnArrival = PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag);
             ownedOnArrival = Profile.HasAftermath && Profile.AftermathOwnedFlag.Length != 0 &&
                 PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag) && PlayerData.instance.GetBool(Profile.AftermathOwnedFlag);
             log($"[native-boss] bound visit={visit} id={Id} controller={Profile.Encounter.ControllerPath} ownedOnArrival={ownedOnArrival}");
@@ -316,7 +324,7 @@ internal sealed class NativeBossEncounter
                 if (localIntroSuppressed && next == null)
                     foreach (var branch in introBranches)
                         if (branch != null && !branch.gameObject.activeSelf) branch.gameObject.SetActive(true);
-                localIntroSuppressed = false;
+                localIntroSuppressed = joinedLiveFight = false;
                 continued = controlContinued = barriersReleased = false;
                 nativeAftermathEntered = nativeGrantReached = localAftermath = false;
                 receivedPresentation = 0;
@@ -383,7 +391,21 @@ internal sealed class NativeBossEncounter
             else if (Time.unscaledTime >= nextRequest) { nextRequest = Time.unscaledTime + .4f; Send(CombatKind.EncounterEnter); }
         }
         if (!HasEntered || state == null) return;
-        if (!Terminal) ReplayDeferredGates();
+        if (!Terminal)
+        {
+            ReplayDeferredGates();
+            if (Profile.PlaysLocalTerminalSequence && state.Phase == EncounterPhase.Fighting && !joinedLiveFight)
+            {
+                joinedLiveFight = true;
+                if (!authority && controlSuppressed && !defeatedOnArrival)
+                {
+                    RestoreSuppressedControl();
+                    // The admitted visitor skipped the intro. Enter the authored gate
+                    // state now that local BG CLOSE is allowed and the hero is inside.
+                    control.Fsm.SetState(Profile.EntryState);
+                }
+            }
+        }
         if (pendingOwner && !sentReady && WorldCombat.ScopePrepared(Id)) { sentReady = true; Send(CombatKind.EncounterReady); }
         if (authority && state.Phase == EncounterPhase.Opening) Publish(EncounterPhase.Fighting);
         if (!Profile.CompletesThroughActorDeath && authority && state.Phase == EncounterPhase.Fighting && PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag) &&
@@ -402,7 +424,10 @@ internal sealed class NativeBossEncounter
             {
                 continued = true;
                 RestoreSuppressedControl();
-                if (!PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag)) control.Fsm.SetState(Profile.TerminalState);
+                bool playLocalEnding = Profile.PlaysLocalTerminalSequence && joinedLiveFight && !authority && !defeatedOnArrival &&
+                    control.ActiveStateName == Profile.EntryState;
+                if (playLocalEnding || !PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag))
+                    control.Fsm.SetState(Profile.TerminalState);
                 log($"[native-boss] continued visit={visit} id={Id} epoch={epoch} attempt={Attempt} state={control.ActiveStateName}");
             }
             ReleaseBarriers();

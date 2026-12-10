@@ -38,7 +38,7 @@ internal sealed class DebugMotionTrace
     private readonly float started = Time.unscaledTime;
     private readonly double deadline;
     private bool stopped;
-    private readonly string contains;
+    private readonly string contains, path;
     private readonly bool framesOnly;
     private readonly List<double> frameTimes = new(2048);
     private readonly List<(int Frame, int Collections, CombatTiming.FramePhases Phases)> framePhases = new(2048);
@@ -48,7 +48,8 @@ internal sealed class DebugMotionTrace
     internal DebugMotionTrace(JObject options)
     {
         bool captureCounters = options.Value<bool>("frameCounters");
-        deadline = Time.realtimeSinceStartupAsDouble + Mathf.Clamp(options.Value<float?>("seconds") ?? 6f, 1, captureCounters ? 120 : 10);
+        path = options.Value<string>("path") ?? "";
+        deadline = Time.realtimeSinceStartupAsDouble + Mathf.Clamp(options.Value<float?>("seconds") ?? 6f, 1, captureCounters ? 120 : path.Length != 0 ? 30 : 10);
         contains = options.Value<string>("contains") ?? "";
         framesOnly = captureCounters || options.Value<bool>("framesOnly");
         if (captureCounters)
@@ -74,14 +75,26 @@ internal sealed class DebugMotionTrace
         if (Time.unscaledTime >= nextScan)
         {
             nextScan = Time.unscaledTime + .2f;
-            var targets = UnityEngine.Object.FindObjectsByType<ReplicaMotion>(FindObjectsSortMode.None).Where(item => item.Controlled && item.gameObject.activeInHierarchy)
-                .Select(item => (Target: item.transform, Motion: (ReplicaMotion?)item)).ToList();
-            if (HeroController.instance is { } hero) targets.Add((hero.transform, null));
-            tracked = targets.Where(item => contains.Length == 0 || item.Target.name.IndexOf(contains, StringComparison.OrdinalIgnoreCase) >= 0).Take(64).ToArray();
+            if (path.Length != 0)
+            {
+                var target = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects()
+                    .Select(root => TransformPath.Find(root.transform, path)).FirstOrDefault(item => item != null);
+                var motion = target?.GetComponent<ReplicaMotion>();
+                tracked = target == null ? Array.Empty<(Transform, ReplicaMotion?)>() :
+                    new[] { (target, motion is { Controlled: true } ? motion : null) };
+            }
+            else
+            {
+                var targets = UnityEngine.Object.FindObjectsByType<ReplicaMotion>(FindObjectsSortMode.None).Where(item => item.Controlled && item.gameObject.activeInHierarchy)
+                    .Select(item => (Target: item.transform, Motion: (ReplicaMotion?)item)).ToList();
+                if (HeroController.instance is { } hero) targets.Add((hero.transform, null));
+                tracked = targets.Where(item => contains.Length == 0 || item.Target.name.IndexOf(contains, StringComparison.OrdinalIgnoreCase) >= 0).Take(64).ToArray();
+            }
             foreach (var item in tracked)
                 if (!entities.ContainsKey(item.Target.GetInstanceID())) entities[item.Target.GetInstanceID()] = new JObject
                 { ["id"] = item.Target.GetInstanceID(), ["path"] = TransformPath.PathOf(item.Target), ["predictPlayer"] = item.Motion?.PredictPlayer ?? false,
-                    ["worldSpace"] = item.Motion?.WorldSpace ?? true, ["replica"] = item.Motion != null };
+                    ["worldSpace"] = item.Motion?.WorldSpace ?? true, ["replica"] = item.Motion != null,
+                    ["bodyInterpolation"] = item.Target.GetComponent<Rigidbody2D>()?.interpolation.ToString() };
         }
         foreach (var item in tracked) if (item.Target != null && item.Target.gameObject.activeInHierarchy) rows.Add(new Row(item.Target.GetInstanceID(), item.Target, item.Motion));
     }

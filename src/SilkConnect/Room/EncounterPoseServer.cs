@@ -42,6 +42,7 @@ internal sealed partial class RoomServer
     }
     private void SendEncounterFrames(ushort id, Entry entry, EncounterLedger encounter)
     {
+        bool authority = encounter.Authority is { } owner && owner.Equals(Participant(id, entry));
         foreach (var frame in FramesFor(encounter).Snapshot())
         {
             if (encounter.Snapshot?.IsLive(frame.Entity) != true) continue;
@@ -49,7 +50,8 @@ internal sealed partial class RoomServer
             // revisions must not suppress its first new pose on other clients.
             uint revision = frame.Epoch == encounter.Epoch ? frame.Revision : 1;
             var baseline = CopyEncounterFrame(frame.Data, CombatKind.EncounterPoseBaseline, revision);
-            if (encounterCheckpoints.TryGetValue((encounter.Definition.Id, frame.Entity), out var checkpoint) && checkpoint.Attempt == frame.Data.Attempt) baseline.CopyNativeFrom(checkpoint);
+            if (authority && encounterCheckpoints.TryGetValue((encounter.Definition.Id, frame.Entity), out var checkpoint) && checkpoint.Attempt == frame.Data.Attempt)
+                baseline.CopyNativeFrom(checkpoint);
             SendEncounter(id, entry, encounter, baseline);
         }
     }

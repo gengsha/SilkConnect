@@ -186,7 +186,7 @@ switch ($Action) {
 
     'status' {
         $live = @(Get-Process -Name 'Hollow Knight Silksong*' -ErrorAction SilentlyContinue | ForEach-Object {
-            [ordered]@{ pid = $_.Id; path = $_.Path; hidden = ($_.MainWindowHandle -eq [IntPtr]::Zero) }
+            [ordered]@{ pid = $_.Id; path = $_.Path; visible = ($_.MainWindowHandle -ne [IntPtr]::Zero); hidden = ($_.MainWindowHandle -eq [IntPtr]::Zero) }
         })
         $rpcStatus = $null
         if ($PSBoundParameters.ContainsKey('Profile')) {

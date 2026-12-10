@@ -22,8 +22,8 @@ function Start-Profile([string]$profile) {
     $run = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     $running[$profile] = $run
     $run | Add-Member -NotePropertyName 'manifestPath' -NotePropertyValue $path
-    if (!$run.storageVerified -or !$run.windowHiddenAtStartup -or !$run.audioMutedAtStartup) {
-        throw "$profile failed isolation, hidden-window or audio checks."
+    if (!$run.storageVerified -or !$run.windowVisibleAtStartup -or !$run.audioMutedAtStartup) {
+        throw "$profile failed isolation, visible-window or audio checks."
     }
     $run
 }

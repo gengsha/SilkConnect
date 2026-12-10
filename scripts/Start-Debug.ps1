@@ -16,17 +16,19 @@ param(
     [switch]$TeammateStatus,
     [switch]$ForceFullCopy,
     [ValidateSet('Host', 'Guest', 'ThirdClient')][string]$RuntimeSlot,
+    [ValidateRange(640, 3840)][int]$ScreenWidth = 1280,
+    [ValidateRange(360, 2160)][int]$ScreenHeight = 720,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltPluginSha256,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltHarnessSha256
 )
 
 $ErrorActionPreference = 'Stop'
 if (($BossRanking -or $TeammateStatus) -and !$RoomTest) { throw 'The cooperation test switches require -RoomTest.' }
-if ($Visible -and ($Silent -or $RoomTest)) { throw '-Visible cannot be combined with -Silent or -RoomTest.' }
 if ($RoomTestAudio -and !$RoomTest) { throw '-RoomTestAudio requires -RoomTest.' }
-$Silent = !$Visible
+# Global test policy: always launch visible normal windows, default-muted in-process (press F7 while focused to toggle audio).
+$Silent = $true
 if ($RoomTest) { $WithSSMP = $true }
-if ($Silent -or $QuickWarp -or $DebugMod) { $EnableWarp = $true }
+if ($Silent -or $QuickWarp -or $DebugMod -or $RoomTest) { $EnableWarp = $true }
 if (-not $GamePath) { $GamePath = 'E:\SteamLibrary\steamapps\common\Hollow Knight Silksong' }
 $source = (Resolve-Path -LiteralPath $GamePath).Path
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -412,7 +414,7 @@ try {
             throw 'Could not verify TrustGuestProgress test configuration.'
         }
     }
-    $launchArguments = "-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile `"$unityLog`" --silkconnect-event-log `"$eventLog`""
+    $launchArguments = "-screen-fullscreen 0 -screen-width $ScreenWidth -screen-height $ScreenHeight -logFile `"$unityLog`" --silkconnect-event-log `"$eventLog`""
     if ($EnableWarp) { $launchArguments += ' --silkconnect-debug-warp' }
     if ($RoomTest) { $launchArguments += ' --silkconnect-room-test' }
     if ($BossRanking) { $launchArguments += ' --silkconnect-boss-ranking' }
@@ -420,10 +422,8 @@ try {
     $windowStyle = 'Normal'
     if ($QuickWarp) { $launchArguments += ' --silkconnect-quickwarp' }
     if ($Silent) {
-        $windowStyle = 'Hidden'
         $launchArguments += ' --silkconnect-silent'
         if ($RoomTestAudio) { $launchArguments += ' --silkconnect-room-test-audio' }
-        else { $launchArguments += ' -noaudio' }
     }
     $process = Start-Process -FilePath $launchExe -WorkingDirectory $game -WindowStyle $windowStyle -PassThru `
         -ArgumentList $launchArguments
@@ -470,14 +470,18 @@ try {
             if ($WithSSMP -and !(Select-String -LiteralPath $bepinexLog -Pattern '\[room\] client\.ready' -Quiet)) { continue }
             if ($Silent) {
                 $process.Refresh()
-                if ($process.MainWindowHandle -ne [IntPtr]::Zero) { throw "Silent profile has a visible main window. Logs: $run" }
+                if ($process.MainWindowHandle -eq [IntPtr]::Zero) { continue }
                 $expectedMute = ([string](-not $RoomTestAudio)).ToLowerInvariant()
                 $silentLine = Select-String -LiteralPath $bepinexLog -Pattern ('\[probe\] event=debug\.silent .*muted=' + $expectedMute) | Select-Object -First 1
                 if (!$silentLine) {
-                    throw "Silent profile did not confirm the requested Unity audio configuration. Logs: $run"
+                    throw "Test profile did not confirm the requested Unity audio configuration. Logs: $run"
                 }
-                $manifest.windowHiddenAtStartup = $true
+                $manifest.windowVisibleAtStartup = $true
+                $manifest.windowHiddenAtStartup = $false
                 $manifest.audioMutedAtStartup = !$RoomTestAudio
+                if ($silentLine.Line -match 'audioToggleKey=([A-Za-z0-9_]+)') {
+                    $manifest.audioToggleKey = $Matches[1]
+                }
                 if ($silentLine.Line -match 'vSync=0 targetFps=60') {
                     $manifest.fpsCappedAtStartup = $true
                 }

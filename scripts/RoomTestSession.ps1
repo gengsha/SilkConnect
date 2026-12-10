@@ -49,11 +49,12 @@ function Get-RoomTestRun([string]$Profile, [string]$PluginSha256, [string]$Harne
     $exe = Join-Path $game 'Hollow Knight Silksong.exe'
     $process = Get-Process -Id $data.pid -ErrorAction SilentlyContinue
     $harnessMismatch = $HarnessSha256 -and ($data.PSObject.Properties['testHarnessSha256']) -and ($data.testHarnessSha256 -ne $HarnessSha256)
+    $windowVisibleRecorded = ($data.PSObject.Properties['windowVisibleAtStartup'] -and [bool]$data.windowVisibleAtStartup)
     if ($data.profile -ne $Profile -or $data.storage -ne $storage -or !$data.storageVerified -or
-        !$data.roomTest -or !$data.warpEnabled -or !$data.silent -or !$data.windowHiddenAtStartup -or
+        !$data.roomTest -or !$data.warpEnabled -or !$windowVisibleRecorded -or
         (!$data.audioMutedAtStartup -and !($AllowAudio -and $data.roomTestAudio)) -or $data.exitedUtc -or !$process -or $process.Path -ne $exe -or
-        $process.MainWindowHandle -ne [IntPtr]::Zero -or $data.pluginSha256 -ne $PluginSha256 -or $harnessMismatch) {
-        throw "Expected a running hidden room-test profile with the selected Release build and audio policy. See $file"
+        $process.MainWindowHandle -eq [IntPtr]::Zero -or $data.pluginSha256 -ne $PluginSha256 -or $harnessMismatch) {
+        throw "Expected a running visible room-test profile with the selected Release build and audio policy. See $file"
     }
     return [pscustomobject]@{ File = $file; Data = $data }
 }
@@ -146,7 +147,7 @@ function Wait-RoomTestStatus([string]$Profile, [scriptblock]$Accept, [string]$De
 
 function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]$Port, [string]$Case,
     $FixtureState, [bool]$Reuse, [Collections.Generic.List[string]]$Started, [bool]$AllowAudio = $false,
-    [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false, [bool]$SkipBuild = $false) {
+    [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false, [bool]$SkipBuild = $false, [bool]$SequentialJoin = $false) {
     if ($Profiles.Count -ne 2 -or $Fixtures.Count -ne 2) { throw 'Room tests require exactly two profiles and two fixture saves.' }
     if ($JoinPorts.Count -ne 2 -or @($JoinPorts | Where-Object { $_ -lt 1 -or $_ -gt 65535 }).Count) {
         throw 'Expected one valid loopback UDP join port for each participant.'
@@ -237,14 +238,21 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
             @{ RunData = $runs[1].Data; Method = 'legacy'; Params = @{ target = '@state'; slot = 2; payload = $statePayloadBase64 }; TimeoutSeconds = 30 }
         )
         $null = Invoke-RoomRpc $runs[0].Data 'legacy' @{ target = '@room-host'; argument = [string]$Port } 20
-        $null = Invoke-RoomRpcParallel @(
-            @{ RunData = $runs[0].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$JoinPorts[0] }; TimeoutSeconds = 20 },
-            @{ RunData = $runs[1].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$JoinPorts[1] }; TimeoutSeconds = 20 }
-        )
-        $null = Invoke-RoomRpcParallel @(
-            @{ RunData = $runs[0].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 },
-            @{ RunData = $runs[1].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 }
-        )
+        if ($SequentialJoin) {
+            for ($side = 0; $side -lt 2; $side++) {
+                $null = Invoke-RoomRpc $runs[$side].Data 'legacy' @{ target = '@room-join'; argument = [string]$JoinPorts[$side] } 20
+                $null = Invoke-RoomRpc $runs[$side].Data 'wait.until' @{ timeoutMs = 20000; connected = $true; roomReady = $true } 25
+            }
+        } else {
+            $null = Invoke-RoomRpcParallel @(
+                @{ RunData = $runs[0].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$JoinPorts[0] }; TimeoutSeconds = 20 },
+                @{ RunData = $runs[1].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$JoinPorts[1] }; TimeoutSeconds = 20 }
+            )
+            $null = Invoke-RoomRpcParallel @(
+                @{ RunData = $runs[0].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 },
+                @{ RunData = $runs[1].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 }
+            )
+        }
     } else {
         # Fallback sequential path if RPC is unavailable.
         $statuses = @($Profiles | ForEach-Object { Get-RoomTestStatus $_ })

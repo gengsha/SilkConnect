@@ -15,6 +15,17 @@ namespace SilkConnect;
 
 internal static class DebugSceneQuery
 {
+    private static JToken ReadCameraRumbles()
+    {
+        var camera = GlobalSettings.Camera.MainCameraShakeManager;
+        if (camera == null) return JValue.CreateNull();
+        var result = new JArray();
+        foreach (var tracker in camera.EnumerateCurrentShakes())
+            if (tracker.Shake is CameraShakeProfile profile && profile != null && !profile.CanFinish)
+                result.Add(profile.name);
+        return result;
+    }
+
     internal static JObject Capabilities(string run, int rpcPort)
     {
         var plugins = new JObject();
@@ -33,6 +44,8 @@ internal static class DebugSceneQuery
             ["harnessMvid"] = typeof(TestHarnessPlugin).Module.ModuleVersionId.ToString(),
             ["silent"] = TestRuntime.IsSilent,
             ["roomTest"] = TestRuntime.IsRoomTest,
+            ["audioToggleKey"] = ProbePlugin.Instance?.AudioToggleKeyName ?? "None",
+            ["audioEnabledByUser"] = ProbePlugin.Instance?.UserAudioEnabled ?? false,
             ["vSyncCount"] = QualitySettings.vSyncCount,
             ["targetFrameRate"] = Application.targetFrameRate,
             ["plugins"] = plugins,
@@ -40,12 +53,12 @@ internal static class DebugSceneQuery
             {
                 ["debug.capabilities"] = "Return runtime capabilities, loaded plugins, and RPC schema.",
                 ["debug.nativeProfile"] = "Bounded inclusive native managed callback timings: {seconds?:1..8,suspendRender?:bool}. Optional camera suppression is diagnostic only and always restored. Scene changes or session reset stop and remove instrumentation.",
-                ["scene.query"] = "Generic live scene query: { pathContains?, nameRegex?, components?: string[], includeInactive?, includeAdditive?, includeCameraEffects?, includeFsmGraph?, playerDataFields?: string[], sceneBools?: [{scene,id}], sceneInts?: [{scene,id}], limit? }",
+                ["scene.query"] = "Generic live scene query: { rootName?, pathContains?, nameRegex?, components?: string[], includeInactive?, includeAdditive?, includeCameraEffects?, includeCameraRumbles?, includeMusic?, includeFsmGraph?, includeRenderers?, playerDataFields?: string[], sceneBools?: [{scene,id}], sceneInts?: [{scene,id}], limit? }",
                 ["debug.syncTrace"] = "Test-only allocation-free event trace control and receive queue inventory: {enabled?, export?}. Export writes a CSV in this profile BepInEx folder.",
                 ["combat.sceneIndexCheck"] = "Isolated read-only reference/timing comparison of original and candidate scene indices; not gameplay acceptance.",
                 ["combat.nativeCheckpoint"] = "Read passive FSM, component and body checkpoint for one exact path: {path}. No state changes.",
                 ["combat.hitOptions"] = "Isolated native contact metadata: { path, mode: Full|FirstHit|None, first?, forbidden? } or {status:true} / {clear:true}. Does not call Hit or add silk.",
-                ["fsm.act"] = "Generic FSM/object driver: { path?, pathSuffix?, name?, fsmName?, action: sendEvent|setState|getVars|setBool|setInt|setFloat|setString|pickupInstant|setActive, event?, state?, varName?, value?, active? }",
+                ["fsm.act"] = "Generic FSM/object driver: { rootName?, path?, pathSuffix?, name?, fsmName?, action: sendEvent|setState|getVars|setBool|setInt|setFloat|setString|pickupInstant|setActive, event?, state?, varName?, value?, active? }",
                 ["wait.until"] = "In-game frame-accurate wait: { timeoutMs?, scene?, sceneNot?, slot?, visitGt?, ready?, menuReady?, connected?, roomReady?, hosting?, heroXMin?, heroXMax?, heroYMin?, heroYMax?, heroCanInput?, heroOnGround?, playerDataBool?, sceneBool?, encounterId?, encounterStarted?, encounterCompleted?, encounterWave?, encounterEnemies?, encounterGateCollidersActive?, fsm?: {path?,pathSuffix?,name?,fsmName,state} }",
                 ["input.route"] = "Drive InControl HeroActions step sequence: { scene?, steps: [{ms, keys: [Left|Right|Up|Down|Jump|Dash|SuperDash|Evade|Attack|Cast|QuickCast], stopWhen?: {xGte?,xLte?,sceneChanged?}}] }",
                 ["fault.inject"] = "Inject save or network fault: { target: save|network, mode: failOnce|failAlways|delayMs|hold|release|drop|duplicate|capture|replay, channel?, ms?, count? }",
@@ -90,8 +103,26 @@ internal static class DebugSceneQuery
             ["vSyncCount"] = QualitySettings.vSyncCount,
             ["targetFrameRate"] = Application.targetFrameRate,
             ["timeScale"] = Time.timeScale,
-            ["audioMuted"] = AudioListener.volume == 0f
+            ["audioMuted"] = AudioListener.volume == 0f,
+            ["audioEnabledByUser"] = ProbePlugin.Instance?.UserAudioEnabled ?? false,
+            ["audioToggleKey"] = ProbePlugin.Instance?.AudioToggleKeyName ?? "None",
+            ["cameraBlurSpacing"] = Math.Round(CameraBlurPlane.Spacing, 3),
+            ["screenWidth"] = Screen.width,
+            ["screenHeight"] = Screen.height
         };
+
+        if (args.Value<bool?>("includeMusic") == true && manager?.AudioManager is { } audio)
+        {
+            var sources = AccessTools.Field(typeof(AudioManager), "musicSources")?.GetValue(audio) as AudioSource[];
+            result["music"] = new JObject
+            {
+                ["cue"] = audio.CurrentMusicCue?.name,
+                ["playingClips"] = new JArray(sources?.Where(source => source != null && source.isPlaying && source.clip != null)
+                    .Select(source => source.clip.name) ?? Enumerable.Empty<string>()),
+                ["listenerVolume"] = AudioListener.volume,
+                ["listenerPaused"] = AudioListener.pause
+            };
+        }
 
         if (hero != null)
         {
@@ -175,7 +206,11 @@ internal static class DebugSceneQuery
             }
         }
 
-        bool wantObjects = args["components"] != null || args["pathContains"] != null || args["nameRegex"] != null;
+        if (args.Value<bool?>("includeCameraRumbles") == true)
+            result["cameraRumbles"] = ReadCameraRumbles();
+
+        bool wantObjects = args["rootName"] != null || args["components"] != null ||
+            args["pathContains"] != null || args["nameRegex"] != null;
         if (wantObjects)
         {
             var components = (args["components"] as JArray)?.Select(t => t.Value<string>() ?? "")
@@ -185,13 +220,12 @@ internal static class DebugSceneQuery
             Regex? nameRegex = string.IsNullOrEmpty(nameRegexText) ? null : new Regex(nameRegexText, RegexOptions.CultureInvariant);
             bool includeInactive = args.Value<bool?>("includeInactive") ?? true;
             bool includeFsmGraph = args.Value<bool?>("includeFsmGraph") ?? false;
+            bool includeRenderers = args.Value<bool>("includeRenderers");
             int limit = Math.Clamp(args.Value<int?>("limit") ?? 50, 1, 200);
 
-            var activeScene = SceneManager.GetActiveScene();
             var matched = new JArray();
             var seen = new HashSet<int>();
-            var roots = args.Value<bool?>("includeAdditive") == true ? Combat.CombatSceneObjects.Roots() : activeScene.GetRootGameObjects();
-            foreach (var root in roots)
+            foreach (var root in QueryRoots(args, SceneManager.GetActiveScene()))
             {
                 foreach (var tr in root.GetComponentsInChildren<Transform>(includeInactive))
                 {
@@ -203,7 +237,7 @@ internal static class DebugSceneQuery
                     if (!string.IsNullOrEmpty(pathContains) &&
                         path.IndexOf(pathContains, StringComparison.OrdinalIgnoreCase) < 0) continue;
 
-                    var entry = DescribeObject(go, path, components, includeFsmGraph);
+                    var entry = DescribeObject(go, path, components, includeFsmGraph, includeRenderers);
                     if (entry != null) matched.Add(entry);
                 }
                 if (matched.Count >= limit) break;
@@ -214,7 +248,7 @@ internal static class DebugSceneQuery
                     if (nameRegex == null || !nameRegex.IsMatch(child.name)) continue;
                     string path = TransformPath.PathOf(child);
                     if (pathContains != null && path.IndexOf(pathContains, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    if (seen.Add(child.gameObject.GetInstanceID()) && DescribeObject(child.gameObject, path, components, includeFsmGraph) is { } entry)
+                    if (seen.Add(child.gameObject.GetInstanceID()) && DescribeObject(child.gameObject, path, components, includeFsmGraph, includeRenderers) is { } entry)
                         matched.Add(entry);
                     if (matched.Count >= limit) break;
                 }
@@ -225,7 +259,15 @@ internal static class DebugSceneQuery
         return result;
     }
 
-    private static JObject? DescribeObject(GameObject go, string path, HashSet<string> filterComponents, bool includeFsmGraph)
+    private static IEnumerable<GameObject> QueryRoots(JObject args, Scene scene)
+    {
+        var roots = args.Value<bool?>("includeAdditive") == true ? Combat.CombatSceneObjects.Roots() : scene.GetRootGameObjects();
+        string? rootName = args.Value<string>("rootName");
+        // Filter before walking descendants or building indexed paths on the game thread.
+        return string.IsNullOrEmpty(rootName) ? roots : roots.Where(root => root.name == rootName);
+    }
+
+    private static JObject? DescribeObject(GameObject go, string path, HashSet<string> filterComponents, bool includeFsmGraph, bool includeRenderers)
     {
         var comps = go.GetComponents<Component>().Where(c => c != null).ToArray();
         if (filterComponents.Count > 0 && !comps.Any(c => MatchesComponentFilter(c, filterComponents)))
@@ -240,7 +282,9 @@ internal static class DebugSceneQuery
             ["activeSelf"] = go.activeSelf,
             ["layer"] = go.layer,
             ["x"] = Math.Round(pos.x, 3),
-            ["y"] = Math.Round(pos.y, 3)
+            ["y"] = Math.Round(pos.y, 3),
+            ["z"] = Math.Round(pos.z, 3),
+            ["rotationZ"] = Math.Round(go.transform.eulerAngles.z, 2)
         };
 
         var health = go.GetComponent<HealthManager>();
@@ -255,8 +299,30 @@ internal static class DebugSceneQuery
             };
         }
 
+        if (includeRenderers)
+            obj["renderers"] = new JArray(go.GetComponents<Renderer>().Select(renderer => new JObject
+            {
+                ["type"] = renderer.GetType().Name,
+                ["enabled"] = renderer.enabled,
+                ["forceRenderingOff"] = renderer.forceRenderingOff,
+                ["isVisible"] = renderer.isVisible
+            }));
+
         var sprite = go.GetComponent<SpriteRenderer>();
-        if (sprite != null) obj["spriteRenderer"] = new JObject { ["enabled"] = sprite.enabled, ["sprite"] = sprite.sprite?.name };
+        if (sprite != null) obj["spriteRenderer"] = new JObject { ["enabled"] = sprite.enabled, ["sprite"] = sprite.sprite?.name,
+            ["angle"] = Math.Round(go.transform.eulerAngles.z, 2) };
+
+        if (go.GetComponent<ParticleSystem>() is { } particles)
+        {
+            obj["particles"] = new JObject { ["emitting"] = particles.isEmitting,
+                ["count"] = particles.particleCount, ["time"] = Math.Round(particles.time, 3) };
+        }
+
+        if (go.GetComponent<tk2dSpriteAnimator>() is { } animation)
+            obj["spriteAnimation"] = new JObject { ["clip"] = animation.CurrentClip?.name,
+                ["playing"] = animation.Playing, ["fps"] = animation.ClipFps,
+                ["time"] = animation.CurrentClip == null ? 0 : Math.Round(animation.ClipTimeSeconds, 3),
+                ["frame"] = go.GetComponent<tk2dBaseSprite>()?.spriteId };
 
         var colliders = go.GetComponents<Collider2D>();
         if (colliders.Length > 0 && (filterComponents.Count == 0 || filterComponents.Contains("Collider2D") || health != null))
@@ -472,8 +538,7 @@ internal static class DebugSceneQuery
         bool includeInactive = args.Value<bool?>("includeInactive") ?? true;
         var scene = SceneManager.GetActiveScene();
         var candidates = new List<GameObject>();
-        var roots = args.Value<bool?>("includeAdditive") == true ? Combat.CombatSceneObjects.Roots() : scene.GetRootGameObjects();
-        foreach (var root in roots)
+        foreach (var root in QueryRoots(args, scene))
         {
             foreach (var tr in root.GetComponentsInChildren<Transform>(includeInactive))
             {

@@ -66,6 +66,8 @@ internal sealed class DebugInputRoute : IDisposable
     private int index = -1;
     private int ticks;
     private int applyCalls;
+    private ulong lastInputUpdateTick;
+    private bool hasInputUpdateTick;
     private float maxMoveVecAbs;
     private float maxMoveInputAbs;
     private int stepTicks;
@@ -199,6 +201,8 @@ internal sealed class DebugInputRoute : IDisposable
     {
         if (active is not { } route || !route.actions.Enabled || !route.input.TryGetValue(__instance, out var key)) return true;
         route.applyCalls++;
+        route.lastInputUpdateTick = __0;
+        route.hasInputUpdateTick = true;
         route.setValue(__instance, (route.held & key) != 0 ? 1f : 0f, __0);
         __instance.Commit();
         // PlayerAction.UpdateBindings normally updates ownerEnabled after Commit(); keep it synced so
@@ -262,8 +266,23 @@ internal sealed class DebugInputRoute : IDisposable
 
     public void Dispose()
     {
-        if (ReferenceEquals(active, this)) active = null;
-        InputManager.SuspendInBackground = priorSuspendInBackground;
-        harmony.UnpatchSelf();
+        try
+        {
+            if (ReferenceEquals(active, this) && hasInputUpdateTick)
+            {
+                foreach (var action in input.Keys)
+                {
+                    setValue(action, 0f, lastInputUpdateTick);
+                    action.Commit();
+                    OwnerEnabledField?.SetValue(action, actions.Enabled);
+                }
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(active, this)) active = null;
+            InputManager.SuspendInBackground = priorSuspendInBackground;
+            harmony.UnpatchSelf();
+        }
     }
 }

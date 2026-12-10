@@ -101,9 +101,6 @@ if (!$process -or $process.Path -ne (Join-Path $game 'Hollow Knight Silksong.exe
 }
 
 if ($Quit) { [void]$process.Handle } # Retain access to the exit code after the process terminates.
-if ($manifest.silent -and !$Quit -and $process.MainWindowHandle -ne [IntPtr]::Zero) {
-    throw "Silent profile '$Profile' has a visible main window."
-}
 
 $loader = Join-Path $game 'BepInEx'
 $log = Join-Path $loader 'LogOutput.log'
@@ -207,7 +204,7 @@ $requestId = [guid]::NewGuid().ToString('N')
 
 # Fast path: Loopback HTTP JSON-RPC (no file writes, no LogOutput.log scans, sub-5ms round-trip).
 if ($rpcPort -gt 0) {
-    $rpcMethod = if ($Screenshot -and $manifest.silent) { 'screenshot' } else { 'legacy' }
+    $rpcMethod = if ($Screenshot -and ($manifest.silent -or $manifest.roomTest)) { 'screenshot' } else { 'legacy' }
     $rpcParams = if ($rpcMethod -eq 'screenshot') {
         @{ returnBinary = $true }
     } else {

@@ -210,7 +210,7 @@ internal sealed partial class RoomServer
                         SendWorld(recipient.Key, recipient.Value, ledger, packet);
                 break;
             case CombatKind.WorldAudio when ledger.Ready && ledger.Owns(member, packet.Epoch) && ledger.IsLive(packet.Entity, packet.Lifecycle):
-                if (packet.Revision == 0 || packet.HasNativeState || packet.HasPresentation || !ValidWorldPose(packet) ||
+                if (packet.Revision == 0 || packet.HasNativeState || packet.HasPresentation || !ValidWorldAudioPose(packet) ||
                     !NativeCombatActions.ValidAudio(packet)) break;
                 RelayWorld(id, entry, ledger, packet);
                 break;
@@ -220,12 +220,14 @@ internal sealed partial class RoomServer
                     packet.RecoveryOnly && ledger.ScopeId != 0 ||
                     worldCheckpoints.TryGetValue(checkpointKey, out var lastCheckpoint) && lastCheckpoint.Epoch == packet.Epoch && lastCheckpoint.Life == packet.Lifecycle && packet.Revision <= lastCheckpoint.Revision) break;
                 if (!worldFrames.TryGetValue(checkpointKey, out var checkpointFrame) || checkpointFrame.Lifecycle != packet.Lifecycle) break;
+                bool hadCheckpoint = checkpointFrame.HasNativeState;
                 worldCheckpoints[checkpointKey] = (packet.Epoch, packet.Lifecycle, packet.Revision);
                 checkpointFrame.CopyNativeFrom(packet);
-                // An encounter hands the retained checkpoint to its next owner
-                // through SendWorldBaseline. Ordinary world recovery keeps its
-                // existing live stream.
-                if (ledger.ScopeId == 0) RelayWorld(id, entry, ledger, packet);
+                // Server retains every checkpoint in worldFrames and delivers the latest
+                // native state through SendWorldBaseline on join or handoff. Relay only
+                // the initial checkpoint per lifecycle in scope 0 so existing replicas
+                // confirm recovery readiness without steady-state checkpoint floods.
+                if (ledger.ScopeId == 0 && !hadCheckpoint) RelayWorld(id, entry, ledger, packet);
                 break;
             case CombatKind.WorldHitRequest when ledger.IsLive(packet.Entity, packet.Lifecycle) && ValidAttackMetadata(packet) &&
                 IsFinite(packet.Direction) && ledger.Authority is { } authority && authority.Player != id && entries.TryGetValue(authority.Player, out var host):
@@ -242,6 +244,8 @@ internal sealed partial class RoomServer
     private static bool ValidWorldPose(CombatPacket packet) => IsFinite(packet.X) && IsFinite(packet.Y) &&
         IsFinite(packet.VelocityX) && IsFinite(packet.VelocityY) && Math.Abs(packet.X) < 65536 && Math.Abs(packet.Y) < 65536 &&
         Math.Abs(packet.VelocityX) < 10000 && Math.Abs(packet.VelocityY) < 10000 && Math.Abs(packet.Facing) == 1;
+    private static bool ValidWorldAudioPose(CombatPacket packet) => IsFinite(packet.X) && IsFinite(packet.Y) &&
+        Math.Abs(packet.X) < 65536 && Math.Abs(packet.Y) < 65536;
     private void RetainWorldFrame(string scene, CombatPacket packet, WorldEntityState state)
     {
         // Compact poses omit reliable identity/HP. Retain those from the ledger,

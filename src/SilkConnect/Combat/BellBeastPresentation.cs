@@ -1,6 +1,7 @@
 #if WITH_SSMP
-using System;
 using System.Collections.Generic;
+using System.Linq;
+using HutongGames.PlayMaker.Actions;
 using UnityEngine;
 
 namespace SilkConnect.Combat;
@@ -10,6 +11,12 @@ namespace SilkConnect.Combat;
 internal static class BellBeastPresentation
 {
     internal const string Scene = "Bone_05_boss";
+    internal static bool IsBoss(GameObject item) => item != null && item.scene.name == Scene && item.name == "Bone Beast";
+
+    internal static AudioPlaySimple? RoarAudio(GameObject boss) => boss.GetComponents<PlayMakerFSM>()
+        .FirstOrDefault(machine => machine.FsmName == "Control")?.FsmStates
+        .FirstOrDefault(state => state.Name == "Rage Roar")?.Actions.OfType<AudioPlaySimple>().FirstOrDefault();
+
     internal static bool IsBell(GameObject item) =>
         item.scene.name == Scene && item.name is
             "BoneBeast AtkBell L" or "BoneBeast AtkBell R" or

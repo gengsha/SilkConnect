@@ -1,16 +1,18 @@
 #if WITH_SSMP
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.SceneManagement;
 
 namespace SilkConnect.Combat;
 
 // Lightweight Boss BGM, AudioSnapshot, AudioStop, CameraShake, and ScreenFlash
-// event synchronization (Protocol 62). Stateful cues (MusicCue / AudioSnapshot)
+// event synchronization (Protocol 64). Stateful cues (MusicCue / AudioSnapshot)
 // are retained per scene on RoomServer for late-join replay; transient FX cues
 // forward live only. All Unity asset lookups are cached per scene with negative-hit
 // cooldowns to avoid per-event Resources.FindObjectsOfTypeAll spikes.
@@ -22,31 +24,90 @@ internal static class BossCueSync
     internal const byte CueScreenFlash = 4;
     internal const byte CueScreenFlashBomb = 5;
     internal const byte CueAudioStop = 6;
+    internal const byte CueCameraShakeCancel = 7;
+    internal const byte CueAtmos = 10;
+    internal const byte CueCogStage = 12;
+    internal const byte CueOneShotAudio = 16;
+    private const byte CueRoarStart = 8, CueRoarEnd = 9, CueCogDeathEffect = 11, CueBossTitle = 13;
+    private const byte CueSilkWeb = 14, CueSilkRubble = 15;
+    private const string CogTitle = "COGWORK_DANCERS";
+    private static readonly HashSet<(ushort Scope, ulong Attempt, string Key)> shownTitles = new();
+    private const string RoarWave = "Roar Wave Emitter", SmallRoarWave = "Roar Wave Emitter Small";
+    private static readonly Dictionary<string, WorldAuxPacket> publishedRoars = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (GameObject Emitter, WorldAuxPacket Start, float Until)> remoteRoars = new(StringComparer.Ordinal);
 
+    private const string ExtraRoarWave = "Roar Wave Emitter Extra", ExtraRoarEnd = "ROAR WAVE END";
+    private static (ulong Epoch, ulong Attempt, uint Sequence) extraRoarOrder;
+    private static (GameObject? Emitter, float Until, float Next) cogRoarProbe, cogExtraRoarProbe;
     private static Action<WorldAuxPacket>? sendPacket;
+    private static Action<string>? log;
     private static bool installed, replaying;
+    private static GameObject? shakeCancelSource;
     private static uint sequence;
     private static float lastShakeSent, lastFlashSent;
     private static string lastMusicCue = "", lastSnapshot = "";
+    private static string lastAtmosCue = "", lastMusicCuePacket = "", lastSnapshotPacket = "", lastAtmosCuePacket = "";
+    private static float nextMusicSample, nextMusicOutputSample;
+    private static string lastMusicOutput = "";
+
+    private sealed class AudioState
+    {
+        internal readonly byte Outcome;
+        internal readonly string Scene, Name, Mixer;
+        internal readonly float Delay, Transition;
+        internal AudioState(byte outcome, string scene, string name, float delay, float transition, string mixer) =>
+            (Outcome, Scene, Name, Delay, Transition, Mixer) = (outcome, scene, name, delay, transition, mixer);
+    }
+    private static readonly Dictionary<byte, AudioState> pendingAudioStates = new();
 
     private static readonly Dictionary<string, MusicCue?> musicCues = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, AtmosCue?> atmosCues = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, AudioMixerSnapshot?> snapshots = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, CameraShakeProfile?> shakeProfiles = new(StringComparer.Ordinal);
-    private static bool musicScanned, snapshotScanned, shakeScanned;
-    private static float nextMusicScan, nextSnapshotScan, nextShakeScan;
+    private static bool musicScanned, atmosScanned, snapshotScanned, shakeScanned;
+    private static float nextMusicScan, nextAtmosScan, nextSnapshotScan, nextShakeScan;
+    private static readonly Dictionary<(ushort Scope, ulong Epoch, ulong Source, uint Life, string Profile), CameraShakeProfile>
+        remoteRumbles = new();
+    private const string AllShakeProfiles = "*";
 
-    internal static void Install(Harmony harmony, Action<WorldAuxPacket> send)
+    internal static void Install(Harmony harmony, Action<WorldAuxPacket> send, Action<string> logger)
     {
-        sendPacket = send;
+        sendPacket = send; log = logger;
         if (installed) return;
         installed = true;
 
-        PatchOnEnter(harmony, typeof(ApplyMusicCue), nameof(AfterApplyMusicCue));
+        CogDancerStage.Install(harmony);
+        SongGolemRocks.Install(harmony);
+        BossMusicProtection.Install(harmony, logger);
+        if (AccessTools.Method(typeof(MusicCue), nameof(MusicCue.ResolveAlternatives), Type.EmptyTypes) is { } resolveMusic)
+            harmony.Patch(resolveMusic, prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeResolveMusicAlternatives)));
+        if (AccessTools.Method(typeof(AudioManager), nameof(AudioManager.ApplyMusicCue),
+                new[] { typeof(MusicCue), typeof(float), typeof(float), typeof(bool) }) is { } applyMusicCue)
+            harmony.Patch(applyMusicCue, prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeApplyMusicCue)),
+                postfix: new HarmonyMethod(typeof(BossCueSync), nameof(AfterApplyMusicCue)));
+        if (AccessTools.Method(typeof(AudioManager), nameof(AudioManager.ApplyAtmosCue),
+                new[] { typeof(AtmosCue), typeof(float), typeof(bool) }) is { } applyAtmosCue)
+            harmony.Patch(applyAtmosCue, postfix: new HarmonyMethod(typeof(BossCueSync), nameof(AfterApplyAtmosCue)));
+        if (AccessTools.Method(typeof(AudioManager), nameof(AudioManager.ApplyMusicSnapshot),
+                new[] { typeof(AudioMixerSnapshot), typeof(float), typeof(float), typeof(bool) }) is { } applyMusicSnapshot)
+            harmony.Patch(applyMusicSnapshot, postfix: new HarmonyMethod(typeof(BossCueSync), nameof(AfterApplyMusicSnapshot)));
         PatchOnEnter(harmony, typeof(TransitionToAudioSnapshot), nameof(AfterTransitionSnapshot));
         PatchOnEnter(harmony, typeof(ScreenFlash), nameof(AfterScreenFlash));
         PatchOnEnter(harmony, typeof(ScreenFlashTrobbio), nameof(AfterScreenFlashTrobbio));
-        PatchOnEnter(harmony, typeof(AudioStop), nameof(AfterAudioStop));
-        PatchOnEnter(harmony, typeof(AudioStopV2), nameof(AfterAudioStopV2));
+        harmony.Patch(AccessTools.Method(typeof(StartRoarEmitter), "StartRoar"),
+            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeRoarStart)));
+        harmony.Patch(AccessTools.Method(typeof(StartRoarEmitter), nameof(StartRoarEmitter.OnExit)),
+            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeRoarExit)));
+        harmony.Patch(AccessTools.Method(typeof(StopRoarEmitter), "StopEmitter"),
+            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeRoarStop)));
+        PatchOnEnter(harmony, typeof(CreateObject), nameof(AfterCogExtraRoarStart));
+        PatchOnEnter(harmony, typeof(DisplayBossTitle), nameof(AfterDisplayBossTitle));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(SendEventByNameOnExit), nameof(SendEventByNameOnExit.OnExit)),
+            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeCogExtraRoarEnd)));
+
+        harmony.Patch(AccessTools.Method(typeof(CameraManagerReference), nameof(CameraManagerReference.CancelShake)),
+            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeCancelCameraShake)));
+        TrackShakeCancelSource(harmony, AccessTools.DeclaredMethod(typeof(CancelCameraShake), "OnEnter", Type.EmptyTypes));
 
         foreach (var type in new[]
         {
@@ -56,8 +117,25 @@ internal static class BossCueSync
         {
             if (AccessTools.Method(type, "DoShake", Type.EmptyTypes) is { } doShake)
                 harmony.Patch(doShake, prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeDoCameraShake)));
+            if (AccessTools.DeclaredMethod(type, "OnExit", Type.EmptyTypes) is { } onExit)
+                TrackShakeCancelSource(harmony, onExit);
         }
     }
+
+    private static void TrackShakeCancelSource(Harmony harmony, System.Reflection.MethodInfo method)
+    {
+        harmony.Patch(method,
+            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(PushShakeCancelSource)),
+            finalizer: new HarmonyMethod(typeof(BossCueSync), nameof(PopShakeCancelSource)));
+    }
+
+    private static void PushShakeCancelSource(FsmStateAction __instance, out GameObject? __state)
+    {
+        __state = shakeCancelSource;
+        shakeCancelSource = __instance.Owner;
+    }
+
+    private static void PopShakeCancelSource(GameObject? __state) => shakeCancelSource = __state;
 
     private static void PatchOnEnter(Harmony harmony, Type type, string postfixName)
     {
@@ -67,55 +145,298 @@ internal static class BossCueSync
 
     internal static void Reset()
     {
+        CancelRemoteRumbles();
+        StopRemoteRoars();
+        publishedRoars.Clear();
+        cogRoarProbe = cogExtraRoarProbe = default;
+        extraRoarOrder = default;
+        shownTitles.Clear();
+        BossMusicProtection.Reset();
+        SilkMotherWeb.Reset();
+        SilkMotherPresentation.Reset();
         lastMusicCue = "";
         lastSnapshot = "";
+        lastAtmosCue = "";
+        lastMusicCuePacket = lastSnapshotPacket = lastAtmosCuePacket = "";
         lastShakeSent = lastFlashSent = 0;
-        musicCues.Clear(); snapshots.Clear(); shakeProfiles.Clear();
-        musicScanned = snapshotScanned = shakeScanned = false;
-        nextMusicScan = nextSnapshotScan = nextShakeScan = 0;
+        nextMusicSample = 0;
+        nextMusicOutputSample = 0;
+        lastMusicOutput = "";
+        musicCues.Clear(); atmosCues.Clear(); snapshots.Clear(); shakeProfiles.Clear();
+        musicScanned = atmosScanned = snapshotScanned = shakeScanned = false;
+        nextMusicScan = nextAtmosScan = nextSnapshotScan = nextShakeScan = 0;
     }
 
-    private static void Publish(GameObject? source, byte subtype, string assetName, float x = 0, float y = 0, float z = 0, float angle = 0, bool flag = false)
+    internal static void ClearPendingAudioStates() => pendingAudioStates.Clear();
+
+    private static void Publish(GameObject? source, byte subtype, string assetName, float x = 0, float y = 0,
+        float z = 0, float angle = 0, bool flag = false)
     {
         if (replaying || sendPacket == null || string.IsNullOrEmpty(assetName) || assetName.Length > 256) return;
-        if (!WorldCombat.TrySceneCueContext(source, out var packet)) return;
+        if (subtype is CueCameraShake or CueCameraShakeCancel or CueScreenFlash or CueScreenFlashBomb &&
+            BossOutcomeSync.IsLocalAftermathEffect(source)) return;
+        if (WorldCombat.TrySceneCueContext(source, out var packet))
+            Publish(packet, subtype, assetName, x, y, z, angle, flag);
+    }
+
+    private static void Publish(WorldAuxPacket packet, byte subtype, string assetName, float x = 0, float y = 0,
+        float z = 0, float angle = 0, bool flag = false, string actionState = "")
+    {
+        if (sendPacket == null) return;
         packet.Kind = WorldAuxKind.SceneCue;
         packet.Outcome = subtype;
         packet.Prefab = assetName;
+        packet.Item = actionState;
         packet.X = x; packet.Y = y; packet.Z = z; packet.Angle = angle;
         packet.PersistentDrop = flag;
         packet.Sequence = checked(++sequence);
         packet.Id = Guid.NewGuid().ToString("N");
         sendPacket(packet);
+        if (TestRuntime.IsRoomTest && subtype is CueMusic or CueSnapshot or CueAtmos)
+            log?.Invoke($"[audio-state] send subtype={subtype} cue={assetName} scene={packet.Scene} scope={packet.Scope} mixer={packet.Item}");
+        if (TestRuntime.IsRoomTest && subtype is CueRoarStart or CueRoarEnd)
+            log?.Invoke($"[boss-cue] roar send state={actionState} event={RoarEvent(packet)} sequence={packet.Sequence}");
     }
 
-    private static void AfterApplyMusicCue(ApplyMusicCue __instance)
+    internal static void SendSongGolemRock(string path, string action, Rigidbody2D body)
     {
-        if (replaying || __instance.musicCue?.Value is not MusicCue cue || cue == null) return;
-        string name = cue.name;
-        if (string.IsNullOrEmpty(name)) return;
-        lastMusicCue = name;
-        Publish(__instance.Owner, CueMusic, name, __instance.delayTime?.Value ?? 0f, __instance.transitionTime?.Value ?? 0f);
+        if (replaying || sendPacket == null || !WorldCombat.TryNativeStageContext(SongGolemRocks.Scene, 0, out var packet)) return;
+        var position = body.position;
+        var velocity = body.linearVelocity;
+        packet.ScaleX = velocity.x;
+        packet.ScaleY = velocity.y;
+        Publish(packet, SongGolemRocks.Cue, path, position.x, position.y, body.angularVelocity, body.rotation, actionState: action);
+        if (TestRuntime.IsRoomTest)
+            log?.Invoke($"[song-golem-rock] send action={action} path={path} x={position.x:F2} y={position.y:F2}");
     }
+
+    internal static void SendSilkWeb(string pattern, Transform? layout)
+    {
+        if (replaying || sendPacket == null || !WorldCombat.TryNativeStageContext(SilkMotherIntro.Scene, 0, out var packet)) return;
+        var point = layout != null ? layout.position : Vector3.zero;
+        if (layout != null)
+        {
+            packet.ScaleX = layout.localScale.x;
+            packet.ScaleY = layout.localScale.y;
+        }
+        Publish(packet, CueSilkWeb, pattern, point.x, point.y, point.z);
+        if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-cue] silk web sent pattern={pattern}");
+    }
+
+    internal static void SendOneShotAudio(WorldAuxPacket packet, AudioClip clip, Vector3 position,
+        float volume, float pitch, float spatialBlend, bool loop, AudioSource? source)
+    {
+        if (replaying || sendPacket == null || clip == null || volume <= 0) return;
+        string key = NativeCombatActions.AssetKey(clip);
+        if (key.Length > 256) return;
+        packet.Kind = WorldAuxKind.SceneCue;
+        packet.Outcome = CueOneShotAudio;
+        packet.Prefab = key;
+        packet.Item = NativeCombatActions.SourceTemplateKey(source);
+        packet.X = position.x; packet.Y = position.y; packet.Z = position.z;
+        packet.ScaleX = Mathf.Clamp01(volume); packet.ScaleY = Mathf.Clamp(pitch, .01f, 3f);
+        packet.Angle = Mathf.Clamp01(spatialBlend) + (loop ? 2f : 0f);
+        packet.Sequence = checked(++sequence);
+        packet.Id = Guid.NewGuid().ToString("N");
+        sendPacket(packet);
+        if (TestRuntime.IsRoomTest)
+            log?.Invoke($"[world-audio] send scene-cue clip={clip.name} key={key} scope={packet.Scope} sequence={packet.Sequence}");
+    }
+
+    internal static void SendSilkRubble(string field, bool longAttack)
+    {
+        if (!replaying && sendPacket != null && WorldCombat.TryNativeStageContext(SilkMotherIntro.Scene, 0, out var packet))
+            Publish(packet, CueSilkRubble, field, flag: longAttack);
+    }
+
+    private static string? CogDeathState(string prefab) => prefab switch
+    {
+        "Boss Death FinalHit" => "Death Stagger",
+        "Boss Death Antic" => "Death Steam",
+        "Boss Death Explosion" => "Death Blow",
+        _ => null
+    };
+
+    internal static bool IsCogDancer(GameObject? source) => source != null &&
+        source.scene.name == "Cog_Dancers_boss" && source.name is "Dancer A" or "Dancer B" &&
+        source.transform.parent is { } parent && parent.name == "Dancer Control";
+
+    internal static bool TryPublishCogDeathEffect(GameObject source, GameObject effect)
+    {
+        if (!IsCogDancer(source)) return false;
+        string prefab = effect.name.EndsWith("(Clone)", StringComparison.Ordinal) ? effect.name.Substring(0, effect.name.Length - 7) : effect.name;
+        if (CogDeathState(prefab) == null) return false;
+        // These effects already animate and finish or recycle through their native components.
+        // Keep the generic visual replica from also mirroring the same pool checkout.
+        if (!replaying && sendPacket != null && WorldCombat.TrySceneCueContext(source, out var packet) &&
+            packet.Scope == 500 && packet.Source != 0)
+        {
+            var point = effect.transform.position;
+            Publish(packet, CueCogDeathEffect, prefab, point.x, point.y, point.z, effect.transform.eulerAngles.z);
+            if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-cue] cog death send actor={source.name} effect={prefab}");
+        }
+        return true;
+    }
+
+    internal static void PublishCogStage(string subject, string signal, Vector3 position, bool flag = false)
+    {
+        if (!replaying && sendPacket != null && WorldCombat.TryCogStageContext(out var packet))
+            Publish(packet, CueCogStage, subject, position.x, position.y, position.z, flag: flag, actionState: signal);
+    }
+
+    internal static void SendCogGear(WorldAuxPacket packet, string gear, bool moving)
+    {
+        if (!replaying)
+            Publish(packet, CueCogStage, gear, actionState: moving ? NativeStageSync.StartGears : NativeStageSync.StopGears);
+    }
+
+    private static void ReplayCogDeathEffect(WorldAuxPacket packet)
+    {
+        if (packet.Scope != 500 || CogDeathState(packet.Prefab) is not { } state ||
+            WorldCombat.ResolveCueActor(packet) is not { } source || !IsCogDancer(source)) return;
+        var control = source.GetComponents<PlayMakerFSM>().FirstOrDefault(fsm => fsm.FsmName == "Control");
+        var actions = control?.Fsm.GetState(state)?.Actions;
+        if (actions == null) return;
+        bool pooled = state != "Death Stagger";
+        var prefab = actions.Where(action => action.Enabled).Select(action => action switch
+        {
+            CreateObject create when !pooled => create.gameObject.Value,
+            SpawnObjectFromGlobalPool spawn when pooled => spawn.gameObject.Value,
+            _ => null
+        }).FirstOrDefault(candidate => candidate != null && !candidate.scene.IsValid() && candidate.name == packet.Prefab);
+        if (prefab == null) return;
+        var point = new Vector3(packet.X, packet.Y, packet.Z);
+        var rotation = Quaternion.Euler(0, 0, packet.Angle);
+        if (pooled) ObjectPool.Spawn(prefab, null, point, rotation, true);
+        else UnityEngine.Object.Instantiate(prefab, point, rotation);
+        if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-cue] cog death replay actor={source.name} effect={packet.Prefab}");
+    }
+
+    private static bool BeforeResolveMusicAlternatives(MusicCue __instance, ref MusicCue __result)
+    {
+        if (!replaying) return true;
+        __result = __instance;
+        return false;
+    }
+
+    private static void BeforeApplyMusicCue(ref MusicCue __0)
+    {
+        if (replaying || __0 == null) return;
+        if (__0.ResolveAlternatives() is { } resolved) __0 = resolved;
+    }
+
+    private static void AfterApplyMusicCue(MusicCue __0, float __1, float __2) =>
+        CaptureAudioState(CueMusic, __0 != null ? __0.name : "", __1, __2);
+
+    private static void AfterApplyAtmosCue(AudioManager __instance, float __1)
+    {
+        var cue = __instance != null ? __instance.CurrentAtmosCue : null;
+        CaptureAudioState(CueAtmos, cue != null ? cue.name : "", 0f, __1);
+    }
+
+    private static void AfterApplyMusicSnapshot(AudioMixerSnapshot __0, float __1, float __2) =>
+        CaptureAudioState(CueSnapshot, __0 != null ? __0.name : "", 0f, __2, __0 != null ? __0.audioMixer?.name : null);
 
     private static void AfterTransitionSnapshot(TransitionToAudioSnapshot __instance)
     {
         if (replaying || __instance.snapshot?.Value is not AudioMixerSnapshot snap || snap == null) return;
-        string name = snap.name;
-        if (string.IsNullOrEmpty(name)) return;
-        lastSnapshot = name;
-        Publish(__instance.Owner, CueSnapshot, name, 0f, __instance.transitionTime?.Value ?? 0f);
+        CaptureAudioState(CueSnapshot, snap.name, 0f, __instance.transitionTime?.Value ?? 0f, snap.audioMixer?.name);
+    }
+
+    private static void CaptureAudioState(byte outcome, string name, float delay, float transition, string? mixer = null)
+    {
+        if (replaying || sendPacket == null || outcome is not (CueMusic or CueSnapshot or CueAtmos) ||
+            string.IsNullOrEmpty(name) || name.Length > 256) return;
+        if (outcome == CueMusic) lastMusicCue = name;
+        else if (outcome == CueSnapshot) lastSnapshot = name;
+        else lastAtmosCue = name;
+        string scene = SceneManager.GetActiveScene().name;
+        if (string.IsNullOrEmpty(scene)) return;
+        // Snapshot names are local to a mixer. Preserve the owner wherever the game applies a snapshot.
+        string mixerKey = mixer is { Length: > 0 and <= 128 } ? mixer : "";
+        pendingAudioStates[outcome] = new AudioState(outcome, scene, name, delay, transition, mixerKey);
+        FlushPendingAudioStates();
+    }
+
+    private static void SampleCurrentAudioCues()
+    {
+        if (Time.unscaledTime < nextMusicSample) return;
+        nextMusicSample = Time.unscaledTime + .5f;
+        if (GameManager.instance?.AudioManager is not { } audio) return;
+        TraceMusicOutput(audio);
+        if (audio.CurrentMusicCue is { } music && music != null && music.name != lastMusicCue)
+            CaptureAudioState(CueMusic, music.name, 0f, .25f);
+        if (audio.CurrentAtmosCue is { } atmos && atmos != null && atmos.name != lastAtmosCue)
+            CaptureAudioState(CueAtmos, atmos.name, 0f, .25f);
+    }
+
+    private static void TraceMusicOutput(AudioManager audio)
+    {
+        if (!TestRuntime.IsRoomTest || Time.unscaledTime < nextMusicOutputSample) return;
+        nextMusicOutputSample = Time.unscaledTime + .5f;
+        var sources = AccessTools.Field(typeof(AudioManager), "musicSources")?.GetValue(audio) as AudioSource[];
+        string channels = sources == null ? "unavailable" : string.Join(",", sources.Select(source => source == null
+            ? "null" : $"{source.clip?.name ?? "-"}:{(source.isPlaying ? "playing" : "stopped")}"));
+        string cue = audio.CurrentMusicCue != null ? audio.CurrentMusicCue.name : "none";
+        string state = $"{cue}|{channels}|{AudioListener.volume:F2}|{AudioListener.pause}";
+        if (state == lastMusicOutput) return;
+        lastMusicOutput = state;
+        log?.Invoke($"[audio-state] output cue={cue} originalEvent={audio.CurrentMusicCue?.OriginalMusicEventName ?? ""} channels={channels} listenerVolume={AudioListener.volume:F2} paused={AudioListener.pause}");
+    }
+
+    private static void FlushPendingAudioStates()
+    {
+        foreach (var pair in pendingAudioStates.ToArray())
+        {
+            var state = pair.Value;
+            if (state.Scene != SceneManager.GetActiveScene().name)
+            {
+                pendingAudioStates.Remove(pair.Key);
+                continue;
+            }
+            if (!WorldCombat.TryGlobalSceneCueContext(out var packet) || packet.Scene != state.Scene) continue;
+            Publish(packet, state.Outcome, state.Name, state.Delay, state.Transition, actionState: state.Mixer);
+            pendingAudioStates.Remove(pair.Key);
+        }
     }
 
     private static void BeforeDoCameraShake(FsmStateAction __instance)
     {
-        if (replaying || Time.unscaledTime - lastShakeSent < .08f) return;
+        if (replaying) return;
         var profileField = AccessTools.Field(__instance.GetType(), "Profile");
         if (profileField?.GetValue(__instance) is not FsmObject obj || obj.Value is not CameraShakeProfile profile || profile == null) return;
         var freezeField = AccessTools.Field(__instance.GetType(), "DoFreeze");
         bool doFreeze = freezeField?.GetValue(__instance) is FsmBool fb && fb.Value;
-        lastShakeSent = Time.unscaledTime;
+        if (profile.CanFinish && Time.unscaledTime - lastShakeSent < .08f) return;
+        if (profile.CanFinish) lastShakeSent = Time.unscaledTime;
         Publish(__instance.Owner, CueCameraShake, profile.name, 0f, 0f, 0f, 0f, doFreeze);
+    }
+
+    // Covers explicit CancelCameraShake and every native action that cancels on exit.
+    private static void BeforeCancelCameraShake(ICameraShake? __0)
+    {
+        if (replaying || __0 != null && __0 is not CameraShakeProfile) return;
+        // The camera receives the profile but not the FSM owner. Scene controllers and
+        // native corpses need that owner to resolve the same scope as the start.
+        Publish(shakeCancelSource, CueCameraShakeCancel, (__0 as CameraShakeProfile)?.name ?? AllShakeProfiles);
+    }
+
+    internal static void CancelRemoteRumbles(ushort? scope = null, ulong? source = null, uint? life = null,
+        string profile = AllShakeProfiles, ulong? epoch = null)
+    {
+        if (remoteRumbles.Count == 0) return;
+        var camera = GlobalSettings.Camera.MainCameraShakeManager;
+        foreach (var pair in new List<KeyValuePair<(ushort Scope, ulong Epoch, ulong Source, uint Life, string Profile), CameraShakeProfile>>(remoteRumbles))
+        {
+            var key = pair.Key;
+            if (scope.HasValue && key.Scope != scope.Value || source.HasValue && key.Source != source.Value ||
+                life.HasValue && key.Life != life.Value || epoch.HasValue && key.Epoch != epoch.Value ||
+                profile != AllShakeProfiles && key.Profile != profile) continue;
+            remoteRumbles.Remove(key);
+            if (pair.Value == null) continue;
+            camera?.CancelShake(pair.Value);
+            UnityEngine.Object.Destroy(pair.Value);
+        }
     }
 
     private static void AfterScreenFlash(ScreenFlash __instance)
@@ -133,52 +454,324 @@ internal static class BossCueSync
         Publish(__instance?.Owner, CueScreenFlashBomb, "flash_bomb");
     }
 
-    private static void AfterAudioStop(AudioStop __instance)
+    internal static void SendAudioStop(GameObject? source, string clipName)
     {
-        if (replaying) return;
-        var go = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
-        var src = go != null ? go.GetComponent<AudioSource>() : null;
-        if (src != null && src.clip != null && !string.IsNullOrEmpty(src.clip.name))
-            Publish(__instance.Owner, CueAudioStop, src.clip.name);
+        if (!replaying && !string.IsNullOrEmpty(clipName)) Publish(source, CueAudioStop, clipName);
     }
 
-    private static void AfterAudioStopV2(AudioStopV2 __instance)
+    internal static bool IsCogExtraRoar(GameObject source, GameObject effect) =>
+        IsCogDancer(source) && (effect.name == ExtraRoarWave || effect.name == ExtraRoarWave + "(Clone)");
+
+    private static bool IsRoarEmitter(string name) => name is RoarWave or SmallRoarWave;
+
+    private static void AfterCogExtraRoarStart(CreateObject __instance, bool __runOriginal)
     {
-        if (replaying) return;
-        var go = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
-        var src = go != null ? go.GetComponent<AudioSource>() : null;
-        if (src != null && src.clip != null && !string.IsNullOrEmpty(src.clip.name))
-            Publish(__instance.Owner, CueAudioStop, src.clip.name);
+        if (!__runOriginal || __instance.State.Name != "Sub Roar" || __instance.Fsm.Name != "Control" ||
+            __instance.gameObject?.Value is not { } prefab || prefab == null || prefab.name != ExtraRoarWave ||
+            __instance.storeObject?.Value is not { } emitter || emitter == null || !IsCogDancer(__instance.Owner) ||
+            !TryRoarContext(__instance.Owner, out var packet) || packet.Scope != 500 || packet.Source == 0) return;
+        var point = emitter.transform.position;
+        Publish(packet, CueRoarStart, ExtraRoarWave, point.x, point.y, point.z, emitter.transform.eulerAngles.z,
+            actionState: "Sub Roar");
+        publishedRoars[ExtraRoarWave] = packet;
+        BeginCogRoarProbe(packet, emitter);
     }
 
-    internal static void Replay(WorldAuxPacket packet)
+    private static void BeforeCogExtraRoarEnd(SendEventByNameOnExit __instance)
     {
-        if (packet.Kind != WorldAuxKind.SceneCue || string.IsNullOrEmpty(packet.Prefab)) return;
+        if (__instance.sendEvent?.Value == ExtraRoarEnd && __instance.State.Name == "Sub Roar" &&
+            __instance.Fsm.Name == "Control" && IsCogDancer(__instance.Owner))
+            PublishRoarEnd(__instance, ExtraRoarWave);
+    }
+
+    private static bool TryRoarContext(GameObject? owner, out WorldAuxPacket packet)
+    {
+        packet = null!;
+        if (replaying || sendPacket == null || owner == null || WorldCombat.IsLocalBossNode(owner.transform) ||
+            WorldCombat.IsPerPlayerAftermathNode(owner.transform) || BossOutcomeSync.IsLocalAftermathEffect(owner)) return false;
+        return WorldCombat.TrySceneCueContext(owner, out packet) && BossOutcomeSync.IsBossScene(packet.Scene);
+    }
+
+    private static void AfterDisplayBossTitle(DisplayBossTitle __instance, bool __runOriginal)
+    {
+        if (replaying || sendPacket == null || !__runOriginal || __instance.bossTitle?.Value is not { Length: > 0 and <= 256 } key ||
+            __instance.Owner is not { } owner || owner == null || WorldCombat.IsPerPlayerAftermathNode(owner.transform) ||
+            BossOutcomeSync.IsLocalAftermathEffect(owner) || !WorldCombat.TrySceneCueContext(owner, out var packet, authoredTitle: true)) return;
+        bool right = __instance.displayRight.Value;
+        // Keep the authored state on the Cog cue for peers using the stage-specific receiver.
+        string state = key == CogTitle && IsCogDancer(owner) ? "Do Roar" : "";
+        Publish(packet, CueBossTitle, key, flag: right, actionState: state);
+        if (TestRuntime.IsRoomTest)
+            log?.Invoke($"[boss-cue] title send key={key} right={right} scene={packet.Scene} scope={packet.Scope}");
+    }
+
+    private static void ReplayBossTitle(WorldAuxPacket packet)
+    {
+        if (!WorldCombat.IsRemoteSceneCueContext(packet) || AreaTitle.Instance is not { } display || display == null) return;
+        bool cogTitle = packet.Scope == NativeStageSync.CogScope && packet.Prefab == CogTitle;
+        if (cogTitle && !WorldCombat.IsCogStageViewer(packet)) return;
+        var title = (packet.Scope, packet.Attempt, packet.Prefab);
+        if (shownTitles.Contains(title)) return;
+        var fsm = ActionHelpers.GetGameObjectFsm(display.gameObject, "Area Title Control");
+        if (fsm == null || fsm.FsmVariables.FindFsmBool("Visited") is not { } visited ||
+            fsm.FsmVariables.FindFsmBool("Display Right") is not { } right ||
+            fsm.FsmVariables.FindFsmBool("NPC Title") is not { } npc ||
+            fsm.FsmVariables.FindFsmString("Area Event") is not { } area) return;
+
+        // Use the same local title controller as DisplayBossTitle. Its Area Event
+        // resolves in the viewer's language without advancing the replica FSM.
+        display.gameObject.SetActive(false);
+        visited.Value = true;
+        right.Value = packet.PersistentDrop;
+        area.Value = packet.Prefab;
+        npc.Value = false;
+        display.gameObject.SetActive(true);
+        shownTitles.Add(title);
+        if (TestRuntime.IsRoomTest)
+        {
+            string prefix = cogTitle ? "cog title" : "title";
+            log?.Invoke($"[boss-cue] {prefix} replay key={area.Value} active={display.gameObject.activeInHierarchy} right={right.Value}");
+        }
+    }
+
+    private static void BeforeRoarStart(StartRoarEmitter __instance, GameObject ___roarEmitter, GameObject ___spawnPointGo)
+    {
+        if (__instance.noVisualEffect.Value || ___roarEmitter == null || ___spawnPointGo == null) return;
+        string emitter = ___roarEmitter.name;
+        if (!IsRoarEmitter(emitter) || !TryRoarContext(__instance.Owner, out var packet)) return;
+        string state = __instance.State.Name;
+        bool bellPhaseTwo = packet.Scene == "Bone_05" &&
+            BellBeastPresentation.IsBoss(__instance.Owner) && state == "Rage Roar";
+        string cue = bellPhaseTwo ? BossOutcomeRules.BellBeastPath : emitter;
+        var point = ___spawnPointGo.transform.position;
+        Publish(packet, CueRoarStart, cue, point.x, point.y, flag: __instance.roarBurst.Value, actionState: state);
+        publishedRoars[emitter] = packet;
+        BeginCogRoarProbe(packet, ___roarEmitter);
+    }
+
+    private static void BeforeRoarExit(StartRoarEmitter __instance, GameObject ___roarEmitter)
+    {
+        if (__instance.stopOnExit && ___roarEmitter != null)
+            PublishRoarEnd(__instance, ___roarEmitter.name);
+    }
+
+    private static void BeforeRoarStop(StopRoarEmitter __instance, string __0) => PublishRoarEnd(__instance, __0);
+
+    private static void PublishRoarEnd(FsmStateAction action, string emitter)
+    {
+        if (!publishedRoars.TryGetValue(emitter, out var start) || !TryRoarContext(action.Owner, out var context) ||
+            !SameRoarScope(start, context) || emitter == ExtraRoarWave &&
+            (start.Source != context.Source || start.SourceLife != context.SourceLife)) return;
+        // Native StopRoarEmitter can be on a separate controller from the start.
+        // Keep the identity of the wave it actually stops in this authority scope.
+        publishedRoars.Remove(emitter);
+        Publish(start.Copy(), CueRoarEnd, start.Prefab, actionState: action.State.Name);
+    }
+
+    private static bool SameRoarScope(WorldAuxPacket a, WorldAuxPacket b) =>
+        a.Scene == b.Scene && a.Visit == b.Visit && a.Scope == b.Scope && a.Attempt == b.Attempt &&
+        a.Epoch == b.Epoch && a.Session == b.Session;
+
+    private static string? RoarEmitter(WorldAuxPacket packet)
+    {
+        if (!BossOutcomeSync.IsBossScene(packet.Scene)) return null;
+        if (packet.Scene == "Bone_05" && packet.Prefab == BossOutcomeRules.BellBeastPath) return RoarWave;
+        return IsRoarEmitter(packet.Prefab) ? packet.Prefab : null;
+    }
+
+    private static void ReplayCogExtraRoar(WorldAuxPacket packet)
+    {
+        if (packet.Item != "Sub Roar" || !WorldCombat.IsCogStageViewer(packet) ||
+            WorldCombat.ResolveCueActor(packet) is not { } source || !IsCogDancer(source)) return;
+        if (extraRoarOrder.Epoch == packet.Epoch && extraRoarOrder.Attempt == packet.Attempt &&
+            extraRoarOrder.Sequence >= packet.Sequence) return;
+        extraRoarOrder = (packet.Epoch, packet.Attempt, packet.Sequence);
+
+        if (packet.Outcome == CueRoarEnd)
+        {
+            if (remoteRoars.TryGetValue(ExtraRoarWave, out var roar) && SameRoarScope(roar.Start, packet) &&
+                roar.Start.Source == packet.Source && roar.Start.SourceLife == packet.SourceLife && StopRoarWave(ExtraRoarWave))
+                TraceRoar(packet, roar.Emitter);
+            return;
+        }
+
+        var control = source.GetComponents<PlayMakerFSM>().FirstOrDefault(fsm => fsm.FsmName == "Control");
+        var prefab = control?.Fsm.GetState("Sub Roar")?.Actions.OfType<CreateObject>()
+            .Where(action => action.Enabled).Select(action => action.gameObject.Value)
+            .FirstOrDefault(candidate => candidate != null && !candidate.scene.IsValid() && candidate.name == ExtraRoarWave);
+        if (prefab == null) return;
+        StopRoarWave(ExtraRoarWave);
+        // This emitter begins on its own and plays its native final burst before disabling itself.
+        var emitter = UnityEngine.Object.Instantiate(prefab, new Vector3(packet.X, packet.Y, packet.Z),
+            Quaternion.Euler(0, 0, packet.Angle));
+        remoteRoars[ExtraRoarWave] = (emitter, packet, Time.time + 8f);
+        TraceRoar(packet, emitter);
+        BeginCogRoarProbe(packet, emitter);
+    }
+
+    private static string RoarEvent(WorldAuxPacket packet) => packet.Outcome == CueRoarEnd ? "END" : packet.PersistentDrop ? "BURST" : "START";
+
+    private static void ReplayRoar(WorldAuxPacket packet, string name)
+    {
+        if (packet.Outcome == CueRoarEnd)
+        {
+            if (remoteRoars.TryGetValue(name, out var roar) && roar.Start.Prefab == packet.Prefab &&
+                roar.Start.Scope == packet.Scope && roar.Start.Epoch == packet.Epoch && roar.Start.Source == packet.Source &&
+                roar.Start.SourceLife == packet.SourceLife && roar.Start.Sequence < packet.Sequence && StopRoarWave(name))
+                TraceRoar(packet, roar.Emitter);
+            return;
+        }
+        var emitter = GameCameras.instance?.transform.Find(name);
+        if (emitter == null) return;
+        emitter.position = new Vector3(packet.X, packet.Y, 0f);
+        remoteRoars[name] = (emitter.gameObject, packet, Time.time + (packet.Prefab == BossOutcomeRules.BellBeastPath ? 2.5f : 8f));
+        FSMUtility.SendEventToGameObject(emitter.gameObject, RoarEvent(packet), false);
+        TraceRoar(packet, emitter.gameObject);
+        BeginCogRoarProbe(packet, emitter.gameObject);
+
+        if (packet.Prefab != BossOutcomeRules.BellBeastPath) return;
+        if (WorldCombat.ResolveCheckpointObject(BossOutcomeRules.BellBeastPath) is { } boss &&
+            BellBeastPresentation.RoarAudio(boss) is { } action && action.oneShotClip?.Value is AudioClip clip &&
+            action.Fsm.GetOwnerDefaultTarget(action.gameObject) is { } source && source.GetComponent<AudioSource>() is { } audio)
+            audio.PlayOneShot(clip, action.volume == null || action.volume.IsNone ? 1f : action.volume.Value);
+        if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-cue] Bell Beast phase-two roar replay position={emitter.position}");
+    }
+
+    private static void TraceRoar(WorldAuxPacket packet, GameObject emitter)
+    {
+        if (!TestRuntime.IsRoomTest) return;
+        log?.Invoke($"[boss-cue] roar replay state={packet.Item} event={RoarEvent(packet)} sequence={packet.Sequence} emitterState={emitter.GetComponent<PlayMakerFSM>()?.ActiveStateName}");
+    }
+
+    private static void BeginCogRoarProbe(WorldAuxPacket packet, GameObject emitter)
+    {
+        if (!TestRuntime.IsRoomTest || packet.Scene != "Cog_Dancers") return;
+        if (packet.Item == "Do Roar") cogRoarProbe = (emitter, Time.unscaledTime + 2.5f, 0f);
+        if (packet.Item == "Sub Roar") cogExtraRoarProbe = (emitter, Time.unscaledTime + 3.5f, 0f);
+    }
+
+    internal static void SampleCogRoar()
+    {
+        SampleCogRoar(ref cogRoarProbe, "Do Roar");
+        SampleCogRoar(ref cogExtraRoarProbe, "Sub Roar");
+    }
+
+    private static void SampleCogRoar(ref (GameObject? Emitter, float Until, float Next) probe, string roar)
+    {
+        var emitter = probe.Emitter;
+        if (emitter == null) return;
+        float now = Time.unscaledTime;
+        if (now > probe.Until) { probe = default; return; }
+        if (now < probe.Next) return;
+        probe.Next = now + .04f;
+        var first = emitter.transform.Find("wave 1");
+        var second = emitter.transform.Find("wave 2");
+        var last = emitter.transform.Find("wave final");
+        if (first == null || second == null || last == null) return;
+        log?.Invoke($"[boss-cue] cog roar-motion frame={Time.frameCount} roar={roar} state={emitter.GetComponent<PlayMakerFSM>()?.ActiveStateName} " +
+            $"wave1={first.GetComponent<SpriteRenderer>()?.enabled}:{first.localScale.x:F3} " +
+            $"wave2={second.GetComponent<SpriteRenderer>()?.enabled}:{second.localScale.x:F3} " +
+            $"final={last.GetComponent<SpriteRenderer>()?.enabled}:{last.localScale.x:F3} active={emitter.activeInHierarchy}");
+        if (!emitter.activeInHierarchy) probe = default;
+    }
+
+    internal static void Tick()
+    {
+        BossMusicProtection.Tick();
+        SampleCurrentAudioCues();
+        FlushPendingAudioStates();
+        if (remoteRoars.Count == 0) return;
+        ExpireRoarWave(RoarWave);
+        ExpireRoarWave(SmallRoarWave);
+        ExpireRoarWave(ExtraRoarWave);
+    }
+
+    private static void ExpireRoarWave(string name)
+    {
+        if (remoteRoars.TryGetValue(name, out var roar) && Time.time >= roar.Until) StopRoarWave(name);
+    }
+
+    private static bool StopRoarWave(string name)
+    {
+        if (!remoteRoars.Remove(name, out var roar) || roar.Emitter == null) return false;
+        FSMUtility.SendEventToGameObject(roar.Emitter, name == ExtraRoarWave ? ExtraRoarEnd : "END", false);
+        return true;
+    }
+
+    internal static void StopRemoteRoars(ushort? scope = null, ulong? source = null, uint? life = null)
+    {
+        StopMatchingRoarWave(RoarWave, scope, source, life);
+        StopMatchingRoarWave(SmallRoarWave, scope, source, life);
+        StopMatchingRoarWave(ExtraRoarWave, scope, source, life);
+    }
+
+    private static void StopMatchingRoarWave(string name, ushort? scope, ulong? source, uint? life)
+    {
+        if (remoteRoars.TryGetValue(name, out var roar) && (!scope.HasValue || roar.Start.Scope == scope) &&
+            (!source.HasValue || roar.Start.Source == source) && (!life.HasValue || roar.Start.SourceLife == life))
+            StopRoarWave(name);
+    }
+
+    internal static bool Replay(WorldAuxPacket packet)
+    {
+        if (packet.Kind != WorldAuxKind.SceneCue || string.IsNullOrEmpty(packet.Prefab)) return true;
+        bool applied = true;
         replaying = true;
         try
         {
             switch (packet.Outcome)
             {
                 case CueMusic:
-                    if (lastMusicCue == packet.Prefab) return;
+                    if (lastMusicCuePacket == packet.Id) break;
+                    if (AudioManager.BlockAudioChange)
+                    {
+                        applied = false;
+                        break;
+                    }
                     if (FindMusicCue(packet.Prefab) is { } cue && GameManager.instance?.AudioManager is { } audio)
                     {
-                        lastMusicCue = packet.Prefab;
                         audio.ApplyMusicCue(cue, Mathf.Clamp(packet.X, 0f, 5f), Mathf.Clamp(packet.Y, 0f, 5f), false);
+                        lastMusicCue = packet.Prefab;
+                        lastMusicCuePacket = packet.Id;
+                        BossMusicProtection.Observe(packet);
+                        TraceAudioReplay(packet);
                     }
+                    else applied = false;
                     break;
                 case CueSnapshot:
-                    if (lastSnapshot == packet.Prefab) return;
-                    if (FindSnapshot(packet.Prefab) is { } snap)
+                    if (lastSnapshotPacket == packet.Id) break;
+                    if (FindSnapshot(packet.Prefab, packet.Item) is { } snap)
                     {
                         lastSnapshot = packet.Prefab;
+                        lastSnapshotPacket = packet.Id;
+                        BossMusicProtection.Observe(packet, snap);
                         snap.TransitionTo(Mathf.Clamp(packet.Y, 0f, 5f));
+                        TraceAudioReplay(packet, snap.audioMixer?.name);
                     }
+                    else applied = false;
+                    break;
+                case CueAtmos:
+                    if (lastAtmosCuePacket == packet.Id) break;
+                    if (FindAtmosCue(packet.Prefab) is { } atmos && GameManager.instance?.AudioManager is { } atmosphereAudio)
+                    {
+                        lastAtmosCue = packet.Prefab;
+                        lastAtmosCuePacket = packet.Id;
+                        atmosphereAudio.ApplyAtmosCue(atmos, Mathf.Clamp(packet.Y, 0f, 5f), false);
+                        TraceAudioReplay(packet);
+                    }
+                    else applied = false;
                     break;
                 case CueCameraShake:
                     if (FindShakeProfile(packet.Prefab) is { } profile &&
                         GlobalSettings.Camera.MainCameraShakeManager is { } camManager)
                     {
+                        if (!profile.CanFinish)
+                        {
+                            var key = (packet.Scope, packet.Epoch, packet.Source, packet.SourceLife, packet.Prefab);
+                            if (remoteRumbles.ContainsKey(key)) break;
+                            profile = UnityEngine.Object.Instantiate(profile);
+                            remoteRumbles.Add(key, profile);
+                        }
                         camManager.DoShake(profile, GameManager.instance, packet.PersistentDrop, true, true);
                     }
                     break;
@@ -189,12 +782,50 @@ internal static class BossCueSync
                 case CueScreenFlashBomb:
                     GameManager.instance?.cameraCtrl?.ScreenFlashBomb();
                     break;
+                case CueCameraShakeCancel:
+                    CancelRemoteRumbles(packet.Scope, profile: packet.Prefab, epoch: packet.Epoch);
+                    break;
                 case CueAudioStop:
-                    NativeCombatActions.StopClip(packet.Prefab);
+                    NativeCombatActions.StopClip(packet);
+                    break;
+                case CueOneShotAudio:
+                    NativeCombatActions.Replay(packet);
+                    break;
+                case CueRoarStart or CueRoarEnd when packet.Prefab == ExtraRoarWave:
+                    ReplayCogExtraRoar(packet);
+                    break;
+                case CueRoarStart or CueRoarEnd when RoarEmitter(packet) is { } emitter:
+                    ReplayRoar(packet, emitter);
+                    break;
+                case CueBossTitle:
+                    ReplayBossTitle(packet);
+                    break;
+                case CueSilkWeb:
+                    SilkMotherWeb.Replay(packet, log);
+                    break;
+                case SongGolemRocks.Cue:
+                    SongGolemRocks.Replay(packet, log);
+                    break;
+                case CueSilkRubble:
+                    SilkMotherPresentation.ReplayRubble(packet, log);
+                    break;
+                case CueCogDeathEffect:
+                    ReplayCogDeathEffect(packet);
+                    break;
+                case CueCogStage:
+                    if (NativeStageSync.CogGearState(packet) is { } gear) BossStageSync.Apply(gear);
+                    else CogDancerStage.Replay(packet, log);
                     break;
             }
         }
         finally { replaying = false; }
+        return applied;
+    }
+
+    private static void TraceAudioReplay(WorldAuxPacket packet, string? resolvedMixer = null)
+    {
+        if (TestRuntime.IsRoomTest)
+            log?.Invoke($"[audio-state] replay subtype={packet.Outcome} cue={packet.Prefab} mixer={packet.Item} scene={packet.Scene} scope={packet.Scope} visit={packet.Visit} blockAudioChange={AudioManager.BlockAudioChange} resolvedMixer={resolvedMixer}");
     }
 
     private static MusicCue? FindMusicCue(string name)
@@ -216,9 +847,29 @@ internal static class BossCueSync
         return cached;
     }
 
-    private static AudioMixerSnapshot? FindSnapshot(string name)
+    private static AtmosCue? FindAtmosCue(string name)
     {
-        if (snapshots.TryGetValue(name, out var cached))
+        if (atmosCues.TryGetValue(name, out var cached))
+        {
+            if (cached != null) return cached;
+            if (atmosScanned && Time.unscaledTime < nextAtmosScan) return null;
+        }
+        if (!atmosScanned || Time.unscaledTime >= nextAtmosScan)
+        {
+            atmosScanned = true;
+            nextAtmosScan = Time.unscaledTime + 5f;
+            atmosCues.Clear();
+            foreach (var item in Resources.FindObjectsOfTypeAll<AtmosCue>())
+                if (item != null && !atmosCues.ContainsKey(item.name)) atmosCues[item.name] = item;
+        }
+        if (!atmosCues.TryGetValue(name, out cached)) atmosCues[name] = null;
+        return cached;
+    }
+
+    private static AudioMixerSnapshot? FindSnapshot(string name, string mixer)
+    {
+        string key = mixer.Length == 0 ? name : mixer + "\u001f" + name;
+        if (snapshots.TryGetValue(key, out var cached))
         {
             if (cached != null) return cached;
             if (snapshotScanned && Time.unscaledTime < nextSnapshotScan) return null;
@@ -229,9 +880,14 @@ internal static class BossCueSync
             nextSnapshotScan = Time.unscaledTime + 5f;
             snapshots.Clear();
             foreach (var item in Resources.FindObjectsOfTypeAll<AudioMixerSnapshot>())
-                if (item != null && !snapshots.ContainsKey(item.name)) snapshots[item.name] = item;
+            {
+                if (item == null) continue;
+                if (!snapshots.ContainsKey(item.name)) snapshots[item.name] = item;
+                if (item.audioMixer is { } owner && owner != null)
+                    snapshots[owner.name + "\u001f" + item.name] = item;
+            }
         }
-        if (!snapshots.TryGetValue(name, out cached)) snapshots[name] = null;
+        if (!snapshots.TryGetValue(key, out cached)) snapshots[key] = null;
         return cached;
     }
 

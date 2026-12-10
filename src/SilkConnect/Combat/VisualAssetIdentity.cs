@@ -15,6 +15,8 @@ internal static class VisualAssetIdentity
 {
     private static readonly Dictionary<string, Sprite?> sprites = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Material?> materials = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, object> spritesByName = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, object> materialsByName = new(StringComparer.Ordinal);
     private static readonly ConditionalWeakTable<Sprite, string> spriteKeyCache = new();
     private static readonly ConditionalWeakTable<Material, string> materialKeyCache = new();
     private static bool spritesScanned, materialsScanned;
@@ -44,18 +46,40 @@ internal static class VisualAssetIdentity
         return key;
     }
 
+    private static bool TryExtractSpriteName(string key, out string name)
+    {
+        int pipes = 0;
+        for (int i = key.Length - 1; i >= 0; i--)
+        {
+            if (key[i] == '|' && ++pipes == 7)
+            {
+                name = key.Substring(0, i);
+                return true;
+            }
+        }
+        name = "";
+        return false;
+    }
+
     private static void ScanSprites()
     {
         if (spritesScanned && Time.unscaledTime < nextSpriteScan) return;
         spritesScanned = true;
         nextSpriteScan = Time.unscaledTime + 5f;
         sprites.Clear();
+        spritesByName.Clear();
         foreach (var sprite in Resources.FindObjectsOfTypeAll<Sprite>())
         {
             if (sprite == null) continue;
-            var key = SpriteKey(sprite);
-            if (!sprites.TryGetValue(key, out var prior)) sprites.Add(key, sprite);
-            else if (prior != sprite) sprites[key] = null;
+            string name = sprite.name;
+            if (!spritesByName.TryGetValue(name, out var existing))
+                spritesByName.Add(name, sprite);
+            else if (existing is Sprite first)
+            {
+                if (first != sprite) spritesByName[name] = new List<Sprite>(2) { first, sprite };
+            }
+            else if (existing is List<Sprite> list)
+                list.Add(sprite);
         }
     }
 
@@ -65,12 +89,19 @@ internal static class VisualAssetIdentity
         materialsScanned = true;
         nextMaterialScan = Time.unscaledTime + 5f;
         materials.Clear();
+        materialsByName.Clear();
         foreach (var material in Resources.FindObjectsOfTypeAll<Material>())
         {
             if (material == null || IsRuntimeInstance(material)) continue;
-            var key = MaterialKey(material);
-            if (!materials.TryGetValue(key, out var prior)) materials.Add(key, material);
-            else if (prior != material) materials[key] = null;
+            string name = material.name;
+            if (!materialsByName.TryGetValue(name, out var existing))
+                materialsByName.Add(name, material);
+            else if (existing is Material first)
+            {
+                if (first != material) materialsByName[name] = new List<Material>(2) { first, material };
+            }
+            else if (existing is List<Material> list)
+                list.Add(material);
         }
     }
 
@@ -82,8 +113,28 @@ internal static class VisualAssetIdentity
             if (ReferenceEquals(result, null) && spritesScanned && Time.unscaledTime < nextSpriteScan) return null;
         }
         ScanSprites();
-        if (!sprites.TryGetValue(key, out result)) sprites[key] = null;
-        return result;
+        if (sprites.TryGetValue(key, out result)) return result;
+        Sprite? matched = null;
+        if (TryExtractSpriteName(key, out string name) && spritesByName.TryGetValue(name, out var bucket))
+        {
+            if (bucket is Sprite single)
+            {
+                if (single != null && string.Equals(SpriteKey(single), key, StringComparison.Ordinal))
+                    matched = single;
+            }
+            else if (bucket is List<Sprite> list)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var candidate = list[i];
+                    if (candidate == null || !string.Equals(SpriteKey(candidate), key, StringComparison.Ordinal)) continue;
+                    if (matched == null) matched = candidate;
+                    else if (matched != candidate) { matched = null; break; }
+                }
+            }
+        }
+        sprites[key] = matched;
+        return matched;
     }
 
     internal static Material? Material(string key)
@@ -94,14 +145,37 @@ internal static class VisualAssetIdentity
             if (ReferenceEquals(result, null) && materialsScanned && Time.unscaledTime < nextMaterialScan) return null;
         }
         ScanMaterials();
-        if (!materials.TryGetValue(key, out result)) materials[key] = null;
-        return result;
+        if (materials.TryGetValue(key, out result)) return result;
+        Material? matched = null;
+        int pipe = key.LastIndexOf('|');
+        if (pipe >= 0 && materialsByName.TryGetValue(key.Substring(0, pipe), out var bucket))
+        {
+            if (bucket is Material single)
+            {
+                if (single != null && string.Equals(MaterialKey(single), key, StringComparison.Ordinal))
+                    matched = single;
+            }
+            else if (bucket is List<Material> list)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var candidate = list[i];
+                    if (candidate == null || !string.Equals(MaterialKey(candidate), key, StringComparison.Ordinal)) continue;
+                    if (matched == null) matched = candidate;
+                    else if (matched != candidate) { matched = null; break; }
+                }
+            }
+        }
+        materials[key] = matched;
+        return matched;
     }
 
     internal static void Reset()
     {
         sprites.Clear();
         materials.Clear();
+        spritesByName.Clear();
+        materialsByName.Clear();
         spritesScanned = materialsScanned = false;
         nextSpriteScan = nextMaterialScan = 0;
     }

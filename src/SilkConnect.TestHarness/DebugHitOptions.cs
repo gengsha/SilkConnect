@@ -20,7 +20,7 @@ internal sealed class DebugHitOptions : IDisposable
     private int contacts;
     internal DebugHitOptions(JObject args)
     {
-        if (!TestRuntime.IsRoomTest || !TestRuntime.IsSilent) throw new InvalidOperationException("An isolated room test is required.");
+        if (!TestRuntime.IsRoomTest) throw new InvalidOperationException("An isolated room test is required.");
         path = args.Value<string>("path") ?? throw new ArgumentException("An exact enemy path is required.");
         if (!Enum.TryParse(args.Value<string>("mode") ?? "Full", out generation) || !Enum.IsDefined(typeof(HitSilkGeneration), generation))
             throw new ArgumentException("Unknown native silk mode.");

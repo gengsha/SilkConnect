@@ -26,7 +26,7 @@ function Open-BenchSave([string]$Profile, [int]$Slot) {
     $run = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     Add-Member -InputObject $run -NotePropertyName manifestPath -NotePropertyValue $manifestPath
     $runs[$Profile] = $run
-    if (!$run.storageVerified -or !$run.windowHiddenAtStartup -or !$run.audioMutedAtStartup) { throw "Isolation failed for $Profile." }
+    if (!$run.storageVerified -or !$run.windowVisibleAtStartup -or !$run.audioMutedAtStartup) { throw "Isolation failed for $Profile." }
     & $probe -Profile $Profile -Slot $Slot -Load | Out-Host
 }
 

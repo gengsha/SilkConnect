@@ -1286,7 +1286,7 @@ internal sealed class BattleEncounter
     private static string CaptureNative(Enemy actor)
     {
         if (Time.unscaledTime < actor.NextNativeSample) return actor.CapturedNativeState;
-        actor.NextNativeSample = Time.unscaledTime + .75f;
+        actor.NextNativeSample = Time.unscaledTime + 1.5f;
         var data = NativeFsmCheckpoint.Capture(actor.Health.transform);
         string text = data.ToString(Newtonsoft.Json.Formatting.None);
         actor.CapturedNativeState = text.Length <= 65536 ? text : new Newtonsoft.Json.Linq.JArray(new Newtonsoft.Json.Linq.JObject

@@ -67,7 +67,7 @@ try {
         $started.Add($profile)
         $manifestLine = $launch | Where-Object { $_ -like 'Run manifest: *' } | Select-Object -Last 1
         $manifests[$profile] = Get-Content -Raw -LiteralPath $manifestLine.Substring('Run manifest: '.Length) | ConvertFrom-Json
-        if (!$manifests[$profile].windowHiddenAtStartup -or !$manifests[$profile].audioMutedAtStartup) { throw 'Startup was not hidden and silent.' }
+        if (!$manifests[$profile].windowVisibleAtStartup -or !$manifests[$profile].audioMutedAtStartup) { throw 'Startup was not visible and muted.' }
         if ($NewGame) {
             & $debug -Profile $profile -Slot $slots[$profile] -NewGame | Out-Host
             & $debug -Profile $profile -Save | Out-Host

@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
 using BepInEx;
 using GlobalEnums;
 using UnityEngine;
@@ -13,27 +12,6 @@ namespace SilkConnect;
 public sealed class ProbePlugin : BaseUnityPlugin
 {
     private const int SilentTargetFps = 60;
-    private const int SwHide = 0;
-
-    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindowVisible(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-    [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentProcessId();
-
-    private static uint currentPid;
-    private float nextWindowHideCheck;
     private GameManager? manager;
     private HeroController? hero;
     private Visit? currentVisit;
@@ -45,16 +23,23 @@ public sealed class ProbePlugin : BaseUnityPlugin
     private bool? lastReady;
     private bool observing;
     private bool silent;
+    private bool testAudioControl;
+    private bool roomTestAudio;
+    private bool userAudioEnabled;
+    private KeyCode audioToggleKey = KeyCode.None;
+    private float audioToastUntil;
+    private GUIStyle? audioToastStyle;
     private DeferredNativeGc? deferredGc;
     private PerformanceTrace.Scope frameTrace;
     private string performanceTracePath = "";
     private bool traceExported;
-    private bool roomTestAudio;
 
     internal static ProbePlugin? Instance { get; private set; }
     internal int CurrentVisitNumber => currentVisit?.Number ?? 0;
     internal string CurrentSceneName => currentVisit?.Scene ?? "";
     internal int? CurrentSlot => ActiveSlot();
+    internal bool UserAudioEnabled => userAudioEnabled;
+    internal string AudioToggleKeyName => testAudioControl ? audioToggleKey.ToString() : "None";
 
     private void Awake()
     {
@@ -84,53 +69,86 @@ public sealed class ProbePlugin : BaseUnityPlugin
                 "Maximum wait before the native safety fallback if no safe transition arrives.").Value;
             deferredGc = DeferredNativeGc.Install(this, message => Logger.LogInfo(message), headroomMiB, fallbackAfterSeconds);
         }
-        silent = TestRuntime.IsDebugWarp && TestRuntime.IsSilent;
+        silent = (TestRuntime.IsDebugWarp || TestRuntime.IsRoomTest) && TestRuntime.IsSilent;
         roomTestAudio = TestRuntime.IsRoomTest && TestRuntime.HasArgument("--silkconnect-room-test-audio");
-        if (silent)
+        bool envMuted = string.Equals(Environment.GetEnvironmentVariable("SILKCONNECT_MUTE_AUDIO"), "1", StringComparison.Ordinal);
+        testAudioControl = silent || TestRuntime.IsDebugWarp || TestRuntime.IsRoomTest || envMuted;
+        if (testAudioControl)
         {
-            currentPid = Application.platform == RuntimePlatform.WindowsPlayer ? GetCurrentProcessId() : 0;
-            EnforceSilentRuntime(forceHideWindow: true);
+            audioToggleKey = ResolveAudioToggleKey();
+            userAudioEnabled = roomTestAudio;
+            EnforceTestRuntime();
             // The native first-run language prompt reads this profile-local PlayerPrefs key.
-            PlayerPrefs.SetInt("GameLangSet", 1);
-            Emit("debug.silent", $"batch={Flag(Application.isBatchMode)} muted={Flag(AudioListener.volume == 0)} " +
-                 $"vSync={QualitySettings.vSyncCount} targetFps={Application.targetFrameRate} graphics={SystemInfo.graphicsDeviceType}");
+            if (silent || TestRuntime.IsDebugWarp || TestRuntime.IsRoomTest)
+                PlayerPrefs.SetInt("GameLangSet", 1);
+            Emit("debug.silent", $"visible=true batch={Flag(Application.isBatchMode)} muted={Flag(AudioListener.volume == 0)} " +
+                 $"audioToggleKey={audioToggleKey} vSync={QualitySettings.vSyncCount} targetFps={Application.targetFrameRate} " +
+                 $"graphics={SystemInfo.graphicsDeviceType}");
         }
     }
 
-    private void EnforceSilentRuntime(bool forceHideWindow = false)
+    private KeyCode ResolveAudioToggleKey()
+    {
+        var configured = Config.Bind("TestRuntime", "AudioToggleKey", KeyCode.F7,
+            "Hotkey to toggle audio when this focused isolated test game window is active.").Value;
+        string? arg = TestRuntime.GetArgumentValue("--silkconnect-audio-toggle-key");
+        if (!string.IsNullOrWhiteSpace(arg) && Enum.TryParse(arg, true, out KeyCode parsed))
+            return parsed;
+        return configured;
+    }
+
+    private void EnforceTestRuntime()
     {
         if (!Application.runInBackground)
             Application.runInBackground = true;
-        // Unity ignores targetFrameRate while vSyncCount > 0, and hidden windows skip D3D VSync.
-        if (QualitySettings.vSyncCount != 0)
-            QualitySettings.vSyncCount = 0;
-        if (Application.targetFrameRate != SilentTargetFps)
-            Application.targetFrameRate = SilentTargetFps;
-        if (!roomTestAudio && AudioListener.volume != 0)
-            AudioListener.volume = 0;
-        if (currentPid != 0 && (forceHideWindow || Time.unscaledTime >= nextWindowHideCheck))
+        // Keep test windows smooth and deterministic without pinning GPU at uncapped refresh rates.
+        if (silent || TestRuntime.IsRoomTest)
         {
-            nextWindowHideCheck = Time.unscaledTime + 0.5f;
-            HideVisibleProcessWindows();
+            if (QualitySettings.vSyncCount != 0)
+                QualitySettings.vSyncCount = 0;
+            if (Application.targetFrameRate != SilentTargetFps)
+                Application.targetFrameRate = SilentTargetFps;
         }
+        float desiredVolume = userAudioEnabled ? 1f : 0f;
+        if (!Mathf.Approximately(AudioListener.volume, desiredVolume))
+            AudioListener.volume = desiredVolume;
     }
 
-    private static void HideVisibleProcessWindows()
+    private void TickTestAudioToggle()
     {
-        try
+        if (!testAudioControl || audioToggleKey == KeyCode.None || !Application.isFocused)
+            return;
+        if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
+            Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) ||
+            Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+            return;
+        if (!Input.GetKeyDown(audioToggleKey))
+            return;
+
+        userAudioEnabled = !userAudioEnabled;
+        AudioListener.volume = userAudioEnabled ? 1f : 0f;
+        if (userAudioEnabled && (manager == null || !manager.isPaused))
+            AudioListener.pause = false;
+        audioToastUntil = Time.unscaledTime + 2.5f;
+        Emit("debug.audioToggle", $"enabled={Flag(userAudioEnabled)} volume={AudioListener.volume:F2} focused=true key={audioToggleKey}");
+    }
+
+    private void OnGUI()
+    {
+        if (!testAudioControl || Time.unscaledTime >= audioToastUntil)
+            return;
+        audioToastStyle ??= new GUIStyle(GUI.skin.box)
         {
-            EnumWindows((hWnd, _) =>
-            {
-                if (IsWindowVisible(hWnd))
-                {
-                    GetWindowThreadProcessId(hWnd, out uint pid);
-                    if (pid == currentPid)
-                        ShowWindow(hWnd, SwHide);
-                }
-                return true;
-            }, IntPtr.Zero);
-        }
-        catch { }
+            fontSize = 14,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter
+        };
+        audioToastStyle.normal.textColor = userAudioEnabled ? new Color(0.55f, 1f, 0.65f) : new Color(1f, 0.82f, 0.45f);
+        string text = userAudioEnabled
+            ? $"[{audioToggleKey}] Test Audio: ON (Focused Window)"
+            : $"[{audioToggleKey}] Test Audio: MUTED";
+        float width = 320f;
+        GUI.Box(new Rect((Screen.width - width) * 0.5f, 14f, width, 30f), text, audioToastStyle);
     }
 
     private void OnEnable()
@@ -154,8 +172,8 @@ public sealed class ProbePlugin : BaseUnityPlugin
         try
         {
             TestRuntime.LateUpdateFrame(currentVisit?.Number ?? 0, currentVisit?.Scene ?? "", ActiveSlot());
-            if (silent)
-                EnforceSilentRuntime();
+            if (testAudioControl)
+                EnforceTestRuntime();
         }
         finally { trace.End(always: true); }
     }
@@ -163,6 +181,7 @@ public sealed class ProbePlugin : BaseUnityPlugin
     private void Update()
     {
         frameTrace = PerformanceTrace.BeginFrame();
+        TickTestAudioToggle();
         bool sampleDue = Time.unscaledTime >= nextSample;
         if (sampleDue) RefreshBindings();
 

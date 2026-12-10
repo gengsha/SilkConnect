@@ -99,6 +99,16 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(!RoomReceivePolicy.TryState(1, motion, out _, out _, out _), "native checkpoint remains reliable deferred work");
         motion.ClearNative(); motion.Presentation = "visual edge";
         Expect(!RoomReceivePolicy.TryState(1, motion, out _, out _, out _), "visual payload cannot be erased by motion-only state");
+        var worldVisual = new CombatPacket { Kind = CombatKind.WorldVisual, Session = "s", Visit = 7, Epoch = 4, Entity = 42, Revision = 11, Presentation = "visual" };
+        Expect(RoomReceivePolicy.TryState(1, worldVisual, out var worldVisualKey, out var visualSeq, out var visualPresence, out var isVisual) &&
+            visualSeq == 11 && !visualPresence && isVisual && !worldVisualKey.Equals(motionKey),
+            "WorldVisual coalesces independently from WorldPose without clogging reliable FIFO");
+        var encMotion = new CombatPacket { Kind = CombatKind.EncounterPose, Session = "s", Visit = 7, Epoch = 4, EncounterId = 127, Attempt = 1, Entity = 1, Revision = 12 };
+        var encVisual = new CombatPacket { Kind = CombatKind.EncounterPose, Session = "s", Visit = 7, Epoch = 4, EncounterId = 127, Attempt = 1, Entity = 1, Revision = 13, Presentation = "visual" };
+        Expect(RoomReceivePolicy.TryState(1, encMotion, out var encMotionKey, out _, out _, out var encMotionVisual) && !encMotionVisual &&
+            RoomReceivePolicy.TryState(1, encVisual, out var encVisualKey, out var encVisualSeq, out _, out var encVisualFlag) &&
+            encVisualSeq == 13 && encVisualFlag && !encMotionKey.Equals(encVisualKey),
+            "EncounterPose with presentation coalesces on a distinct visual stream from motion-only EncounterPose");
         motion.Kind = CombatKind.PlayerPresentation; motion.Attacker = 2; motion.AttackerConnection = 11;
         Expect(RoomReceivePolicy.TryState(1, motion, out var playerKey, out _, out _), "complete player animation can be replaced");
         motion.AttackerConnection = 12;
@@ -333,7 +343,18 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
     }),
     ("BossOutcomeRules", Expect =>
     {
-        // All 4 external corpsePrefab H5 Bosses map to local corpse spawning (Clover_10 includes Dancer B cleanup).
+        const string bellBeast = "$scene:Bone_05_boss/Boss Scene[0]/Bone Beast[0]";
+        const string moorwing = "$scene:Greymoor_08_boss/Vampire Gnat Scene[0]/Vampire Gnat[0]";
+        Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Bone_05", bellBeast, out var bellCompanion) && bellCompanion == null &&
+            !BossOutcomeRules.TryGetLocalCorpseAftermath("Bone_05_boss", bellBeast, out _),
+            "Bell Beast's additive actor resolves in its owning room");
+        Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Greymoor_08", moorwing, out var moorCompanion) && moorCompanion == null &&
+            !BossOutcomeRules.TryGetLocalCorpseAftermath("Bone_05", moorwing, out _),
+            "Moorwing's additive actor resolves only in Greymoor_08");
+        Expect(BossOutcomeRules.ShouldRelayAftermathEvent("Greymoor_08", "VAMPIRE GNAT END") &&
+            !BossOutcomeRules.ShouldRelayAftermathEvent("Bone_05", "VAMPIRE GNAT END"),
+            "Moorwing's gate fallback stays in Greymoor_08");
+        // Clover_10 includes Dancer B cleanup.
         Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]", out var companion) &&
             companion == "Boss Scene[0]/Dancer Control[0]/Dancer B[0]",
             "Clover Dancers spawns local Corpse Green Prince and hides Dancer B");

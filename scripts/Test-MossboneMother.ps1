@@ -8,6 +8,8 @@ param(
     [switch]$NewGame,
     [switch]$Handoff,
     [switch]$BossRanking,
+    [switch]$VerifyRoars,
+    [switch]$UsePrebuilt,
     [int]$Port = 27166
 )
 $ErrorActionPreference='Stop'
@@ -55,6 +57,56 @@ function Wait-Ranking([string]$profile) {
         Start-Sleep -Milliseconds 250
     } while ([DateTime]::UtcNow -lt $deadline)
     throw "Missing the final 120 HP split on ${profile}. Last ranking: $($latest.Line)"
+}
+if ($VerifyRoars) {
+    if ($HostSlot -ne 1 -or $GuestSlot -ne 2 -or $GuestFirst -or $NewGame -or $Handoff -or $BossRanking) {
+        throw 'The isolated roar check uses Host slot 1 and Guest slot 2 with fixture saves.'
+    }
+    . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
+    $profiles = @($HostProfile, $GuestProfile)
+    $fixtures = @('host-default.dat', 'guest-default.dat' | ForEach-Object { Join-Path $PSScriptRoot "../artifacts/fixtures/$_" })
+    $fixture = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../examples/debug-room-state.json') | ConvertFrom-Json
+    $fixture.cheats.invincible = $true
+    try {
+        $case = Initialize-RoomTestCase $profiles $fixtures $Port 'native-mossbone-roars' $fixture $false $started `
+            -SkipBuild ([bool]$UsePrebuilt) -SequentialJoin $true
+        for ($side = 0; $side -lt 2; $side++) {
+            $run = $case.Runs[$side].Data
+            $entry = Invoke-RoomRpc $run 'legacy' @{target='Tut_03'; argument='right1'; fromScene='Tut_01'; slot=$side+1} 40
+            $ready = Invoke-RoomRpc $run 'wait.until' @{timeoutMs=12000; scene='Tut_03'; ready=$true; roomReady=$true} 17
+            $entry | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath (Join-Path $case.CaseDirs[$side] 'native-entry.json')
+            if (!$ready.data.matched) { throw "Side $side did not enter the native Mossbone Mother scene." }
+        }
+        for ($side = 0; $side -lt 2; $side++) {
+            $null = Invoke-RoomRpc $case.Runs[$side].Data 'legacy' @{target='@combat-approach-mother'; slot=$side+1}
+        }
+        $pattern = '\[boss-cue\] roar (?:send|replay) state=(?<state>.+?) event=(?<event>START|BURST|END) sequence=(?<sequence>\d+)(?: emitterState=(?<emitter>.*))?'
+        $deadline = [DateTime]::UtcNow.AddSeconds(18)
+        do {
+            $events = @(for ($side = 0; $side -lt 2; $side++) {
+                $liveLog = $case.Runs[$side].Data.liveBepInExLog
+                $roars = @(Select-String -LiteralPath $liveLog -Pattern $pattern | Where-Object { $_.LineNumber -gt $case.LogOffsets[$liveLog] } |
+                    ForEach-Object {
+                        $groups = $_.Matches[0].Groups
+                        [pscustomobject]@{state=$groups['state'].Value; event=$groups['event'].Value;
+                            sequence=[uint32]$groups['sequence'].Value; emitter=$groups['emitter'].Value}
+                    })
+                ,$roars
+            })
+            $start = $events[0] | Where-Object { $_.state -cin @('Roar', 'Roar 2') -and $_.event -ceq 'START' }
+            $stop = $events[0] | Where-Object { $_.state -ceq 'Roar End' -and $_.event -ceq 'END' } | Select-Object -First 1
+            $guestStart = $events[1] | Where-Object { $_.sequence -in $start.sequence -and $_.emitter -cmatch '^(Emit|Re Start)' }
+            $guestEnd = $events[1] | Where-Object { $_.sequence -eq $stop.sequence -and $_.event -ceq 'END' -and $_.emitter -ceq 'Final Burst' }
+            if ($guestStart -and $guestEnd) { break }
+            Start-Sleep -Milliseconds 250
+        } while ([DateTime]::UtcNow -lt $deadline)
+        for ($side = 0; $side -lt 2; $side++) {
+            ConvertTo-Json -InputObject $events[$side] | Set-Content -LiteralPath (Join-Path $case.CaseDirs[$side] 'native-roars.json')
+        }
+        if (!$guestStart -or !$guestEnd) { throw "Mossbone Mother did not replay its native start and explicit Roar End. $($case.CaseDirs -join ', ')" }
+        Write-Host "Verified the guest's native Mossbone Mother roar and explicit Roar End. $($case.CaseDirs -join ', ')"
+    } finally { Stop-RoomTestClients $started }
+    return
 }
 try {
     foreach($profile in $HostProfile,$GuestProfile) {

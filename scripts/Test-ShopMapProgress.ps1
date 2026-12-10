@@ -24,7 +24,7 @@ function Open-Save([string]$profile, [int]$slot) {
     $manifest = $line.Substring('Run manifest: '.Length)
     $run = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
     $runs[$profile] = $run
-    if (!$run.storageVerified -or !$run.windowHiddenAtStartup -or !$run.audioMutedAtStartup) { throw "Isolation failed for $profile." }
+    if (!$run.storageVerified -or !$run.windowVisibleAtStartup -or !$run.audioMutedAtStartup) { throw "Isolation failed for $profile." }
     & $probe -Profile $profile -Slot $slot -Load | Out-Host
 }
 

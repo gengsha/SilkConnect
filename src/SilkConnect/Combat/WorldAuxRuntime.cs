@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using HutongGames.PlayMaker;
+using HutongGames.PlayMaker.Actions;
 using Newtonsoft.Json.Linq;
 using SilkConnect.Progress;
 using SilkConnect.Room;
@@ -31,6 +32,8 @@ internal sealed class WorldAuxRuntime
     private readonly Dictionary<GameObject, PersistentEnemyItemDrop> persistentSources = new();
     private readonly Dictionary<string, WorldAuxPacket> grants = new(StringComparer.Ordinal);
     private readonly Dictionary<byte, WorldAuxPacket> pendingOutcomes = new();
+    private readonly Dictionary<byte, WorldAuxPacket> pendingAudioCues = new();
+    private WorldAuxPacket? bellDeathSource;
     private readonly Dictionary<string, WorldAuxPacket> receivedOutcomes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, float> outcomeRetry = new(StringComparer.Ordinal);
     private readonly HashSet<string> appliedOutcomes = new(StringComparer.Ordinal);
@@ -75,7 +78,7 @@ internal sealed class WorldAuxRuntime
             AccessTools.Method(typeof(HealthManager), "SpawnItemDrop") })
             harmony.Patch(method, prefix: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(BeginDrop)),
                 finalizer: new HarmonyMethod(typeof(WorldAuxRuntime), nameof(EndDrop)));
-        BossCueSync.Install(harmony, Send);
+        BossCueSync.Install(harmony, Send, log);
         BossOutcomeSync.Install(harmony, Send, log);
         BossStageSync.Install(harmony, Send, log);
     }
@@ -87,17 +90,35 @@ internal sealed class WorldAuxRuntime
     }
     private static void EndDrop((Component? Source, PersistentEnemyItemDrop? Persistent) __state)
     { dropSource = __state.Source; persistentDropSource = __state.Persistent; }
-private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
+    private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
     {
+        if (__0 != null)
+        {
+            if (__0.Name is "Disable As Opens?" or "Spotlight Scan" or "Appear Antic" or "Quick Entrance 2" or "Quick Entrance 3")
+                NativeStageSync.ObserveStateEntry(__instance, __0);
+            else if (CogDancerStage.IsPendulumState(__0.Name)) CogDancerStage.ObservePendulumState(__instance, __0);
+            else if (__0.Name is "Challenge Cam" or "Title Up") SilkMotherIntro.ObserveStateEntry(__instance, __0);
+            else if (__0.Name is "Web Appear" or "Cancel") SilkMotherWeb.ObserveStateEntry(__instance, __0);
+            else if (__0.Name is "Set Attack" or "Set Attack Long" or "Idle" or "Death Slashes Up" or "Death Slashes Up E" or "Death Start" or "Death Start E")
+                SilkMotherPresentation.ObserveStateEntry(__instance, __0.Name);
+        }
         if (__instance.Owner is PlayMakerFSM owner && __0 != null && active is { } self &&
             NativeOutcomeCatalog.ForSource(owner.gameObject.scene.name, CombatSceneObjects.PathOf(owner.transform), owner.FsmName, __0.Name) is { } outcome)
         {
             if (WorldCombat.TryAuxiliaryContext(owner.gameObject, out var packet))
             {
-                self.pendingOutcomes[outcome.Id] = packet;
+                self.bellDeathSource = packet;
                 self.log($"[world-outcome] observed id={outcome.Id} scene={owner.gameObject.scene.name} path={CombatSceneObjects.PathOf(owner.transform)} state={__0.Name}");
             }
             else self.log($"[world-outcome] observed-without-context id={outcome.Id} scene={owner.gameObject.scene.name} path={CombatSceneObjects.PathOf(owner.transform)} state={__0.Name}");
+        }
+        if (__instance.Owner is PlayMakerFSM corpse && corpse.FsmName == "Death" && __0?.Name == "End" &&
+            corpse.gameObject.name is "Bone Beast Corpse" or "Bone Beast Corpse(Clone)" &&
+            active is { bellDeathSource: { } armed } runtime && armed.Visit == runtime.room.CurrentVisit &&
+            WorldCombat.RefreshAuxiliary(armed, requireAuthority: true))
+        {
+            runtime.pendingOutcomes[NativeOutcomeCatalog.BellBeast] = armed;
+            runtime.bellDeathSource = null;
         }
     }
     private static bool IsNativeCollectable(PlayMakerFSM machine, out string marker)
@@ -159,7 +180,9 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
     }
     internal static void ObserveVisual(GameObject obj, GameObject source, WorldCombat runtime)
     {
-        if (restoring || active is not { } self || obj == null || source == null || self.objects.ContainsKey(obj) || self.entities.Count >= 256) return;
+        if (restoring || active is not { } self || obj == null || source == null) return;
+        if (BossCueSync.IsCogExtraRoar(source, obj) || BossCueSync.TryPublishCogDeathEffect(source, obj)) return;
+        if (self.objects.ContainsKey(obj) || self.entities.Count >= 256) return;
         // Outside boss scopes, skip tracking pure transient visual VFX when nobody else is in the scene,
         // and cap non-boss VFX slots so ordinary enemy hit dust cannot flood the 256-entity cap.
         bool bossContext = runtime.IsBossOrBellContext;
@@ -169,6 +192,27 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
             obj.GetComponentInChildren<Renderer>(true) == null ||
             !WorldCombat.TryAuxiliaryContext(source, runtime, out var context)) return;
         self.Track(obj, context, null);
+    }
+    internal static void ObserveVisualRecycle(GameObject obj)
+    {
+        if (restoring || active is not { } self) return;
+        if (!self.objects.TryGetValue(obj, out var entity) ||
+            entity.Replica || entity.Collected || !IsTransientVisual(entity.Packet) ||
+            !WorldCombat.RefreshAuxiliary(entity.Packet, requireAuthority: true)) return;
+        // The pool can check this slot out again before the next inactive-state sample.
+        self.Retire(entity);
+    }
+    private static bool IsTransientVisual(WorldAuxPacket packet) => packet.Item.Length == 0 && packet.Persistence.Length == 0;
+    private void Retire(Entity entity)
+    {
+        var packet = entity.Packet;
+        packet.Kind = WorldAuxKind.Retire;
+        packet.Sequence++;
+        Send(packet);
+        entity.Collected = true;
+        if (!IsTransientVisual(packet)) return;
+        if (entity.Object is { } obj) objects.Remove(obj);
+        entities.Remove(packet.Id);
     }
     private bool TryTrackPickup(CollectableItemPickup pickup, Component source)
     {
@@ -237,11 +281,18 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
             BossCueSync.Reset();
             BossOutcomeSync.Reset();
             BossStageSync.Reset();
-            entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear(); persistentSources.Clear(); receivedOutcomes.Clear(); order.Clear();
+            entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear();
+            persistentSources.Clear(); receivedOutcomes.Clear(); order.Clear();
             prefabIndex.Clear(); prefabIndexBuilt = false; nextPrefabScan = 0; nativeCollectablesDirty = true; visit = room.CurrentVisit;
+        }
+        if (TestRuntime.IsRoomTest)
+        {
+            BossCueSync.SampleCogRoar();
+            CogDancerStage.SampleMotion(log);
         }
         if (Time.unscaledTime < nextTick) return;
         nextTick = Time.unscaledTime + .1f;
+        ReplayPendingAudioCues();
         ScanNativeCollectables(runtime);
         int count = pickups.Count;
         while (count-- > 0 && pickups.TryDequeue(out var entry))
@@ -269,7 +320,7 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
             if (!WorldCombat.RefreshAuxiliary(p, requireAuthority: true)) continue;
             if (entity.Object == null || !entity.Object.activeInHierarchy)
             {
-                p.Kind = WorldAuxKind.Retire; p.Sequence++; Send(p); entity.Collected = true; continue;
+                Retire(entity); continue;
             }
             var oldX = p.X; var oldY = p.Y;
             Capture(entity, force: Time.unscaledTime >= entity.Repair);
@@ -278,6 +329,10 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
             if (repair || Math.Abs(oldX - p.X) > .01f || Math.Abs(oldY - p.Y) > .01f)
             { p.Kind = repair ? WorldAuxKind.Spawn : WorldAuxKind.Frame; p.Sequence++; Send(p); if (repair) entity.Repair = Time.unscaledTime + 1f; }
         }
+        BossCueSync.Tick();
+        SilkMotherIntro.Tick();
+        SilkMotherPresentation.RefreshAftermathAvatars(room, log);
+        BossOutcomeSync.RetryLocalCorpses();
         PublishOutcomes();
         ApplyReceivedOutcomes(data);
         ApplyGrants(manager, data);
@@ -288,8 +343,16 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
         if (!packet.Valid || packet.Visit != room.CurrentVisit) return;
         if (packet.Kind == WorldAuxKind.SceneCue)
         {
+            if (packet.Outcome is BossCueSync.CueMusic or BossCueSync.CueSnapshot or BossCueSync.CueAtmos)
+            {
+                ReceiveAudioCue(packet);
+                return;
+            }
             if (packet.Scene == SceneManager.GetActiveScene().name && WorldCombat.AuxiliaryEpochValid(packet))
-                BossCueSync.Replay(packet);
+            {
+                if (packet.Outcome == SpineFloaterVolley.Cue) WorldCombat.ReceiveSpineVolley(packet);
+                else BossCueSync.Replay(packet);
+            }
             return;
         }
         if (packet.Kind == WorldAuxKind.JournalAward)
@@ -356,11 +419,49 @@ private static void ObserveNativeOutcome(Fsm __instance, FsmState __0)
         }
         if (packet.Kind == WorldAuxKind.Retire)
         {
-            entity.Collected = true; if (entity.Object != null) entity.Object.SetActive(false); return;
+            entity.Collected = true;
+            if (entity.Object != null) entity.Object.SetActive(false);
+            if (IsTransientVisual(packet))
+            {
+                if (entity.Object != null) Object.Destroy(entity.Object);
+                entities.Remove(packet.Id); // WorldAuxOrder retains the terminal sequence.
+            }
+            return;
         }
         if (entity.Object == null) CreateReplica(entity);
         ApplyVisual(entity);
     }
+
+    private void ReceiveAudioCue(WorldAuxPacket packet)
+    {
+        if (packet.Scene == SceneManager.GetActiveScene().name && WorldCombat.AuxiliaryEpochValid(packet) && BossCueSync.Replay(packet))
+        {
+            if (pendingAudioCues.TryGetValue(packet.Outcome, out var pending) && pending.Sequence <= packet.Sequence)
+                pendingAudioCues.Remove(packet.Outcome);
+            return;
+        }
+        if (pendingAudioCues.TryGetValue(packet.Outcome, out var prior) && prior.Sequence > packet.Sequence) return;
+        pendingAudioCues[packet.Outcome] = packet.Copy();
+        if (TestRuntime.IsRoomTest)
+            log($"[audio-state] deferred subtype={packet.Outcome} cue={packet.Prefab} scene={packet.Scene} active={SceneManager.GetActiveScene().name} visit={packet.Visit}");
+    }
+
+    private void ReplayPendingAudioCues()
+    {
+        string activeScene = SceneManager.GetActiveScene().name;
+        foreach (var pair in pendingAudioCues.ToArray())
+        {
+            var packet = pair.Value;
+            if (packet.Session != room.SessionId || packet.Visit != room.CurrentVisit)
+            {
+                pendingAudioCues.Remove(pair.Key);
+                continue;
+            }
+            if (packet.Scene != activeScene || !WorldCombat.AuxiliaryEpochValid(packet) || !BossCueSync.Replay(packet)) continue;
+            pendingAudioCues.Remove(pair.Key);
+        }
+    }
+
     private GameObject? FindUnambiguousPrefab(string name)
     {
         if (prefabIndex.TryGetValue(name, out var entry))
@@ -489,7 +590,8 @@ private void PublishOutcomes()
             if (appliedOutcomes.Contains(pair.Key)) { receivedOutcomes.Remove(pair.Key); continue; }
             var packet = pair.Value;
             var outcome = NativeOutcomeCatalog.ById(packet.Outcome);
-            if (outcome == null || SceneManager.GetActiveScene().name != outcome.Scene) continue;
+            if (outcome == null || SceneManager.GetActiveScene().name != outcome.Scene ||
+                outcome.Id == NativeOutcomeCatalog.BellBeast && BossOutcomeSync.BellEndingInProgress) continue;
             if (PlayerData.instance != null && PlayerData.instance.GetBool(outcome.CompletionFlag))
             { appliedOutcomes.Add(pair.Key); receivedOutcomes.Remove(pair.Key); continue; }
             var targetScene = SceneManager.GetSceneByName(outcome.TargetScene);
@@ -609,9 +711,13 @@ private void ApplyNativeCollects()
         foreach (var entity in entities.Values) if (entity.Replica && !entity.NativeCollect && entity.Object != null) Object.Destroy(entity.Object);
         ClearVisualTemplates();
         BossCueSync.Reset();
+        BossCueSync.ClearPendingAudioStates();
         BossOutcomeSync.Reset();
         BossStageSync.Reset();
-        entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear(); persistentSources.Clear(); grants.Clear(); pendingOutcomes.Clear();
+        entities.Clear(); objects.Clear(); pickups.Clear(); pickupSources.Clear();
+        persistentSources.Clear(); grants.Clear(); pendingOutcomes.Clear();
+        pendingAudioCues.Clear();
+        bellDeathSource = null;
         receivedOutcomes.Clear(); outcomeRetry.Clear(); appliedOutcomes.Clear(); appliedNativeCollects.Clear(); order.Clear(); sourceSequences.Clear();
         prefabIndex.Clear(); prefabIndexBuilt = false; nextPrefabScan = 0; nativeCollectablesDirty = true;
         save = null; slot = visit = 0; session = "";

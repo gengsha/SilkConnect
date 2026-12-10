@@ -55,7 +55,7 @@ internal static class NativeChildOwnership
         (DetachedOwner(child) ?? child).GetComponentInParent<HealthManager>(true);
     internal static void BeforeParentChange(Transform child)
     {
-        if (child == null || Room.RoomPlugin.Client?.IsConnected != true) return;
+        if (child == null || SpineFloaterVolley.IsSpine(child.name) || Room.RoomPlugin.Client?.IsConnected != true) return;
         // Preserve authored scene paths for pre-placed reward pickups (or their wrapper chunks)
         // before FlingSelf / SetParent(null) detaches them to scene root, even when there is no
         // ancestor HealthManager (e.g. Boss Scene Trobbio / Item Spawn / Item Chunk).
@@ -97,16 +97,19 @@ internal static class NativeChildOwnership
     }
     private static void Register(Transform root, Transform child)
     {
+        using var paths = TransformPath.ReadSnapshot();
         if (!graphs.TryGetValue(root, out var graph)) graphs.Add(root, graph = new Graph(root));
         if (WorldCombat.TryGetBoundIdentity(root.gameObject, out var runtime, out var ownerId, out var lifecycle))
         { graph.Runtime = runtime; graph.OwnerId = ownerId; graph.OwnerLifecycle = lifecycle; }
         string origin = graph.RootPath;
+        bool floater = SpineFloaterVolley.IsFloater(root.name);
         foreach (var item in child.GetComponentsInChildren<Transform>(true))
         {
             // Independent nested enemies/projectiles keep their own stream.
             bool nested = false;
             for (var current = item; current != root && current != null; current = current.parent)
-                if (current.GetComponent<HealthManager>() != null || WorldCombat.IsBoundRoot(current)) { nested = true; break; }
+                if ((current.GetComponent<HealthManager>() is { } health && !WorldCombat.IsActorHealthForRoot(root, health)) ||
+                    WorldCombat.IsBoundRoot(current) || floater && SpineFloaterVolley.IsSpine(current.name)) { nested = true; break; }
             if (nested) continue;
             if (links.TryGetValue(item, out var previous))
             {
@@ -122,8 +125,9 @@ internal static class NativeChildOwnership
     internal static IEnumerable<Transform> Nodes(Transform root)
     {
         var seen = new HashSet<Transform>();
+        bool floater = SpineFloaterVolley.IsFloater(root.name);
         foreach (var item in root.GetComponentsInChildren<Transform>(true))
-            if (seen.Add(item)) yield return item;
+            if ((!floater || !IsLocalSpinePart(item, root)) && seen.Add(item)) yield return item;
         if (!graphs.TryGetValue(root, out var graph)) yield break;
         foreach (var item in graph.Paths.Keys.ToArray())
         {
@@ -134,6 +138,13 @@ internal static class NativeChildOwnership
                 if (seen.Add(child)) yield return child;
         }
     }
+    internal static bool IsLocalSpinePart(Transform child, Transform? root = null)
+    {
+        for (var current = child; current != null && current != root; current = current.parent)
+            if (SpineFloaterVolley.IsSpine(current.name)) return true;
+        return false;
+    }
+
     // Attack contacts below an independently synchronized actor may be discarded
     // at promotion. They are not authority checkpoints of their own.
     internal static bool IsTransient(Transform root, Transform child)
@@ -141,7 +152,8 @@ internal static class NativeChildOwnership
         if (child == root) return false;
         for (var current = child; current != null && current != root; current = current.parent)
         {
-            if (current.GetComponent<HealthManager>() != null || WorldCombat.IsBoundRoot(current)) return false;
+            if ((current.GetComponent<HealthManager>() is { } health && !WorldCombat.IsActorHealthForRoot(root, health)) ||
+                    WorldCombat.IsBoundRoot(current)) return false;
             if (current.GetComponent<DamageHero>() != null) return true;
         }
         return false;

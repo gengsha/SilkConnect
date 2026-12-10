@@ -18,6 +18,10 @@ internal enum LocalAftermathAction : byte
 // teammate finishes their own Heart Death / Bind / NPC / Superjump sequence.
 internal static class BossOutcomeRules
 {
+    internal const string MoorwingEndEvent = "VAMPIRE GNAT END";
+    internal const string BellBeastPath = "$scene:Bone_05_boss/Boss Scene[0]/Bone Beast[0]";
+    internal const string SplinterQueenPath = "Boss Scene Parent[0]/Boss Scene[0]/Splinter Queen[0]";
+    internal const string MoorwingPath = "$scene:Greymoor_08_boss/Vampire Gnat Scene[0]/Vampire Gnat[0]";
     internal const string CradleClearEffectsEvent = "CLEAR EFFECTS";
     internal const string FirstWeaverSpireNpcEvent = "SPIRE NPC ACTIVATE";
     internal const string FirstWeaverBattleEndEvent = "BATTLE END";
@@ -57,6 +61,7 @@ internal static class BossOutcomeRules
 
     internal static readonly string[] ScopedAftermathEvents =
     {
+        MoorwingEndEvent,
         CradleClearEffectsEvent,
         FirstWeaverSpireNpcEvent,
         FirstWeaverBattleEndEvent,
@@ -69,11 +74,17 @@ internal static class BossOutcomeRules
 
     private static readonly Dictionary<(string Scene, string Path), string?> LocalCorpseBosses = new()
     {
+        [("Bone_05", BellBeastPath)] = null,
+        [("Greymoor_08", MoorwingPath)] = null,
+        [("Shellwood_18", SplinterQueenPath)] = null,
         [("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]")] = "Boss Scene[0]/Dancer Control[0]/Dancer B[0]",
         [("Shellwood_11b_memory", "Boss Scene[0]/Flower Queen Boss[0]")] = null,
         [("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]")] = null,
         [("Song_Tower_01", "Boss Scene[0]/Lace Boss2 New[0]")] = null
     };
+
+    internal static bool PlaysOpeningDeathEffectsWithCorpse(string scene, string path) =>
+        (scene, path) is ("Bone_05", BellBeastPath) or ("Shellwood_18", SplinterQueenPath);
 
     internal static bool TryGetLocalCorpseAftermath(string scene, string objectPath, out string? companionPath)
     {
@@ -102,6 +113,8 @@ internal static class BossOutcomeRules
                 return false;
             return true;
         }
+        if (eventName == MoorwingEndEvent)
+            return string.Equals(scene, "Greymoor_08", StringComparison.OrdinalIgnoreCase);
         if (eventName == CradleClearEffectsEvent)
             return string.Equals(scene, "Cradle_03", StringComparison.OrdinalIgnoreCase);
         if (eventName is FirstWeaverSpireNpcEvent or FirstWeaverBattleEndEvent)

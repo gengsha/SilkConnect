@@ -28,7 +28,7 @@ function Start-Profile([string]$profile, [int]$slot, [bool]$newGame = $false) {
     $line = $launch | Where-Object { $_ -like 'Run manifest: *' } | Select-Object -Last 1
     $run = Get-Content -LiteralPath $line.Substring('Run manifest: '.Length) -Raw | ConvertFrom-Json
     $runs[$profile] = $run
-    if (!$run.storageVerified -or !$run.windowHiddenAtStartup -or !$run.audioMutedAtStartup) { throw "Isolation failed for $profile." }
+    if (!$run.storageVerified -or !$run.windowVisibleAtStartup -or !$run.audioMutedAtStartup) { throw "Isolation failed for $profile." }
     if ($newGame) {
         if (Test-Path -LiteralPath (Join-Path $run.storage "default/user$slot.dat")) { throw "$profile/$slot must be empty." }
         & $debug -Profile $profile -Slot $slot -NewGame | Out-Host

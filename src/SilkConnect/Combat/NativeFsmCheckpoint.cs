@@ -156,7 +156,7 @@ internal static class NativeFsmCheckpoint
             if (encodedObjects != null && encodedObjects.TryGetValue(unity, out var cached)) return cached;
             var go = unity is GameObject item ? item : (unity as Component)?.gameObject;
             // Assets are immutable authored inputs, resolved by the local graph.
-            if (go == null || !go.scene.IsValid()) return null;
+            if (go == null || !go.scene.IsValid() || NativeChildOwnership.IsLocalSpinePart(go.transform)) return null;
             string? entityPath = WorldCombat.CheckpointPath(go.transform);
             if (go.scene.name == "DontDestroyOnLoad" && entityPath == null) return null;
             var reference = new JObject { ["object"] = entityPath ?? NativeChildOwnership.PathOf(go.transform),

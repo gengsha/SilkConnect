@@ -19,7 +19,7 @@ function Start-Profile([string]$profile, [int]$slot) {
     $manifest = $launch | Where-Object { $_ -like 'Run manifest: *' } | Select-Object -Last 1
     $runs[$profile] = Get-Content -LiteralPath $manifest.Substring('Run manifest: '.Length) -Raw | ConvertFrom-Json
     $run = $runs[$profile]
-    if (!$run.storageVerified -or !$run.windowHiddenAtStartup -or !$run.audioMutedAtStartup) { throw 'Profile checks failed.' }
+    if (!$run.storageVerified -or !$run.windowVisibleAtStartup -or !$run.audioMutedAtStartup) { throw 'Profile checks failed.' }
     & $debug -Profile $profile -Slot $slot -Load | Out-Host
 }
 

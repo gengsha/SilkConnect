@@ -547,10 +547,10 @@ public static class SilkConnectInstallerHardLink {
     $bepLog = Join-Path $smokeGame 'BepInEx\LogOutput.log'
     $launchPsi = New-Object Diagnostics.ProcessStartInfo
     $launchPsi.FileName = Join-Path $smokeGame 'Hollow Knight Silksong.exe'
-    $launchPsi.Arguments = '-screen-fullscreen 0 -screen-width 640 -screen-height 360 -popupwindow'
+    $launchPsi.Arguments = '-screen-fullscreen 0 -screen-width 1280 -screen-height 720'
     $launchPsi.WorkingDirectory = $smokeGame
     $launchPsi.UseShellExecute = $false
-    $launchPsi.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
+    $launchPsi.WindowStyle = [Diagnostics.ProcessWindowStyle]::Normal
     $launchPsi.EnvironmentVariables['SILKCONNECT_MUTE_AUDIO'] = '1'
     $gameProc = [Diagnostics.Process]::Start($launchPsi)
     try {
