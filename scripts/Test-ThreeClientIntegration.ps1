@@ -250,15 +250,17 @@ try {
     foreach ($id in @('ToolCompass', 'DriftersCloak', 'Clawline', 'BrokenSilkShot')) {
         [void](Wait-LogLine $Guest2Profile "\[progress\] committed slot=3 ids=(?:[^, ]+,)*$id(?:,|$)")
     }
-    # Drain the UI popups that are guaranteed for these item kinds. Drifter's Cloak is a native ability state and may be committed without a collectable popup; the final hasBrolly assertion below verifies its application.
+    # Drain the UI popups that are guaranteed for these item kinds. Drifter's Cloak
+    # is now an immediate native ability grant; the final hasBrolly assertion also
+    # verifies that all three clients received the ability.
     foreach ($id in @('BrokenSilkShot', 'ToolCompass', 'Clawline')) {
         [void](Wait-LogLine $Guest2Profile "\[progress\] popup slot=3 id=$id\b")
     }
 
     foreach ($entry in @(
         @{ name = 'Host';   p = $HostProfile;   s = 1; nativeBrolly = $true; eligibility = $false },
-        @{ name = 'Guest1'; p = $Guest1Profile; s = 2; nativeBrolly = $false; eligibility = $true },
-        @{ name = 'Guest2'; p = $Guest2Profile; s = 3; nativeBrolly = $false; eligibility = $true }
+        @{ name = 'Guest1'; p = $Guest1Profile; s = 2; nativeBrolly = $true; eligibility = $true },
+        @{ name = 'Guest2'; p = $Guest2Profile; s = 3; nativeBrolly = $true; eligibility = $true }
     )) {
         $state = Query-Scene $entry.p @{
             playerDataFields = @('hasBrolly', 'hasHarpoonDash')
@@ -266,7 +268,8 @@ try {
         }
         $pd = $state.playerData
         $inv = Get-Inventory $entry.p $entry.s
-        # Gated story abilities intentionally sync eligibility, not the native flag.
+        # Drifter's Cloak is an immediate shared ability; the native flag is
+        # independent of each player's local Brolly Get quest state.
         Assert-Eq "Case1.$($entry.name).hasBrolly" ([bool]$pd.hasBrolly) $entry.nativeBrolly
         Assert-Eq "Case1.$($entry.name).cloakEligibility" ([bool]$state.sceneBools[0].value) $entry.eligibility
         Assert-Eq "Case1.$($entry.name).hasHarpoonDash" ([bool]$pd.hasHarpoonDash) $true

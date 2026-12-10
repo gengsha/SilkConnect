@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -30,6 +31,9 @@ internal sealed class QuestProgress
     private readonly Func<ProgressId, bool> isRoomCompleted;
     private readonly Action<string> log;
     private readonly QuestSettlementQueue queue = new();
+    private sealed class BoardRevision { internal ulong Value; }
+    private readonly ConditionalWeakTable<QuestBoardInteractable, BoardRevision> refreshedBoards = new();
+    private ulong boardRevision;
     private readonly HashSet<(int Slot, ProgressId QuestId)> loggedConflicts = new();
 
     internal QuestProgress(Harmony harmony, Func<ProgressId, bool> isRoomCompleted, Action<string> log)
@@ -65,12 +69,33 @@ internal sealed class QuestProgress
             log("[progress] warning: FullQuestBase.TryEndQuest was not found for quest sync");
         }
 
+        harmony.Patch(AccessTools.PropertyGetter(typeof(FullQuestBase), nameof(FullQuestBase.CanComplete)),
+            postfix: new HarmonyMethod(typeof(QuestProgress), nameof(AfterCanComplete)));
+
+        if (BoardUpdateDisplay != null)
+        {
+            harmony.Patch(AccessTools.Method(typeof(QuestBoardInteractable), "Start"),
+                postfix: new HarmonyMethod(typeof(QuestProgress), nameof(AfterBoardStart)));
+            harmony.Patch(AccessTools.Method(typeof(QuestBoardInteractable), "OnStartDialogue"),
+                prefix: new HarmonyMethod(typeof(QuestProgress), nameof(BeforeBoardDialogue)));
+        }
+
         var takeDonateCurrency = AccessTools.Method(typeof(QuestBoardInteractable), "TakeDonateCurrency");
         if (takeDonateCurrency != null)
         {
             harmony.Patch(takeDonateCurrency,
                 prefix: new HarmonyMethod(typeof(QuestProgress), nameof(BeforeTakeDonateCurrency)));
         }
+    }
+
+    private static void AfterCanComplete(FullQuestBase __instance, ref bool __result)
+    {
+        if (__result || active is not { } self || __instance == null || __instance.name != "Brolly Get" ||
+            !__instance.IsAccepted || __instance.IsCompleted) return;
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Bone_East_Umbrella") return;
+        // Keep the native tailor sequence. A trusted room completion supplies
+        // the turn-in requirement while the local NPC still awards the cloak.
+        __result = self.isRoomCompleted(ProgressId.QuestBrollyGet);
     }
 
     private static void EnterQuestCallback() => callbackDepth++;
@@ -144,6 +169,8 @@ internal sealed class QuestProgress
         loggedConflicts.Clear();
     }
 
+    internal bool HasPending => queue.Count != 0;
+
     internal void OnRoomCompleted(ProgressId id)
     {
         if (!QuestCatalog.TryGetById(id, out var source) || source.Policy != QuestSyncPolicy.AcceptGatedSettle) return;
@@ -165,25 +192,22 @@ internal sealed class QuestProgress
         }
     }
 
-    internal void SyncRoomCompletions(int slot, ProgressLedger shared, PlayerData player, SceneData data)
+    internal bool NeedsRoomCompletionRetry(int slot, ProgressId id, PlayerData player, SceneData data)
     {
-        queue.ClearExceptSlot(slot);
-        var claims = shared.Claims.ToArray();
-        int queued = queue.EnqueueEligible(
-            slot,
-            claims,
-            source => ReadState(source, player, data),
-            name => ReadStateByName(name, player, data));
-        if (queued > 0)
-            log($"[progress] quest.queued trigger=sync slot={slot} count={queued}");
+        if (!QuestCatalog.TryGetById(id, out var source) || source.Policy != QuestSyncPolicy.AcceptGatedSettle) return false;
 
-        foreach (var id in claims)
+        var decision = Evaluate(source, isRoomCompleted(source.Id), player, data);
+        if (decision is QuestSettlementDecision.ReadyToSettle or QuestSettlementDecision.RecoverPartialEffects)
         {
-            if (!QuestCatalog.TryGetById(id, out var source) || source.Policy != QuestSyncPolicy.AcceptGatedSettle) continue;
-            var decision = Evaluate(source, true, player, data);
-            if (decision == QuestSettlementDecision.BlockedByBranchConflict && loggedConflicts.Add((slot, source.Id)))
-                log($"[progress] quest.conflict slot={slot} id={source.Id} quest=\"{source.Name}\" preserved=local");
+            if (queue.Enqueue(slot, source.Id))
+                log($"[progress] quest.queued trigger=progress slot={slot} id={source.Id} quest=\"{source.Name}\"");
+            return true;
         }
+
+        if (decision == QuestSettlementDecision.BlockedByPrerequisite) return true;
+        if (decision == QuestSettlementDecision.BlockedByBranchConflict && loggedConflicts.Add((slot, source.Id)))
+            log($"[progress] quest.conflict slot={slot} id={source.Id} quest=\"{source.Name}\" preserved=local");
+        return false;
     }
 
     internal bool TrySettleNext(
@@ -307,7 +331,7 @@ internal sealed class QuestProgress
             foreach (var flag in source.PostBoolFlags)
                 manager.SetPlayerDataBool(flag, true);
             RecordReceipt(data, source.EffectReceiptKey);
-            RefreshQuestBoards();
+            boardRevision++;
         }
 
         log($"[progress] quest.settled slot={slot} id={source.Id} quest=\"{source.Name}\" mode={decision} rewardGranted={rewardGranted} scene={scene}");
@@ -373,21 +397,24 @@ internal sealed class QuestProgress
         }
     }
 
-    private void RefreshQuestBoards()
+    private static void AfterBoardStart(QuestBoardInteractable __instance)
     {
-        if (BoardUpdateDisplay == null) return;
-        foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+        if (active is { } self)
+            self.refreshedBoards.GetOrCreateValue(__instance).Value = self.boardRevision;
+    }
+
+    private static void BeforeBoardDialogue(QuestBoardInteractable __instance)
+    {
+        if (active is not { } self || BoardUpdateDisplay == null || self.boardRevision == 0) return;
+        var refreshed = self.refreshedBoards.GetOrCreateValue(__instance);
+        if (refreshed.Value == self.boardRevision) return;
+        try
         {
-            foreach (var board in root.GetComponentsInChildren<QuestBoardInteractable>(true))
-            {
-                if (board == null || !board.isActiveAndEnabled) continue;
-                try { BoardUpdateDisplay.Invoke(board, null); }
-                catch (Exception error)
-                {
-                    log($"[progress] quest.boardRefreshFailed reason={error.GetBaseException().Message}");
-                }
-            }
+            BoardUpdateDisplay.Invoke(__instance, null);
+            refreshed.Value = self.boardRevision;
+            if (TestRuntime.IsRoomTest) self.log($"[progress] quest.boardRefreshed scene={__instance.gameObject.scene.name}");
         }
+        catch (Exception error) { self.log($"[progress] quest.boardRefreshFailed reason={error.GetBaseException().Message}"); }
     }
 
     private static QuestSettlementDecision Evaluate(QuestSource source, bool inRoomCompleted,

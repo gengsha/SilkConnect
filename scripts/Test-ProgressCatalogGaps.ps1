@@ -280,8 +280,8 @@ try {
     $report.checks.afterSpecialFlea = $guestAfterFlea.playerData
     if ($guestAfterFlea.playerData.CaravanLechSaved -ne $true) { throw 'Guest CaravanLechSaved was not set.' }
 
-    # --- 5. Gated Permanent Ability: DriftersCloak (hasBrolly -> eligibility receipt only) ---
-    Write-Host '=== Step 5: DriftersCloak (gated eligibility receipt, native flag untouched) ==='
+    # --- 5. Immediate shared ability: DriftersCloak (hasBrolly) ---
+    Write-Host '=== Step 5: DriftersCloak (immediate native ability grant) ==='
     Apply-State $HostProfile 1 @{ abilities = @{ "Drifter's Cloak" = $true } }
     [void](Wait-LogLine $HostProfile '\[progress\] ledger .*id=DriftersCloak$')
     [void](Wait-LogLine $GuestProfile '\[progress\] received id=DriftersCloak$')
@@ -290,8 +290,8 @@ try {
         playerDataFields = @('hasBrolly')
         sceneBools = @(@{ scene = 'SilkConnect'; id = 'Bone_East_Umbrella/DriftersCloakEligibility' })
     }
-    $report.checks.afterGatedAbility = $guestAfterBrolly
-    if ($guestAfterBrolly.playerData.hasBrolly -ne $false) { throw 'Guest hasBrolly must stay false until native grant.' }
+    $report.checks.afterSharedAbility = $guestAfterBrolly
+    if ($guestAfterBrolly.playerData.hasBrolly -ne $true) { throw 'Guest hasBrolly was not granted immediately.' }
     if ($guestAfterBrolly.sceneBools[0].value -ne $true) { throw 'Guest DriftersCloakEligibility receipt was not recorded.' }
 
     # The guest earns Needle Strike locally. The host's default policy must keep that out of the room ledger.
@@ -340,7 +340,7 @@ try {
         $guestRestartState.playerData.HasHallsMap -ne $true -or
         $guestRestartState.playerData.HasAbyssMap -ne $true -or
         $guestRestartState.playerData.CaravanLechSaved -ne $true -or
-        $guestRestartState.playerData.hasBrolly -ne $false -or
+        $guestRestartState.playerData.hasBrolly -ne $true -or
         $guestRestartState.sceneBools[0].value -ne $true) {
         throw "Restart persistence check failed: $($guestRestartState | ConvertTo-Json -Compress)"
     }

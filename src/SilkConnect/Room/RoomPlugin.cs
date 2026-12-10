@@ -1126,7 +1126,7 @@ internal sealed partial class RoomServer : ServerAddon
 
     private void ReceiveProgress(ushort id, ProgressPacket packet)
     {
-        if (!trustGuestProgress()) return;
+        if (!trustGuestProgress() && !ProgressCatalog.AllowsUntrustedGuestProgress(packet.Id)) return;
         lock (gate)
             if (entries.TryGetValue(id, out var entry)) MergeProgress(id, entry, packet);
     }

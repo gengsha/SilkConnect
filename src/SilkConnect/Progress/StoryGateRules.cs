@@ -221,7 +221,6 @@ internal static class StoryGateRules
     /// </summary>
     internal static readonly HashSet<string> ForbiddenDirectRemoteFlags = new(StringComparer.Ordinal)
     {
-        "hasBrolly",
         "hasChargeSlash",
         "hasNeedolinMemoryPowerup",
         "UnlockedFastTravelTeleport",

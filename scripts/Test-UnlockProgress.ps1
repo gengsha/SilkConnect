@@ -8,7 +8,9 @@ param(
     [switch]$ResumeHost,
     [switch]$Movement,
     [switch]$FreshSaves,
-    [switch]$GuestClingGrip
+    [switch]$GuestClingGrip,
+    [string]$OnlyId,
+    [switch]$UsePrebuilt
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,17 +19,41 @@ if ($FreshSaves -and $ResumeHost) { throw '-FreshSaves cannot be used with -Resu
 if ($GuestClingGrip -and (!$Movement -or $ResumeHost)) { throw '-GuestClingGrip requires -Movement without -ResumeHost.' }
 $start = Join-Path $PSScriptRoot 'Start-Debug.ps1'
 $debug = Join-Path $PSScriptRoot 'Invoke-DebugWarp.ps1'
+. (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
 $runs = @{}
-$sources = if ($Movement) { @(
+$availableSources = if ($Movement) { @(
     @{ id = 'SwiftStep'; scene = 'Bone_East_05'; gate = 'left1'; revisited = 'Ability Collected' }
     @{ id = 'ClingGrip'; scene = 'Shellwood_10'; gate = 'left1'; revisited = 'Ability Collected' }
 ) } else { @(
     @{ id = 'Silkspear'; scene = 'Mosstown_02'; gate = 'left1'; revisited = 'Ability Collected' }
     @{ id = 'CrestReaper'; scene = 'Greymoor_20c'; gate = 'left1'; revisited = 'Inactive'; canDeactivate = $true }
 ) }
+$sources = @(
+    if ($OnlyId) { $availableSources | Where-Object { $_.id -ceq $OnlyId } }
+    else { $availableSources }
+)
+if ($OnlyId -and $sources.Count -ne 1) { throw "Unknown unlock id '$OnlyId' for the selected test mode." }
+
+$prebuiltArgs = @{}
+if ($UsePrebuilt) {
+    $plugin = Join-Path $PSScriptRoot '../src/SilkConnect/bin/Release/netstandard2.1/SilkConnect.dll'
+    $harness = Join-Path $PSScriptRoot '../src/SilkConnect.TestHarness/bin/Release/netstandard2.1/SilkConnect.TestHarness.dll'
+    if (!(Test-Path -LiteralPath $plugin -PathType Leaf) -or !(Test-Path -LiteralPath $harness -PathType Leaf)) {
+        throw 'The selected Release plugin or test harness is missing.'
+    }
+    $prebuiltArgs.PrebuiltPluginSha256 = (Get-FileHash -LiteralPath $plugin).Hash
+    $prebuiltArgs.PrebuiltHarnessSha256 = (Get-FileHash -LiteralPath $harness).Hash
+}
 
 function Start-Profile([string]$profile, [int]$slot, [switch]$CreateSave) {
-    $launch = & $start -Profile $profile -RoomTest -Configuration Release -DebugMod:($profile -eq $GuestProfile)
+    $startArgs = @{
+        Profile = $profile
+        RoomTest = $true
+        Configuration = 'Release'
+        DebugMod = ($profile -eq $GuestProfile)
+    }
+    foreach ($entry in $prebuiltArgs.GetEnumerator()) { $startArgs[$entry.Key] = $entry.Value }
+    $launch = & $start @startArgs
     $launch | Out-Host
     $line = $launch | Where-Object { $_ -like 'Run manifest: *' } | Select-Object -Last 1
     $run = Get-Content -LiteralPath $line.Substring('Run manifest: '.Length) -Raw | ConvertFrom-Json
@@ -49,6 +75,10 @@ function Quit-Profile([string]$profile) {
 function Read-Unlocks([string]$profile, [int]$slot, [string]$probe = 'Progress-Unlocks') {
     $reply = & $debug -Profile $profile -Slot $slot -ProgressProbe $probe
     Get-Content -LiteralPath $reply -Raw | ConvertFrom-Json
+}
+
+function Query-PlayerData([string]$profile) {
+    (Invoke-RoomRpc $runs[$profile] 'scene.query' @{ playerDataFields = @('hasNeedleThrow') } 20).data
 }
 
 function Visit([string]$profile, [int]$slot, [string]$scene, [string]$gate) {
@@ -116,6 +146,13 @@ try {
     if ($guestBefore.slots.'3'.tool -cne 'Thread Sphere' -or $guestBefore.toolAmmo.'Straight Pin' -ne 1) {
         throw 'Guest needs a bound skill and a counted tool with nonzero ammo.'
     }
+    if ($sources.id -ccontains 'Silkspear') {
+        $hostAbilityBefore = Query-PlayerData $HostProfile
+        $guestAbilityBefore = Query-PlayerData $GuestProfile
+        if ($hostAbilityBefore.playerData.hasNeedleThrow -or $guestAbilityBefore.playerData.hasNeedleThrow) {
+            throw 'The Silkspear fixture already has hasNeedleThrow; cannot verify acquisition synchronization.'
+        }
+    }
     $guestBefore | ConvertTo-Json -Depth 12 -Compress | Out-Host
     if (@($sources | Where-Object { $guestBefore.receipts -ccontains $_.id }).Count -ne 0) { throw 'Guest fixture already has test unlocks.' }
     if ($GuestClingGrip) {
@@ -167,6 +204,15 @@ try {
             throw "Expected a localized popup with a native sprite after saving $id."
         }
         if ((Read-Unlocks $receiver $receiverSlot).receipts -cnotcontains $id) { throw "Missing shared unlock $id on $receiver." }
+        if ($id -ceq 'Silkspear') {
+            $hostAbility = Query-PlayerData $HostProfile
+            $guestAbility = Query-PlayerData $GuestProfile
+            if (!$hostAbility.playerData.hasNeedleThrow -or !$guestAbility.playerData.hasNeedleThrow) {
+                throw 'Silkspear did not set hasNeedleThrow on both the source and receiving client.'
+            }
+            $hostAbility | ConvertTo-Json -Depth 8 -Compress | Out-Host
+            $guestAbility | ConvertTo-Json -Depth 8 -Compress | Out-Host
+        }
         Assert-Loadout (Read-Unlocks $GuestProfile $GuestSlot) $guestBefore
         if ($guestSource) { Assert-Loadout (Read-Unlocks $HostProfile $HostSlot) $hostBeforeClingGrip }
     }

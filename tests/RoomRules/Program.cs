@@ -924,7 +924,7 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             !shared.Merge(ProgressId.DivingBellKey), "the diving bell key is an independent one-time source");
         Expect(ProgressCatalog.Contains(ProgressId.SilkSoar) && shared.Merge(ProgressId.SilkSoar) &&
             !shared.Merge(ProgressId.SilkSoar), "Silk Soar eligibility is independent of the diving bell key");
-        Expect(ProgressCatalog.MovementAbilities.Select(source => source.Flag).Distinct().Count() == 6 &&
+        Expect(ProgressCatalog.MovementAbilities.Select(source => source.Flag).Distinct().Count() == 7 &&
             ProgressCatalog.MovementAbilities.All(source => ProgressCatalog.Contains(source.Id)),
             "Route B immediate movement and combat unlocks use distinct native flags and catalog IDs");
         Expect(shared.Merge(ProgressId.SwiftStep) && shared.Merge(ProgressId.ClingGrip) &&
@@ -933,10 +933,15 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             shared.Merge(ProgressId.Needolin) &&
             !shared.Merge(ProgressId.SwiftStep) && !shared.Merge(ProgressId.ClingGrip) && !shared.Merge(ProgressId.Clawline),
             "all Route B movement and combat unlocks are independently deduplicated");
-        Expect(ProgressCatalog.GatedAbilities.Length == 7 && ProgressCatalog.GatedAbilities.Select(source => source.Receipt).Distinct().Count() == 7 &&
-            ProgressCatalog.GatedAbilities.Select(source => source.NativeFlag).Distinct().Count() == 7 &&
+        Expect(ProgressCatalog.MovementAbilities.Single(source => source.Id == ProgressId.DriftersCloak).AllowNativeScene &&
+            ProgressCatalog.GatedAbilities.Length == 6 && ProgressCatalog.GatedAbilities.Select(source => source.Receipt).Distinct().Count() == 6 &&
+            ProgressCatalog.GatedAbilities.Select(source => source.NativeFlag).Distinct().Count() == 6 &&
             ProgressCatalog.GatedAbilities.All(source => ProgressCatalog.Contains(source.Id)),
             "chapter-key gated abilities have stable, independent eligibility receipts and native flags");
+        Expect(ProgressCatalog.AllowsUntrustedGuestProgress(ProgressId.DriftersCloak) &&
+            ProgressCatalog.AllowsUntrustedGuestProgress(ProgressId.QuestBrollyGet) &&
+            !ProgressCatalog.AllowsUntrustedGuestProgress(ProgressId.NeedleStrike),
+            "Brolly ability and completion claims are the only guest-origin progress trusted without the opt-in");
         Expect(ProgressCatalog.MovementAbilities.Single(source => source.Id == ProgressId.SilkSoar).RemoteReceipt == "Abyss/SilkSoarEligibility",
             "protocol 16 Silk Soar receipt survives the Route B ability catalog move");
         Expect(ProgressCatalog.ShopMaps.Length == 14 && ProgressCatalog.ShopMaps.Select(map => map.Asset).Distinct().Count() == 14 &&

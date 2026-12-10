@@ -16,7 +16,7 @@
 - 首次运行加 `-NewGame`，使用空档位。等原生开场结束后，脚本会先保存测试档以供下次复用。已有的档位用 `-Load`，或直接运行上面的命令。
 - `-FromScene` 核对起点。到达后再核对活动场景、角色实际使用的入口对象和档位。结果 `arrived` 包含角色坐标。`-SettleSeconds` 可在到达后增加截图前的等待时间。
 - 每个 Profile 使用独立的游戏副本和存档目录。启动时会校验运行版本和游戏报告的存档目录。游戏副本、上游插件和运行记录保存在 Git 忽略的 `artifacts` 目录下。存档实际位置见 `run.json` 的 `storage`。
-- 静默模式隐藏窗口，用 `-noaudio` 并把进程内的 `AudioListener.volume` 设为零。截图依赖图形设备。静默模式用游戏相机渲染到纹理并回读，遇到纯色图会返回 `blankCapture`。画面包含场景相机与 SilkConnect 的队友状态和榜单 Canvas。游戏原生的部分覆盖层、字幕和转场效果仍可能与可见窗口不同。
+- 测试模式默认打开**可见普通窗口**（默认 `1280x720`），不再隐藏窗口、不再传 Unity `-noaudio`；改为进程内默认将 `AudioListener.volume` 设为 `0` 静音，用户点击聚焦任意测试窗口后按 **`F7`** 可仅对该窗口开关实时声音（未聚焦的同机窗口保持静音）。`DebugWarp` 在转场、重置会话和应用 `bindCutscenePlayed=true` 时会清零 `Tut_01` 开场残留的 `CameraBlurPlane` 模糊与 FOV 偏移，确保画面清晰。截图依赖图形设备，RPC 截图按当前窗口分辨率从游戏相机渲染到纹理并回读，遇到纯色图会返回 `blankCapture`。画面包含场景相机与 SilkConnect 的队友状态和榜单 Canvas。
 - 针对 Boss 的复现按 `AGENTS.md` 使用符合进度条件的测试档和原生入口。通用房间跳转只验证场景和入口，到达日志不能证明 Boss 的开场触发或战斗进度。
 
 ## 携带状态进房间
@@ -48,7 +48,7 @@
 
 ## 分步命令
 
-`Start-Debug.ps1` 默认隐藏窗口并静音，`-Silent` 也可显式指定。需要手动交互时才传 `-Visible`。`-RoomTest` 始终隐藏静音。`Test-Song04.ps1` 为两端构建一次 Release，再用 `-PrebuiltPluginSha256` 启动。启动器校验复制前后的插件 SHA-256，并在 `run.json` 写入 `startedUtc` 和 `readyUtc`。单独启动默认仍执行构建。
+`Start-Debug.ps1` 默认启动**可见、默认静音（聚焦按 `F7` 开关声音）、清晰分辨率（默认 `1280x720`）**的隔离测试窗口，`-Visible` / `-Silent` / `-RoomTest` 可自由组合。`Test-Song04.ps1` 为两端构建一次 Release，再用 `-PrebuiltPluginSha256` 启动。启动器校验复制前后的插件 SHA-256，并在 `run.json` 写入 `startedUtc`、`readyUtc`、`windowVisibleAtStartup`、`audioMutedAtStartup` 和 `audioToggleKey`。单独启动默认仍执行构建。
 
 ```powershell
 $run = 'E:/projects/SilkConnect/scripts/Start-Debug.ps1'
@@ -76,7 +76,7 @@ $debug = 'E:/projects/SilkConnect/scripts/Invoke-DebugWarp.ps1'
 
 调试探针与驱动已从生产 `SilkConnect.dll` 拆分为独立的 `SilkConnect.TestHarness.dll`（仅在测试启动时部署到隔离 Profile）。核心目标哈希与上游插件校验值集中在 [game-target.json](../scripts/game-target.json)。
 
-- **磁盘与性能**：[Start-Debug.ps1](../scripts/Start-Debug.ps1) 在同卷 NTFS 上自动对只读 `StreamingAssets` 建立硬链接（单 Profile 从 ~7.8 GB 降至 ~80 MB），隐藏静音模式同时设置 `QualitySettings.vSyncCount = 0` 与 `Application.targetFrameRate = 60` 防止后台空转。可用 [Clean-DebugProfiles.ps1](../scripts/Clean-DebugProfiles.ps1) 查看或按 `GameCopies` / `OldRuns` / `Full` 模式安全回收空间。
+- **磁盘与性能**：[Start-Debug.ps1](../scripts/Start-Debug.ps1) 在同卷 NTFS 上自动对只读 `StreamingAssets` 建立硬链接（单 Profile 从 ~7.8 GB 降至 ~80 MB），隔离测试模式同时设置 `QualitySettings.vSyncCount = 0` 与 `Application.targetFrameRate = 60` 防止双端可见运行抢占 GPU，且默认静音（聚焦窗口按 `F7` 切换声音）。可用 [Clean-DebugProfiles.ps1](../scripts/Clean-DebugProfiles.ps1) 查看或按 `GameCopies` / `OldRuns` / `Full` 模式安全回收空间。
 - **Loopback HTTP JSON-RPC**：测试插件在 `127.0.0.1:0` 暴露带 `X-SilkConnect-Run` 令牌校验的本机 RPC，启动时把 `run`、`rpcPort` 和 `eventLog` 写入 `run.json`。`ProbePlugin` 每帧轮询命令队列，[Invoke-DebugWarp.ps1](../scripts/Invoke-DebugWarp.ps1) 自动优先走 HTTP RPC（支持 `-Label`、`-NoArchive`、`-InputRouteFile`、`-ResetSession`），也可通过 [Invoke-DebugRpc.ps1](../scripts/Invoke-DebugRpc.ps1) 直接调用通用原语：
   - `debug.capabilities`：自描述运行时信息、插件版本与全部 RPC Schema。
   - `scene.query`：按路径、名称正则、组件列表（`HealthManager`、`PlayMakerFSM`、`Collider2D`、`TransitionPoint`、`BattleScene` 等）、任意 `PlayerData` 字段与场景持久标记通用查询。
@@ -104,7 +104,7 @@ $debug = 'E:/projects/SilkConnect/scripts/Invoke-DebugWarp.ps1'
 & E:/projects/SilkConnect/scripts/Test-RoomSuite.ps1 -ReuseClients -Case Song04,Flea
 ```
 
-默认顺序为 `Wanderer,Song04,Flea`。冷启动并行打开两个隐藏静音的隔离客户端并加载同一份 Release。复用时校验进程、构建 SHA-256 和隔离目录。每个用例以本机原生退标题、恢复夹具、读档、建立新房间开始。可用 `-HostFixture` 和 `-GuestFixture` 换成显式夹具。批次开始时冻结两份夹具，并在 `suite.json` 记录 SHA-256。
+默认顺序为 `Wanderer,Song04,Flea`。冷启动并行打开两个可见、默认静音（聚焦窗口按 `F7` 切换声音）的隔离客户端并加载同一份 Release。复用时校验进程、可见窗口、构建 SHA-256 和隔离目录。每个用例以本机原生退标题、恢复夹具、读档、建立新房间开始。可用 `-HostFixture` 和 `-GuestFixture` 换成显式夹具。批次开始时冻结两份夹具，并在 `suite.json` 记录 SHA-256。
 
 标准输出是一行 JSON，含状态、耗时、两个 PID、用例结果和 `evidence`。失败时先从 `evidence` 找该用例的日志和探针文件。单项失败后仍尝试运行后续用例，`-FailFast` 可停在第一项失败。进程退出码非零表示本批存在失败。
 

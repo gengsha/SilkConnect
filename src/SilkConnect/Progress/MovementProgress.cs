@@ -20,34 +20,42 @@ internal static class MovementProgress
     internal static bool HasRemoteOnlyMarker(MovementSource source, SceneData data) =>
         source.GuardsTimePasses && data.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, source.RemoteOnlyKey);
 
+    internal static bool TryRecordNativeClaim(MovementSource source, PlayerData player, SceneData data, out bool changed)
+    {
+        changed = false;
+        if (source.RemoteReceipt == null || !HasClaim(source, player) || HasRemoteOnlyMarker(source, data)) return false;
+
+        if (!HasRemoteReceipt(source, data))
+        {
+            SetReceipt(source.RemoteReceipt, true, data);
+            changed = true;
+        }
+        if (source.GuardsTimePasses &&
+            !data.PersistentBools.TryGetValue(ProgressCatalog.ReceiptScene, source.RemoteOnlyKey, out _))
+        {
+            SetReceipt(source.RemoteOnlyKey, false, data);
+            changed = true;
+        }
+        return true;
+    }
+
+    internal static bool HasNativeClaimReceipt(MovementSource source, PlayerData player, SceneData data) =>
+        source.RemoteReceipt != null && HasClaim(source, player) && HasRemoteReceipt(source, data) && !HasRemoteOnlyMarker(source, data);
+
     internal static bool TryGrant(MovementSource source, GameManager manager, PlayerData player, SceneData data,
         string scene, out ICollectableUIMsgItem popup)
     {
         popup = null!;
-        if (!UnlockProgress.CanApplyRemote(source.Scene, manager, player, scene) || HasClaim(source, player))
+        if (!UnlockProgress.CanApplyRemote(source.Scene, manager, player, scene, source.AllowNativeScene) ||
+            HasClaim(source, player))
             return false;
 
         manager.SetPlayerDataBool(source.Flag, true);
         if (!HasClaim(source, player)) return false;
 
-        if (source.RemoteReceipt != null)
-        {
-            data.PersistentBools.SetValue(new PersistentItemData<bool>
-            {
-                SceneName = ProgressCatalog.ReceiptScene,
-                ID = source.RemoteReceipt,
-                Value = true
-            });
-        }
+        if (source.RemoteReceipt != null) SetReceipt(source.RemoteReceipt, true, data);
         if (source.GuardsTimePasses)
-        {
-            data.PersistentBools.SetValue(new PersistentItemData<bool>
-            {
-                SceneName = ProgressCatalog.ReceiptScene,
-                ID = source.RemoteOnlyKey,
-                Value = true
-            });
-        }
+            SetReceipt(source.RemoteOnlyKey, true, data);
 
         popup = new MovementPopup(source);
         return true;
@@ -66,15 +74,18 @@ internal static class MovementProgress
             if (!StoryGateRules.ShouldClearRemoteOnlyMarker(id, baseScene, player.completedSuperJumpSequence) ||
                 !data.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, marker)) return;
 
-            data.PersistentBools.SetValue(new PersistentItemData<bool>
-            {
-                SceneName = ProgressCatalog.ReceiptScene,
-                ID = marker,
-                Value = false
-            });
+            SetReceipt(marker, false, data);
             log?.Invoke($"[progress] storyGate.remoteOnlyCleared id={id} scene={baseScene}");
         }
     }
+
+    private static void SetReceipt(string id, bool value, SceneData data) =>
+        data.PersistentBools.SetValue(new PersistentItemData<bool>
+        {
+            SceneName = ProgressCatalog.ReceiptScene,
+            ID = id,
+            Value = value
+        });
 
     private sealed class MovementPopup : ICollectableUIMsgItem, IInventoryAtlasPopup
     {

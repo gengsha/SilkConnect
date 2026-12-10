@@ -94,7 +94,7 @@ function Stop-IsolatedGuest($guest, [string]$saveHash, [string]$phase) {
     # Only the exact, verified guest process in this isolated run is interrupted.
     $exe = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "../artifacts/profiles/$GuestProfile/game/Hollow Knight Silksong.exe")).Path
     $process = Get-Process -Id $guest.pid
-    if ($process.Path -ne $exe -or $process.MainWindowHandle -ne [IntPtr]::Zero) { throw 'Unexpected process for intentional interruption.' }
+    if ($process.Path -ne $exe) { throw 'Unexpected process for intentional interruption.' }
     Stop-Process -InputObject $process
     if (!$process.WaitForExit(15000)) { throw 'Interrupted guest did not exit.' }
     Copy-Item -LiteralPath $guest.liveBepInExLog -Destination $guest.archivedBepInExLog -Force

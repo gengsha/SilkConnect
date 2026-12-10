@@ -4,7 +4,7 @@
 
 ## 一、运行入口与分层（Tier）
 
-所有自动化联机测试均使用隐藏窗口、静音、独立 `LocalLow/SC*` 存档目录的隔离 Profile（见 [Start-Debug.ps1](file:///e:/projects/SilkConnect/scripts/Start-Debug.ps1)），严禁污染个人 Steam 存档。
+所有自动化联机测试均使用**可见普通窗口**（默认 `1280x720`，清晰无开场残留模糊）、**进程内默认静音（聚焦窗口按 `F7` 开关声音）**、独立 `LocalLow/SC*` 存档目录的隔离 Profile（见 [Start-Debug.ps1](file:///e:/projects/SilkConnect/scripts/Start-Debug.ps1)），严禁污染个人 Steam 存档。
 
 ```powershell
 # 查看全部 6 阶段 25 项套件目录

@@ -9,8 +9,10 @@ internal static class UnlockProgress
         ? player.GetBool(flag)
         : ToolItemManager.GetCrestByName(source.Asset)?.IsUnlocked == true;
 
-    internal static bool CanApplyRemote(string nativeScene, GameManager manager, PlayerData player, string scene) =>
-        nativeScene != GameManager.GetBaseSceneName(scene) && StoryGateGuard.CanApplyRemote(manager, player, scene);
+    internal static bool CanApplyRemote(string nativeScene, GameManager manager, PlayerData player, string scene,
+        bool allowNativeScene = false) =>
+        (allowNativeScene || nativeScene != GameManager.GetBaseSceneName(scene)) &&
+        StoryGateGuard.CanApplyRemote(manager, player, scene);
 
     internal static bool TryGrant(UnlockSource source, GameManager manager, PlayerData player, string scene,
         out ICollectableUIMsgItem popup)

@@ -183,6 +183,8 @@ Collector / Gloomfly 中毒掉血时客机 HP 停滞；DoT 击杀后客机仍显
 
 ### P0-6 能力解锁直写原生标记，掩盖原生授予链
 
+> **历史审计结论，已由 2026-12-10 的缓降斗篷专项规则覆盖。** 当前 `DriftersCloak` 的直写是需求明确的即时能力共享；`Brolly Get` 保留本地接取与裁缝交付，并通过 `StoryGateGuard`、任务结算回执和最小客机白名单避免重复奖励及危险剧情状态。下述现象、建议和验证项保留用于说明当时的风险，不应当作当前实现状态。
+
 **现象**
 
 `MovementAbilities` 中 `DriftersCloak` / `NeedleStrike` 通过 `SetPlayerDataBool` 直写 `hasBrolly` / `hasChargeSlash`：
@@ -357,7 +359,7 @@ Collector / Gloomfly 中毒掉血时客机 HP 停滞；DoT 击杀后客机仍显
 | P0-3 DoT / SetHP | 新增 `ApplyExtraDamage` 前缀/后缀、`BeforeNailImbuement` 与 `PublishNativeHpChanges`；Collector 的 ticker 与 `ApplyExtraDamage` 两条入口已实机复验 |
 | P0-4 断线免死 | `OnDisconnect` 保存 `personalDeath` 并调用 `Start()`；`DisconnectReturn` 等待 `DisconnectDeathPending`。`COOP-VERIFICATION` 记录强制结束房主后客机走原生死亡、尸体与个人复活点 |
 | P0-5 进度来源 | 新增 `Cooperation.TrustGuestProgress`，默认 false；客机 claim 默认不合并，`Test-GuestProgressIsolation` 已验证房主不被写入。这是**行为变更**，见 10.3 |
-| P0-6 能力直写 | `DriftersCloak`/`NeedleStrike` 已从 `MovementAbilities` 移到 `GatedAbilities`，只写资格回执；README/COOP 已同步 |
+| P0-6 能力直写 | 历史快照：当时 `DriftersCloak`/`NeedleStrike` 已从 `MovementAbilities` 移到 `GatedAbilities`；当前 `DriftersCloak` 已按 1C 规则恢复为即时共享能力，`NeedleStrike` 仍保持资格回执策略 |
 | P1-1 场景权威/账本 | 场景名接入 `gameplayScenes` 白名单，pending visit 等待 SSMP 场景一致；权威 20 秒未就绪可轮换，空 world 账本移除 |
 | P1-2 队列无界 | Spectate/Targeting 改用 `PacketInbox`，容量 256、单 peer 16、32/s 限速并记录丢弃 |
 | P1-3 观战自报 | 服务端校验目标与场景一致后才接受 `Observing` |

@@ -502,13 +502,14 @@ internal readonly struct MovementSource
     internal string Icon { get; }
     internal string? RemoteReceipt { get; }
     internal bool GuardsTimePasses { get; }
+    internal bool AllowNativeScene { get; }
 
     internal string RemoteOnlyKey => $"RemoteAbility/{Id}";
 
     internal MovementSource(ProgressId id, string scene, string flag, string nameKey, string icon,
-        string? remoteReceipt = null, bool guardsTimePasses = false) =>
-        (Id, Scene, Flag, NameKey, Icon, RemoteReceipt, GuardsTimePasses) =
-        (id, scene, flag, nameKey, icon, remoteReceipt, guardsTimePasses);
+        string? remoteReceipt = null, bool guardsTimePasses = false, bool allowNativeScene = false) =>
+        (Id, Scene, Flag, NameKey, Icon, RemoteReceipt, GuardsTimePasses, AllowNativeScene) =
+        (id, scene, flag, nameKey, icon, remoteReceipt, guardsTimePasses, allowNativeScene);
 }
 
 internal readonly struct GatedAbilitySource
@@ -884,13 +885,14 @@ internal static class ProgressCatalog
         new(ProgressId.Needolin, "Belltown_Shrine", "hasNeedolin", "INV_NAME_SKILL_NEEDOLIN", "Inv_0029_spell_core_outer_icons_0000_1",
             remoteReceipt: "Belltown_Shrine/NeedolinEligibility"),
         new(ProgressId.SilkSoar, "Abyss_08", "hasSuperJump", "INV_NAME_SKILL_ASCENT", "Inv_0029_spell_core_outer_icons_0000_1_super_jump",
-            remoteReceipt: "Abyss/SilkSoarEligibility", guardsTimePasses: true)
+            remoteReceipt: "Abyss/SilkSoarEligibility", guardsTimePasses: true),
+        new(ProgressId.DriftersCloak, "Bone_East_Umbrella", "hasBrolly", "INV_NAME_DRESS_BROLLY", "I_spine_cloak",
+            remoteReceipt: "Bone_East_Umbrella/DriftersCloakEligibility", allowNativeScene: true)
     };
 
     // Native story rewards and world-state switches receive eligibility only.
     internal static readonly GatedAbilitySource[] GatedAbilities =
     {
-        new(ProgressId.DriftersCloak, "hasBrolly", "Bone_East_Umbrella/DriftersCloakEligibility"),
         new(ProgressId.NeedleStrike, "hasChargeSlash", "Room_Pinstress/NeedleStrikeEligibility"),
         new(ProgressId.ElegyOfTheDeep, "hasNeedolinMemoryPowerup", "Tut_04/ElegyOfTheDeepEligibility"),
         new(ProgressId.BeastlingCall, "UnlockedFastTravelTeleport", "Bellway_Centipede_Arena/BeastlingCallEligibility"),
@@ -1023,5 +1025,10 @@ internal static class ProgressCatalog
     }
 
     internal static ProgressId[] AllIds() => AllRegisteredIds;
+    // Brolly ability ownership and its completion fact are both safe, bounded
+    // room claims even when the host keeps the broader guest-progress opt-in disabled.
+    internal static bool AllowsUntrustedGuestProgress(ProgressId id) =>
+        id is ProgressId.DriftersCloak or ProgressId.QuestBrollyGet;
+
     internal static bool Contains(ProgressId id) => RegisteredSet.Contains(id);
 }

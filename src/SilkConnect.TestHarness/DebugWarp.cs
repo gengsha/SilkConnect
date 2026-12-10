@@ -570,7 +570,7 @@ internal sealed class DebugWarp
         }
 #endif
 #if WITH_SSMP
-        if (target is "@progress-unlocks" or "@progress-unlock-grant" or "@progress-dock-key" or "@progress-dock-key-grant" or "@progress-dock-key-open" or "@progress-soar" or "@progress-soar-grant" or "@progress-soar-sit" or "@progress-soar-travel" or "@progress-soar-skip-dive-film" or "@progress-gated-abilities" or "@progress-clawline-grant" or "@progress-maps" or "@progress-map-open" or "@progress-map-select" or "@progress-map-confirm" or "@progress-map-close" or "@progress-bellways" or "@progress-bellway-open" or "@progress-bellway-confirm" or "@progress-bellway-cancel" or "@progress-benches" or "@progress-bench-open" or "@progress-bench-confirm" or "@progress-bench-cancel" or "@progress-bench-sit" or "@progress-bench-stand" or "@progress-items")
+        if (target is "@progress-unlocks" or "@progress-unlock-grant" or "@progress-dock-key" or "@progress-dock-key-grant" or "@progress-dock-key-open" or "@progress-soar" or "@progress-soar-grant" or "@progress-soar-sit" or "@progress-soar-travel" or "@progress-soar-skip-dive-film" or "@progress-gated-abilities" or "@progress-clawline-grant" or "@progress-maps" or "@progress-map-open" or "@progress-map-select" or "@progress-map-confirm" or "@progress-map-close" or "@progress-bellways" or "@progress-bellway-open" or "@progress-bellway-confirm" or "@progress-bellway-cancel" or "@progress-benches" or "@progress-bench-open" or "@progress-bench-confirm" or "@progress-bench-cancel" or "@progress-bench-sit" or "@progress-bench-stand" or "@progress-items" or "@progress-local-quest" or "@progress-faydown-approach")
         {
             if (!ready || !silent || manager == null || slot != requiredSlot || pending != null || !HasArgument("--silkconnect-room-test"))
             {
@@ -588,6 +588,8 @@ internal sealed class DebugWarp
                     "@progress-bellways" or "@progress-bellway-open" or "@progress-bellway-confirm" or "@progress-bellway-cancel" => DebugProgressProbe.Bellways(target),
                     "@progress-benches" or "@progress-bench-open" or "@progress-bench-confirm" or "@progress-bench-cancel" or "@progress-bench-sit" or "@progress-bench-stand" => DebugProgressProbe.Benches(target),
                     "@progress-items" => DebugProgressProbe.SharedItems(),
+                    "@progress-local-quest" => DebugProgressProbe.LocalQuest(gate),
+                    "@progress-faydown-approach" => DebugFaydownProbe.Approach(hero),
                     _ => DebugProgressProbe.SilkSoar(target)
                 };
                 WriteStateResult(id, "progressProbe", result);

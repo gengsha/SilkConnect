@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace SilkConnect.Progress;
 
@@ -77,32 +76,6 @@ internal static class QuestSyncRules
         return QuestSettlementDecision.ReadyToSettle;
     }
 
-    internal static QuestSource[] OrderByDependencies(IEnumerable<QuestSource> quests)
-    {
-        var input = quests.ToArray();
-        var byName = new Dictionary<string, QuestSource>(StringComparer.Ordinal);
-        foreach (var q in input) byName[q.Name] = q;
-
-        var visited = new HashSet<string>(StringComparer.Ordinal);
-        var active = new HashSet<string>(StringComparer.Ordinal);
-        var ordered = new List<QuestSource>(input.Length);
-
-        void Visit(QuestSource q)
-        {
-            if (!visited.Add(q.Name)) return;
-            active.Add(q.Name);
-            if (q.PreviousStep != null && byName.TryGetValue(q.PreviousStep, out var prev) && !active.Contains(prev.Name))
-                Visit(prev);
-            foreach (var reqName in q.RequiredCompleteQuests)
-                if (byName.TryGetValue(reqName, out var req) && !active.Contains(req.Name))
-                    Visit(req);
-            active.Remove(q.Name);
-            ordered.Add(q);
-        }
-
-        foreach (var q in input) Visit(q);
-        return ordered.ToArray();
-    }
 }
 
 /// <summary>
@@ -127,31 +100,6 @@ internal sealed class QuestSettlementQueue
         return true;
     }
 
-    internal int EnqueueEligible(
-        int slot,
-        IEnumerable<ProgressId> roomCompleted,
-        Func<QuestSource, QuestSaveState> readQuest,
-        Func<string, QuestSaveState> readByName)
-    {
-        if (slot <= 0) return 0;
-        var candidates = new List<QuestSource>();
-        foreach (var id in roomCompleted)
-        {
-            if (!QuestCatalog.TryGetById(id, out var source)) continue;
-            if (source.Policy != QuestSyncPolicy.AcceptGatedSettle) continue;
-            candidates.Add(source);
-        }
-
-        int added = 0;
-        foreach (var source in QuestSyncRules.OrderByDependencies(candidates))
-        {
-            var decision = QuestSyncRules.Evaluate(source, true, readQuest(source), readByName);
-            if (decision is QuestSettlementDecision.ReadyToSettle or QuestSettlementDecision.RecoverPartialEffects)
-                if (Enqueue(slot, source.Id)) added++;
-        }
-        return added;
-    }
-
     internal bool TryDequeueForSlot(int activeSlot, out ProgressId questId)
     {
         while (queue.Count > 0)
@@ -172,16 +120,4 @@ internal sealed class QuestSettlementQueue
         pending.Clear();
     }
 
-    internal void ClearExceptSlot(int activeSlot)
-    {
-        if (queue.Count == 0) return;
-        var kept = new List<(int Slot, ProgressId QuestId)>(queue.Count);
-        while (queue.Count > 0)
-        {
-            var item = queue.Dequeue();
-            if (item.Slot == activeSlot) kept.Add(item);
-            else pending.Remove(item);
-        }
-        foreach (var item in kept) queue.Enqueue(item);
-    }
 }

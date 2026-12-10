@@ -14,6 +14,12 @@ The setup script refuses to replace existing slots. It excludes `.SilkConnectBac
 
 Save identity stays per logical profile. `globalgamemanagers` is patched to that profile's isolated Unity company name; `BepInEx/config` and `BepInEx/plugins` resolve to profile-owned directories through junctions. The normal test startup verifies the game build hashes and checks that Steam integration is absent from the test copy.
 
+## Window visibility, audio, and rendering
+
+- All isolated tests launch **visible normal windows** (`-WindowStyle Normal`, default `1280x720`, customizable via `Start-Debug.ps1 -ScreenWidth/-ScreenHeight`) so the user can watch runs live and report visual anomalies immediately. Game windows are never hidden.
+- Audio starts **muted in-process** (`AudioListener.volume = 0`, never Unity `-noaudio`). Focusing any running test window and pressing **`F7`** (configurable via `TestRuntime.AudioToggleKey` in `org.silkconnect.probe.cfg` or `--silkconnect-audio-toggle-key`) toggles live audio for that focused window only, while unfocused sibling windows remain muted.
+- `DebugWarp` clears residual `CameraBlurPlane` blur, `ForceCameraAspect` FOV offset, and `AudioListener.pause` across debug warps, session resets, and `bindCutscenePlayed=true` state updates so warping out of `Tut_01` (`Tutorial Intro Cutscene`) never leaves scenes blurred.
+
 ## Log and artifact bounds
 
 A detached watchdog monitors each active run's Unity `Player.log`, event JSONL, and BepInEx log. If any one file exceeds 64 MiB, it writes `log-limit-exceeded.txt` in that run and stops only the corresponding game process. At each new launch, no more than two previous run directories are retained; together with the current run this caps retained runs at three per profile. Test scripts may keep their own explicitly requested evidence under `artifacts/`.

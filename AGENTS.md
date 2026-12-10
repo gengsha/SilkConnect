@@ -19,6 +19,15 @@ Validate with the smallest check first: build, plugin startup, then an isolated 
 - `bin/`, `obj/`, `__pycache__/`, test-runtime logs, and generated run folders are disposable outputs. Recreate only for the smallest focused build or test; do not treat them as source evidence.
 - Test budget: unless explicitly authorized, run only the reported scenario and at most one additional object/scenario using the same path. If runtime is blocked, stop retrying and use focused static/dry-run validation.
 
+## Visible, default-muted runtime test policy
+
+Use [the dual-client gameplay testing standard](docs/DUAL-CLIENT-GAMEPLAY-TESTING.md) for scenario setup, map checks, fixture placement, and per-client assertions.
+
+- **Always run tests visibly**: All isolated runtime tests must launch visible normal game windows (`-WindowStyle Normal`, default `1280x720`, PerMonitorV2 DPI-aware) so the user can watch the live flow and immediately record visual anomalies. Do not hide game windows (`-WindowStyle Hidden`, Win32 `ShowWindow(SwHide)`, or `MainWindowHandle == 0` checks). When the local `silkconnect-debug` MCP server (`scripts/silkconnect_mcp.py`) is connected, prefer its `run_test_script`, `session_ensure`, `run_suite`, and `restore_test_saves` tools for runtime tests so game windows appear directly on the user's interactive desktop.
+- **Default muted + per-window focus audio toggle (`F7`)**: Keep test game audio muted at startup in-process via `AudioListener.volume = 0` (`ProbePlugin`, configurable via `TestRuntime.AudioToggleKey` / `--silkconnect-audio-toggle-key`). Never pass Unity `-noaudio` (which permanently disables the audio engine). When the user focuses a running test game window and presses **`F7`**, toggle live audio for **that focused window only** while unfocused sibling windows remain muted.
+- **Sharp, non-blurry test rendering**: Do not run tests at tiny blurred resolutions (e.g. `640x360`). `SilkConnect.TestHarness` (`DebugWarp`) clears residual `CameraBlurPlane` blur (`Spacing`/`Vibrancy`/`MaskLerp`), `ForceCameraAspect` FOV offset, and `AudioListener.pause` on debug warps, session resets, and `@state` (`bindCutscenePlayed=true`) so warping out of `Tut_01` (`Tutorial Intro Cutscene`) never leaves scenes blurred.
+- **Scenario reuse, isolation, and clean restoration**: Reuse existing scenario runners, fixed slots (`Host`, `Guest`, `ThirdClient`), isolated profiles that have completed first-run setup (never change game/system language or add language automation), test saves, RPC paths, and assertions. Isolated RoomTest harness commands work directly on visible windows without temporary source edits; never broaden harness exceptions to normal gameplay. Watch for PowerShell case-insensitive variable collisions (e.g. `$Visible` vs `$visible`; use distinct local names such as `$visibleObjects`). After runs that snapshot `before-test.dat`, quit clients cleanly via the normal command, restore each isolated save from `before-test.dat` to the storage path in `run.json`, verify the restored file, and retain logs/evidence.
+
 
 ## Delegated implementation and verification limits
 

@@ -91,14 +91,14 @@ Check("Special flea scenes match native rescue scenes",
     ProgressCatalog.Fleas.Single(f => f.Id == ProgressId.FleaGiantFlea).Scene == "Arborium_08");
 
 // 5. Immediate action abilities and gated native rewards
-Check("MovementAbilities count is 6 (immediate-sync action abilities)", ProgressCatalog.MovementAbilities.Length == 6);
+Check("MovementAbilities count is 7 (immediate-sync action abilities)", ProgressCatalog.MovementAbilities.Length == 7);
 Check("MovementAbilities native flags and icons are unique",
-    ProgressCatalog.MovementAbilities.Select(a => a.Flag).Distinct(StringComparer.Ordinal).Count() == 6 &&
+    ProgressCatalog.MovementAbilities.Select(a => a.Flag).Distinct(StringComparer.Ordinal).Count() == 7 &&
     ProgressCatalog.MovementAbilities.All(a => !string.IsNullOrWhiteSpace(a.NameKey) && !string.IsNullOrWhiteSpace(a.Icon)));
-Check("GatedAbilities count is 7 (native story rewards and world-state switches)", ProgressCatalog.GatedAbilities.Length == 7);
+Check("GatedAbilities count is 6 (native story rewards and world-state switches)", ProgressCatalog.GatedAbilities.Length == 6);
 Check("GatedAbilities native flags and receipts are unique",
-    ProgressCatalog.GatedAbilities.Select(a => a.NativeFlag).Distinct(StringComparer.Ordinal).Count() == 7 &&
-    ProgressCatalog.GatedAbilities.Select(a => a.Receipt).Distinct(StringComparer.Ordinal).Count() == 7);
+    ProgressCatalog.GatedAbilities.Select(a => a.NativeFlag).Distinct(StringComparer.Ordinal).Count() == 6 &&
+    ProgressCatalog.GatedAbilities.Select(a => a.Receipt).Distinct(StringComparer.Ordinal).Count() == 6);
 var expectedImmediateRouteB = new (ProgressId Id, string Flag, string Receipt, bool GuardsTimePasses)[]
 {
     (ProgressId.Clawline, "hasHarpoonDash", "Under_18/ClawlineEligibility", true),
@@ -112,9 +112,14 @@ foreach (var (id, flag, receipt, guardsTimePasses) in expectedImmediateRouteB)
     Check($"Route B MovementAbility {id} maps to {flag} with receipt preserved",
         ability.Flag == flag && ability.RemoteReceipt == receipt && ability.GuardsTimePasses == guardsTimePasses);
 }
+var brollyAbility = ProgressCatalog.MovementAbilities.Single(a => a.Id == ProgressId.DriftersCloak);
+Check("Brolly is an immediate shared ability and may apply in its native scene",
+    brollyAbility.Flag == "hasBrolly" && brollyAbility.AllowNativeScene &&
+    brollyAbility.RemoteReceipt == "Bone_East_Umbrella/DriftersCloakEligibility" &&
+    brollyAbility.NameKey == "INV_NAME_DRESS_BROLLY" && brollyAbility.Icon == "I_spine_cloak" &&
+    !StoryGateRules.ForbiddenDirectRemoteFlags.Contains(brollyAbility.Flag));
 var expectedGatedChapterKeys = new (ProgressId Id, string Flag)[]
 {
-    (ProgressId.DriftersCloak, "hasBrolly"),
     (ProgressId.NeedleStrike, "hasChargeSlash"),
     (ProgressId.ElegyOfTheDeep, "hasNeedolinMemoryPowerup"),
     (ProgressId.BeastlingCall, "UnlockedFastTravelTeleport"),
@@ -152,6 +157,24 @@ Check("Ledger claim count matches 27", ledger.Claims.Count() == 27);
 ledger.Clear();
 Check("Ledger clear empties claims", !ledger.Claims.Any());
 
+var applyQueue = new ProgressApplyQueue();
+Check("Progress apply queue accepts every registered ID",
+    ProgressCatalog.AllIds().All(applyQueue.Enqueue) && applyQueue.Count == ProgressCatalog.AllIds().Length);
+Check("Progress apply queue deduplicates pending IDs",
+    ProgressCatalog.AllIds().All(id => !applyQueue.Enqueue(id)));
+for (int i = 0; i < ProgressCatalog.AllIds().Length; i++)
+{
+    Check("Progress apply queue takes queued ID", applyQueue.TryTake(out var queuedId));
+    applyQueue.Retry(queuedId);
+}
+Check("Progress apply queue preserves retry IDs", applyQueue.Count == ProgressCatalog.AllIds().Length);
+while (applyQueue.TryTake(out var completedId)) applyQueue.Complete(completedId);
+Check("Progress apply queue removes completed IDs", applyQueue.Count == 0);
+Check("Progress apply queue permits a completed ID to be queued again",
+    applyQueue.Enqueue(ProgressId.FaydownCloak));
+applyQueue.Clear();
+Check("Progress apply queue clear removes pending IDs", applyQueue.Count == 0);
+
 // 7. QuestCatalog: complete 89/89 coverage, uniqueness, links, and policies
 Check("QuestCatalog covers all 89 native quests", QuestCatalog.AllQuests.Length == 89,
     $"actual={QuestCatalog.AllQuests.Length}");
@@ -162,10 +185,10 @@ Check("QuestCatalog kind split is 62 Wish + 20 Main + 7 Sub",
     QuestCatalog.AllQuests.Count(q => q.Kind == QuestKind.Wish) == 62 &&
     QuestCatalog.AllQuests.Count(q => q.Kind == QuestKind.Main) == 20 &&
     QuestCatalog.AllQuests.Count(q => q.Kind == QuestKind.Sub) == 7);
-Check("QuestCatalog policy split is 46 AcceptGatedSettle + 1 Dedicated + 28 LocalStoryGate + 7 ExcludedRepeatable + 7 DerivedSubQuest",
-    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.AcceptGatedSettle) == 46 &&
+Check("QuestCatalog policy split is 47 AcceptGatedSettle + 1 Dedicated + 27 LocalStoryGate + 7 ExcludedRepeatable + 7 DerivedSubQuest",
+    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.AcceptGatedSettle) == 47 &&
     QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.Dedicated) == 1 &&
-    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.LocalStoryGate) == 28 &&
+    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.LocalStoryGate) == 27 &&
     QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.ExcludedRepeatable) == 7 &&
     QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.DerivedSubQuest) == 7);
 Check("QuestCatalog.GenericQuests has 74 IDs (500..573) all registered in ProgressCatalog",
@@ -208,6 +231,13 @@ QuestSaveState EmptyState(string _) => new(false, false);
 var antTrapper = QuestCatalog.AllQuests.Single(q => q.Id == ProgressId.QuestAntTrapper);
 Check("Uncompleted quest cannot be offered", !QuestSyncRules.CanOfferCompletion(antTrapper, new QuestSaveState(true, false)));
 Check("Completed AcceptGatedSettle quest can be offered", QuestSyncRules.CanOfferCompletion(antTrapper, new QuestSaveState(true, true)));
+var brollyQuest = QuestCatalog.AllQuests.Single(q => q.Id == ProgressId.QuestBrollyGet);
+Check("Brolly Get is accepted locally and settles from the room completion fact",
+    brollyQuest.Policy == QuestSyncPolicy.AcceptGatedSettle &&
+    brollyQuest.RewardId == ProgressId.DriftersCloak &&
+    QuestSyncRules.Evaluate(brollyQuest, true, new QuestSaveState(false, false), EmptyState) == QuestSettlementDecision.WaitForAcceptance &&
+    QuestSyncRules.Evaluate(brollyQuest, true, new QuestSaveState(true, false), EmptyState) == QuestSettlementDecision.ReadyToSettle &&
+    QuestSyncRules.Evaluate(brollyQuest, true, new QuestSaveState(true, true), EmptyState) == QuestSettlementDecision.None);
 var mainBlackThread = QuestCatalog.AllQuests.Single(q => q.Id == ProgressId.QuestMainBlackThreadPt1Shamans);
 Check("Completed LocalStoryGate MainQuest can be offered to room union", QuestSyncRules.CanOfferCompletion(mainBlackThread, new QuestSaveState(true, true)));
 Check("LocalStoryGate MainQuest never auto-settles remotely even if accepted",
@@ -251,20 +281,7 @@ Check("Act 3 wish settles once prerequisite Black Thread Pt1 Shamans is complete
     QuestSyncRules.Evaluate(destroyCores, true, new QuestSaveState(true, false),
         name => name == "Black Thread Pt1 Shamans" ? new QuestSaveState(true, true) : default) == QuestSettlementDecision.ReadyToSettle);
 
-var bldg = QuestCatalog.AllQuests.Single(q => q.Id == ProgressId.QuestBuildingMaterials);
-var bridge = QuestCatalog.AllQuests.Single(q => q.Id == ProgressId.QuestBuildingMaterialsBridge);
-var statue = QuestCatalog.AllQuests.Single(q => q.Id == ProgressId.QuestBuildingMaterialsStatue);
-var ordered = QuestSyncRules.OrderByDependencies(new[] { statue, bridge, bldg });
-Check("OrderByDependencies sorts prerequisite chain root-first",
-    ordered.Length == 3 && ordered[0].Id == bldg.Id && ordered[1].Id == bridge.Id && ordered[2].Id == statue.Id);
-
-var crowPre = QuestCatalog.AllQuests.Single(q => q.Id == ProgressId.QuestCrowFeathersPre);
-var crowMain = QuestCatalog.AllQuests.Single(q => q.Id == ProgressId.QuestCrowFeathers);
-var orderedPrev = QuestSyncRules.OrderByDependencies(new[] { crowMain, crowPre });
-Check("OrderByDependencies sorts previousQuestStep parent-first",
-    orderedPrev.Length == 2 && orderedPrev[0].Id == crowPre.Id && orderedPrev[1].Id == crowMain.Id);
-
-// 9. QuestSettlementQueue: coalescing, slot isolation, and reconnect sync ordering
+// 9. QuestSettlementQueue: coalescing and slot isolation
 var qQueue = new QuestSettlementQueue();
 Check("Queue accepts first enqueue for (slot 1, QuestAntTrapper)", qQueue.Enqueue(1, ProgressId.QuestAntTrapper));
 Check("Queue coalesces duplicate enqueue for same (slot, quest)", !qQueue.Enqueue(1, ProgressId.QuestAntTrapper));
@@ -273,32 +290,6 @@ Check("Queue rejects invalid slot 0 or ProgressId.None", !qQueue.Enqueue(0, Prog
 Check("Queue has 2 items before slot-2 dequeue", qQueue.Count == 2);
 Check("TryDequeueForSlot(2) skips slot-1 entry and returns slot-2 entry",
     qQueue.TryDequeueForSlot(2, out var dequeuedId) && dequeuedId == ProgressId.QuestAntTrapper && qQueue.Count == 0);
-
-// Reconnect sync: room has AntTrapper, PilgrimRags, BlackThreadPt1 (Main), BuildingMaterials, BuildingMaterialsBridge.
-// Local save accepted AntTrapper (not completed), PilgrimRags (already completed with interrupted settling marker),
-// did NOT accept BuildingMaterials, and accepted MainQuest (LocalStoryGate).
-var roomCompleted = new[]
-{
-    ProgressId.QuestAntTrapper,
-    ProgressId.QuestPilgrimRags,
-    ProgressId.QuestBuildingMaterials,
-    ProgressId.QuestMainBlackThreadPt1Shamans
-};
-var localStates = new Dictionary<string, QuestSaveState>(StringComparer.Ordinal)
-{
-    ["Ant Trapper"] = new(isAccepted: true, isCompleted: false),
-    ["Pilgrim Rags"] = new(isAccepted: true, isCompleted: true, hasSettlingMarker: true, hasEffectReceipt: false),
-    ["Building Materials"] = new(isAccepted: false, isCompleted: false),
-    ["Black Thread Pt1 Shamans"] = new(isAccepted: true, isCompleted: false)
-};
-int synced = qQueue.EnqueueEligible(
-    1,
-    roomCompleted,
-    src => localStates.TryGetValue(src.Name, out var st) ? st : default,
-    name => localStates.TryGetValue(name, out var st) ? st : default);
-Check("Reconnect EnqueueEligible queues accepted wish + interrupted recovery only (2 of 4)",
-    synced == 2 && qQueue.Contains(1, ProgressId.QuestAntTrapper) && qQueue.Contains(1, ProgressId.QuestPilgrimRags) &&
-    !qQueue.Contains(1, ProgressId.QuestBuildingMaterials) && !qQueue.Contains(1, ProgressId.QuestMainBlackThreadPt1Shamans));
 
 // ProgressLedger merges all 74 new quest ProgressIds cleanly
 ledger.Clear();

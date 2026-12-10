@@ -47,4 +47,4 @@ Reports are written under E:\projects\SilkConnect\artifacts\fast-tests\dual-clie
 
 The fast entry point is not a substitute for the Core or Full suites. It does not prove every quest, story gate, combat, boss, save-recovery, UI, or three-client path. A Core/Full failure must be investigated using that suite's own stage log and report rather than inferred from a fast Room pass.
 
-All runtime tests require the target game build and isolated test profiles. The comprehensive preflight now runs the offline fast-client contracts, but runtime acceptance still depends on the local Steam game being available and no unrelated visible Silksong process occupying the test environment.
+All runtime tests require the target game build and isolated test profiles, launching visible default-muted windows (press `F7` while a test window has focus to toggle its audio). The comprehensive preflight now runs the offline fast-client contracts, and runtime acceptance still depends on the local Steam game being available without unrelated Silksong processes occupying the test slots.

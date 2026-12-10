@@ -71,14 +71,17 @@ done alongside the active 2026-12-01 combat modules without modifying `Combat/*`
   Native `QuestTargetPlayerDataBools.CheckAchievements()` automatically updates achievements
   and appends the `pdBools` index to `FleasCollectedTargetOrder`.
 
-### 4. Story/progression-gated permanent abilities (`440..443`)
+### 4. Story/progression-gated permanent abilities (`440..443`)（历史快照）
+
+> 本节记录 2026-12-01 的旧策略，不代表当前行为。2026-12-10 的 1C 修复已将 `DriftersCloak` 改为即时能力共享，并将 `Brolly Get` 改为本地接取、房间完成事实驱动的 `AcceptGatedSettle`。
 
 - File: `src/SilkConnect/Progress/ProgressCatalog.cs`.
 - Registered 4 remaining permanent abilities in `ProgressCatalog.GatedAbilities` (per-save
   eligibility receipt only; native flag stays local until the save's vanilla grant sequence,
-  following Protocol 18):
+  following Protocol 18). This was later superseded for `DriftersCloak`:
   - `DriftersCloak` (`hasBrolly`, receipt `Bone_East_Umbrella/DriftersCloakEligibility`) —
-    read by `Bone_East_08` `Boss Golem Loader` (Fourth Chorus), `Bone_East_05`, `Bone_East_10`.
+    historical eligibility-only behavior; current code publishes both the immediate ability claim
+    and the `Brolly Get` completion fact, while preserving the receipt for story-gate safety.
   - `NeedleStrike` (`hasChargeSlash`, receipt `Room_Pinstress/NeedleStrikeEligibility`) —
     read by `GameManager.TimePasses()` (`pinstressStoppedResting`, `pinstressInsideSitting`,
     Act 3 `pinstressQuestReady`) and `Room_Pinstress` NPC state machines.
@@ -120,9 +123,9 @@ done alongside the active 2026-12-01 combat modules without modifying `Combat/*`
      - `MapAbyss` (`Abyss_12`): `HasAbyssMap` `false -> true`, `Get Map Inspect` `active=true -> active=false`
        live in-scene, native Addressables popup `name="深渊地图" sprite=Shop_map_icon__weavehome`.
      - `FleaCaravanLech`: remote grant in `Abyss_12` set `CaravanLechSaved=true` and committed.
-     - `DriftersCloak`: host native `hasBrolly=true` propagated `DriftersCloak`; guest recorded
-       `SilkConnect / Bone_East_Umbrella/DriftersCloakEligibility = true` while keeping `hasBrolly = false`.
-     - Guest restart + save reload + room reconnect: all 5 claims persisted cleanly, `hasBrolly` remained `false`,
+      - `DriftersCloak`: host native `hasBrolly=true` propagated `DriftersCloak`; current guest behavior records
+        `SilkConnect / Bone_East_Umbrella/DriftersCloakEligibility = true` and applies `hasBrolly = true`.
+      - Guest restart + save reload + room reconnect: all claims persisted cleanly, `hasBrolly` remained `true`,
        and `duplicateGrants` was empty (`0` duplicate grants or popups on replay).
 
 ## Remaining acceptance boundaries (not claimed complete by this smoke)
@@ -130,7 +133,7 @@ done alongside the active 2026-12-01 combat modules without modifying `Combat/*`
 - Individual live playthrough of the remaining 12 world maps, remaining 5 tube stations,
   open-prompt zero-rosary fee-skip interaction on `tube_toll_machine` and `Map Machine`,
   native local rescue flows for `MetTroupeHunterWild` and `tamedGiantFlea`, and native local
-  grant sequences for `DriftersCloak` / `NeedleStrike` / `ElegyOfTheDeep` / `BeastlingCall`
+  grant sequences for `NeedleStrike` / `ElegyOfTheDeep` / `BeastlingCall`
   remain for the full end-to-end regression pass after combat work converges.
 - `tests/ProgressRules` can be merged into `tests/RoomRules` and this summary folded into
   `docs/TODO.md` / `docs/COOP-VERIFICATION.md` once the active combat edits stop touching those files.

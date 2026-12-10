@@ -529,6 +529,34 @@ internal static class DebugProgressProbe
         };
     }
 
+    internal static JObject LocalQuest(string action)
+    {
+        var scene = SceneManager.GetActiveScene();
+        var rag = CollectableItemManager.GetItemByName("Pilgrim Rag");
+        var quest = QuestManager.GetQuest("Pilgrim Rags");
+        if (scene.name == "Bonetown" && action == "open")
+        {
+            var board = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<QuestBoardInteractable>())
+                .Single(candidate => candidate.name == "Quest_Board" && candidate.isActiveAndEnabled);
+            AccessTools.Method(typeof(QuestBoardInteractable), "OnStartDialogue").Invoke(board, null);
+            return new JObject { ["completed"] = quest.IsCompleted };
+        }
+        if (scene.name != "Bone_04" || action is not ("state" or "collect"))
+            throw new InvalidOperationException("Expected the local quest-drop or board test scene.");
+        var corpses = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<CorpseItems>())
+            .Where(corpse => corpse.name.StartsWith("Corpse Pilgrim 01", StringComparison.Ordinal)).ToArray();
+        var pickupField = AccessTools.Field(typeof(CorpseItems), "pickupObject");
+        var pickup = corpses.Select(corpse => pickupField.GetValue(corpse) as GenericPickup)
+            .FirstOrDefault(candidate => candidate != null && candidate.isActiveAndEnabled);
+        if (action == "collect")
+        {
+            if (pickup == null) throw new InvalidOperationException("The native corpse pickup is not ready.");
+            AccessTools.Method(typeof(GenericPickup), "DoPickupAction").Invoke(pickup, new object[] { false });
+        }
+        return new JObject { ["corpses"] = corpses.Length, ["pickup"] = pickup != null, ["count"] = rag.CollectedAmount,
+            ["accepted"] = quest.IsAccepted, ["completed"] = quest.IsCompleted };
+    }
+
     internal static JObject SharedItems()
     {
         var player = PlayerData.instance;

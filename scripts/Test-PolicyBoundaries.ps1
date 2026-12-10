@@ -361,7 +361,8 @@ try {
     foreach ($flag in @('hasHarpoonDash', 'hasDoubleJump', 'hasNeedolin', 'hasSuperJump')) {
         Assert-Eq "Case3.routeBGranted.$flag" ([bool]$guestCase3.playerData.$flag) $true
     }
-    foreach ($flag in @('hasBrolly', 'hasChargeSlash', 'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport', 'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'UnlockedMelodyLift', 'defeatedBellBeast', 'soulSnareReady', 'blackThreadWorld')) {
+    Assert-Eq 'Case3.brollyGranted.hasBrolly' ([bool]$guestCase3.playerData.hasBrolly) $true
+    foreach ($flag in @('hasChargeSlash', 'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport', 'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'UnlockedMelodyLift', 'defeatedBellBeast', 'soulSnareReady', 'blackThreadWorld')) {
         Assert-Eq "Case3.chapterFlagUntouched.$flag" ([bool]$guestCase3.playerData.$flag) $false
     }
     foreach ($id in @(
@@ -512,7 +513,7 @@ try {
     Assert-Eq 'Case5.clawlineClearedPersisted' (Get-SceneBool $afterRestart 'SilkConnect' 'RemoteAbility/Clawline') $false
     Assert-Eq 'Case5.silkSoarRemoteOnlyPersisted' (Get-SceneBool $afterRestart 'SilkConnect' 'RemoteAbility/SilkSoar') $true
     Assert-True 'Case5.curveClawsBothPersisted' ((@($invAfter.tools) -contains 'Curve Claws') -and (@($invAfter.tools) -contains 'Curve Claws Upgraded')) 'both persisted'
-    Assert-Eq 'Case5.abilityPolicyPersisted' (![bool]$afterRestart.playerData.hasBrolly -and [bool]$afterRestart.playerData.hasHarpoonDash -and [bool]$afterRestart.playerData.hasDoubleJump -and ![bool]$afterRestart.playerData.hasChargeSlash -and [bool]$afterRestart.playerData.hasNeedolin -and [bool]$afterRestart.playerData.hasSuperJump) $true
+    Assert-Eq 'Case5.abilityPolicyPersisted' ([bool]$afterRestart.playerData.hasBrolly -and [bool]$afterRestart.playerData.hasHarpoonDash -and [bool]$afterRestart.playerData.hasDoubleJump -and ![bool]$afterRestart.playerData.hasChargeSlash -and [bool]$afterRestart.playerData.hasNeedolin -and [bool]$afterRestart.playerData.hasSuperJump) $true
     Assert-Eq 'Case5.chapterKeysStillFalseAfterRestart' (![bool]$afterRestart.playerData.hasNeedolinMemoryPowerup -and ![bool]$afterRestart.playerData.UnlockedFastTravelTeleport -and ![bool]$afterRestart.playerData.HasMelodyArchitect -and ![bool]$afterRestart.playerData.blackThreadWorld) $true
     Assert-Eq 'Case5.zeroDuplicatePopupsAfterRestart' (Count-LogMatches $GuestProfile '\[progress\] popup ') 0
     $report.cases.case5_restartAct2SummaryAndIdempotency = [ordered]@{ status = 'passed'; summary = $summary2 }

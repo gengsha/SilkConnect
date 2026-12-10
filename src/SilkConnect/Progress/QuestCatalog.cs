@@ -211,7 +211,7 @@ internal static class QuestCatalog
 
         // --- 8 LocalStoryGate wishes (ProgressId 546..553; recorded in room set, never auto-settled) ---
         new(ProgressId.QuestPinsmithsTools, "A Pinsmiths Tools", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
-        new(ProgressId.QuestBrollyGet, "Brolly Get", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+        new(ProgressId.QuestBrollyGet, "Brolly Get", QuestKind.Wish, QuestSyncPolicy.AcceptGatedSettle,
             QuestRewardMode.SharedProgressId, ProgressId.DriftersCloak),
         new(ProgressId.QuestDoctorCurseCure, "Doctor Curse Cure", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
         new(ProgressId.QuestFleaGamesPre, "Flea Games Pre", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
