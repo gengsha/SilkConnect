@@ -77,7 +77,8 @@ public sealed class ProbePlugin : BaseUnityPlugin
         {
             audioToggleKey = ResolveAudioToggleKey();
             userAudioEnabled = roomTestAudio;
-            EnforceTestRuntime();
+            // Preserve the explicit RoomTestAudio startup opt-in while the window is opening.
+            EnforceTestRuntime(focused: true);
             // The native first-run language prompt reads this profile-local PlayerPrefs key.
             if (silent || TestRuntime.IsDebugWarp || TestRuntime.IsRoomTest)
                 PlayerPrefs.SetInt("GameLangSet", 1);
@@ -97,7 +98,7 @@ public sealed class ProbePlugin : BaseUnityPlugin
         return configured;
     }
 
-    private void EnforceTestRuntime()
+    private void EnforceTestRuntime(bool focused)
     {
         if (!Application.runInBackground)
             Application.runInBackground = true;
@@ -109,9 +110,20 @@ public sealed class ProbePlugin : BaseUnityPlugin
             if (Application.targetFrameRate != SilentTargetFps)
                 Application.targetFrameRate = SilentTargetFps;
         }
-        float desiredVolume = userAudioEnabled ? 1f : 0f;
+        ApplyTestAudioVolume(focused);
+    }
+
+    private void ApplyTestAudioVolume(bool focused)
+    {
+        float desiredVolume = userAudioEnabled && focused ? 1f : 0f;
         if (!Mathf.Approximately(AudioListener.volume, desiredVolume))
             AudioListener.volume = desiredVolume;
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (testAudioControl)
+            ApplyTestAudioVolume(focused);
     }
 
     private void TickTestAudioToggle()
@@ -126,7 +138,7 @@ public sealed class ProbePlugin : BaseUnityPlugin
             return;
 
         userAudioEnabled = !userAudioEnabled;
-        AudioListener.volume = userAudioEnabled ? 1f : 0f;
+        ApplyTestAudioVolume(focused: true);
         if (userAudioEnabled && (manager == null || !manager.isPaused))
             AudioListener.pause = false;
         audioToastUntil = Time.unscaledTime + 2.5f;
@@ -173,7 +185,7 @@ public sealed class ProbePlugin : BaseUnityPlugin
         {
             TestRuntime.LateUpdateFrame(currentVisit?.Number ?? 0, currentVisit?.Scene ?? "", ActiveSlot());
             if (testAudioControl)
-                EnforceTestRuntime();
+                EnforceTestRuntime(Application.isFocused);
         }
         finally { trace.End(always: true); }
     }

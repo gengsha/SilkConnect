@@ -435,7 +435,9 @@ internal static class BossStageSync
 
     private static bool IsLocalPresentation(string scene, string path) =>
         SilkMotherIntro.OwnsPresentation(scene, path) || SilkMotherWeb.OwnsPresentation(scene, path) ||
-        SilkMotherPresentation.OwnsRubble(scene, path);
+        SilkMotherPresentation.OwnsRubble(scene, path) || CarmelitaPresentation.OwnsChallenge(scene, path) ||
+        // Bell Eater plays the authored wall, camera, and rescue sequences on each client.
+        (scene == NativeStageSync.BellEaterScene && path.StartsWith(NativeStageSync.BellEaterRoot, StringComparison.Ordinal));
 
     private static bool ComputeEligibleStageObject(GameObject target, out bool rewardPickup)
     {
@@ -672,7 +674,7 @@ internal static class BossStageSync
         finally { replaying = false; }
     }
 
-    private static void DisableChallengeRegion(Transform target)
+    internal static void DisableChallengeRegion(Transform target)
     {
         foreach (var childCol in target.GetComponentsInChildren<Collider2D>(true))
             if (childCol != null) childCol.enabled = false;

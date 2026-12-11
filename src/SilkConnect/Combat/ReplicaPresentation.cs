@@ -78,8 +78,10 @@ internal sealed class ReplicaPresentation : MonoBehaviour
 
     private ReplicaRootPose AuthoredRootPose()
     {
-        if (IsCoralDriller || WorldCombat.IsGiantConchfly(gameObject.scene.name, transform))
+        if (IsCoralDriller || IsBellEaterPart || WorldCombat.IsGiantConchfly(gameObject.scene.name, transform))
             return ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing;
+        // Carmelita's authored Entry Pos brings her from the background onto the arena floor.
+        if (CarmelitaPresentation.IsBoss(transform)) return ReplicaRootPose.Depth;
         // The dancers' attached beam warnings inherit their depth.
         if (gameObject.scene.name == "Cog_Dancers_boss" && transform.parent != null &&
             transform.parent.name == "Dancer Control" && name is "Dancer A" or "Dancer B") return ReplicaRootPose.Depth;
@@ -91,10 +93,15 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         (group.name == "Wave 1" && name == "Coral Conch Driller Giant Solo" ||
          group.name == "Charge Drillers" && name is "Driller A" or "Driller B" or "Driller C" ||
          group.name == "Roar Drillers" && name.StartsWith("Coral Conch Driller Roar", StringComparison.Ordinal));
+    private bool IsBellEaterPart => gameObject.scene.name == NativeStageSync.BellEaterScene &&
+        transform.parent != null && transform.parent.name == "Boss Scene" && transform.parent.parent == null &&
+        name is "Giant Centipede Head" or "Giant Centipede Butt";
+
     private bool SimulateWarningLocally(Transform target)
     {
         if (gameObject.scene.name == "Bone_05_boss" && name == "Bone Beast")
             return target.name is "Pt AnticDust" or "Pt AnticDust L" or "Pt AnticRock" or "Pt AnticRock L" or "Pt AnticBell";
+        if (target.name == "Pt Dig" && IsBellEaterPart) return true;
         if (target.name is not ("Pt AnticDust" or "Pt AnticRock") || target.parent is not { } emitter)
             return false;
         if (emitter.name is "Pt Emerge Antic" or "Pt Emerge Burst" && IsCoralDriller)

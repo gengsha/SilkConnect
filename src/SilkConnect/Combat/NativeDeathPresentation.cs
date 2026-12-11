@@ -136,6 +136,28 @@ internal static class NativeDeathPresentation
         finally { effects.transform.position = prior; }
     }
 
+    internal static bool PlayCarmelitaWaveDeath(HealthManager target, Vector2 position, bool skipKillFreeze)
+    {
+        if (DeathEffects(target) is not { } effects || effects == null || effects.CorpsePrefab is not { } prefab || prefab == null ||
+            prefab.name is not ("Corpse Bone Hunter TransientAllPieces" or "Corpse Bone Hunter Fly TransientAllPieces" or
+                "Corpse Bone Hunter Child TransientAllPieces" or "Corpse Bone Hunter Fly Chief")) return false;
+
+        // These authored corpses contain the falling body and chunks, with no pickup or progress actions.
+        // EmitCorpse supplies the native setup and fling without invoking ReceiveDeathEvent.
+        var prior = effects.transform.position;
+        try
+        {
+            var point = new Vector3(position.x, position.y, prior.z);
+            effects.transform.position = point;
+            float direction = target.transform.localScale.x < 0f ? 180f : 0f;
+            var corpse = EmitNativeCorpse(effects, direction, 1f, AttackTypes.Nail, default, null, null, out _);
+            if (corpse == null) return false;
+            Play(effects, point, skipKillFreeze, corpse);
+            return true;
+        }
+        finally { effects.transform.position = prior; }
+    }
+
     internal static void Play(HealthManager target, Vector2 position, bool skipKillFreeze)
     {
         var effects = DeathEffects(target);

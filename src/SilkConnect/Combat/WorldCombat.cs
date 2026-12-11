@@ -604,8 +604,16 @@ internal sealed class WorldCombat
     private static readonly ProjectileBinding[] projectileBindings =
     {
         new("Vampire Gnat Sickle", null, BossOutcomeRules.MoorwingPath),
+        new("Shot Giant Centipede", NativeStageSync.BellEaterScene, NativeStageSync.BellEaterHead,
+            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing),
+        new("Giant Centipede Bomb", NativeStageSync.BellEaterScene, NativeStageSync.BellEaterButt,
+            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing),
         new("Conch Projectile Heavy", "Coral_27", BossOutcomeRules.CoralDrillerPath,
-            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing, 119, typeof(ConchProjectileCollision))
+            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing, 119, typeof(ConchProjectileCollision)),
+        new("Hunter_Queen_ground_spear_set", CarmelitaPresentation.Scene, CarmelitaPresentation.BossPath,
+            ReplicaRootPose.Depth),
+        new("Carmelita Sickle", CarmelitaPresentation.Scene, CarmelitaPresentation.BossPath,
+            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing)
     };
 
     private sealed class ProjectileBinding(string prefab, string? scene, string ownerPath,
@@ -1208,8 +1216,13 @@ internal sealed class WorldCombat
             foreach (var state in machine.FsmStates)
             foreach (var action in state.Actions)
             {
-                if (action is not SpawnObjectFromGlobalPool spawn || spawn.gameObject?.Value is not { } prefab ||
-                    prefab == null || prefab.scene.IsValid() || prefab.name != name) continue;
+                var prefab = action switch
+                {
+                    SpawnObjectFromGlobalPool spawn => spawn.gameObject?.Value,
+                    FlingObjectsFromGlobalPoolTime fling when name == "Shot Giant Centipede" => fling.gameObject?.Value,
+                    _ => null
+                };
+                if (prefab == null || prefab.scene.IsValid() || prefab.name != name) continue;
                 if (match != null && match != prefab) return null;
                 match = prefab;
             }

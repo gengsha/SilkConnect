@@ -15,6 +15,11 @@ internal static class NativeStageSync
     internal const string CogScene = "Cog_Dancers", TrapdoorScene = "Bone_03";
     internal const string Trapdoor = "song_trap_door[0]";
     private const string CogRoot = "Boss Scene[0]/Core_rotator[0]/pivot[0]/";
+    internal const string BellEaterScene = "Bellway_Centipede_Arena";
+    internal const string BellEaterRoot = "Boss Scene[0]/";
+    private const string BellEaterController = BellEaterRoot + "Centipede Control[0]";
+    internal const string BellEaterHead = BellEaterRoot + "Giant Centipede Head[0]";
+    internal const string BellEaterButt = BellEaterRoot + "Giant Centipede Butt[0]";
     internal const string TrobbioScene = "Library_13";
     private const string TrobbioStage = "Grand Stage Scene[0]/Boss Scene Trobbio[0]/";
     internal const string TrobbioActor = TrobbioStage + "Trobbio[0]";
@@ -31,6 +36,7 @@ internal static class NativeStageSync
         (CogScene, CogScope, LeftGear or RightGear) => true,
         (TrapdoorScene, 0, Trapdoor) => state,
         (TrobbioScene, 0, LeftSpotlight or RightSpotlight) => true,
+        (BellEaterScene, 0, BellEaterController) => true,
         (SilkMotherIntro.Scene, 0, SilkMotherIntro.ChallengePath or SilkMotherIntro.TitlePath) => state,
         _ => false
     };
@@ -38,6 +44,13 @@ internal static class NativeStageSync
     internal static void ObserveStateEntry(Fsm machine, FsmState state)
     {
         if (machine.Owner is not PlayMakerFSM owner) return;
+        if (state.Name is "To P2 Pause" or "Death Pause")
+        {
+            if (owner.name == "Centipede Control" && owner.FsmName == "Control" &&
+                owner.gameObject.scene.name == BellEaterScene && CombatSceneObjects.PathOf(owner.transform) == BellEaterController)
+                Publish(BellEaterScene, 0, BellEaterController, state.Name == "Death Pause");
+            return;
+        }
         if (state.Name is "Spotlight Scan" or "Appear Antic" or "Quick Entrance 2" or "Quick Entrance 3")
         {
             if (owner.gameObject.scene.name != TrobbioScene || owner.FsmName != "Control" ||
@@ -99,6 +112,20 @@ internal static class NativeStageSync
             if (controller == null) return;
             signal = packet.PersistentDrop ? "SCAN" : "FOLLOW";
             controller.SendEvent(signal);
+        }
+        else if (packet.Scene == BellEaterScene)
+        {
+            var controller = Array.Find(target.GetComponents<PlayMakerFSM>(), fsm => fsm.FsmName == "Control");
+            if (controller == null || !controller.isActiveAndEnabled) return;
+            string current = controller.ActiveStateName;
+            // The head and tail replicas cannot answer the controller's native wait states.
+            if (!packet.PersistentDrop && current is ("P1" or "Wait For Clear"))
+                signal = "To P2 Pause";
+            else if (packet.PersistentDrop && current is ("P1" or "Wait For Clear" or "To P2 Pause" or "To P2" or "Set Wide" or
+                "P2" or "Set P3" or "Can Die" or "Wait For Both Left"))
+                signal = "Death Pause";
+            else return;
+            controller.SetState(signal);
         }
         else if (packet.Scene == SilkMotherIntro.Scene)
         {

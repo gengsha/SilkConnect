@@ -94,8 +94,10 @@ internal sealed class WorldAuxRuntime
     {
         if (__0 != null)
         {
-            if (__0.Name is "Disable As Opens?" or "Spotlight Scan" or "Appear Antic" or "Quick Entrance 2" or "Quick Entrance 3")
+            if (__0.Name is "Disable As Opens?" or "Spotlight Scan" or "Appear Antic" or "Quick Entrance 2" or "Quick Entrance 3" or
+                "To P2 Pause" or "Death Pause")
                 NativeStageSync.ObserveStateEntry(__instance, __0);
+            else if (__0.Name == "Drop") BossCueSync.ObserveBellEaterDrop(__instance);
             else if (CogDancerStage.IsPendulumState(__0.Name)) CogDancerStage.ObservePendulumState(__instance, __0);
             else if (__0.Name is "Challenge Cam" or "Title Up") SilkMotherIntro.ObserveStateEntry(__instance, __0);
             else if (__0.Name is "Web Appear" or "Cancel") SilkMotherWeb.ObserveStateEntry(__instance, __0);

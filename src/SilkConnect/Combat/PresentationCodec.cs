@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -32,15 +33,20 @@ internal static class PresentationCodec
         if (value.Length > MaximumCompressedBytes) throw new InvalidDataException("Compressed presentation exceeds its byte budget.");
         using var input = new MemoryStream(value, false);
         using var decompressor = new DeflateStream(input, CompressionMode.Decompress);
-        using var output = new MemoryStream();
-        var buffer = new byte[2048];
-        int count;
-        while ((count = decompressor.Read(buffer, 0, buffer.Length)) != 0)
+        // Read directly into reusable storage, with one extra byte to detect overflow.
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(MaximumBytes + 1);
+        try
         {
-            if (output.Length + count > MaximumBytes) throw new InvalidDataException("Expanded presentation exceeds its byte budget.");
-            output.Write(buffer, 0, count);
+            int length = 0;
+            while (length <= MaximumBytes)
+            {
+                int count = decompressor.Read(buffer, length, MaximumBytes + 1 - length);
+                if (count == 0) return Utf8.GetString(buffer, 0, length);
+                length += count;
+            }
+            throw new InvalidDataException("Expanded presentation exceeds its byte budget.");
         }
-        return Utf8.GetString(output.ToArray());
+        finally { ArrayPool<byte>.Shared.Return(buffer); }
     }
     // Text convenience for offline rule fixtures; the network uses raw bytes.
     internal static string Encode(string value) => Convert.ToBase64String(Compress(value));

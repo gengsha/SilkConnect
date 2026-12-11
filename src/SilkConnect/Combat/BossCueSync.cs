@@ -30,6 +30,9 @@ internal static class BossCueSync
     internal const byte CueOneShotAudio = 16;
     private const byte CueRoarStart = 8, CueRoarEnd = 9, CueCogDeathEffect = 11, CueBossTitle = 13;
     private const byte CueSilkWeb = 14, CueSilkRubble = 15;
+    private const byte CueBellEaterDrop = 18;
+    private const string BellEaterRoofDrop = NativeStageSync.BellEaterRoot + "Coil Charge Roof[0]/Drop Bells[0]";
+    private const string BellEaterGroundDrop = NativeStageSync.BellEaterRoot + "Coil Charge Ground[0]/Drop Bells[0]";
     private const string CogTitle = "COGWORK_DANCERS";
     private static readonly HashSet<(ushort Scope, ulong Attempt, string Key)> shownTitles = new();
     private const string RoarWave = "Roar Wave Emitter", SmallRoarWave = "Roar Wave Emitter Small";
@@ -213,6 +216,33 @@ internal static class BossCueSync
         Publish(packet, SongGolemRocks.Cue, path, position.x, position.y, body.angularVelocity, body.rotation, actionState: action);
         if (TestRuntime.IsRoomTest)
             log?.Invoke($"[song-golem-rock] send action={action} path={path} x={position.x:F2} y={position.y:F2}");
+    }
+
+    internal static void ObserveBellEaterDrop(Fsm machine)
+    {
+        if (replaying || sendPacket == null || machine.Owner is not PlayMakerFSM owner ||
+            owner.name != "Drop Bells" || owner.FsmName != "Drop" ||
+            owner.gameObject.scene.name != NativeStageSync.BellEaterScene) return;
+        string path = CombatSceneObjects.PathOf(owner.transform);
+        if (path is not (BellEaterRoofDrop or BellEaterGroundDrop) ||
+            !WorldCombat.TryNativeStageContext(NativeStageSync.BellEaterScene, 0, out var packet)) return;
+        var position = owner.transform.position;
+        Publish(packet, CueBellEaterDrop, path, position.x, position.y, position.z);
+        if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-cue] Bell Eater drop send path={path} sequence={packet.Sequence}");
+    }
+
+    private static void ReplayBellEaterDrop(WorldAuxPacket packet)
+    {
+        if (packet.Scene != NativeStageSync.BellEaterScene || packet.Scope != 0 ||
+            packet.Prefab is not (BellEaterRoofDrop or BellEaterGroundDrop) ||
+            BossStageSync.ResolveTarget(packet.Prefab) is not { } target) return;
+        var controller = Array.Find(target.GetComponents<PlayMakerFSM>(), fsm => fsm.FsmName == "Drop");
+        if (controller == null || !controller.isActiveAndEnabled || controller.ActiveStateName != "Idle") return;
+
+        // The live cue starts the authored sequence of staggered warnings and drops.
+        target.position = new Vector3(packet.X, packet.Y, packet.Z);
+        controller.SendEvent("DROP");
+        if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-cue] Bell Eater drop replay path={packet.Prefab} sequence={packet.Sequence}");
     }
 
     internal static void SendSilkWeb(string pattern, Transform? layout)
@@ -651,6 +681,9 @@ internal static class BossCueSync
                 TraceRoar(packet, roar.Emitter);
             return;
         }
+        if (packet.Scene == CarmelitaPresentation.Scene && packet.Item == "Battle Roar" &&
+            WorldCombat.IsRemoteSceneCueContext(packet))
+            CarmelitaPresentation.ReplayOpeningRoar(log);
         var emitter = GameCameras.instance?.transform.Find(name);
         if (emitter == null) return;
         emitter.position = new Vector3(packet.X, packet.Y, 0f);
@@ -838,6 +871,9 @@ internal static class BossCueSync
                     break;
                 case SongGolemRocks.Cue:
                     SongGolemRocks.Replay(packet, log);
+                    break;
+                case CueBellEaterDrop:
+                    ReplayBellEaterDrop(packet);
                     break;
                 case CueSilkRubble:
                     SilkMotherPresentation.ReplayRubble(packet, log);

@@ -81,7 +81,7 @@ internal sealed class BattleEncounter
     private bool hasBaseline, entryRequested, admitted, dead, authority, pendingOwner, sentReady;
     internal bool BindingChecked { get; private set; }
     private bool nativeStarted, nativeEnding, nativeEndFinished, allowNativeStart, allowNativeWave, applying, forwarding;
-    private bool checkedCompletionObjects;
+    private bool checkedCompletionObjects, finishedCarmelitaChallenge;
     private GameObject? hitSource;
     private GameObject? probeBell;
 
@@ -228,6 +228,10 @@ internal sealed class BattleEncounter
             }
         }
         if (boundEnemies != enemies.Length || entry is { ControllerOwnsRange: false, WakeEvent: null } && alertMachine == null) return false;
+        // Wave entrances can animate toward or away from the perspective camera.
+        // Keep the world depth authoritative along with the existing visual scale.
+        foreach (var actor in enemies)
+            ReplicaPresentation.For(actor.Health.transform).ConfigureRootPose(ReplicaRootPose.Depth);
         battle = controller;
         BindingChecked = true;
         waves = candidateWaves;
@@ -737,6 +741,9 @@ internal sealed class BattleEncounter
                 battle.StartCoroutine(CheckCompletion(battle));
         }
         var snapshot = state;
+        if (Definition.Id == CarmelitaPresentation.Encounter && !authority && !pendingOwner && !finishedCarmelitaChallenge &&
+            snapshot is { Phase: >= EncounterPhase.Fighting })
+            finishedCarmelitaChallenge = CarmelitaPresentation.FinishLocalChallenge(battle, hero, log);
         if (HasRemoteActiveFight && !entryRequested && !admitted && IsAtLateJoinEntry(hero))
         {
             entryRequested = true;
@@ -1400,7 +1407,7 @@ internal sealed class BattleEncounter
         attackSequence = poseSequence = 0;
         state = published = appliedSnapshot = null;
         futureSnapshot = null;
-        BindingChecked = checkedCompletionObjects = false;
+        BindingChecked = checkedCompletionObjects = finishedCarmelitaChallenge = false;
         hasBaseline = entryRequested = admitted = dead = authority = pendingOwner = sentReady = nativeStarted = nativeEnding = nativeEndFinished = false;
         poseAudienceRevision = null;
         visualCursor = receivedVisualCursor = 0;

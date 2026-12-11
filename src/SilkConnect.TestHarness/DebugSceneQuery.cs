@@ -53,7 +53,7 @@ internal static class DebugSceneQuery
             {
                 ["debug.capabilities"] = "Return runtime capabilities, loaded plugins, and RPC schema.",
                 ["debug.nativeProfile"] = "Bounded inclusive native managed callback timings: {seconds?:1..8,suspendRender?:bool}. Optional camera suppression is diagnostic only and always restored. Scene changes or session reset stop and remove instrumentation.",
-                ["scene.query"] = "Generic live scene query: { rootName?, pathContains?, nameRegex?, components?: string[], includeInactive?, includeAdditive?, includeCameraEffects?, includeCameraRumbles?, includeMusic?, includeFsmGraph?, includeRenderers?, playerDataFields?: string[], sceneBools?: [{scene,id}], sceneInts?: [{scene,id}], limit? }",
+                ["scene.query"] = "Generic live scene query: { rootName?, rootNames?, pathContains?, nameRegex?, components?: string[], includeInactive?, includeAdditive?, includePersistent?, includeCameraEffects?, includeCameraRumbles?, includeMusic?, includeFsmGraph?, includeRenderers?, playerDataFields?: string[], sceneBools?: [{scene,id}], sceneInts?: [{scene,id}], limit? }",
                 ["debug.syncTrace"] = "Test-only allocation-free event trace control and receive queue inventory: {enabled?, export?}. Export writes a CSV in this profile BepInEx folder.",
                 ["combat.sceneIndexCheck"] = "Isolated read-only reference/timing comparison of original and candidate scene indices; not gameplay acceptance.",
                 ["combat.nativeCheckpoint"] = "Read passive FSM, component and body checkpoint for one exact path: {path}. No state changes.",
@@ -209,7 +209,7 @@ internal static class DebugSceneQuery
         if (args.Value<bool?>("includeCameraRumbles") == true)
             result["cameraRumbles"] = ReadCameraRumbles();
 
-        bool wantObjects = args["rootName"] != null || args["components"] != null ||
+        bool wantObjects = args["rootName"] != null || args["rootNames"] != null || args["components"] != null ||
             args["pathContains"] != null || args["nameRegex"] != null;
         if (wantObjects)
         {
@@ -223,6 +223,7 @@ internal static class DebugSceneQuery
             bool includeRenderers = args.Value<bool>("includeRenderers");
             int limit = Math.Clamp(args.Value<int?>("limit") ?? 50, 1, 200);
 
+            using var paths = TransformPath.ReadSnapshot();
             var matched = new JArray();
             var seen = new HashSet<int>();
             foreach (var root in QueryRoots(args, SceneManager.GetActiveScene()))
@@ -262,9 +263,14 @@ internal static class DebugSceneQuery
     private static IEnumerable<GameObject> QueryRoots(JObject args, Scene scene)
     {
         var roots = args.Value<bool?>("includeAdditive") == true ? Combat.CombatSceneObjects.Roots() : scene.GetRootGameObjects();
+        if (args.Value<bool>("includePersistent") && GameManager.instance is { } manager &&
+            manager.gameObject.scene is { name: "DontDestroyOnLoad", isLoaded: true } persistent)
+            roots = roots.Concat(persistent.GetRootGameObjects());
         string? rootName = args.Value<string>("rootName");
         // Filter before walking descendants or building indexed paths on the game thread.
-        return string.IsNullOrEmpty(rootName) ? roots : roots.Where(root => root.name == rootName);
+        if (!string.IsNullOrEmpty(rootName)) return roots.Where(root => root.name == rootName);
+        var rootNames = (args["rootNames"] as JArray)?.Values<string>().ToHashSet(StringComparer.Ordinal);
+        return rootNames == null ? roots : roots.Where(root => rootNames.Contains(root.name));
     }
 
     private static JObject? DescribeObject(GameObject go, string path, HashSet<string> filterComponents, bool includeFsmGraph, bool includeRenderers)
@@ -300,13 +306,20 @@ internal static class DebugSceneQuery
         }
 
         if (includeRenderers)
+        {
+            var scale = go.transform.lossyScale;
+            obj["worldScale"] = new JArray(scale.x, scale.y, scale.z);
+            if (go.GetComponent<tk2dBaseSprite>() is { } tkSprite)
+                obj["spriteScale"] = new JArray(tkSprite.scale.x, tkSprite.scale.y, tkSprite.scale.z);
             obj["renderers"] = new JArray(go.GetComponents<Renderer>().Select(renderer => new JObject
             {
                 ["type"] = renderer.GetType().Name,
                 ["enabled"] = renderer.enabled,
                 ["forceRenderingOff"] = renderer.forceRenderingOff,
-                ["isVisible"] = renderer.isVisible
+                ["isVisible"] = renderer.isVisible,
+                ["top"] = renderer.bounds.max.y
             }));
+        }
 
         var sprite = go.GetComponent<SpriteRenderer>();
         if (sprite != null) obj["spriteRenderer"] = new JObject { ["enabled"] = sprite.enabled, ["sprite"] = sprite.sprite?.name,

@@ -118,7 +118,10 @@ internal sealed class NativeHitSettlement
                 var position = new Vector2(packet.X, packet.Y);
                 if (packet.Kind == CombatKind.WorldDeathEffect && NativeDeathPresentation.PlayLocalQuestCorpse(target, position) &&
                     TestRuntime.IsRoomTest) log($"[combat] quest-corpse.local entity={packet.Entity} life={packet.Lifecycle}");
-                NativeDeathPresentation.Play(target, position, packet.FirstHit);
+                bool playedWaveCorpse = packet.Kind == CombatKind.EncounterDeathEffect && packet.EncounterId == CarmelitaPresentation.Encounter &&
+                    NativeDeathPresentation.PlayCarmelitaWaveDeath(target, position, packet.FirstHit);
+                if (!playedWaveCorpse) NativeDeathPresentation.Play(target, position, packet.FirstHit);
+                else if (TestRuntime.IsRoomTest) log($"[carmelita] guest wave corpse entity={packet.Entity}");
             }
             if (TestRuntime.IsRoomTest)
                 log($"[combat] presentation.play kind={packet.Kind} entity={packet.Entity} epoch={packet.Epoch} serial={packet.Revision}");

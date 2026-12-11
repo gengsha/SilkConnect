@@ -280,6 +280,38 @@ internal sealed class DebugCombatProbe : IDisposable
         Physics2D.SyncTransforms();
     }
 
+    internal static JObject ApproachCarmelita(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Memory_Ant_Queen" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "door_wakeInMemory" ||
+            !hero.CanInput() || PlayerData.instance.defeatedAntQueen)
+            throw new InvalidOperationException("Carmelita placement requires a fresh isolated memory test after waking up.");
+
+        var bossScene = scene.GetRootGameObjects().Single(root => root.name == "Boss Scene").transform;
+        var region = bossScene.Find("Challenge Region");
+        var trigger = region.GetComponent<BoxCollider2D>();
+        var challenge = region.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Challenge");
+        float x = trigger.bounds.min.x - 3f;
+        if (!trigger.isActiveAndEnabled || !trigger.isTrigger || challenge.ActiveStateName != "Idle" ||
+            hero.transform.position.x >= x)
+            throw new InvalidOperationException("Carmelita's native challenge region is not waiting for a visitor from the left.");
+
+        // Chunk 0 4 has a level floor at y=18 east of the final approach wall.
+        var floor = Physics2D.Raycast(new Vector2(x, 21f), Vector2.down, 4f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - 18f) > 0.1f)
+            throw new InvalidOperationException("Carmelita's approach floor was not found.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        return new JObject { ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y };
+    }
+
     internal const string SilkMotherScene = "Cradle_03";
     internal const string SilkMotherPath = "Boss Scene[0]/Silk Boss[0]";
 

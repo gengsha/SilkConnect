@@ -800,7 +800,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -837,6 +837,8 @@ internal sealed class DebugWarp
                     DebugCombatProbe.ApproachMoorwing(hero);
                     Result(id, "combatApproach");
                 }
+                else if (target == "@combat-approach-carmelita" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachCarmelita(hero));
                 else if (target == "@combat-approach-silk-mother")
                 {
                     DebugCombatProbe.ApproachSilkMother(hero);
