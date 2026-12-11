@@ -11,6 +11,9 @@ param(
     [Parameter(ParameterSetName = 'Runtime')][switch]$Finish,
     [Parameter(ParameterSetName = 'Runtime')][switch]$Handoff,
     [Parameter(ParameterSetName = 'Runtime')][switch]$TracePresentation,
+    [Parameter(ParameterSetName = 'Runtime')][switch]$CheckVerticalWarning,
+    [Parameter(ParameterSetName = 'Runtime')][switch]$MeasureCombatFrames,
+    [Parameter(ParameterSetName = 'Runtime')][ValidateRange(24, 115)][int]$CombatFrameSeconds = 24,
     [Parameter(ParameterSetName = 'Runtime')][switch]$WithAudio
 )
 $ErrorActionPreference = 'Stop'
@@ -138,11 +141,12 @@ function Combat([int]$Side, [string]$Label = '') {
 }
 function Native([int]$Side, [string]$Label = '') {
     $data = (Invoke-RoomRpc $case.Runs[$Side].Data 'scene.query' @{
-        pathContains = $bossPath; components = @('HealthManager', 'PlayMakerFSM', 'Gate'); includeInactive = $true; includeFsmGraph = $false; limit = 200
+        pathContains = $bossPath; nameRegex = '^(Spinner Boss|Boss Scene|Battle Gate \(2\))$'
+        components = @('HealthManager', 'PlayMakerFSM', 'Gate'); includeInactive = $true; includeFsmGraph = $false; limit = 16
         playerDataFields = @('spinnerDefeated', 'encounteredSpinner', 'hasNeedolin', 'hasNeedolinMemoryPowerup')
     }).data
     if ($Label) { Save-Evidence $Side $Label $data }
-    if (@($data.objects).Count -ge 200) { throw 'Shrine native query reached its object limit; narrow the query before asserting gameplay.' }
+    if (@($data.objects).Count -ge 16) { throw 'Shrine native query reached its object limit; narrow the query before asserting gameplay.' }
     return $data
 }
 function Spinner($Data) {
@@ -160,6 +164,63 @@ function Wait-Boss([int]$Side, [scriptblock]$Accept, [string]$Label, [int]$Secon
     } while ([DateTime]::UtcNow -lt $until)
     Save-Evidence $Side ('failed-' + $Label) $data
     throw "Shrine check '$Label' failed; evidence $($case.CaseDirs[$Side])."
+}
+function Measure-CombatFrames {
+    $seconds = $CombatFrameSeconds
+    $start = @(foreach ($side in 0,1) {
+        @{ RunData = $case.Runs[$side].Data; Method = 'debug.motion'; Params = @{ seconds = $seconds; frameCounters = $true } }
+    })
+    $null = Invoke-RoomRpcParallel $start
+    Start-Sleep -Seconds $seconds
+    $stop = @(foreach ($side in 0,1) {
+        @{ RunData = $case.Runs[$side].Data; Method = 'debug.motion'; Params = @{ stop = $true } }
+    })
+    $reports = @(Invoke-RoomRpcParallel $stop)
+    for ($side = 0; $side -lt 2; $side++) {
+        $path = $reports[$side].data.path
+        if (!$path -or !(Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Shrine combat frame trace missing on side $side."
+        }
+        $destination = Join-Path $case.CaseDirs[$side] 'combat-frames.json'
+        Copy-Item -LiteralPath $path -Destination $destination
+        $points = (Get-Content -LiteralPath $destination -Raw | ConvertFrom-Json).frameTimes
+        if ($points.Count -lt 2 -or $points[-1] - $points[0] -lt ($seconds - 1)) {
+            throw "Shrine combat frame trace on side $side did not cover the measurement window."
+        }
+        $intervalsMs = @(for ($i = 1; $i -lt $points.Count; $i++) { 1000 * ($points[$i] - $points[$i - 1]) }) | Sort-Object
+        $fps = ($points.Count - 1) / ($points[-1] - $points[0])
+        $p95 = $intervalsMs[[int][Math]::Ceiling($intervalsMs.Count * .95) - 1]
+        Write-Host ('Shrine combat side={0} fps={1:F1} p95={2:F2}ms max={3:F2}ms' -f $side, $fps, $p95, $intervalsMs[-1])
+    }
+}
+function Test-VerticalWarning {
+    $start = @(foreach ($side in 0,1) {
+        @{ RunData = $case.Runs[$side].Data; Method = 'debug.shrinePresentation'; Params = @{ verticalWarnings = $true } }
+    })
+    $null = Invoke-RoomRpcParallel $start
+    Start-Sleep -Seconds 36
+    $stop = @(foreach ($side in 0,1) {
+        @{ RunData = $case.Runs[$side].Data; Method = 'debug.shrinePresentation'; Params = @{ stop = $true } }
+    })
+    $reports = @(Invoke-RoomRpcParallel $stop)
+    $warnings = @(@(), @())
+    foreach ($side in 0,1) {
+        $trace = $reports[$side].data
+        Save-Evidence $side 'vertical-warning' $trace
+        foreach ($image in @($trace.events | Where-Object kind -eq 'image')) {
+            Copy-Item -LiteralPath $image.path -Destination $case.CaseDirs[$side]
+        }
+        $warnings[$side] = @($trace.events | Where-Object { $_.kind -eq 'verticalWarning' -and $_.shown -and $_.cameraVisible } |
+            Group-Object -Property entity, lifecycle | Where-Object Count -ge 3 | ForEach-Object { $_.Group[0] })
+    }
+    $matched = @($warnings[1] | Where-Object {
+        $warning = $_
+        @($warnings[0] | Where-Object { $_.entity -eq $warning.entity -and $_.lifecycle -eq $warning.lifecycle }).Count -gt 0
+    })
+    Write-Host "Shrine visible vertical warnings: authority=$($warnings[1].Count), late entrant=$($warnings[0].Count), matched=$($matched.Count)."
+    if ($matched.Count -lt 2 -or !@($matched | Where-Object lifecycle -gt 1).Count) {
+        throw 'Expected matching native vertical warnings on both clients, including a reused attack slot.'
+    }
 }
 function Enter-Natively([int]$Side) {
     # top1 is authored at (7,38.5); the open upper gate is at (52.0797,24.8596).
@@ -220,7 +281,7 @@ function Drive-Ending([int]$Side, $Vars, [string]$Label) {
     }
 }
 try {
-    $case = Initialize-RoomTestCase $profiles @($HostFixture, $GuestFixture) $Port 'native-shrine' $fixture $true $started $WithAudio.IsPresent
+    $case = Initialize-RoomTestCase $profiles @($HostFixture, $GuestFixture) $Port 'native-shrine' $fixture $true $started $WithAudio.IsPresent -SequentialJoin $true
     Save-Evidence 0 'case' $case
     for ($side = 0; $side -lt 2; $side++) {
         $caps = (Invoke-RoomRpc $case.Runs[$side].Data 'debug.capabilities').data
@@ -235,6 +296,11 @@ try {
     }
     Enter-Natively 1
     $guest = Wait-Boss 1 { param($d) (Boss $d).authority -and (Boss $d).phase -eq 'Fighting' -and @($d.worldObjects | Where-Object { $_.encounter -eq 501 -and $_.prefab -eq 'Boss Scene' -and $_.ready }).Count -eq 1 } 'guest-first-authority'
+    $null = Wait-Boss 1 { param($d)
+        $boss = Boss $d
+        $boss.authority -and $boss.phase -eq 'Fighting' -and $boss.aftermathState -and
+            $boss.aftermathState -cnotin @('Init', 'Dormant')
+    } 'native-spinner-started'
     $outside = Combat 0 'host-outside'
     if ((Boss $outside).entered) { throw 'Host was admitted before its own native entrance.' }
     $outsideNative = Native 0 'host-outside-native'
@@ -248,6 +314,8 @@ try {
     }
     Enter-Natively 0
     $null = Wait-Boss 0 { param($d) (Boss $d).entered -and !(Boss $d).authority } 'late-native-entry'
+    if ($CheckVerticalWarning) { Test-VerticalWarning }
+    if ($MeasureCombatFrames) { Measure-CombatFrames }
     if ($TracePresentation) {
         foreach ($side in 0,1) {
             $null = Invoke-RoomRpc $case.Runs[$side].Data 'debug.shrinePresentation'

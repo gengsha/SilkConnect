@@ -93,6 +93,19 @@ internal static class CombatSceneObjects
                 yield return root;
         }
     }
+    internal static Transform? Find(string path)
+    {
+        foreach (var root in Roots())
+        {
+            if (root == null) continue;
+            string rootPath = PathOf(root.transform);
+            if (path != rootPath && !path.StartsWith(rootPath + "/", StringComparison.Ordinal)) continue;
+            int prefixLength = rootPath.Length - TransformPath.PathOf(root.transform).Length;
+            if (TransformPath.Find(root.transform, path.Substring(prefixLength)) is { } found) return found;
+        }
+        return null;
+    }
+
     internal static string PathOf(Transform target) => target.gameObject.scene == SceneManager.GetActiveScene() ?
         TransformPath.PathOf(target) : "$scene:" + target.gameObject.scene.name + "/" + TransformPath.PathOf(target);
 }

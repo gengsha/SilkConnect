@@ -463,6 +463,11 @@ internal sealed class BattleEncounter
         if (TestRuntime.IsRoomTest && __instance.ActiveStateName == "Custom Target?" && active?.ForEnemyMachine(__instance) is { } trace)
             trace.log($"[encounter-init] event id={trace.Definition.Id} enemy={__instance.Owner?.name} event={__0?.Name}");
         if (__0?.Name == "DO BATTLE START") active?.ForEnemyMachine(__instance)?.ObserveEntryAlert(__instance);
+        // WaveStarted also sends BATTLE START to replicas. The Driller's intro
+        // locks the local hero before replica suspension can prevent ROAR ENTER,
+        // then never reaches ROAR EXIT. Only the authority runs this actor intro.
+        if (__0?.Name == "BATTLE START" && __instance.Name == "Control" &&
+            active?.ForEnemyMachine(__instance) is { IsCoralDrillerSolo: true, authority: false }) return false;
         if (__0 != null) active?.ObserveControllerWake(__instance, __0.Name);
         if (__0?.Name is not ("BG CLOSE" or "BG QUICK CLOSE") || active?.ForGate(__instance) is not { } runtime) return true;
         return runtime.admitted && !runtime.dead && runtime.state?.Phase < EncounterPhase.Settling;
@@ -827,9 +832,18 @@ internal sealed class BattleEncounter
         static int remaining(EncounterSnapshot current) => current.Hp.Count(hp => hp > 0);
     }
 
-    private bool IsAtLateJoinEntry(HeroController hero) =>
-        EncounterEntryRules.CanAdmitLateJoin(IsAtNativeTrigger(), IsInsideGateBounds(hero),
+    private bool IsCoralDrillerSolo => Definition.Scene == "Coral_27" && Definition.ControllerPath == "Battle Scene[0]";
+
+    private bool IsAtLateJoinEntry(HeroController hero)
+    {
+        // Coral_27's west rockfall colliders span the arrival point. Their origins
+        // make the gate enclosure include players who have not crossed the rockfall yet.
+        if (IsCoralDrillerSolo)
+            return IsAtNativeTrigger();
+
+        return EncounterEntryRules.CanAdmitLateJoin(IsAtNativeTrigger(), IsInsideGateBounds(hero),
             IsInDetectedEntryRange(), IsNearUnenclosedArena(hero));
+    }
 
     private bool IsInDetectedEntryRange()
     {
@@ -1092,6 +1106,7 @@ internal sealed class BattleEncounter
         nativeEnding = true;
         nativeEndFinished = false;
         ClearAttacks("completion");
+        NativeCombatActions.StopScopeLoops(Definition.Id);
         bool waitExtra = !quiet && Time.frameCount == (int)LastDecrementFrame.GetValue(battle);
         if (quiet)
         {
@@ -1330,10 +1345,9 @@ internal sealed class BattleEncounter
         if (actor.Checkpoint == 0 && pose.HasNativeState && actor.NativeState.Length == 0) actor.NativeState = pose.NativeState;
         actor.ResumeVelocity = new Vector2(pose.VelocityX, pose.VelocityY);
         var transform = actor.Health.transform;
-        ReplicaMotion.For(transform).Push(new Vector3(pose.X, pose.Y, transform.position.z));
-        var scale = transform.localScale;
-        scale.x = Mathf.Abs(scale.x) * pose.Facing;
-        transform.localScale = scale;
+        var motion = ReplicaMotion.For(transform);
+        motion.Push(new Vector3(pose.X, pose.Y, transform.position.z));
+        motion.ApplyPoseFacing(pose.Facing);
         PerformanceTrace.AppliedSync(13, pose.PoseQueuedAt);
     }
 

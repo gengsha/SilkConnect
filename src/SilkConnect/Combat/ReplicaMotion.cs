@@ -9,6 +9,7 @@ internal sealed class ReplicaMotion : MonoBehaviour
     private readonly PositionHistory history = new();
     private Transform? parent;
     private float? visualDepth;
+    private bool visualFacing;
     private float bellAngle, bellSpin, bellAngleTime;
     private bool spinBell;
     internal bool WorldSpace = true;
@@ -37,6 +38,21 @@ internal sealed class ReplicaMotion : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
     }
     internal void StopBellSpin() => spinBell = false;
+
+    internal void SetVisualFacing(float angle)
+    {
+        visualFacing = true;
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+    }
+
+    internal void ApplyPoseFacing(float facing)
+    {
+        // For an opted-in actor, only its angle frame may update the flip.
+        if (visualFacing) return;
+        var scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * facing;
+        transform.localScale = scale;
+    }
 
     internal void SetVisualDepth(float depth)
     {
@@ -88,6 +104,7 @@ internal sealed class ReplicaMotion : MonoBehaviour
         if (target.GetComponent<ReplicaMotion>() is not { } motion) return;
         motion.Flush();
         motion.visualDepth = null;
+        motion.visualFacing = false;
         motion.StopBellSpin();
         motion.Controlled = false;
     }

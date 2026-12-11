@@ -4,15 +4,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace SilkConnect.Combat;
+
+[Flags]
+internal enum ReplicaRootPose { None = 0, Depth = 1, AngleAndFacing = 2 }
 
 internal sealed class ReplicaPresentation : MonoBehaviour
 {
@@ -45,7 +51,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         internal Collider2D[] ContactColliders = Array.Empty<Collider2D>();
         internal Collider2D[] Colliders = Array.Empty<Collider2D>();
         internal Rigidbody2D? ContactBody;
-        internal bool ActivationOnly;
+        internal bool ActivationOnly, LocalWarning;
         internal bool Visible => Renderers.Length + Sprites.Length + Animations.Length + Unity.Length + Particles.Length + ContactDamage.Length != 0;
     }
     private float nextRebuild, repair;
@@ -55,15 +61,48 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private CircleCollider2D? bellCollider;
     private HealthManager? rootHealth;
     private bool restoreBellRenderer, initialBellRenderer;
-    private readonly Dictionary<ParticleSystem, (ParticleSystemCullingMode Culling, bool AutoSeed)> bellParticles = new();
+    private readonly Dictionary<ParticleSystem, (ParticleSystemCullingMode Culling, bool AutoSeed)> terrainAnticParticles = new();
     private readonly Dictionary<DamageHero, bool> suppressedDamage = new();
     private readonly Dictionary<Collider2D, bool> suppressedColliders = new();
     private readonly Dictionary<Collider2D, bool> unconfirmedColliders = new();
     internal bool Overflowed { get; private set; }
-    // The authored dancers emerge from the background. Their attached eye-beam
-    // warnings inherit this depth while gameplay poses only carry X and Y.
-    private bool SyncRootDepth => gameObject.scene.name == "Cog_Dancers_boss" &&
-        transform.parent != null && transform.parent.name == "Dancer Control" && gameObject.name is "Dancer A" or "Dancer B";
+    // Preserve the existing angle field for mixed builds.
+    private const string RootAngleField = "drillerAngle";
+    private ReplicaRootPose rootPose, registeredRootPose;
+    internal void ConfigureRootPose(ReplicaRootPose fields)
+    {
+        registeredRootPose = fields;
+        nextRebuild = 0;
+        RequestKeyframe();
+    }
+
+    private ReplicaRootPose AuthoredRootPose()
+    {
+        if (IsCoralDriller || WorldCombat.IsGiantConchfly(gameObject.scene.name, transform))
+            return ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing;
+        // The dancers' attached beam warnings inherit their depth.
+        if (gameObject.scene.name == "Cog_Dancers_boss" && transform.parent != null &&
+            transform.parent.name == "Dancer Control" && name is "Dancer A" or "Dancer B") return ReplicaRootPose.Depth;
+        return ReplicaRootPose.None;
+    }
+
+    private bool IsCoralDriller => gameObject.scene.name == "Coral_27" &&
+        transform.parent is { } group && group.parent != null &&
+        (group.name == "Wave 1" && name == "Coral Conch Driller Giant Solo" ||
+         group.name == "Charge Drillers" && name is "Driller A" or "Driller B" or "Driller C" ||
+         group.name == "Roar Drillers" && name.StartsWith("Coral Conch Driller Roar", StringComparison.Ordinal));
+    private bool SimulateWarningLocally(Transform target)
+    {
+        if (gameObject.scene.name == "Bone_05_boss" && name == "Bone Beast")
+            return target.name is "Pt AnticDust" or "Pt AnticDust L" or "Pt AnticRock" or "Pt AnticRock L" or "Pt AnticBell";
+        if (target.name is not ("Pt AnticDust" or "Pt AnticRock") || target.parent is not { } emitter)
+            return false;
+        if (emitter.name is "Pt Emerge Antic" or "Pt Emerge Burst" && IsCoralDriller)
+            return true;
+        return emitter.parent == transform && emitter.name is "Pt Emerge Antic" or "Pt Emerge Aim" or "Pt ShootPoke" &&
+            WorldCombat.IsGiantConchfly(gameObject.scene.name, transform);
+    }
+
     private bool OwnsChild(Transform child)
     {
         if (WorldCombat.IsLocalBossNode(child)) return false;
@@ -116,28 +155,41 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             if (group.Count() == 1) spinnerSprites.Add(group.Key, group.First());
         return spinnerSprites.TryGetValue(name, out sprite) ? sprite : null;
     }
-    private JObject CaptureRenderer(Renderer renderer)
+    private void WriteRenderer(JsonTextWriter writer, Renderer renderer)
     {
-        var state = new JObject { ["enabled"] = renderer.enabled };
-        if (renderer.sharedMaterial != null && !VisualAssetIdentity.IsRuntimeInstance(renderer.sharedMaterial))
+        writer.WriteStartObject();
+        WriteField(writer, "enabled", renderer.enabled);
+        var material = renderer.sharedMaterial;
+        if (material != null && !VisualAssetIdentity.IsRuntimeInstance(material))
         {
-            string key = VisualAssetIdentity.MaterialKey(renderer.sharedMaterial);
-            if (ReferenceEquals(VisualAssetIdentity.Material(key), renderer.sharedMaterial)) state["materialAsset"] = key;
+            string key = VisualAssetIdentity.MaterialKey(material);
+            if (ReferenceEquals(VisualAssetIdentity.Material(key), material)) WriteField(writer, "materialAsset", key);
         }
-        if (renderer is not SpriteRenderer sprite) return state;
-        state["color"] = ColorData(sprite.color);
-        if (sprite.sprite == null) state["spriteNull"] = true;
-        else
+        if (renderer is SpriteRenderer sprite)
         {
-            string key = VisualAssetIdentity.SpriteKey(sprite.sprite);
-            if (ReferenceEquals(VisualAssetIdentity.Sprite(key), sprite.sprite)) state["spriteAsset"] = key;
+            WriteColor(writer, sprite.color);
+            var asset = sprite.sprite;
+            if (asset == null) WriteField(writer, "spriteNull", true);
+            else
+            {
+                string key = VisualAssetIdentity.SpriteKey(asset);
+                if (ReferenceEquals(VisualAssetIdentity.Sprite(key), asset)) WriteField(writer, "spriteAsset", key);
+            }
+            if (IsSpinnerBellRenderer(sprite))
+            {
+                if (asset == null)
+                {
+                    writer.WritePropertyName("spinnerSprite");
+                    writer.WriteNull();
+                }
+                else
+                {
+                    string assetName = asset.name;
+                    if (IsSpinnerSprite(assetName)) WriteField(writer, "spinnerSprite", assetName);
+                }
+            }
         }
-        if (IsSpinnerBellRenderer(sprite))
-        {
-            if (sprite.sprite == null) state["spinnerSprite"] = JValue.CreateNull();
-            else if (IsSpinnerSprite(sprite.sprite.name)) state["spinnerSprite"] = sprite.sprite.name;
-        }
-        return state;
+        writer.WriteEndObject();
     }
     private void DiscoverBell()
     {
@@ -182,6 +234,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         using var measurement = CombatTiming.MeasureWindow("ReplicaPresentation.Build");
         DiscoverBell();
         rootHealth = GetComponent<HealthManager>();
+        rootPose = registeredRootPose | AuthoredRootPose();
         // Stagger maps for objects initially published on the same frame.
         nextRebuild = Time.unscaledTime + 1.25f + (GetInstanceID() & 15) * .024f;
         using var paths = TransformPath.ReadSnapshot();
@@ -193,6 +246,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         {
             var fields = new VisualFields { Renderers = child.GetComponents<Renderer>(), Sprites = child.GetComponents<tk2dBaseSprite>(),
                 Animations = child.GetComponents<tk2dSpriteAnimator>(), Unity = child.GetComponents<Animator>(), Particles = child.GetComponents<ParticleSystem>() };
+            fields.LocalWarning = fields.Particles.Length != 0 && SimulateWarningLocally(child);
             fields.ContactDamage = child.GetComponents<DamageHero>();
             fields.ActivationOnly = child.name == "Antic Bell Shaker" &&
                 child.gameObject.scene.name == "Bone_05_boss";
@@ -227,80 +281,203 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         ulong signature = Fingerprint();
         if (!force && hasSignature && signature == lastSignature && Time.unscaledTime < repair) return "";
         Serializations++;
-        var nodes = new JArray();
+        // Stream the existing wire fields without building a temporary DOM for each update.
+        using var text = new StringWriter(CultureInfo.InvariantCulture);
+        using var writer = new JsonTextWriter(text) { AutoCompleteOnClose = false };
+        var root = transform;
+        int nodeCount = 0;
+        writer.WriteStartArray();
         foreach (var entry in bindings)
         {
             var target = entry.Value;
-            if (target == null) { nodes.Add(new JObject { ["p"] = entry.Key, ["gone"] = true }); continue; }
-            // One inactive ancestor already hides its entire subtree. Sending
-            // every dormant attack pattern made large Boss trees overflow.
-            if (target != transform && !target.gameObject.activeInHierarchy && target.parent != null && !target.parent.gameObject.activeInHierarchy) continue;
-            if (!visualFields.TryGetValue(target, out var fields)) continue;
-            var node = new JObject { ["p"] = entry.Key, ["active"] = target.gameObject.activeSelf };
-            if (target == transform && bellRenderer != null && bellSprites != null)
+            if (target == null)
             {
-                node["bellSprite"] = Array.IndexOf(bellSprites, bellRenderer.sprite);
-                node["bellRotation"] = transform.eulerAngles.z;
-                node["bellSpin"] = GetComponent<Rigidbody2D>()?.angularVelocity ?? 0f;
-            }
-            if (fields.ContactDamage.Length != 0 || fields.ContactColliders.Length != 0)
-            {
-                node["contact"] = new JArray(fields.ContactDamage.Select(damage => damage != null && damage.enabled ? 1 : 0));
-                node["colliders"] = new JArray(fields.ContactColliders.Select(ContactData));
-                node["damageAmounts"] = new JArray(fields.ContactDamage.Select(damage => damage != null ? damage.damageDealt : 0));
-                node["layer"] = target.gameObject.layer;
-                if (fields.ContactBody != null) node["simulated"] = fields.ContactBody.simulated;
-            }
-            if (target == transform)
-            {
-                node["rootScale"] = Vector(target.localScale);
-                node["rootWorldScale"] = Vector(target.lossyScale);
-                if (SyncRootDepth) node["rootDepth"] = target.position.z;
-                if (rootHealth != null)
-                {
-                    node["inv"] = rootHealth.IsInvincible;
-                    node["invDir"] = rootHealth.InvincibleFromDirection;
-                }
+                writer.WriteStartObject();
+                WriteField(writer, "p", entry.Key);
+                WriteField(writer, "gone", true);
+                writer.WriteEndObject();
             }
             else
             {
-                node["position"] = Vector(target.localPosition); node["rotation"] = Vector(target.localEulerAngles); node["scale"] = Vector(target.localScale);
-                var parent = bindings.FirstOrDefault(item => item.Value == target.parent);
-                node["parent"] = parent.Value != null ? parent.Key : "scene:" + (target.parent == null ? "" : TransformPath.PathOf(target.parent));
+                // An inactive ancestor already hides its entire subtree.
+                var parent = target.parent;
+                if (target != root && !target.gameObject.activeInHierarchy && parent != null && !parent.gameObject.activeInHierarchy) continue;
+                if (!visualFields.TryGetValue(target, out var fields)) continue;
+                WriteNode(writer, entry.Key, root, target, parent, fields);
             }
-            node["render"] = new JArray(fields.Renderers.Where(renderer => renderer != null).Select(CaptureRenderer));
-            node["sprites"] = new JArray(fields.Sprites.Where(sprite => sprite != null).Select(sprite => new JObject
-            { ["frame"] = sprite.spriteId, ["color"] = ColorData(sprite.color) }));
-            node["animations"] = new JArray(fields.Animations.Where(animator => animator != null).Select(animator => new JObject
+            if (++nodeCount > 256 || text.GetStringBuilder().Length >= PresentationCodec.MaximumBytes)
             {
-                ["clip"] = animator.CurrentClip?.name ?? "", ["serial"] = Serial(animator),
-                ["time"] = animator.CurrentClip == null ? 0 : Math.Max(0, animator.ClipTimeSeconds),
-                ["fps"] = animator.CurrentClip == null ? 0 : Math.Max(0, animator.ClipFps),
-                ["wrap"] = (int)(animator.CurrentClip?.wrapMode ?? tk2dSpriteAnimationClip.WrapMode.Once),
-                ["playing"] = animator.Playing, ["enabled"] = animator.enabled
-            }));
-            node["unity"] = new JArray(fields.Unity.Where(animator => animator != null).Select(animator => new JObject
-            {
-                ["enabled"] = animator.enabled, ["speed"] = animator.speed,
-                ["layers"] = new JArray(Enumerable.Range(0, animator.layerCount).Select(layer =>
-                {
-                    var state = animator.GetCurrentAnimatorStateInfo(layer);
-                    return new JObject { ["state"] = state.fullPathHash, ["time"] = state.normalizedTime, ["weight"] = animator.GetLayerWeight(layer) };
-                }))
-            }));
-            node["particles"] = new JArray(fields.Particles.Where(particle => particle != null).Select(particle => new JObject
-            { ["playing"] = particle.isPlaying, ["emitting"] = particle.isEmitting, ["time"] = particle.time, ["seed"] = particle.randomSeed }));
-            nodes.Add(node);
+                Overflowed = true;
+                return "";
+            }
         }
-        string encoded = nodes.ToString(Formatting.None);
-        if (nodes.Count > 256 || System.Text.Encoding.UTF8.GetByteCount(encoded) > PresentationCodec.MaximumBytes)
-        { Overflowed = true; return ""; }
+        writer.WriteEndArray();
+        string encoded = text.ToString();
+        if (Encoding.UTF8.GetByteCount(encoded) > PresentationCodec.MaximumBytes)
+        {
+            Overflowed = true;
+            return "";
+        }
         // A handoff checkpoint always carries a full frame; its signature is
         // irrelevant to the incremental presentation stream.
         if (force) return encoded;
         lastSignature = signature; hasSignature = true; repair = Time.unscaledTime + .85f;
         return encoded;
     }
+    private void WriteNode(JsonTextWriter writer, string path, Transform root, Transform target, Transform? parent, VisualFields fields)
+    {
+        writer.WriteStartObject();
+        WriteField(writer, "p", path);
+        WriteField(writer, "active", target.gameObject.activeSelf);
+        if (target == root && bellRenderer != null && bellSprites != null)
+        {
+            WriteField(writer, "bellSprite", Array.IndexOf(bellSprites, bellRenderer.sprite));
+            WriteField(writer, "bellRotation", root.eulerAngles.z);
+            WriteField(writer, "bellSpin", GetComponent<Rigidbody2D>()?.angularVelocity ?? 0f);
+        }
+        if (fields.ContactDamage.Length != 0 || fields.ContactColliders.Length != 0)
+        {
+            WriteArray(writer, "contact");
+            foreach (var damage in fields.ContactDamage) writer.WriteValue(damage != null && damage.enabled ? 1 : 0);
+            writer.WriteEndArray();
+            WriteArray(writer, "colliders");
+            foreach (var collider in fields.ContactColliders) WriteContactCollider(writer, collider);
+            writer.WriteEndArray();
+            WriteArray(writer, "damageAmounts");
+            foreach (var damage in fields.ContactDamage) writer.WriteValue(damage != null ? damage.damageDealt : 0);
+            writer.WriteEndArray();
+            WriteField(writer, "layer", target.gameObject.layer);
+            if (fields.ContactBody != null) WriteField(writer, "simulated", fields.ContactBody.simulated);
+        }
+        if (target == root)
+        {
+            WriteVector(writer, "rootScale", root.localScale);
+            WriteVector(writer, "rootWorldScale", root.lossyScale);
+            if ((rootPose & ReplicaRootPose.Depth) != 0) WriteField(writer, "rootDepth", root.position.z);
+            if ((rootPose & ReplicaRootPose.AngleAndFacing) != 0) WriteField(writer, RootAngleField, root.eulerAngles.z);
+            if (rootHealth != null)
+            {
+                WriteField(writer, "inv", rootHealth.IsInvincible);
+                WriteField(writer, "invDir", rootHealth.InvincibleFromDirection);
+            }
+        }
+        else
+        {
+            WriteVector(writer, "position", target.localPosition);
+            WriteVector(writer, "rotation", target.localEulerAngles);
+            WriteVector(writer, "scale", target.localScale);
+            WriteField(writer, "parent", ParentPath(parent));
+        }
+        // Missing visual arrays and empty arrays both apply zero component records.
+        // Contact arrays above are checked by length and must be sent even when empty.
+        if (fields.Renderers.Length != 0)
+        {
+            WriteArray(writer, "render");
+            foreach (var renderer in fields.Renderers)
+                if (renderer != null) WriteRenderer(writer, renderer);
+            writer.WriteEndArray();
+        }
+        if (fields.Sprites.Length != 0)
+        {
+            WriteArray(writer, "sprites");
+            foreach (var sprite in fields.Sprites)
+            {
+                if (sprite == null) continue;
+                writer.WriteStartObject();
+                WriteField(writer, "frame", sprite.spriteId);
+                WriteColor(writer, sprite.color);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+        }
+        if (fields.Animations.Length != 0)
+        {
+            WriteArray(writer, "animations");
+            foreach (var animator in fields.Animations)
+            {
+                if (animator == null) continue;
+                var clip = animator.CurrentClip;
+                writer.WriteStartObject();
+                WriteField(writer, "clip", clip?.name ?? "");
+                WriteField(writer, "serial", Serial(animator));
+                WriteField(writer, "time", clip == null ? 0 : Math.Max(0, animator.ClipTimeSeconds));
+                WriteField(writer, "fps", clip == null ? 0 : Math.Max(0, animator.ClipFps));
+                WriteField(writer, "wrap", (int)(clip?.wrapMode ?? tk2dSpriteAnimationClip.WrapMode.Once));
+                WriteField(writer, "playing", animator.Playing);
+                WriteField(writer, "enabled", animator.enabled);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+        }
+        if (fields.Unity.Length != 0)
+        {
+            WriteArray(writer, "unity");
+            foreach (var animator in fields.Unity)
+            {
+                if (animator == null) continue;
+                writer.WriteStartObject();
+                WriteField(writer, "enabled", animator.enabled);
+                WriteField(writer, "speed", animator.speed);
+                WriteArray(writer, "layers");
+                int layerCount = animator.layerCount;
+                for (int layer = 0; layer < layerCount; layer++)
+                {
+                    var state = animator.GetCurrentAnimatorStateInfo(layer);
+                    writer.WriteStartObject();
+                    WriteField(writer, "state", state.fullPathHash);
+                    WriteField(writer, "time", state.normalizedTime);
+                    WriteField(writer, "weight", animator.GetLayerWeight(layer));
+                    writer.WriteEndObject();
+                }
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+        }
+        if (fields.Particles.Length != 0)
+        {
+            WriteArray(writer, "particles");
+            foreach (var particle in fields.Particles)
+            {
+                if (particle == null) continue;
+                writer.WriteStartObject();
+                WriteField(writer, "playing", particle.isPlaying);
+                WriteField(writer, "emitting", particle.isEmitting);
+                WriteField(writer, "time", particle.time);
+                WriteField(writer, "seed", particle.randomSeed);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+        }
+        writer.WriteEndObject();
+    }
+
+    private string ParentPath(Transform? parent)
+    {
+        if (parent == null) return "scene:";
+        foreach (var binding in bindings)
+            if (binding.Value == parent) return binding.Key;
+        return "scene:" + TransformPath.PathOf(parent);
+    }
+
+    private static void WriteArray(JsonTextWriter writer, string name)
+    {
+        writer.WritePropertyName(name, escape: false);
+        writer.WriteStartArray();
+    }
+
+    // Use typed overloads to keep value types off the object/boxing path.
+    private static void WriteField(JsonTextWriter writer, string name, bool value)
+    { writer.WritePropertyName(name, escape: false); writer.WriteValue(value); }
+    private static void WriteField(JsonTextWriter writer, string name, int value)
+    { writer.WritePropertyName(name, escape: false); writer.WriteValue(value); }
+    private static void WriteField(JsonTextWriter writer, string name, uint value)
+    { writer.WritePropertyName(name, escape: false); writer.WriteValue(value); }
+    private static void WriteField(JsonTextWriter writer, string name, float value)
+    { writer.WritePropertyName(name, escape: false); writer.WriteValue(value); }
+    private static void WriteField(JsonTextWriter writer, string name, string value)
+    { writer.WritePropertyName(name, escape: false); writer.WriteValue(value); }
+
     // Ignore continuously advancing animation/particle clocks when deciding
     // whether to allocate JSON. A periodic keyframe repairs accumulated drift.
     private ulong Fingerprint()
@@ -321,7 +498,8 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             {
                 Add(target.localScale.GetHashCode());
                 Add(target.lossyScale.GetHashCode());
-                if (SyncRootDepth) Add(target.position.z.GetHashCode());
+                if ((rootPose & ReplicaRootPose.Depth) != 0) Add(target.position.z.GetHashCode());
+                if ((rootPose & ReplicaRootPose.AngleAndFacing) != 0) Add(target.eulerAngles.z.GetHashCode());
                 if (rootHealth != null) { Add(rootHealth.IsInvincible ? 1 : 0); Add(rootHealth.InvincibleFromDirection); }
             }
             else { Add(target.localPosition.GetHashCode()); Add(target.localRotation.GetHashCode()); Add(target.localScale.GetHashCode()); Add(target.parent == null ? 0 : target.parent.GetInstanceID()); }
@@ -390,16 +568,19 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                         if (node["invDir"] is JValue { Type: JTokenType.Integer } invDir && rootHealth.InvincibleFromDirection != invDir.Value<int>())
                             rootHealth.InvincibleFromDirection = invDir.Value<int>();
                     }
-                    if (SyncRootDepth && node.Value<float?>("rootDepth") is float depth && Mathf.Abs(depth) < 1000f)
+                    if ((rootPose & ReplicaRootPose.Depth) != 0 && node.Value<float?>("rootDepth") is float depth && Mathf.Abs(depth) < 1000f)
                         ReplicaMotion.For(target).SetVisualDepth(depth);
+                    float? angle = (rootPose & ReplicaRootPose.AngleAndFacing) != 0 ? node.Value<float?>(RootAngleField) : null;
                     bool detachedClone = target.parent == null && target.GetComponent<RemoteCombatObject>() != null;
                     if (node[detachedClone ? "rootWorldScale" : "rootScale"] is JArray { Count: 3 } scale)
                     {
                         var value = ReadVector(scale);
                         if (FiniteScale(value.x) && FiniteScale(value.y) && FiniteScale(value.z))
                         {
-                            // Facing is sampled separately and can already be newer than this frame.
-                            value.x = Mathf.Abs(value.x) * (target.localScale.x < 0f ? -1f : 1f);
+                            if (angle is >= 0f and <= 360f)
+                                ReplicaMotion.For(target).SetVisualFacing(angle.Value);
+                            else
+                                value.x = Mathf.Abs(value.x) * (target.localScale.x < 0f ? -1f : 1f);
                             if (target.localScale != value) target.localScale = value;
                         }
                     }
@@ -443,8 +624,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                 }
                 var renderers = fields.Renderers;
                 int index = 0;
-                foreach (var renderer in (node["render"] as JArray ?? new JArray()).OfType<JObject>())
+                for (JToken? token = (node["render"] as JArray)?.First; token != null; token = token.Next)
                 {
+                    if (token is not JObject renderer) continue;
                     if (index >= renderers.Length) break;
                     var item = renderers[index++];
                     if (item == null) continue;
@@ -481,8 +663,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     else if (identity.Type == JTokenType.String && SpinnerSprite(identity.Value<string>()!) is { } asset) sprite.sprite = asset;
                 }
                 var sprites = fields.Sprites; index = 0;
-                foreach (var sprite in (node["sprites"] as JArray ?? new JArray()).OfType<JObject>())
+                for (JToken? token = (node["sprites"] as JArray)?.First; token != null; token = token.Next)
                 {
+                    if (token is not JObject sprite) continue;
                     if (index >= sprites.Length) break;
                     var item = sprites[index++];
                     if (item == null) continue;
@@ -492,15 +675,17 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                         sprite.Value<int>("frame") is var frame && frame >= 0 && frame < item.Collection.spriteDefinitions.Length) item.spriteId = frame;
                 }
                 var animators = fields.Animations; index = 0;
-                foreach (var state in (node["animations"] as JArray ?? new JArray()).OfType<JObject>())
+                for (JToken? token = (node["animations"] as JArray)?.First; token != null; token = token.Next)
                 {
+                    if (token is not JObject state) continue;
                     if (index >= animators.Length) break;
                     var animator = animators[index++];
                     if (animator != null) ApplyAnimation(animator, state);
                 }
                 var unity = fields.Unity; index = 0;
-                foreach (var state in (node["unity"] as JArray ?? new JArray()).OfType<JObject>())
+                for (JToken? token = (node["unity"] as JArray)?.First; token != null; token = token.Next)
                 {
+                    if (token is not JObject state) continue;
                     if (index >= unity.Length) break;
                     var animator = unity[index++];
                     if (animator == null) continue;
@@ -509,8 +694,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     animator.fireEvents = false; animator.applyRootMotion = false;
                     animator.enabled = state.Value<bool>("enabled"); animator.speed = state.Value<float>("speed");
                     int layer = 0;
-                    foreach (var item in (state["layers"] as JArray ?? new JArray()).OfType<JObject>())
+                    for (JToken? layerToken = (state["layers"] as JArray)?.First; layerToken != null; layerToken = layerToken.Next)
                     {
+                        if (layerToken is not JObject item) continue;
                         if (layer >= animator.layerCount) break;
                         var current = animator.GetCurrentAnimatorStateInfo(layer);
                         int id = item.Value<int>("state"); float time = item.Value<float>("time");
@@ -518,20 +704,19 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                         animator.SetLayerWeight(layer++, item.Value<float>("weight"));
                     }
                 }
-                bool bellAntic = gameObject.scene.name == "Bone_05_boss" && name == "Bone Beast" &&
-                    target.name is "Pt AnticDust" or "Pt AnticDust L" or "Pt AnticRock" or "Pt AnticRock L" or "Pt AnticBell";
                 var particles = fields.Particles; index = 0;
-                foreach (var state in (node["particles"] as JArray ?? new JArray()).OfType<JObject>())
+                for (JToken? token = (node["particles"] as JArray)?.First; token != null; token = token.Next)
                 {
+                    if (token is not JObject state) continue;
                     if (index >= particles.Length) break;
                     var particle = particles[index++];
                     if (particle == null) continue;
                     bool playing = state.Value<bool>("playing"), emitting = state.Value<bool>("emitting");
                     uint seed = state.Value<uint>("seed");
                     float remoteTime = state.Value<float>("time");
-                    if (bellAntic)
+                    if (fields.LocalWarning)
                     {
-                        ApplyBellAntic(particle, emitting, seed, remoteTime);
+                        ApplyTerrainAntic(particle, emitting, seed, remoteTime);
                         continue;
                     }
                     bool restarted = playing && (!particle.isPlaying || emitting && particle.randomSeed != seed);
@@ -560,11 +745,17 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         BoxCollider2D box => box.size, CircleCollider2D circle => new Vector2(circle.radius, 0),
         CapsuleCollider2D capsule => capsule.size, _ => Vector2.zero
     };
-    private static JArray ContactData(Collider2D collider)
+    private static void WriteContactCollider(JsonTextWriter writer, Collider2D collider)
     {
         var offset = collider != null ? collider.offset : Vector2.zero;
         var size = collider != null ? ColliderSize(collider) : Vector2.zero;
-        return new JArray(ContactState(collider), offset.x, offset.y, size.x, size.y);
+        writer.WriteStartArray();
+        writer.WriteValue(ContactState(collider));
+        writer.WriteValue(offset.x);
+        writer.WriteValue(offset.y);
+        writer.WriteValue(size.x);
+        writer.WriteValue(size.y);
+        writer.WriteEndArray();
     }
 
     private void ApplyContact(JObject node, Transform target, VisualFields fields, bool visible)
@@ -647,12 +838,12 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         foreach (var item in unconfirmedColliders) if (item.Key != null) item.Key.enabled = item.Value;
         unconfirmedColliders.Clear();
     }
-    private void ApplyBellAntic(ParticleSystem particle, bool emitting, uint seed, float remoteTime)
+    private void ApplyTerrainAntic(ParticleSystem particle, bool emitting, uint seed, float remoteTime)
     {
-        if (!bellParticles.ContainsKey(particle))
+        if (!terrainAnticParticles.ContainsKey(particle))
         {
             var main = particle.main;
-            bellParticles.Add(particle, (main.cullingMode, particle.useAutoRandomSeed));
+            terrainAnticParticles.Add(particle, (main.cullingMode, particle.useAutoRandomSeed));
             // These emitters warn at floor level while their animated parent is underground.
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
         }
@@ -676,14 +867,14 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     internal void Release()
     {
         ReleaseUnconfirmedColliders();
-        foreach (var entry in bellParticles)
+        foreach (var entry in terrainAnticParticles)
         {
             if (entry.Key == null) continue;
             var main = entry.Key.main;
             main.cullingMode = entry.Value.Culling;
             entry.Key.useAutoRandomSeed = entry.Value.AutoSeed;
         }
-        bellParticles.Clear();
+        terrainAnticParticles.Clear();
         foreach (var item in suppressedColliders) if (item.Key != null) item.Key.enabled = item.Value;
         foreach (var item in suppressedDamage) if (item.Key != null) item.Key.enabled = item.Value;
         suppressedColliders.Clear(); suppressedDamage.Clear();
@@ -713,9 +904,24 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     }
     private void OnDestroy() => Release();
     private static bool FiniteScale(float value) => !float.IsNaN(value) && Mathf.Abs(value) < 1024f;
-    private static JArray Vector(Vector3 value) => new(value.x, value.y, value.z);
+    private static void WriteVector(JsonTextWriter writer, string name, Vector3 value)
+    {
+        WriteArray(writer, name);
+        writer.WriteValue(value.x);
+        writer.WriteValue(value.y);
+        writer.WriteValue(value.z);
+        writer.WriteEndArray();
+    }
     private static Vector3 ReadVector(JToken? value) => value is JArray { Count: 3 } vector ? new Vector3((float)vector[0], (float)vector[1], (float)vector[2]) : Vector3.zero;
-    private static JArray ColorData(Color value) => new(value.r, value.g, value.b, value.a);
+    private static void WriteColor(JsonTextWriter writer, Color value)
+    {
+        WriteArray(writer, "color");
+        writer.WriteValue(value.r);
+        writer.WriteValue(value.g);
+        writer.WriteValue(value.b);
+        writer.WriteValue(value.a);
+        writer.WriteEndArray();
+    }
     private static Color ReadColor(JToken? value) => value is JArray { Count: 4 } color ? new Color((float)color[0], (float)color[1], (float)color[2], (float)color[3]) : Color.white;
 }
 #endif

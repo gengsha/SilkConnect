@@ -39,6 +39,7 @@ internal sealed class NativeBossEncounter
     private float nextRequest;
     private uint receivedPresentation;
     private CombatPacket? pendingStagger;
+    private FsmEventTarget? pendingShrineStart;
     private bool quietAftermath;
     internal static bool HasLocalSpinnerAudio(PlayMakerFSM machine) => machine.name == "Spinner Boss" &&
         machine.gameObject.scene.name == "Belltown_Shrine" && machine.FsmName == "Control" &&
@@ -94,15 +95,53 @@ internal sealed class NativeBossEncounter
         foreach (var action in new[] { typeof(EnemyDeathEffectsRegular.SimulateDeath), typeof(CreateObject),
             typeof(PlayAudioEventBase), typeof(AudioPlayRandomVoiceFromTable), typeof(TransitionToAudioSnapshot), typeof(SendEventByName) })
             harmony.Patch(AccessTools.DeclaredMethod(action, "OnEnter"),
-                prefix: new HarmonyMethod(typeof(NativeBossEncounter), nameof(BeforeStaggerEffect)));
+                prefix: new HarmonyMethod(typeof(NativeBossEncounter), nameof(BeforeNativeBossAction)));
     }
-    private static bool BeforeStaggerEffect(FsmStateAction __instance)
+    private static bool BeforeNativeBossAction(FsmStateAction __instance)
     {
-        if (__instance is SendEventByName signal && signal.sendEvent.Value != "BigShake") return true;
+        if (__instance is SendEventByName signal && signal.sendEvent.Value != "BigShake")
+        {
+            if (signal.sendEvent.Value != "BATTLE START" || runtime?.ForBossMachine(signal.Fsm) is not { Id: 501 } shrine ||
+                !shrine.DeferShrineStart(signal)) return true;
+            signal.Finish();
+            return false;
+        }
         if (runtime?.BossWithQuietAftermath(__instance.Fsm) != true) return true;
         __instance.Finish();
         return false;
     }
+    private bool DeferShrineStart(SendEventByName signal)
+    {
+        if (!room.IsConnected || dead || Terminal || signal.State.Name != Profile.EntryState ||
+            aftermath == null || signal.eventTarget?.gameObject is not { } target ||
+            signal.Fsm.GetOwnerDefaultTarget(target) != aftermath.gameObject) return false;
+        if (HasRemoteActiveFight) return true;
+        if (CanSimulate && WorldCombat.CanDispatchBossActor(Id, aftermath.gameObject)) return false;
+        // The Shrine controller sends this only once, on entry to Battle Start.
+        // Its actor is still suspended until the encounter authority is ready.
+        pendingShrineStart = signal.eventTarget;
+        log($"[native-boss] shrine-start deferred visit={visit}");
+        return true;
+    }
+
+    private void ReleaseShrineStart()
+    {
+        if (pendingShrineStart is not { } target) return;
+        if (HasRemoteActiveFight || Terminal || dead)
+        {
+            pendingShrineStart = null;
+            return;
+        }
+        if (!CanSimulate || control == null || control.ActiveStateName != Profile.EntryState || aftermath == null ||
+            !aftermath.isActiveAndEnabled || !WorldCombat.CanDispatchBossActor(Id, aftermath.gameObject)) return;
+        string current = aftermath.ActiveStateName;
+        if (string.IsNullOrEmpty(current) || current == "Init") return;
+        pendingShrineStart = null;
+        if (current != "Dormant") return;
+        control.Fsm.Event(target, "BATTLE START");
+        log($"[native-boss] shrine-start dispatched visit={visit} epoch={epoch} attempt={Attempt} spinner={aftermath.ActiveStateName}");
+    }
+
     internal bool QuietAftermath(Fsm machine) => quietAftermath && aftermath != null &&
         ReferenceEquals(machine, aftermath.Fsm) && aftermath.ActiveStateName == Profile.AftermathState;
     private static void EnteringState(Fsm __instance, FsmState __0)
@@ -408,6 +447,7 @@ internal sealed class NativeBossEncounter
         }
         if (pendingOwner && !sentReady && WorldCombat.ScopePrepared(Id)) { sentReady = true; Send(CombatKind.EncounterReady); }
         if (authority && state.Phase == EncounterPhase.Opening) Publish(EncounterPhase.Fighting);
+        ReleaseShrineStart();
         if (!Profile.CompletesThroughActorDeath && authority && state.Phase == EncounterPhase.Fighting && PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag) &&
             (!Profile.HasAftermath || nativeGrantReached))
         { WorldCombat.FlushScope(Id); Publish(EncounterPhase.Settling); Publish(EncounterPhase.Completed); ClearDeferredGates(); }

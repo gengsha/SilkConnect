@@ -72,34 +72,58 @@ internal static class BossOutcomeRules
         CoralKingSpearEndEvent
     };
 
-    private static readonly Dictionary<(string Scene, string Path), string?> LocalCorpseBosses = new()
+    internal const string CoralDrillerPath = "Battle Scene[0]/Wave 1[0]/Coral Conch Driller Giant Solo[0]";
+    internal const string GiantConchflyScene = "Coral_11";
+    internal const string GiantConchflyFlag = "defeatedCoralDrillers";
+    internal const string GiantConchflyController = "Black Thread States Thread Only Variant[0]/Normal World[0]/Boss Scene[0]";
+    internal const string GiantConchflyA = GiantConchflyController + "/Driller A[0]";
+    internal const string GiantConchflyB = GiantConchflyController + "/Driller B[0]";
+    internal const string GiantConchflyMournPath = GiantConchflyController + "/Coral Conch Driller Giant Mourn[0]";
+
+    internal static bool IsGiantConchfly(string scene, string path) =>
+        scene == GiantConchflyScene && (path is GiantConchflyA or GiantConchflyB);
+
+    internal sealed class CorpsePresentation(string? companionPath = null, bool useNativePose = false,
+        bool hideActor = true, bool releaseGates = true, bool playOpeningEffects = false)
     {
-        [("Bone_05", BellBeastPath)] = null,
-        [("Greymoor_08", MoorwingPath)] = null,
-        [("Shellwood_18", SplinterQueenPath)] = null,
-        [("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]")] = "Boss Scene[0]/Dancer Control[0]/Dancer B[0]",
-        [("Shellwood_11b_memory", "Boss Scene[0]/Flower Queen Boss[0]")] = null,
-        [("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]")] = null,
-        [("Song_Tower_01", "Boss Scene[0]/Lace Boss2 New[0]")] = null
+        internal readonly string? CompanionPath = companionPath;
+        internal readonly bool UseNativePose = useNativePose, HideActor = hideActor, ReleaseGates = releaseGates,
+            PlayOpeningEffects = playOpeningEffects;
+    }
+
+    private static readonly Dictionary<(string Scene, string Path), CorpsePresentation> LocalCorpseBosses = new()
+    {
+        [("Bone_05", BellBeastPath)] = new(releaseGates: false, playOpeningEffects: true),
+        [("Greymoor_08", MoorwingPath)] = new(releaseGates: false),
+        [("Shellwood_18", SplinterQueenPath)] = new(useNativePose: true, playOpeningEffects: true),
+        // The encounter separately owns the timed death and gate release.
+        [("Coral_27", CoralDrillerPath)] = new(useNativePose: true, hideActor: false, releaseGates: false),
+        [(GiantConchflyScene, GiantConchflyA)] = new(useNativePose: true, hideActor: false, releaseGates: false),
+        [(GiantConchflyScene, GiantConchflyB)] = new(useNativePose: true, hideActor: false, releaseGates: false),
+        [("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]")] = new("Boss Scene[0]/Dancer Control[0]/Dancer B[0]"),
+        [("Shellwood_11b_memory", "Boss Scene[0]/Flower Queen Boss[0]")] = new(),
+        [("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]")] = new(),
+        [("Song_Tower_01", "Boss Scene[0]/Lace Boss2 New[0]")] = new()
     };
 
     internal static bool PlaysOpeningDeathEffectsWithCorpse(string scene, string path) =>
-        (scene, path) is ("Bone_05", BellBeastPath) or ("Shellwood_18", SplinterQueenPath);
+        GetCorpsePresentation(scene, path)?.PlayOpeningEffects == true;
 
     internal static bool TryGetLocalCorpseAftermath(string scene, string objectPath, out string? companionPath)
     {
-        companionPath = null;
-        if (string.IsNullOrEmpty(scene) || string.IsNullOrEmpty(objectPath)) return false;
+        var presentation = GetCorpsePresentation(scene, objectPath);
+        companionPath = presentation?.CompanionPath;
+        return presentation != null;
+    }
+
+    internal static CorpsePresentation? GetCorpsePresentation(string scene, string objectPath)
+    {
         foreach (var pair in LocalCorpseBosses)
         {
             if (string.Equals(pair.Key.Scene, scene, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(pair.Key.Path, objectPath, StringComparison.Ordinal))
-            {
-                companionPath = pair.Value;
-                return true;
-            }
+                string.Equals(pair.Key.Path, objectPath, StringComparison.Ordinal)) return pair.Value;
         }
-        return false;
+        return null;
     }
 
     internal static bool ShouldRelayAftermathEvent(string scene, string eventName)

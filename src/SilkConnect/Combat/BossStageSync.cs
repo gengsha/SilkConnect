@@ -541,6 +541,13 @@ internal static class BossStageSync
             if (!NativeStageSync.IsBinding(packet.Scene, packet.Scope, packet.Prefab, packet.PersistentDrop)) return;
         }
         else if (IsLocalPresentation(packet.Scene, packet.Prefab)) return;
+        if (packet.Scene == BossOutcomeRules.GiantConchflyScene && packet.Prefab == BossOutcomeRules.GiantConchflyMournPath &&
+            packet.Outcome == StageActive && packet.PersistentDrop)
+        {
+            // Mourn needs the corpse and sends BATTLE END back to the controller.
+            BossOutcomeSync.QueueGiantConchflyMourning();
+            return;
+        }
         var target = ResolveTarget(packet.Prefab);
         if (target == null) return;
         // An exact native binding may drive a protected local branch through its

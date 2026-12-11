@@ -145,7 +145,7 @@ internal sealed class WorldCombat
             Body = item.GetComponent<Rigidbody2D>();
             SmoothTrobbioBody = owner.scene == NativeStageSync.TrobbioScene && path == NativeStageSync.TrobbioActor &&
                 Body != null && Body.interpolation == RigidbodyInterpolation2D.None;
-            PooledProjectile = spawned && Health == null && UsesProjectilePool(prefab);
+            PooledProjectile = spawned && Health == null && owner.UsesProjectilePool(prefab);
             Hp = Health != null ? Math.Max(0, Health.hp) : 1;
             BossActor = !AuthoredBell && Health != null &&
                 BossOutcomeSync.IsBossScene(owner.scene) && (Health.hasSpecialDeath || Hp >= 100);
@@ -246,7 +246,7 @@ internal sealed class WorldCombat
             if (bound > 0 && Stopwatch.GetTimestamp() - started >= PoseApplyBudgetTicks) break;
             var (health, spawnPath) = scannedHealth[scanCursor++];
             if (health == null || Contains(health) || !IsWorldCandidate(health)) continue;
-            if (health.hp <= 0 || health.isDead)
+            if (!CanBindLivingHealth(health))
             {
                 // The native save can remember a kill across visits even after
                 // the room has created a fresh instance. Only a live snapshot
@@ -258,6 +258,15 @@ internal sealed class WorldCombat
             bound++;
         }
     }
+
+    private bool CanBindLivingHealth(HealthManager health) => !health.isDead &&
+        (health.hp > 0 || IsGiantConchfly(scene, health.transform));
+
+    // Coral_11's two Drillers use their summed HP and Death Checker FSMs.
+    // Driller B can participate in the fight with zero individual HP.
+    internal static bool IsGiantConchfly(string scene, Transform target) =>
+        scene == BossOutcomeRules.GiantConchflyScene && (target.name is "Driller A" or "Driller B") &&
+        BossOutcomeRules.IsGiantConchfly(scene, CombatSceneObjects.PathOf(target));
 
     private bool IsWorldCandidate(HealthManager health)
     {
@@ -296,7 +305,7 @@ internal sealed class WorldCombat
         var owner = Owner(health.transform);
         if (owner?.Health == health) return owner;
         if (!IsWorldCandidate(health)) return owner;
-        if (health.hp > 0 && !health.isDead)
+        if (CanBindLivingHealth(health))
         {
             bool spawned = health.name.EndsWith("(Clone)", StringComparison.Ordinal);
             actor = BindHealth(health, spawned ? CombatSceneObjects.PathOf(health.transform) : null);
@@ -592,7 +601,31 @@ internal sealed class WorldCombat
     internal static bool IsActorHealthForRoot(Transform root, HealthManager health) =>
         health != null && active?.Owner(root) is { } actor && actor.Object == root.gameObject && actor.Health == health;
 
-    private static bool UsesProjectilePool(string prefab) => prefab == "Vampire Gnat Sickle";
+    private static readonly ProjectileBinding[] projectileBindings =
+    {
+        new("Vampire Gnat Sickle", null, BossOutcomeRules.MoorwingPath),
+        new("Conch Projectile Heavy", "Coral_27", BossOutcomeRules.CoralDrillerPath,
+            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing, 119, typeof(ConchProjectileCollision))
+    };
+
+    private sealed class ProjectileBinding(string prefab, string? scene, string ownerPath,
+        ReplicaRootPose rootPose = ReplicaRootPose.None, ushort scope = 0, Type? nativeCollision = null)
+    {
+        internal readonly string Prefab = prefab, OwnerPath = ownerPath;
+        internal readonly string? Scene = scene;
+        internal readonly ReplicaRootPose RootPose = rootPose;
+        internal readonly ushort Scope = scope;
+        internal readonly Type? NativeCollision = nativeCollision;
+    }
+
+    private ProjectileBinding? FindProjectileBinding(string prefab)
+    {
+        foreach (var binding in projectileBindings)
+            if (binding.Prefab == prefab && (binding.Scene == null || binding.Scene == scene)) return binding;
+        return null;
+    }
+
+    private bool UsesProjectilePool(string prefab) => FindProjectileBinding(prefab) != null;
 
     private static bool BeforeSpineHit(ReceivedDamageProxy __instance, HitInstance __0, ref IHitResponder.HitResponse __result)
     {
@@ -711,7 +744,7 @@ internal sealed class WorldCombat
 
     private void PublishInitialDamageTarget(Actor actor)
     {
-        if (actor.Revision == 0 && actor.Health != null && actor.Health.hp > 0 && !actor.Health.isDead &&
+        if (actor.Revision == 0 && actor.Health != null && CanBindLivingHealth(actor.Health) &&
             actor.Object.activeInHierarchy) Publish(actor);
     }
 
@@ -751,6 +784,7 @@ internal sealed class WorldCombat
     {
         BossCueSync.CancelRemoteRumbles(scopeId);
         BossCueSync.StopRemoteRoars(scopeId);
+        NativeCombatActions.StopScopeLoops(scopeId);
         NativeStageSync.ResetScope(scopeId);
         epoch = next; owns = ready = pendingReady = false; attacks.Clear(); ClearWork();
         spineVolleys.Clear();
@@ -915,8 +949,13 @@ internal sealed class WorldCombat
                 if (actor == null) return;
             }
         }
-        else if (actor.PooledProjectile && actor.Object == null && packet.Life == EnemyLife.Alive &&
-            AcquireReplica(packet, actor) == null) return;
+        else if (actor.Object == null && packet.Life == EnemyLife.Alive)
+        {
+            // A native hazard can recycle its local clone on disable. The authority
+            // can then publish another checkout of its pool slot under the same ID.
+            bool respawnedHazard = !owns && actor.Spawned && actor.Health == null && packet.Lifecycle > actor.Lifecycle;
+            if ((actor.PooledProjectile || respawnedHazard) && AcquireReplica(packet, actor) == null) return;
+        }
         pending.Remove(packet.Entity);
         if (actor.LocalAftermath && actor.Lifecycle == packet.Lifecycle) return;
         bool newLife = actor.Lifecycle != packet.Lifecycle;
@@ -1032,6 +1071,9 @@ internal sealed class WorldCombat
     private void RegisterObject(Actor actor)
     {
         objects.Add(actor.Object, actor);
+        // A native pool may place the root in DontDestroyOnLoad. Use its encounter binding.
+        if (actor.PooledProjectile && FindProjectileBinding(actor.Prefab) is { RootPose: not ReplicaRootPose.None } binding)
+            ReplicaPresentation.For(actor.Object.transform).ConfigureRootPose(binding.RootPose);
         InvalidateDispatchCache();
         NativeChildOwnership.ObserveTree(actor.Object.transform);
     }
@@ -1072,6 +1114,8 @@ internal sealed class WorldCombat
             if (actor == null) actor = Bind(replica, packet.Entity, packet.ObjectPath, packet.Prefab, true);
             else
             {
+                // Destroyed Unity objects compare equal to null but remain dictionary keys.
+                if (!ReferenceEquals(actor.Object, null)) objects.Remove(actor.Object);
                 actor.Object = replica;
                 actor.Body = replica.GetComponent<Rigidbody2D>();
                 RegisterObject(actor);
@@ -1148,13 +1192,19 @@ internal sealed class WorldCombat
 
     private GameObject? FindAuthoredProjectilePrefab(string name)
     {
-        // The native attack already references its pooled projectile. Resolve
-        // that asset from the bound boss without executing the attack FSM.
+        // Resolve the native attack's asset without executing its FSM. The
+        // registered owner can be bound by BattleEncounter or a native Boss scope.
+        var owner = FindProjectileBinding(name) is { } binding ? CombatSceneObjects.Find(binding.OwnerPath) : null;
+        if (owner != null && ResolveProjectilePrefab(name, new[] { owner.gameObject }) is { } authored) return authored;
+        return ResolveProjectilePrefab(name, actors.Values.Where(actor => actor.BossActor && actor.Object != null).Select(actor => actor.Object));
+    }
+
+    private static GameObject? ResolveProjectilePrefab(string name, IEnumerable<GameObject> owners)
+    {
         GameObject? match = null;
-        foreach (var actor in actors.Values)
+        foreach (var owner in owners)
         {
-            if (!actor.BossActor || actor.Object == null) continue;
-            foreach (var machine in actor.Object.GetComponents<PlayMakerFSM>())
+            foreach (var machine in owner.GetComponents<PlayMakerFSM>())
             foreach (var state in machine.FsmStates)
             foreach (var action in state.Actions)
             {
@@ -1181,7 +1231,7 @@ internal sealed class WorldCombat
         motion.Push(position, immediate || initialPosition);
         if (packet.Kind == CombatKind.WorldSnapshot && packet.HasPresentation)
             ApplyVisual(actor, packet.Presentation, true, parsedPresentation);
-        var scale = actor.Object.transform.localScale; scale.x = Mathf.Abs(scale.x) * packet.Facing; actor.Object.transform.localScale = scale;
+        motion.ApplyPoseFacing(packet.Facing);
     }
     private static void ApplyVisual(Actor actor, string payload, bool snapshot = false, JArray? parsed = null)
     {
@@ -1610,8 +1660,10 @@ internal sealed class WorldCombat
 
     internal static GameObject? ResolveCueActor(WorldAuxPacket packet)
     {
-        if (active == null || !active.scopes.TryGetValue(packet.Scope, out var scope) || !scope.ready ||
-            !scope.actors.TryGetValue(packet.Source, out var actor) || actor.Lifecycle != packet.SourceLife) return null;
+        if (active == null) return null;
+        var scope = packet.Scope == 0 ? active : active.scopes.GetValueOrDefault(packet.Scope);
+        if (scope is not { ready: true } || !scope.actors.TryGetValue(packet.Source, out var actor) ||
+            actor.Lifecycle != packet.SourceLife) return null;
         return actor.Object;
     }
     internal static string ScopeStatus(ushort id) => active is not { } root || !root.scopes.TryGetValue(id, out var scope) ? "scope=missing" :
@@ -2025,17 +2077,25 @@ internal sealed class WorldCombat
             return;
         }
         if (!dispatchCombatSource) return;
-        if (__result.GetComponent<HealthManager>() == null && __result.GetComponentInChildren<DamageHero>(true) == null)
+        string prefab = PrefabName(__result.name);
+        var binding = runtime.FindProjectileBinding(prefab);
+        bool nativeProjectile = binding?.NativeCollision is { } collision && binding.Scope == runtime.scopeId &&
+            __result.GetComponent(collision) != null;
+        if (!nativeProjectile && __result.GetComponent<HealthManager>() == null && __result.GetComponentInChildren<DamageHero>(true) == null)
         {
             if (dispatchOwner != null) WorldAuxRuntime.ObserveVisual(__result, dispatchOwner.Object, runtime);
             return;
         }
         string objectPath = CombatSceneObjects.PathOf(__result.transform);
-        runtime.Bind(__result, runtime.NextSpawnId(), objectPath, PrefabName(__result.name), true);
+        runtime.Bind(__result, runtime.NextSpawnId(), objectPath, prefab, true);
         if (dispatchOwner != null) SilkConnect.Targeting.TargetingRuntime.NotifyAuthoritySpawn(dispatchOwner.Object, __result);
     }
 
     internal static bool IsFrozenReplica(Transform target) => active?.Owner(target) is { Frozen: true };
+
+    internal static bool CanDispatchBossActor(ushort scopeId, GameObject source) =>
+        active?.Owner(source.transform) is { Frozen: false } actor && actor.Object == source &&
+        actor.Owner.scopeId == scopeId && actor.Owner.owns && actor.Owner.ready;
 
     private static void StopLoops(Transform root, string? clip = null)
     {
@@ -2092,6 +2152,7 @@ internal sealed class WorldCombat
         spineVolleys.Clear();
         foreach (var scope in scopes.Values) scope.Reset();
         scopes.Clear();
+        if (scopeId != 0) NativeCombatActions.StopScopeLoops(scopeId);
         owns = ready = scopeBaseline = false;
         foreach (var actor in actors.Values)
         {

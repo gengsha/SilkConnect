@@ -21,6 +21,7 @@ internal static class NativeCombatActions
     private static readonly HashSet<MethodBase> patchedAudioMethods = new();
     private static readonly Dictionary<string, AudioSource> sourceTemplates = new(StringComparer.Ordinal);
     private const string SourceTemplatePrefix = "audio:";
+    private const string SceneEmitterPrefix = "audio-emitter:";
     private static float nextTemplateScan;
     internal static GameObject? StageAudioOrigin { get; private set; }
     private static Action<string>? log;
@@ -30,7 +31,7 @@ internal static class NativeCombatActions
     private static GameObject? audioPoolRoot;
     private static readonly AudioSource[] audioPool = new AudioSource[AudioPoolSize];
     private static int audioPoolCursor;
-    private static readonly (CombatPacket Packet, AudioSource Source)?[] audioPlayback = new (CombatPacket, AudioSource)?[AudioPoolSize];
+    private static readonly (CombatPacket Packet, AudioSource Source, string Emitter)?[] audioPlayback = new (CombatPacket, AudioSource, string)?[AudioPoolSize];
 
     internal static void Install(Harmony harmony, Action<string> logger)
     {
@@ -125,8 +126,9 @@ internal static class NativeCombatActions
     {
         if (source == null) return;
         string clipName = source.clip != null ? source.clip.name : "";
+        bool loop = source.loop;
         source.Stop();
-        if (clipName.Length != 0) BossCueSync.SendAudioStop(source.gameObject, clipName);
+        if (clipName.Length != 0) BossCueSync.SendAudioStop(source, clipName, loop);
     }
     private static void PlayOneShot(AudioSource source, AudioClip clip) => PlayScaled(source, clip, 1);
     private static void PlayScaled(AudioSource source, AudioClip clip, float volume)
@@ -253,7 +255,12 @@ internal static class NativeCombatActions
         return stolen;
     }
 
-    internal static void Replay(CombatPacket packet)
+    // Start and stop are sent by the same native AudioSource. The ID is only
+    // compared within its authority epoch and does not need to resolve on peers.
+    internal static string SceneLoopEmitter(AudioSource? source) => source == null ? "" :
+        SceneEmitterPrefix + source.GetInstanceID().ToString(CultureInfo.InvariantCulture);
+
+    internal static void Replay(CombatPacket packet, string emitter = "")
     {
         if (!ValidAudio(packet))
         {
@@ -288,10 +295,16 @@ internal static class NativeCombatActions
             TraceAudio($"drop asset-miss key={packet.HitData}");
             return;
         }
-        var source = RentAudioSource(packet.X, packet.Y);
-        source.Stop();
+        // Older hosts sent the solo Driller's scene loops without an emitter ID.
+        if (emitter.Length == 0 && IsLooping(packet.Facing) && IsLegacyDrillerLoop(packet.EncounterId, packet.Entity, packet.HitData))
+            StopSceneLoop(packet.Epoch, packet.EncounterId, packet.Attempt, packet.HitData, "");
+        var existing = IsLooping(packet.Facing) && emitter.Length != 0 ? FindSceneLoop(packet, emitter) : null;
+        var source = existing ?? RentAudioSource(packet.X, packet.Y);
+        bool continuing = existing != null && source.clip == clip && source.isPlaying;
+        if (!continuing) source.Stop();
         int slot = Array.IndexOf(audioPool, source);
-        audioPlayback[slot] = (packet, source);
+        audioPlayback[slot] = (packet, source, emitter);
+        source.transform.position = new Vector3(packet.X, packet.Y);
         var template = FindSourceTemplate(packet.Prefab);
         ApplySourceTemplate(source, template);
         source.spatialBlend = SpatialBlend(packet.Facing);
@@ -300,8 +313,11 @@ internal static class NativeCombatActions
         source.volume = packet.VelocityY;
         if (source.loop)
         {
-            source.clip = clip;
-            source.Play();
+            if (!continuing)
+            {
+                source.clip = clip;
+                source.Play();
+            }
         }
         else
         {
@@ -316,6 +332,7 @@ internal static class NativeCombatActions
         Kind = CombatKind.WorldAudio,
         Epoch = packet.Epoch,
         EncounterId = packet.Scope,
+        Attempt = packet.Attempt,
         Entity = packet.Source,
         Lifecycle = packet.SourceLife,
         HitData = packet.Prefab,
@@ -325,7 +342,8 @@ internal static class NativeCombatActions
         VelocityY = packet.ScaleX,
         VelocityX = packet.ScaleY,
         Facing = packet.Angle
-    });
+    }, packet.Source == 0 && packet.SourcePath.StartsWith(SceneEmitterPrefix, StringComparison.Ordinal)
+        ? packet.SourcePath : "");
 
     private static void TraceAudio(string message)
     {
@@ -334,7 +352,17 @@ internal static class NativeCombatActions
 
     internal static void StopClip(WorldAuxPacket packet)
     {
-        if (packet.Source == 0) return;
+        if (packet.Source == 0)
+        {
+            bool identified = packet.SourcePath.StartsWith(SceneEmitterPrefix, StringComparison.Ordinal);
+            if (identified || packet.Scene == "Coral_27" && IsLegacyDrillerLoop(packet.Scope, packet.Source, packet.Prefab))
+            {
+                string emitter = identified ? packet.SourcePath : "";
+                int stopped = StopSceneLoop(packet.Epoch, packet.Scope, packet.Attempt, packet.Prefab, emitter);
+                TraceAudio($"scene loop-stop scope={packet.Scope} clip={packet.Prefab} emitter={emitter} stopped={stopped}");
+            }
+            return;
+        }
         for (int i = 0; i < audioPlayback.Length; i++)
         {
             if (audioPlayback[i] is not { } playback || playback.Packet.Epoch != packet.Epoch ||
@@ -356,6 +384,48 @@ internal static class NativeCombatActions
             playback.Source.Stop();
             audioPlayback[i] = null;
         }
+    }
+
+    private static bool IsLegacyDrillerLoop(ushort scope, ulong source, string key) => scope == 119 && source == 0 &&
+        (MatchesClip(key, "driller_boss_is_emerging_loop") || MatchesClip(key, "driller_boss_spin_loop_alt") ||
+         MatchesClip(key, "driller_boss_drilling_into_wall_loop"));
+
+    private static AudioSource? FindSceneLoop(CombatPacket packet, string emitter)
+    {
+        foreach (var entry in audioPlayback)
+        {
+            if (entry is { } playing && playing.Emitter == emitter && playing.Source != null && playing.Source.loop &&
+                playing.Packet.Epoch == packet.Epoch && playing.Packet.EncounterId == packet.EncounterId &&
+                playing.Packet.Attempt == packet.Attempt) return playing.Source;
+        }
+        return null;
+    }
+
+    internal static void StopScopeLoops(ushort scope)
+    {
+        for (int i = 0; i < audioPlayback.Length; i++)
+        {
+            if (audioPlayback[i] is not { } playback || !playback.Source.loop || playback.Packet.EncounterId != scope) continue;
+            playback.Source.Stop();
+            audioPlayback[i] = null;
+        }
+    }
+
+    private static int StopSceneLoop(ulong epoch, ushort scope, ulong attempt, string key, string emitter)
+    {
+        int stopped = 0;
+        int separator = key.IndexOf('\u001f');
+        string clip = separator < 0 ? key : key.Substring(0, separator);
+        for (int i = 0; i < audioPlayback.Length; i++)
+        {
+            if (audioPlayback[i] is not { } playback || !playback.Source.loop || playback.Packet.Entity != 0 ||
+                playback.Packet.Epoch != epoch || playback.Packet.EncounterId != scope || playback.Packet.Attempt != attempt ||
+                playback.Emitter != emitter || !MatchesClip(playback.Packet.HitData, clip)) continue;
+            playback.Source.Stop();
+            audioPlayback[i] = null;
+            stopped++;
+        }
+        return stopped;
     }
 
     private static bool MatchesClip(string assetKey, string clipName) =>

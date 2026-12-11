@@ -270,7 +270,8 @@ internal sealed class DebugWarp
                     shrinePresentation?.Dispose();
                     bool song04 = p.Value<bool>("song04");
                     string prefix = song04 ? "song04-" : "shrine-";
-                    shrinePresentation = new DebugShrinePresentation(Path.Combine(screenshotDirectory, prefix + Guid.NewGuid().ToString("N")), song04);
+                    shrinePresentation = new DebugShrinePresentation(Path.Combine(screenshotDirectory, prefix + Guid.NewGuid().ToString("N")),
+                        song04, p.Value<bool>("verticalWarnings"));
                     WriteStateResult(id, "shrinePresentation", new JObject { ["started"] = true });
                 }
                 return;
@@ -746,8 +747,10 @@ internal sealed class DebugWarp
         if (target == "@encounter-strike")
         {
             bool silkMother = scene == DebugCombatProbe.SilkMotherScene && gate == DebugCombatProbe.SilkMotherPath;
+            bool giantPair = DebugCombatProbe.IsGiantConchfly(scene, gate);
             if (!ready || !silent || hero == null || requiredSlot != slot || pending != null || combatAttacks != null ||
-                !HasArgument("--silkconnect-room-test") || (Combat.EncounterCatalog.ForScene(scene).Length == 0 && scene != "Bone_05" && !silkMother) ||
+                !HasArgument("--silkconnect-room-test") ||
+                (scene == "Coral_11" ? !giantPair : Combat.EncounterCatalog.ForScene(scene).Length == 0 && scene != "Bone_05" && !silkMother) ||
                 !int.TryParse(requiredScene, NumberStyles.None, CultureInfo.InvariantCulture, out int limit) || limit is < 0 or > 14)
             {
                 Result(id, "combatUnavailable");
@@ -786,7 +789,9 @@ internal sealed class DebugWarp
                 combatAttacks = new PendingCombatAttacks(id, visit, requiredSlot, limit, enemy)
                 {
                     Misses = initialMisses,
-                    AwaitNativeDeath = silkMother
+                    AwaitNativeDeath = silkMother,
+                    GiantConchflyPair = giantPair,
+                    GuardCoralDriller = giantPair || (scene == "Coral_27" && gate == "Battle Scene[0]/Wave 1[0]/Coral Conch Driller Giant Solo[0]")
                 };
             }
             catch (Exception error)
@@ -1285,6 +1290,10 @@ internal sealed class DebugWarp
         internal int Sent, LastHp, Misses;
         internal float NextAttack;
         internal bool AwaitNativeDeath;
+        internal bool GuardCoralDriller;
+        internal bool GiantConchflyPair;
+        internal int UnsafeApproaches;
+        internal readonly JArray StrikePositions = new();
 
         internal PendingCombatAttacks(string id, int visit, int slot, int count, HealthManager enemy) =>
             (Id, Visit, Slot, Count, Enemy, InitialHp) = (id, visit, slot, count, enemy, enemy.hp);
@@ -1296,12 +1305,13 @@ internal sealed class DebugWarp
         var enemy = active.Enemy;
         // Silk Mother checks the previous HP on TOOK DAMAGE before subtracting the hit.
         // A phase can need one more native strike after reaching zero.
-        bool defeated = enemy == null || enemy.isDead || (!active.AwaitNativeDeath && enemy.hp <= 0);
+        bool defeated = enemy == null || enemy.isDead || (!active.AwaitNativeDeath && !active.GiantConchflyPair && enemy.hp <= 0);
+        bool pairSettling = active.GiantConchflyPair && enemy != null && !DebugCombatProbe.GiantConchfliesAreFighting(enemy);
         bool silkTransition = active.AwaitNativeDeath && enemy != null && !DebugCombatProbe.SilkMotherCanStrike(enemy);
         string? error = null;
         if (visit != active.Visit || slot != active.Slot || !ready || hero == null || hero.cState.dead)
             error = "The attacker changed scene or save, lost control, or died.";
-        else if (!defeated && !silkTransition && !(active.Count > 0 && active.Sent >= active.Count && Time.time >= active.NextAttack))
+        else if (!defeated && !silkTransition && !pairSettling && !(active.Count > 0 && active.Sent >= active.Count && Time.time >= active.NextAttack))
         {
             // Space attacks by the native cooldown and wait until the enemy has finished spawning an active hitbox.
             if (Time.realtimeSinceStartup >= active.Deadline || active.Sent >= 32 && Time.time >= active.NextAttack)
@@ -1316,6 +1326,32 @@ internal sealed class DebugWarp
                     if (active.Sent > 0) active.Misses = enemy.hp < active.LastHp ? 0 : active.Misses + 1;
                     active.LastHp = enemy.hp;
                     var (anchor, dx, dy) = DebugCombatProbe.ComputeApproach(enemy, active.Misses);
+                    if (active.GuardCoralDriller)
+                    {
+                        bool safe = hero.CanInput() && !hero.IsInputBlocked() &&
+                            DebugCombatProbe.CanApproachCoralDriller(hero, enemy, anchor, dx, dy, active.GiantConchflyPair);
+                        if (active.GiantConchflyPair && !safe && hero.CanInput() && !hero.IsInputBlocked())
+                        {
+                            for (int i = 1; i < 8 && !safe; i++)
+                            {
+                                (anchor, dx, dy) = DebugCombatProbe.ComputeApproach(enemy, active.Misses + i);
+                                safe = DebugCombatProbe.CanApproachCoralDriller(hero, enemy, anchor, dx, dy, giantPair: true);
+                            }
+                        }
+                        if (!safe)
+                        {
+                            active.UnsafeApproaches++;
+                            active.LastHp = enemy.hp;
+                            active.NextAttack = Time.time + .06f;
+                            return;
+                        }
+                        var from = hero.transform.position;
+                        active.StrikePositions.Add(new JObject
+                        {
+                            ["fromX"] = from.x, ["fromY"] = from.y,
+                            ["x"] = anchor.x + dx, ["y"] = anchor.y + dy
+                        });
+                    }
                     DebugCombatProbe.Attack(hero, enemy, dx, dy, anchor);
                     active.Sent++;
                     active.NextAttack = Time.time + .46f;
@@ -1328,7 +1364,9 @@ internal sealed class DebugWarp
         WriteStateResult(active.Id, error == null ? "combatAttack" : "combatError", new JObject
         {
             ["sent"] = active.Sent, ["initialHp"] = active.InitialHp, ["hp"] = enemy == null ? 0 : enemy.hp,
-            ["defeated"] = defeated, ["error"] = error
+            ["defeated"] = defeated, ["error"] = error,
+            ["unsafeApproachesSkipped"] = active.GuardCoralDriller ? active.UnsafeApproaches : (int?)null,
+            ["strikePositions"] = active.GuardCoralDriller ? active.StrikePositions : null
         });
     }
 

@@ -37,8 +37,11 @@ internal static class BossCueSync
     private static readonly Dictionary<string, (GameObject Emitter, WorldAuxPacket Start, float Until)> remoteRoars = new(StringComparer.Ordinal);
 
     private const string ExtraRoarWave = "Roar Wave Emitter Extra", ExtraRoarEnd = "ROAR WAVE END";
-    private static (ulong Epoch, ulong Attempt, uint Sequence) extraRoarOrder;
-    private static (GameObject? Emitter, float Until, float Next) cogRoarProbe, cogExtraRoarProbe;
+    private static readonly Dictionary<GameObject, WorldAuxPacket> publishedExtraRoars = new();
+    private static readonly Dictionary<string, (GameObject Emitter, WorldAuxPacket Start, float Until)> remoteExtraRoars = new(StringComparer.Ordinal);
+    private static readonly Dictionary<GameObject, (string Scene, string State, float Until)> extraRoarProbes = new();
+    private static (GameObject? Emitter, float Until) cogRoarProbe;
+    private static float nextRoarProbe;
     private static Action<WorldAuxPacket>? sendPacket;
     private static Action<string>? log;
     private static bool installed, replaying;
@@ -100,10 +103,10 @@ internal static class BossCueSync
             prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeRoarExit)));
         harmony.Patch(AccessTools.Method(typeof(StopRoarEmitter), "StopEmitter"),
             prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeRoarStop)));
-        PatchOnEnter(harmony, typeof(CreateObject), nameof(AfterCogExtraRoarStart));
+        PatchOnEnter(harmony, typeof(CreateObject), nameof(AfterExtraRoarStart));
         PatchOnEnter(harmony, typeof(DisplayBossTitle), nameof(AfterDisplayBossTitle));
-        harmony.Patch(AccessTools.DeclaredMethod(typeof(SendEventByNameOnExit), nameof(SendEventByNameOnExit.OnExit)),
-            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeCogExtraRoarEnd)));
+        harmony.Patch(AccessTools.Method(typeof(Fsm), "Event", new[] { typeof(FsmEventTarget), typeof(FsmEvent) }),
+            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeExtraRoarEnd)));
 
         harmony.Patch(AccessTools.Method(typeof(CameraManagerReference), nameof(CameraManagerReference.CancelShake)),
             prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeCancelCameraShake)));
@@ -148,8 +151,10 @@ internal static class BossCueSync
         CancelRemoteRumbles();
         StopRemoteRoars();
         publishedRoars.Clear();
-        cogRoarProbe = cogExtraRoarProbe = default;
-        extraRoarOrder = default;
+        publishedExtraRoars.Clear();
+        extraRoarProbes.Clear();
+        cogRoarProbe = default;
+        nextRoarProbe = 0;
         shownTitles.Clear();
         BossMusicProtection.Reset();
         SilkMotherWeb.Reset();
@@ -233,6 +238,7 @@ internal static class BossCueSync
         packet.Outcome = CueOneShotAudio;
         packet.Prefab = key;
         packet.Item = NativeCombatActions.SourceTemplateKey(source);
+        if (loop && packet.Source == 0) packet.SourcePath = NativeCombatActions.SceneLoopEmitter(source);
         packet.X = position.x; packet.Y = position.y; packet.Z = position.z;
         packet.ScaleX = Mathf.Clamp01(volume); packet.ScaleY = Mathf.Clamp(pitch, .01f, 3f);
         packet.Angle = Mathf.Clamp01(spatialBlend) + (loop ? 2f : 0f);
@@ -240,7 +246,7 @@ internal static class BossCueSync
         packet.Id = Guid.NewGuid().ToString("N");
         sendPacket(packet);
         if (TestRuntime.IsRoomTest)
-            log?.Invoke($"[world-audio] send scene-cue clip={clip.name} key={key} scope={packet.Scope} sequence={packet.Sequence}");
+            log?.Invoke($"[world-audio] send scene-cue clip={clip.name} key={key} scope={packet.Scope} sequence={packet.Sequence} emitter={packet.SourcePath}");
     }
 
     internal static void SendSilkRubble(string field, bool longAttack)
@@ -454,34 +460,46 @@ internal static class BossCueSync
         Publish(__instance?.Owner, CueScreenFlashBomb, "flash_bomb");
     }
 
-    internal static void SendAudioStop(GameObject? source, string clipName)
+    internal static void SendAudioStop(AudioSource source, string clipName, bool loop)
     {
-        if (!replaying && !string.IsNullOrEmpty(clipName)) Publish(source, CueAudioStop, clipName);
+        if (replaying || sendPacket == null || clipName.Length is 0 or > 256 ||
+            !WorldCombat.TrySceneCueContext(source.gameObject, out var packet)) return;
+        if (loop && packet.Source == 0) packet.SourcePath = NativeCombatActions.SceneLoopEmitter(source);
+        Publish(packet, CueAudioStop, clipName);
     }
 
-    internal static bool IsCogExtraRoar(GameObject source, GameObject effect) =>
-        IsCogDancer(source) && (effect.name == ExtraRoarWave || effect.name == ExtraRoarWave + "(Clone)");
+    internal static bool UsesExtraRoarCue(GameObject source, GameObject effect) =>
+        (effect.name == ExtraRoarWave || effect.name == ExtraRoarWave + "(Clone)") &&
+        TryRoarContext(source, out var context) && context.Source != 0;
 
     private static bool IsRoarEmitter(string name) => name is RoarWave or SmallRoarWave;
 
-    private static void AfterCogExtraRoarStart(CreateObject __instance, bool __runOriginal)
+    private static void AfterExtraRoarStart(CreateObject __instance, bool __runOriginal)
     {
-        if (!__runOriginal || __instance.State.Name != "Sub Roar" || __instance.Fsm.Name != "Control" ||
-            __instance.gameObject?.Value is not { } prefab || prefab == null || prefab.name != ExtraRoarWave ||
-            __instance.storeObject?.Value is not { } emitter || emitter == null || !IsCogDancer(__instance.Owner) ||
-            !TryRoarContext(__instance.Owner, out var packet) || packet.Scope != 500 || packet.Source == 0) return;
+        if (!__runOriginal || !IsExtraRoarPrefab(__instance.gameObject?.Value) ||
+            __instance.storeObject?.Value is not { } emitter || emitter == null ||
+            !TryRoarContext(__instance.Owner, out var packet) || packet.Source == 0) return;
         var point = emitter.transform.position;
         Publish(packet, CueRoarStart, ExtraRoarWave, point.x, point.y, point.z, emitter.transform.eulerAngles.z,
-            actionState: "Sub Roar");
-        publishedRoars[ExtraRoarWave] = packet;
-        BeginCogRoarProbe(packet, emitter);
+            actionState: __instance.State.Name);
+        publishedExtraRoars[emitter] = packet;
+        BeginRoarProbe(packet, emitter);
     }
 
-    private static void BeforeCogExtraRoarEnd(SendEventByNameOnExit __instance)
+    private static bool IsExtraRoarPrefab(GameObject? candidate) =>
+        candidate != null && !candidate.scene.IsValid() && candidate.name == ExtraRoarWave;
+
+    private static void BeforeExtraRoarEnd(Fsm __instance, FsmEventTarget __0, FsmEvent __1)
     {
-        if (__instance.sendEvent?.Value == ExtraRoarEnd && __instance.State.Name == "Sub Roar" &&
-            __instance.Fsm.Name == "Control" && IsCogDancer(__instance.Owner))
-            PublishRoarEnd(__instance, ExtraRoarWave);
+        if (__1?.Name != ExtraRoarEnd || __0?.gameObject is not { } target ||
+            __instance.GetOwnerDefaultTarget(target) is not { } emitter || emitter == null ||
+            !publishedExtraRoars.TryGetValue(emitter, out var start) ||
+            !TryRoarContext(__instance.Owner?.gameObject, out var context) || !SameRoarScope(start, context)) return;
+        publishedExtraRoars.Remove(emitter);
+        var end = start.Copy();
+        // Link to the exact clone even if two emitters from the same FSM state overlap.
+        end.Persistence = start.Id;
+        Publish(end, CueRoarEnd, ExtraRoarWave, actionState: start.Item);
     }
 
     private static bool TryRoarContext(GameObject? owner, out WorldAuxPacket packet)
@@ -546,7 +564,7 @@ internal static class BossCueSync
         var point = ___spawnPointGo.transform.position;
         Publish(packet, CueRoarStart, cue, point.x, point.y, flag: __instance.roarBurst.Value, actionState: state);
         publishedRoars[emitter] = packet;
-        BeginCogRoarProbe(packet, ___roarEmitter);
+        BeginRoarProbe(packet, ___roarEmitter);
     }
 
     private static void BeforeRoarExit(StartRoarEmitter __instance, GameObject ___roarEmitter)
@@ -560,8 +578,7 @@ internal static class BossCueSync
     private static void PublishRoarEnd(FsmStateAction action, string emitter)
     {
         if (!publishedRoars.TryGetValue(emitter, out var start) || !TryRoarContext(action.Owner, out var context) ||
-            !SameRoarScope(start, context) || emitter == ExtraRoarWave &&
-            (start.Source != context.Source || start.SourceLife != context.SourceLife)) return;
+            !SameRoarScope(start, context)) return;
         // Native StopRoarEmitter can be on a separate controller from the start.
         // Keep the identity of the wave it actually stops in this authority scope.
         publishedRoars.Remove(emitter);
@@ -579,34 +596,47 @@ internal static class BossCueSync
         return IsRoarEmitter(packet.Prefab) ? packet.Prefab : null;
     }
 
-    private static void ReplayCogExtraRoar(WorldAuxPacket packet)
+    private static void ReplayExtraRoar(WorldAuxPacket packet)
     {
-        if (packet.Item != "Sub Roar" || !WorldCombat.IsCogStageViewer(packet) ||
-            WorldCombat.ResolveCueActor(packet) is not { } source || !IsCogDancer(source)) return;
-        if (extraRoarOrder.Epoch == packet.Epoch && extraRoarOrder.Attempt == packet.Attempt &&
-            extraRoarOrder.Sequence >= packet.Sequence) return;
-        extraRoarOrder = (packet.Epoch, packet.Attempt, packet.Sequence);
-
+        if (!BossOutcomeSync.IsBossScene(packet.Scene) || !WorldCombat.IsRemoteSceneCueContext(packet) ||
+            packet.Scope == NativeStageSync.CogScope && !WorldCombat.IsCogStageViewer(packet)) return;
         if (packet.Outcome == CueRoarEnd)
         {
-            if (remoteRoars.TryGetValue(ExtraRoarWave, out var roar) && SameRoarScope(roar.Start, packet) &&
-                roar.Start.Source == packet.Source && roar.Start.SourceLife == packet.SourceLife && StopRoarWave(ExtraRoarWave))
-                TraceRoar(packet, roar.Emitter);
+            string startId = packet.Persistence;
+            // Older Cog Dancers packets did not carry a link to the start.
+            if (startId.Length == 0 && packet.Scene == "Cog_Dancers" && packet.Item == "Sub Roar")
+            {
+                var matches = remoteExtraRoars.Values.Where(roar => MatchesExtraRoar(roar.Start, packet)).Take(2).ToArray();
+                if (matches.Length == 1) startId = matches[0].Start.Id;
+            }
+            if (remoteExtraRoars.TryGetValue(startId, out var roar) && MatchesExtraRoar(roar.Start, packet) &&
+                StopExtraRoar(startId)) TraceRoar(packet, roar.Emitter);
             return;
         }
 
-        var control = source.GetComponents<PlayMakerFSM>().FirstOrDefault(fsm => fsm.FsmName == "Control");
-        var prefab = control?.Fsm.GetState("Sub Roar")?.Actions.OfType<CreateObject>()
-            .Where(action => action.Enabled).Select(action => action.gameObject.Value)
-            .FirstOrDefault(candidate => candidate != null && !candidate.scene.IsValid() && candidate.name == ExtraRoarWave);
+        if (remoteExtraRoars.ContainsKey(packet.Id) || WorldCombat.ResolveCueActor(packet) is not { } source || source == null) return;
+        var prefab = source.GetComponents<PlayMakerFSM>()
+            .SelectMany(fsm => fsm.Fsm.GetState(packet.Item)?.Actions ?? Array.Empty<FsmStateAction>())
+            .OfType<CreateObject>().Where(action => action.Enabled).Select(action => action.gameObject?.Value)
+            .FirstOrDefault(IsExtraRoarPrefab);
         if (prefab == null) return;
-        StopRoarWave(ExtraRoarWave);
-        // This emitter begins on its own and plays its native final burst before disabling itself.
+        // The authored FSM starts the wave and handles the final burst after its targeted end event.
         var emitter = UnityEngine.Object.Instantiate(prefab, new Vector3(packet.X, packet.Y, packet.Z),
             Quaternion.Euler(0, 0, packet.Angle));
-        remoteRoars[ExtraRoarWave] = (emitter, packet, Time.time + 8f);
+        remoteExtraRoars.Add(packet.Id, (emitter, packet, Time.time + 8f));
         TraceRoar(packet, emitter);
-        BeginCogRoarProbe(packet, emitter);
+        BeginRoarProbe(packet, emitter);
+    }
+
+    private static bool MatchesExtraRoar(WorldAuxPacket start, WorldAuxPacket end) =>
+        SameRoarScope(start, end) && start.Source == end.Source && start.SourceLife == end.SourceLife &&
+        start.Item == end.Item && start.Sequence < end.Sequence;
+
+    private static bool StopExtraRoar(string startId)
+    {
+        if (!remoteExtraRoars.Remove(startId, out var roar) || roar.Emitter == null) return false;
+        FSMUtility.SendEventToGameObject(roar.Emitter, ExtraRoarEnd, false);
+        return true;
     }
 
     private static string RoarEvent(WorldAuxPacket packet) => packet.Outcome == CueRoarEnd ? "END" : packet.PersistentDrop ? "BURST" : "START";
@@ -627,7 +657,7 @@ internal static class BossCueSync
         remoteRoars[name] = (emitter.gameObject, packet, Time.time + (packet.Prefab == BossOutcomeRules.BellBeastPath ? 2.5f : 8f));
         FSMUtility.SendEventToGameObject(emitter.gameObject, RoarEvent(packet), false);
         TraceRoar(packet, emitter.gameObject);
-        BeginCogRoarProbe(packet, emitter.gameObject);
+        BeginRoarProbe(packet, emitter.gameObject);
 
         if (packet.Prefab != BossOutcomeRules.BellBeastPath) return;
         if (WorldCombat.ResolveCheckpointObject(BossOutcomeRules.BellBeastPath) is { } boss &&
@@ -643,36 +673,35 @@ internal static class BossCueSync
         log?.Invoke($"[boss-cue] roar replay state={packet.Item} event={RoarEvent(packet)} sequence={packet.Sequence} emitterState={emitter.GetComponent<PlayMakerFSM>()?.ActiveStateName}");
     }
 
-    private static void BeginCogRoarProbe(WorldAuxPacket packet, GameObject emitter)
+    private static void BeginRoarProbe(WorldAuxPacket packet, GameObject emitter)
     {
-        if (!TestRuntime.IsRoomTest || packet.Scene != "Cog_Dancers") return;
-        if (packet.Item == "Do Roar") cogRoarProbe = (emitter, Time.unscaledTime + 2.5f, 0f);
-        if (packet.Item == "Sub Roar") cogExtraRoarProbe = (emitter, Time.unscaledTime + 3.5f, 0f);
+        if (!TestRuntime.IsRoomTest) return;
+        if (packet.Prefab == ExtraRoarWave)
+            extraRoarProbes[emitter] = (packet.Scene, packet.Item, Time.unscaledTime + 9f);
+        else if (packet.Scene == "Cog_Dancers" && packet.Item == "Do Roar")
+            cogRoarProbe = (emitter, Time.unscaledTime + 2.5f);
     }
 
-    internal static void SampleCogRoar()
+    internal static void SampleRoars()
     {
-        SampleCogRoar(ref cogRoarProbe, "Do Roar");
-        SampleCogRoar(ref cogExtraRoarProbe, "Sub Roar");
-    }
-
-    private static void SampleCogRoar(ref (GameObject? Emitter, float Until, float Next) probe, string roar)
-    {
-        var emitter = probe.Emitter;
-        if (emitter == null) return;
         float now = Time.unscaledTime;
-        if (now > probe.Until) { probe = default; return; }
-        if (now < probe.Next) return;
-        probe.Next = now + .04f;
+        if (now < nextRoarProbe) return;
+        nextRoarProbe = now + .04f;
+        var main = cogRoarProbe.Emitter;
+        if (main != null && (now >= cogRoarProbe.Until || !SampleRoar(main, "Cog_Dancers", "Do Roar"))) cogRoarProbe = default;
+        foreach (var (emitter, probe) in extraRoarProbes.ToArray())
+            if (emitter == null || now >= probe.Until || !SampleRoar(emitter, probe.Scene, probe.State)) extraRoarProbes.Remove(emitter!);
+    }
+
+    private static bool SampleRoar(GameObject emitter, string scene, string roar)
+    {
         var first = emitter.transform.Find("wave 1");
         var second = emitter.transform.Find("wave 2");
         var last = emitter.transform.Find("wave final");
-        if (first == null || second == null || last == null) return;
-        log?.Invoke($"[boss-cue] cog roar-motion frame={Time.frameCount} roar={roar} state={emitter.GetComponent<PlayMakerFSM>()?.ActiveStateName} " +
-            $"wave1={first.GetComponent<SpriteRenderer>()?.enabled}:{first.localScale.x:F3} " +
-            $"wave2={second.GetComponent<SpriteRenderer>()?.enabled}:{second.localScale.x:F3} " +
-            $"final={last.GetComponent<SpriteRenderer>()?.enabled}:{last.localScale.x:F3} active={emitter.activeInHierarchy}");
-        if (!emitter.activeInHierarchy) probe = default;
+        if (first == null || second == null || last == null) return false;
+        string prefix = scene == "Cog_Dancers" ? "cog" : "extra";
+        log?.Invoke(FormattableString.Invariant($"[boss-cue] {prefix} roar-motion frame={Time.frameCount} roar={roar} state={emitter.GetComponent<PlayMakerFSM>()?.ActiveStateName} wave1={first.GetComponent<SpriteRenderer>()?.enabled}:{first.localScale.x:F3} wave2={second.GetComponent<SpriteRenderer>()?.enabled}:{second.localScale.x:F3} final={last.GetComponent<SpriteRenderer>()?.enabled}:{last.localScale.x:F3} active={emitter.activeInHierarchy}"));
+        return emitter.activeInHierarchy;
     }
 
     internal static void Tick()
@@ -680,10 +709,12 @@ internal static class BossCueSync
         BossMusicProtection.Tick();
         SampleCurrentAudioCues();
         FlushPendingAudioStates();
-        if (remoteRoars.Count == 0) return;
         ExpireRoarWave(RoarWave);
         ExpireRoarWave(SmallRoarWave);
-        ExpireRoarWave(ExtraRoarWave);
+        foreach (var (emitter, start) in publishedExtraRoars.ToArray())
+            if (emitter == null || !emitter.activeInHierarchy || !WorldCombat.RefreshAuxiliary(start, true)) publishedExtraRoars.Remove(emitter!);
+        foreach (var (id, roar) in remoteExtraRoars.ToArray())
+            if (roar.Emitter == null || Time.time >= roar.Until || !WorldCombat.IsRemoteSceneCueContext(roar.Start)) StopExtraRoar(id);
     }
 
     private static void ExpireRoarWave(string name)
@@ -694,7 +725,7 @@ internal static class BossCueSync
     private static bool StopRoarWave(string name)
     {
         if (!remoteRoars.Remove(name, out var roar) || roar.Emitter == null) return false;
-        FSMUtility.SendEventToGameObject(roar.Emitter, name == ExtraRoarWave ? ExtraRoarEnd : "END", false);
+        FSMUtility.SendEventToGameObject(roar.Emitter, "END", false);
         return true;
     }
 
@@ -702,7 +733,9 @@ internal static class BossCueSync
     {
         StopMatchingRoarWave(RoarWave, scope, source, life);
         StopMatchingRoarWave(SmallRoarWave, scope, source, life);
-        StopMatchingRoarWave(ExtraRoarWave, scope, source, life);
+        foreach (var (id, roar) in remoteExtraRoars.ToArray())
+            if ((!scope.HasValue || roar.Start.Scope == scope) && (!source.HasValue || roar.Start.Source == source) &&
+                (!life.HasValue || roar.Start.SourceLife == life)) StopExtraRoar(id);
     }
 
     private static void StopMatchingRoarWave(string name, ushort? scope, ulong? source, uint? life)
@@ -792,7 +825,7 @@ internal static class BossCueSync
                     NativeCombatActions.Replay(packet);
                     break;
                 case CueRoarStart or CueRoarEnd when packet.Prefab == ExtraRoarWave:
-                    ReplayCogExtraRoar(packet);
+                    ReplayExtraRoar(packet);
                     break;
                 case CueRoarStart or CueRoarEnd when RoarEmitter(packet) is { } emitter:
                     ReplayRoar(packet, emitter);

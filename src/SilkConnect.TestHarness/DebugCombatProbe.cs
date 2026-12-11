@@ -681,6 +681,37 @@ internal sealed class DebugCombatProbe : IDisposable
         return (anchor, dx, dy);
     }
 
+    internal const string GiantConchflyController = "Black Thread States Thread Only Variant[0]/Normal World[0]/Boss Scene[0]";
+
+    internal static bool IsGiantConchfly(string scene, string path) => scene == "Coral_11" &&
+        (path == GiantConchflyController + "/Driller A[0]" || path == GiantConchflyController + "/Driller B[0]");
+
+    internal static bool GiantConchfliesAreFighting(HealthManager enemy) =>
+        enemy.transform.parent?.GetComponents<PlayMakerFSM>().Any(fsm =>
+            fsm.FsmName == "Control" && fsm.ActiveStateName == "Battle Start") == true;
+
+    // Coral_27's boss can keep a hurtbox while it digs into the walls. Only
+    // approach from the open part of this arena, within normal jump height.
+    internal static bool InCoralDrillerArena(Vector2 point) =>
+        point.x is >= 10f and <= 35.5f && point.y is >= 33.25f and <= 40.5f;
+
+    internal static bool CanApproachCoralDriller(HeroController hero, HealthManager enemy, Vector3 anchor,
+        float dx, float dy, bool giantPair)
+    {
+        Vector2 landing = new(anchor.x + dx, anchor.y + dy);
+        // Coral_11 uses the chamber between its two inner gates, below the ceiling.
+        bool inside = giantPair
+            ? landing.x is >= 43.2f and <= 66.8f && landing.y is >= 15.6f and <= 32.8f
+            : InCoralDrillerArena(landing);
+        if (!inside || IsTerrainBlocked(enemy, anchor, landing) ||
+            IsTerrainBlocked(enemy, hero.transform.position, landing)) return false;
+        const int terrain = 1 << 8;
+        // Check space for Hornet's body, and require arena floor below.
+        // OverlapBox also catches a point inside terrain when linecasts start inside it.
+        return Physics2D.OverlapBox(landing, new Vector2(0.95f, 2.3f), 0f, terrain) == null &&
+            Physics2D.Raycast(landing, Vector2.down, 8.4f, terrain).collider != null;
+    }
+
     internal static void Attack(HeroController hero, HealthManager enemy, float xOffset = -0.75f, float yOffset = 0f, Vector3? anchorOverride = null)
     {
         // Room QA leaves clients next to a contact-damage enemy while commands

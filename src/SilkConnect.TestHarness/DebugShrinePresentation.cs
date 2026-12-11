@@ -19,6 +19,8 @@ internal sealed class DebugShrinePresentation : IDisposable
     private const string Shrine = "Belltown_Shrine";
     private const string Song = "Song_04";
     private readonly string scene;
+    private readonly bool verticalWarnings;
+    private bool capturedVerticalWarning;
     private const string Spinner = "Spinner Boss";
     private static DebugShrinePresentation? active;
     private static readonly FieldInfo HitLatch = AccessTools.Field(typeof(EnemyHitEffectsRegular), "didFireThisFrame");
@@ -36,13 +38,15 @@ internal sealed class DebugShrinePresentation : IDisposable
     private readonly float[] output = new float[512];
     private readonly Dictionary<string, int> audioFrames = new(StringComparer.Ordinal);
 
-    internal DebugShrinePresentation(string directory, bool song04 = false)
+    internal DebugShrinePresentation(string directory, bool song04 = false, bool verticalWarnings = false)
     {
         this.directory = directory;
+        this.verticalWarnings = verticalWarnings;
         scene = song04 ? Song : Shrine;
         Directory.CreateDirectory(directory);
         try
         {
+            if (verticalWarnings) return;
             if (scene == Shrine)
             {
                 Patch(AccessTools.Method(typeof(EnemyHitEffectsRegular), nameof(EnemyHitEffectsRegular.ReceiveHitEffect),
@@ -173,7 +177,7 @@ internal sealed class DebugShrinePresentation : IDisposable
 
     internal void Tick()
     {
-        if (!InScene) return;
+        if (SceneManager.GetActiveScene().name != scene) return;
         if (lastScale != Time.timeScale)
         {
             lastScale = Time.timeScale;
@@ -194,6 +198,11 @@ internal sealed class DebugShrinePresentation : IDisposable
         }
         if (scene != Shrine || Time.unscaledTime < nextBells) return;
         nextBells = Time.unscaledTime + .075f;
+        if (verticalWarnings)
+        {
+            TraceVerticalWarnings();
+            return;
+        }
         var actors = Combat.WorldCombat.ProbeInventory().OfType<JObject>()
             .Where(item => item.Value<string>("prefab") == "Spinner AtkBell" && item.Value<bool>("active"))
             .ToDictionary(item => item.Value<int>("instance"));
@@ -207,6 +216,41 @@ internal sealed class DebugShrinePresentation : IDisposable
             lastBellSprites[key] = name;
             Event("bell", new JObject { ["entity"] = actor["entity"], ["lifecycle"] = actor["lifecycle"],
                 ["sprite"] = name, ["scene"] = parent.gameObject.scene.name });
+        }
+    }
+
+    private void TraceVerticalWarnings()
+    {
+        var actors = Combat.WorldCombat.ProbeInventory().OfType<JObject>()
+            .Where(actor => actor.Value<bool>("active") &&
+                actor.Value<string>("prefab") is "Spinner_vertical_slash" or "Spinner_vertical_slash_long_new")
+            .ToDictionary(actor => actor.Value<int>("instance"));
+        if (actors.Count == 0) return;
+        foreach (var renderer in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (renderer.name != "antic_string" || renderer.transform.parent is not { } parent ||
+                !actors.TryGetValue(parent.gameObject.GetInstanceID(), out var actor)) continue;
+            var animator = parent.GetComponent<Animator>();
+            var animation = animator != null && animator.isInitialized ? animator.GetCurrentAnimatorStateInfo(0) : default;
+            var bounds = renderer.bounds;
+            var sprite = renderer.sprite;
+            bool enabled = renderer.enabled && renderer.gameObject.activeInHierarchy;
+            bool shown = enabled && !renderer.forceRenderingOff && sprite != null &&
+                renderer.color.a > .1f && bounds.size.y > 4f;
+            Event("verticalWarning", new JObject
+            {
+                ["entity"] = actor["entity"], ["lifecycle"] = actor["lifecycle"], ["prefab"] = actor["prefab"],
+                ["shown"] = shown, ["cameraVisible"] = renderer.isVisible,
+                ["enabled"] = enabled, ["alpha"] = renderer.color.a, ["sprite"] = sprite?.name,
+                ["x"] = bounds.center.x, ["y"] = bounds.center.y, ["z"] = bounds.center.z,
+                ["width"] = bounds.size.x, ["height"] = bounds.size.y,
+                ["state"] = animation.fullPathHash, ["normalizedTime"] = animation.normalizedTime
+            });
+            if (!capturedVerticalWarning && shown && renderer.isVisible && actor.Value<uint>("lifecycle") > 1)
+            {
+                capturedVerticalWarning = true;
+                Capture("vertical-warning");
+            }
         }
     }
 

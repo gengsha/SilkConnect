@@ -181,7 +181,7 @@ internal sealed class WorldAuxRuntime
     internal static void ObserveVisual(GameObject obj, GameObject source, WorldCombat runtime)
     {
         if (restoring || active is not { } self || obj == null || source == null) return;
-        if (BossCueSync.IsCogExtraRoar(source, obj) || BossCueSync.TryPublishCogDeathEffect(source, obj)) return;
+        if (BossCueSync.UsesExtraRoarCue(source, obj) || BossCueSync.TryPublishCogDeathEffect(source, obj)) return;
         if (self.objects.ContainsKey(obj) || self.entities.Count >= 256) return;
         // Outside boss scopes, skip tracking pure transient visual VFX when nobody else is in the scene,
         // and cap non-boss VFX slots so ordinary enemy hit dust cannot flood the 256-entity cap.
@@ -287,7 +287,7 @@ internal sealed class WorldAuxRuntime
         }
         if (TestRuntime.IsRoomTest)
         {
-            BossCueSync.SampleCogRoar();
+            BossCueSync.SampleRoars();
             CogDancerStage.SampleMotion(log);
         }
         if (Time.unscaledTime < nextTick) return;
