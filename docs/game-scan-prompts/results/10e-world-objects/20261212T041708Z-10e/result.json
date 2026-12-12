@@ -1,0 +1,4286 @@
+{
+ "schema_version": 1,
+ "job_id": "10e-world-objects",
+ "run_id": "20261212T041708Z-10e",
+ "started_utc": "2026-12-12T04:17:08Z",
+ "finished_utc": "2026-12-12T04:44:58Z",
+ "scan_mode": "static",
+ "runtime_status": "not_run",
+ "target": {
+  "game_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+  "game_version": "1.1.33339",
+  "steam_build": "27278562",
+  "unity_version": "6000.0.61f1",
+  "assembly_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+  "assembly_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+  "assembly_mvid": "d09c5986-2b06-4ab7-ac78-73cb41c05fbd",
+  "baseline_file": "scripts/game-target.json",
+  "baseline_match": false,
+  "version_evidence_ids": [
+   "10e:e0002",
+   "10e:e0003",
+   "10e:e0004"
+  ]
+ },
+ "baseline_target": {
+  "game_path": "E:\\projects\\SilkConnect\\test-runtime\\Host",
+  "game_version": "1.0.30000",
+  "steam_build": "22479045",
+  "unity_version": "6000.0.50f1-uum-100966-branch1",
+  "assembly_path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+  "assembly_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+  "assembly_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+  "baseline_match": true,
+  "version_evidence_ids": [
+   "10e:e0001",
+   "10e:e0003",
+   "10e:e0004"
+  ]
+ },
+ "repository_inputs": [
+  {
+   "path": "scripts/game-target.json",
+   "sha256": "3546458D5446ACA8571B92E8D528FA2797BC1B7280444BB51E972B0AE32B40EF",
+   "bytes": 2075
+  },
+  {
+   "path": "docs/TODO.md",
+   "sha256": "6DF940EDB9B837CED283D02A4DB118D0929D70AD5498591595037DEBE45142BD",
+   "bytes": 68410
+  },
+  {
+   "path": "docs/DEVELOPMENT.md",
+   "sha256": "09DCA3EC5E5D075BE9AB6210B8DBA09456CE506BB375BE26692EB2935A5701BB",
+   "bytes": 26538
+  },
+  {
+   "path": "docs/game-scan-prompts/results/09-all-bosses-sync-primitives/20261207T155100Z-b84c2e91/bosses.csv",
+   "sha256": "9F8D04B86CA7A21ACCCABFC9D291E726BA375E6ED8842A9C1D056274E1A43446",
+   "bytes": 282550
+  },
+  {
+   "path": "docs/game-scan-prompts/results/05-encounters-bosses/20261130T160429Z-3c2ed91d/encounters.csv",
+   "sha256": "D8BAA0530C08CC9C809A3070A4449274448A323087F0D92BC69BB29DAFFBB24D",
+   "bytes": 43017
+  },
+  {
+   "path": "docs/game-scan-prompts/results/10a-version-hooks/20261211T155457Z-10a/hooks.csv",
+   "sha256": "5792670AFFA62D9BE29C90AC227C0A6652840268686962806B3ED22BD03C6795",
+   "bytes": 33929
+  },
+  {
+   "path": "docs/game-scan-prompts/results/10b-room-transitions/20261211T155439Z-b10b2f/rooms.csv",
+   "sha256": "3E55964E9BF6C14572FE222709E42BEF8E093BAB4361D9CF8ED4D7C701361877",
+   "bytes": 70330
+  },
+  {
+   "path": "docs/game-scan-prompts/results/10b-room-transitions/20261211T155439Z-b10b2f/transitions.csv",
+   "sha256": "597C13C315D90FBFC29F06F0BA0651AD52206803751DB35F3BC6A68D3DD5452F",
+   "bytes": 770719
+  }
+ ],
+ "input_manifest": [
+  {
+   "path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\StreamingAssets\\BuildMetadata.json",
+   "sha256": "CDFBBC693EF41225AF96F8C58570895D5DF634AA8F887D1E49187853BA3CE400",
+   "bytes": 143,
+   "kind": "game_input"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+   "bytes": 7004160,
+   "kind": "game_input"
+  },
+  {
+   "path": "E:/projects/SilkConnect/test-runtime/Host/Hollow Knight Silksong_Data/globalgamemanagers",
+   "sha256": "C10693A19E8B01829E433705015817AC1BD38CAE28DAB681C586A9466C38739D",
+   "bytes": 322244,
+   "kind": "game_input"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\BuildMetadata.json",
+   "sha256": "562E0EB7D7DE6BA7E20F43DE9EF68CED98EF90CD991F4358ECEA1DFDA232C937",
+   "bytes": 144,
+   "kind": "game_input"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "bytes": 7284224,
+   "kind": "game_input"
+  },
+  {
+   "path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/globalgamemanagers",
+   "sha256": "707923032D936A8A561D404E7A434709960C6D282ED3E02A74E81BC9B78B6266",
+   "bytes": 329716,
+   "kind": "game_input"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\appmanifest_1030300.acf",
+   "sha256": "BD86216D9D49A807BF10875DB2499F0609398FFA22BFEE7616921A69622690AE",
+   "bytes": 855,
+   "kind": "game_input"
+  },
+  {
+   "path": "E:/projects/SilkConnect/artifacts/game-scans/10b-room-transitions/20261211T155439Z-b10b2f/scene-index-old.sqlite",
+   "sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+   "bytes": 59408384,
+   "kind": "reused_index"
+  },
+  {
+   "path": "E:/projects/SilkConnect/artifacts/game-scans/10b-room-transitions/20261211T155439Z-b10b2f/scene-index-new.sqlite",
+   "sha256": "D845E8D0EBECB37B62F8BE89AC461F3EE5C717CFB1918A8B280F29EC27303D95",
+   "bytes": 72187904,
+   "kind": "reused_index"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_fort_02.bundle",
+   "sha256": "4E2135B54B1A9BC713C051E6A879CF1A2B30322F647D4266287A8D883B99D88B",
+   "bytes": 10309920,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_02.bundle",
+   "sha256": "880D15647A344BBE64B8841CC7F4CE2117B89315CA3F6CCDE2B188D0DDB72886",
+   "bytes": 14880640,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_cave_02.bundle",
+   "sha256": "9DBF12AFB1FD70359FA2D1120940360DEDD68E0C1C9B2FE3E6EC3B00BD43D3F8",
+   "bytes": 7233088,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_cave_11.bundle",
+   "sha256": "E03F2A95A4DB8BC8AF94DA26B1E8D1622FBCC15E0CC5AAD50EA69E57A87E0E58",
+   "bytes": 10763296,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_armada.bundle",
+   "sha256": "528D75CE723F68199797B29A99B14AA0A66350AFFC7525FC1ABE5116AA0EB7C5",
+   "bytes": 24998464,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_fort_01.bundle",
+   "sha256": "C75B1DB8D862F0FDF24B946B4443E05486F05ACF6F21AB531F8C64AA94094A64",
+   "bytes": 2945040,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\aqueduct_05.bundle",
+   "sha256": "893B23175D7F1997981880EF76EC4AB227FB798B84255DC1AC8E33BA727EFE7A",
+   "bytes": 7098880,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\dust_03.bundle",
+   "sha256": "B53FC518EC0A80282143DAA88F3CCA9FA42563113962C9250DC8CA6016D19E05",
+   "bytes": 8010784,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\cog_05.bundle",
+   "sha256": "0FD73B082C76E429295C88B46044E9FBAB11DD6B737137174A5470B439D0F35E",
+   "bytes": 6728128,
+   "kind": "scene_bundle"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\dock_02.bundle",
+   "sha256": "993114706C7B102D52D69BF3E6328DB12346EE27A0972F70792BF5F12EDABE9D",
+   "bytes": 8781072,
+   "kind": "scene_bundle"
+  }
+ ],
+ "raw_manifest": [
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\build-tables-summary.json",
+   "sha256": "3B3255ECC3C1FA430450266100E06C55218CC48B8B835B35D576A2E84D72CE10",
+   "bytes": 1346
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\census-run.log",
+   "sha256": "C09C7252CE1198C4740EF8CBAFE1D728DEEA8B9DE2E8C83D2EECE4F4297E094D",
+   "bytes": 618
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\census-summary.json",
+   "sha256": "6B5BFEA50044AA365E4037D42775A1FE5C36FE503CC098C22DD4651914B98FC7",
+   "bytes": 3931
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\dlc-enemy-inventory.csv",
+   "sha256": "8983CD052167047BB0840B6FB3CCB1E15A0CEA2EE9F3E5C6E9667B28567AE22E",
+   "bytes": 26369
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\dlc-inventory.log",
+   "sha256": "0D9D5B037AC45850821C0A8CA87BE09A52E5B5987F5DFE3789DF5ED14BBBB4A4",
+   "bytes": 14690
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\fsm-bayfort02-cannon-control-summary.json",
+   "sha256": "3774EC17A71A56A2785384C5540F31394FB05AD1DFEFE4934D67A714E3B4B0F8",
+   "bytes": 79885
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\fsm-bayfort02-cannon-spawn-decoded.json",
+   "sha256": "86B135CE7F27C32B55AA1F7FFC1626B0D1359FCF2B4F68B45C9D7E31E898077D",
+   "bytes": 3473
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\fsm-census-diff.csv",
+   "sha256": "F1AFCA77681D0E2CBECDDA2E462856BC41A1C788DF1F46A21B73AC64D1436B60",
+   "bytes": 24998
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\healthmanager-fsm-join.csv",
+   "sha256": "658BCFAE2DC74E3B738D51BA38587522F063DAFE65DB1D2F95A4E5CD50E66B66",
+   "bytes": 37850
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\hm-fsm-join.log",
+   "sha256": "79E0F257CEE332390ABCF290E9305274AF11DF9F6DFA066AE16D434BDBBF49CA",
+   "bytes": 4112
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\identity-run.log",
+   "sha256": "41B0F47B80EB3502476EAE6FA57C93E9C4EAFB826441A4C1A5D7CBEE6D288669",
+   "bytes": 1817
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\identity.json",
+   "sha256": "4D33DAC82A99238AB0442B115F79B9B7ECE033BD078A205F025DA942C23E55E7",
+   "bytes": 1815
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\mvid-new.json",
+   "sha256": "580ED0F5B4799D9384612FE49098462323E975F92A83B48ED5E93744814364F5",
+   "bytes": 8870
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\mvid-old.json",
+   "sha256": "84FF1FFD3AB38F11CA821FFB332D023FAA2A3B8C803A9C4706A3A7F0B785C1CF",
+   "bytes": 8192
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-AirshipControl.json",
+   "sha256": "AC746EA9BDACF31965FD7362ABAF60FC84EC7D40CEF31B5F053DCBE0DB340262",
+   "bytes": 2052
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-AnimateTransformsWave.json",
+   "sha256": "24CFF7EAD74C772D10599B8876755EC11155B13F47624E5B1BBF0BBB18F124F5",
+   "bytes": 863
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-BounceBubbleSpawner.json",
+   "sha256": "30EB3382D023D1ECB36730462E1C38D10F026DC268C1AFB9887FE4576CF74619",
+   "bytes": 653
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-Breakable.json",
+   "sha256": "AEBA2FF5E79CBB691D2B7FEC9E481EF62B69A8A37B3AF86A0160421C0153211E",
+   "bytes": 4255
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-ClampPositionToCamera.json",
+   "sha256": "D6CC6A57EEB7D649A9F4D3C276C7FC2000DB2F54539C5E32EE4A61FAE9F3BA4F",
+   "bytes": 176
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-ConstrainPosition.json",
+   "sha256": "A0827687ADBB0A846293371D5F9A73A4E12597D740CAFF2AA6DF26D5F95D35CD",
+   "bytes": 588
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-CopyPosition.json",
+   "sha256": "83E4B3F14A81C1E5E83B8596E2280AB15EEC2F9F740824929175FFB418F562C6",
+   "bytes": 383
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-CurrencyCatcher.json",
+   "sha256": "7842A527BC96F83AF3C87A7A0A153D39CE55325990BE557B5DCD9EAEBAB10EBF",
+   "bytes": 185
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-DamageEnemies.json",
+   "sha256": "664F35ADE5D5BC8B6A01BFFEB98C8A838A29DB5BC7E8B742B6054E1C0CBE3D31",
+   "bytes": 7354
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-DamageHero.json",
+   "sha256": "CDDF019B307139AE72C8CD7658C8B962036175BD907029D9215948FEDFBA5F14",
+   "bytes": 2350
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-DamageHeroCooldownTarget.json",
+   "sha256": "40250129CFD3F5949F96E9819B797BF2A9314B1FB3B7C33117FDCE0EAE0D117C",
+   "bytes": 123
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-DeepSaltRegion.json",
+   "sha256": "D0D2F8162FDE42EF11C9F6BFA6C3A52F0B097F8CA94CB288431F0735CB9913BC",
+   "bytes": 254
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-FireballProjectile.json",
+   "sha256": "6B09D7EA8E8DBBBB163E1DBBB90D0DD666122F42E05F672D14A805507E7AD3CF",
+   "bytes": 2325
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-GrabTrigger.json",
+   "sha256": "C7130106D682E300C0D26735B96918F68F557DE660BD235FDE5326050AB5ABCD",
+   "bytes": 473
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-HazardRespawnMarker.json",
+   "sha256": "BCD7B829DDAC0CEC991245D02578352913F7EB633E38E67D84CE5E63B4378159",
+   "bytes": 484
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-HazardRespawnRestore.json",
+   "sha256": "CA45C917F8FCFE97F89090047EE4BDB1559A81411852DFA45AA43EAE1C83414D",
+   "bytes": 979
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-HazardRespawnTrigger.json",
+   "sha256": "3A82FE66D7DB00A1518CA14C667831C39EC7FE5BE7812BE1CB87DE71EFAC117B",
+   "bytes": 397
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-HealthManager.json",
+   "sha256": "899B881190F6239B59480E313AA0AE08A55E82704C56270F33A5327D6976653F",
+   "bytes": 6847
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-HitFlinger.json",
+   "sha256": "77F00319D5C85469FA7CEE65F74842D49BBB08AE377BB182A4B79C713C9AF076",
+   "bytes": 472
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-LifebloodVinePustule.json",
+   "sha256": "C5814A1180ECB51AE5EAB248691F981E6C36270935844FD41EE3E55B05AD69B9",
+   "bytes": 1366
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-LiftEventBroadcaster.json",
+   "sha256": "E4D7C3C2DD293C3DDBAE48517A2D2CEA77F2BC99B5C7BDACAB276EC6568FEE03",
+   "bytes": 321
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-LiftEventListenerPlayMakerFSM.json",
+   "sha256": "DBB0DDF905864D88F50F365E2767BDF8C1D1BF11021B7F2C788A80A43C96DF1E",
+   "bytes": 236
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-MazeCorpseSpawner.json",
+   "sha256": "A54678CF1D1846C114E0FDF3221CA96EF278507683C409B952BA1B3C0FE28D85",
+   "bytes": 215
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-ObjectRocker.json",
+   "sha256": "F68B83401826D0A074ABC821B1076A0256B2BBF0F642B772D5AAFD55389E6E6D",
+   "bytes": 1292
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-ParticleCollisionDamageHero.json",
+   "sha256": "F50B695A4CAFC24BB260D30A2B9B2A08B85F7E7F915EF5EE93CDC7EBC6F354B9",
+   "bytes": 381
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-ParticleDamageHero.json",
+   "sha256": "7823C160715D74DAFC786A21142621006392808640C3EC8EE5608CCF9D6568A6",
+   "bytes": 227
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-ParticleSystemPool.json",
+   "sha256": "B3640B126AA59E9F54F2858808D96FD31ADA8093372C6BADC79ABE61891DAA11",
+   "bytes": 862
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-PersonalObjectPool.json",
+   "sha256": "8D4A024A8751469296BC6F943D6C30E08ED6DC301B7FD747A4E66C4BB7080CBB",
+   "bytes": 1007
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-PinnedHingeAnimator.json",
+   "sha256": "440C007A092B79AFEE8FFB80639C64CBDB7DD08DAC83590C779360E2B6CF5C71",
+   "bytes": 800
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-RecycleResetHandler.json",
+   "sha256": "80515BE2E902EFEAD2ED14E2270063310D4F71FCEAE9E5235418A54B1FAF1BEB",
+   "bytes": 406
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-RespawnEnemyInScene.json",
+   "sha256": "97C69B6D857FBACA168CA97B55EE4B2E10F6CF5A85E7FD138ABA16DEBFE5B68E",
+   "bytes": 549
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-Saltspore.json",
+   "sha256": "7C8672E7F93C5EED537D19E6F9368A96E75A5C0AC71021E96C0CC7B6E703A17F",
+   "bytes": 1432
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-SaltWater.json",
+   "sha256": "77DCB45E647E59DFD9ADA5EE53FCC18116F31CAD42F39555E01C75245B525493",
+   "bytes": 513
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-SwimBumpResponse.json",
+   "sha256": "2B45EE60702809731B1B17C14A387CCD0DEB6A14D128E80056583682CBADE824",
+   "bytes": 1249
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-TouchBreak.json",
+   "sha256": "B847171A6786231DD7B8B8ABF6ECE2124733CD23D7F5A8C5C44F69416537CCAD",
+   "bytes": 423
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-WalkSlope.json",
+   "sha256": "DA7D3E092191F6AE03DC3173A4A989D61C9E96632AA782D3D305D60CC099CA74",
+   "bytes": 435
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-WallClinger.json",
+   "sha256": "99073AE91B15F117F5F13016A32833F4A762816DA57FEC2C6B3AF85426A6A9DD",
+   "bytes": 759
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\callers-DamageHeroCooldownTarget.json",
+   "sha256": "B0E6122979BAA53867A6CF592C27678F6F847618E5A1BA02FA6B38B7DA6B4074",
+   "bytes": 551
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-AirshipControl.json",
+   "sha256": "01E9BB54DAD261947BF03AE6A746C0ACE71DC46851EEA0A047B31D3159510646",
+   "bytes": 1754
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-AnimateTransformsWave.json",
+   "sha256": "BF164206FA67F1A4756262E8A78C294D43F0DBD07F88B376DB54106602C48480",
+   "bytes": 3899
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-BounceBubbleSpawner.json",
+   "sha256": "8CAF0CA520BBF533236B9299ED2CAF88D3AFFBE0DE4522710916FBFE6FC06911",
+   "bytes": 4046
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-Breakable.json",
+   "sha256": "004E4906C75524F8F2E9F101B07A37D7F7FF910A94753D3DB0977683034E4576",
+   "bytes": 43206
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-ConstrainPosition.json",
+   "sha256": "DC75B696133638EAA00F7BE87D19364DE6EF3F4FB691DCF9F2C0888E4ED37C6D",
+   "bytes": 3980
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-DamageHero.json",
+   "sha256": "ED7C2FED2692CE54DBEE335DB83BBCB82CD1311CF555206E5CDF263074C6ABE6",
+   "bytes": 464
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-DamageHeroCooldownTarget-ctor.json",
+   "sha256": "D3CDC167A38ED64C0477A473B41701A5F81550C6E4C9D467B0E5AEF90867C9BE",
+   "bytes": 288
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-DamageHeroCooldownTarget.json",
+   "sha256": "686CBBB5A28E27B3315A936D927A4936B3276057A8B4D41D41D0FA224186CC47",
+   "bytes": 250
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-DeepSaltRegion.json",
+   "sha256": "97B5150E793FCF0020818D7AC0191DDA87C6D26F3D2316F6C4BF821A3EF6B891",
+   "bytes": 2365
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-FireballProjectile.json",
+   "sha256": "A9C4353761A72B0D0A7ECA13DAF01963B300F2A72679125718707125017A99E6",
+   "bytes": 8853
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-GrabTrigger.json",
+   "sha256": "ECDE1711EB7E75534FF60DF9E686C0782153492018DBC03A5BBC0EB56932AA03",
+   "bytes": 2923
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-HazardRespawnRestore.json",
+   "sha256": "FFA0A9B87309642D7F5A89A08529C58F3E504EA9EBC8A374C5A4C28652A78C87",
+   "bytes": 7478
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-HealthManager.json",
+   "sha256": "5068923848BF987B46D11650122AA8F649B77023ED108484B72A7A75DF76B929",
+   "bytes": 262
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-HitFlinger.json",
+   "sha256": "E724860C4547ED36FF92828460771402661178693BC01E923DC57B7A8ED335A3",
+   "bytes": 3389
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-LiftEventBroadcaster.json",
+   "sha256": "74AB27E6F7444D379257ECC688096E458B9437F6066784D13201B37C16F75C14",
+   "bytes": 3493
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-LiftEventListenerPlayMakerFSM.json",
+   "sha256": "67986A0D9A34D7998F3B61D0C40D28FCC14A2DA595D3CCCE5740DBE5DCB3B6B6",
+   "bytes": 569
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-MazeCorpseSpawner.json",
+   "sha256": "D3DCBC48FA84793196D1A022AD922DF5CF8B1EE0B9DB09CB826AD72D12DE3872",
+   "bytes": 2878
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-ParticleCollisionDamageHero.json",
+   "sha256": "C7C2DF17873DE3C68B9F199C1C0666215CF7F62F25E94C03657656F2C3B484C8",
+   "bytes": 1923
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-ParticleDamageHero.json",
+   "sha256": "4533B6EB40B041CD733EDB0A307BAA36DBE01E2AEC7EE3E177BB5935D3A1BF91",
+   "bytes": 1063
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-ParticleSystemPool.json",
+   "sha256": "77EB020860CBA3C086163B3752FA7854855FA946CC809B06DD5ADD577CD2BECF",
+   "bytes": 4756
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-PersonalObjectPool.json",
+   "sha256": "F4EF4E9D6226586E400FA099079AA196454B74F0B217D5D7A4C590BC432ECD27",
+   "bytes": 16734
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-PinnedHingeAnimator.json",
+   "sha256": "700EF2D2CF0980282628C03AFE67483F469E1176C704BE89EF6757AB867FD6EB",
+   "bytes": 3960
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-RecycleResetHandler.json",
+   "sha256": "3BCEFCC78143542A20700D5A023BB9A6C32A43BA6B95308853885314E1C5D3ED",
+   "bytes": 7309
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-RespawnEnemyInScene.json",
+   "sha256": "F446DC12F4E74EA3D7D4D7102B1E2B6600916A85C9170F804810D22A90DEB91B",
+   "bytes": 4640
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-Saltspore.json",
+   "sha256": "C8F817F95B6517FDFFE237AEEB81129F7E2DABEDDA95A9DB3EBAF435E6A459FE",
+   "bytes": 2460
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-SaltWater.json",
+   "sha256": "63AEF1EF0EBF05DD437038D69BE84633455F3A0CEEF87B82DB9131B742DF5332",
+   "bytes": 4054
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-SetDamageHeroCooldown.json",
+   "sha256": "030E5F652EB2F82E284E7C42F6BD059CFABBF69B22D24CCFB1EBF61C1C31ACA1",
+   "bytes": 5616
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-TouchBreak.json",
+   "sha256": "4B419E23E023F0F6CFEE5E3C925D55884416D8A7279CA5A769218D40F748DA41",
+   "bytes": 2952
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-WallClinger.json",
+   "sha256": "3C00399F4469B1CCF6D75784F979CEDBB7557B432EF85F8C79F69DEC527B1BA6",
+   "bytes": 2190
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-AirshipControl.json",
+   "sha256": "E2BDF927D4298435CE8734814C217AECCA4480A5DA7F284CBBC851DAA27F75E2",
+   "bytes": 218
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-AnimateTransformsWave.json",
+   "sha256": "A0E5E51A6EE3057D870FFF6C707A0DEC7BE7AC730DFB6843DF1DDFB2434473F2",
+   "bytes": 232
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-BounceBubbleSpawner.json",
+   "sha256": "8D80E46D672C37B652576227E5763348F29837C2639A7BB38F144036AA8DA20F",
+   "bytes": 228
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-Breakable.json",
+   "sha256": "699C42B9AB5D797419856560A7D899590BBC3A24C1CCBD668E8E62551669D09F",
+   "bytes": 4153
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-ClampPositionToCamera.json",
+   "sha256": "52C5D2D7E5863F71AA1CE17EDF5D30FF030400445F68DADC2AB9141B45B95DBB",
+   "bytes": 176
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-ConstrainPosition.json",
+   "sha256": "22C1E9E3BD988EB842EE93A72EB87BAC63500FE89228A317DBADD38AB2A0FE81",
+   "bytes": 588
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-CopyPosition.json",
+   "sha256": "3ADAC7553E16B0F78CE523DA4828F11A6D848034DF6E6872A0F9665F58C8A5A0",
+   "bytes": 291
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-CurrencyCatcher.json",
+   "sha256": "EA6276B24D80A5B4074691CAE0A45E3891FFBF27948B3C37EEFD868804150309",
+   "bytes": 220
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-DamageEnemies.json",
+   "sha256": "B7C230C229F8D639F4F48951027ACF7CA197D5B18674FEE9E84F2302B8108430",
+   "bytes": 6908
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-DamageHero.json",
+   "sha256": "01DE5D55226088044383E5986F68D22355C28C55985A453DD559C74598A28741",
+   "bytes": 2174
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-DamageHeroCooldownTarget.json",
+   "sha256": "764E79456701D32529F3CF1CF3252BDDD2167A44A96C26EE1B3C2F8D70354BAE",
+   "bytes": 238
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-DeepSaltRegion.json",
+   "sha256": "3DC5DADD20A79905E271B06A0559DFEABC224634B06228DD1F9E590AC825088D",
+   "bytes": 218
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-FireballProjectile.json",
+   "sha256": "C1D29AA39CC3C6E93DD198FDAE2CFB3093FC1E16C6F12AC08DCAC1192B4429ED",
+   "bytes": 2325
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-GrabTrigger.json",
+   "sha256": "70018C191A2D56363B68FA8FDCB34BF5A29CB540E2FB72B11F9A42A4DBB58083",
+   "bytes": 212
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-HazardRespawnMarker.json",
+   "sha256": "F8E9D46FFD355D699042ED58CC1B03F33ECEF04B415432080DD7A7F12BE20A71",
+   "bytes": 484
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-HazardRespawnRestore.json",
+   "sha256": "7DAAFF1640D7AD2EC7B8D1CE4BEFCFA353B12C27D3A7F9FDCDDF96FF9BF38E6A",
+   "bytes": 230
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-HazardRespawnTrigger.json",
+   "sha256": "82E49CC01B52C08674CE0F97BD0793B52B40603AD77C57EDC09D591529EDE349",
+   "bytes": 397
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-HealthManager.json",
+   "sha256": "6988C5D9784163D37D1FD28B14C2DF53BB4C559C7DBE68EFA0EE8259329ED1CE",
+   "bytes": 6629
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-HitFlinger.json",
+   "sha256": "47A0C9FBDE9FC24BCE2E97FC790E7BF72397EF348DE92E3D61704004A0E20216",
+   "bytes": 210
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-LifebloodVinePustule.json",
+   "sha256": "3D45ED178C06583233B6A40592353CBA545F30E760F777B4850E5FE09BBE7F48",
+   "bytes": 230
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-LiftEventBroadcaster.json",
+   "sha256": "677868F7B50A4061AD301E1D277F8BBB4C40156C62A550265368FBFEAD20798F",
+   "bytes": 230
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-LiftEventListenerPlayMakerFSM.json",
+   "sha256": "5E73CD4F912B11D73F176DB0E2BBA6709D866096202116B001E7316B31A56D7B",
+   "bytes": 248
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-MazeCorpseSpawner.json",
+   "sha256": "D43BE1092D2C21BCE3728FCB8F64F4E9729419FBC36C685047110D02DE3B7A78",
+   "bytes": 215
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-ObjectRocker.json",
+   "sha256": "30CD2042E5F2E53B26D65BF924362D324B2003FE6DC63C86559CCAABB236FF9A",
+   "bytes": 214
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-ParticleCollisionDamageHero.json",
+   "sha256": "E7C6D18E5E2F28DD3351BB69FFA5D6FDABD9A8FFED2EAADD729E52889860711A",
+   "bytes": 244
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-ParticleDamageHero.json",
+   "sha256": "A292DA4867855CE0DD1C1FFD3BE503C9BC62D7B2D92FD269A5C5BEFF1A03B31C",
+   "bytes": 172
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-ParticleSystemPool.json",
+   "sha256": "86D44005EC6F5299327B17EB0B2799EC4C04B2881BE8DC8B011FB1C92253E987",
+   "bytes": 805
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-PersonalObjectPool.json",
+   "sha256": "410872841728B9A104D5D0FF7EE9D30AA222DBC29423AF1482CB8DD0FE83C23C",
+   "bytes": 1007
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-PinnedHingeAnimator.json",
+   "sha256": "0ED12938A7675114C9A308614013E8DBB665D99B08A19F58D4F5052210175D09",
+   "bytes": 228
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-RecycleResetHandler.json",
+   "sha256": "E21A2C104169B7E70849FD84264E66FCDA26F436A97CEEA2D30BF68F6F16B841",
+   "bytes": 347
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-RespawnEnemyInScene.json",
+   "sha256": "69705F2626634FF65AFF766FFDC5E49C0D1CDDF4AE02B03B6DDBAD6B5735BC32",
+   "bytes": 228
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-Saltspore.json",
+   "sha256": "3C5FE3BBDA368D7AC3855220601F0BD6A72174ED8CCE81CB052CD9656AD633DA",
+   "bytes": 208
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-SaltWater.json",
+   "sha256": "1333F02A437F384315159407BEFBFDD8C602EA700445C9B9DB38A50ED656550F",
+   "bytes": 208
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-SwimBumpResponse.json",
+   "sha256": "513CC79E88E5EC2748CDC9046567E52411D2B26F453A68BDE801B5BD70E9970A",
+   "bytes": 222
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-TouchBreak.json",
+   "sha256": "4310816E2220569648A07D257F9BD9AF12BC10C99718C925C4F3FCFE32968126",
+   "bytes": 210
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-WalkSlope.json",
+   "sha256": "042A0AD472F643A1D022B053AD326C4E558ED578B252E2AADBD553C72D9920DB",
+   "bytes": 108
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\old-fields\\fields-WallClinger.json",
+   "sha256": "1B35AA60DC837B0266934F196DA6EEEAC42CFCFF64DC182E3D8D0B01181FB2E6",
+   "bytes": 717
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\playerset-version.json",
+   "sha256": "1C14F699056C807A3CED05FA352C4F71FA860AB65175DDC1EF62EBE6E0832BCE",
+   "bytes": 1868
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\playerset-version.log",
+   "sha256": "2C1BF890D9A189CB1B88159809608C29B7DEFA67C54A5A23525737CCA5A640E0",
+   "bytes": 1445
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\query-types-1.log",
+   "sha256": "E420F08252E6A319A0756AAC1564CA3AF3E09B725EA284F9D27EE4F5292B60BC",
+   "bytes": 2310
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\query-types-2.log",
+   "sha256": "2E557A7F9C1CC9BB6809CF2B9EA44FB76B8959FF5AB5EA03A2884F8E0EEE36F6",
+   "bytes": 1233
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scene-category-census.csv",
+   "sha256": "A6C6C82BF2922EC57AA2EDFC20D43EFCB34C7C81ED7AA8B19D301D399DE8D5D3",
+   "bytes": 42337
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scope-run.log",
+   "sha256": "EBA3A2A9BDD553D6F675EAC3DA8ADF6D866EE1CC7F83CAF4BD35883589203B7F",
+   "bytes": 8651
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\script-census-diff.csv",
+   "sha256": "4D9A13F1B4392D8E7AFD7DF076EE413EA96CBA8912DD902A346DD3FA3D2EDBD8",
+   "bytes": 41642
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\build_result.py",
+   "sha256": "6FA9806224F425E48DBA3E764E796192C6A7D31E0705D573DDE0F392D76EFB8D",
+   "bytes": 56367
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\build_tables.py",
+   "sha256": "F8C79D597FD6DCD7CCA957FEBE2222EC0B100AEEBADB1FCD208C550BAE11F9D2",
+   "bytes": 40306
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\census.py",
+   "sha256": "4B376A6E7449A5DAE7F91B5F774AD1BA503964E4430877B0E090C651D20FF059",
+   "bytes": 4508
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\dlc-inventory.py",
+   "sha256": "6B4FF14E5797D73BF401D31913FA488F83413380A5E0029844E6FBF69F40AF28",
+   "bytes": 2644
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\dump-fields.ps1",
+   "sha256": "E4C1EEB57DBA7A0BAC2AB53980F38B57DE8A052B566D5A369086B0E95260604D",
+   "bytes": 1446
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\dump-method-il.ps1",
+   "sha256": "FA1E9A5498787537AC6533FEEC550D22B5D7406CD5526EBE1887905BFD8F85E5",
+   "bytes": 2695
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\dump-type-signatures.ps1",
+   "sha256": "92128A883DE220FEF8B57F6433DB3757DB8CD77225FC2024C372E094A3D54C02",
+   "bytes": 1831
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\find_cab.py",
+   "sha256": "8CF408FD83126B2984124CBB353AC12D105C5DA071F897341BE02F3891584927",
+   "bytes": 2118
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\fsm_decode.py",
+   "sha256": "68F0C60BF13674836DB6BDE128DD818E9C9BA3D8D94E78565CD60EC5EE1EDE66",
+   "bytes": 3226
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\fsm_summary.py",
+   "sha256": "79875C594C7BF3EC0735A2664D0AF64090EBEBD98715C2C5BB56095522EF84F9",
+   "bytes": 1987
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\get-mvid.ps1",
+   "sha256": "22CB434027726D863095122F675C75EE23C59179FCF7E0781072F6B0BE6E6A60",
+   "bytes": 331
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\hm-fsm-join.py",
+   "sha256": "7CD3C2D183793451A51889939A0F4106E6775245859A5AEEDF967602FD159204",
+   "bytes": 2631
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\identity.py",
+   "sha256": "8E142300E7F035861F44FA97DAA6FBAD96BFF3ABCC073DA190E1F5B8AE0911C0",
+   "bytes": 2219
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\il_summary.py",
+   "sha256": "800F32A2C3099C1A591355B3F37F40B5EB95179F36E50C56ED63DE88AFF941C9",
+   "bytes": 1059
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\query-types.py",
+   "sha256": "0E3AD5EEA5F7943BC944ED7446AF2E3E5A3B706E08D6800FF5474E408AF6187D",
+   "bytes": 1296
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\read_playerset_version.py",
+   "sha256": "4700BA774509182EC6E92958D9120135328E569ACB9ED4255611344E81228319",
+   "bytes": 2526
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\scene_probe.py",
+   "sha256": "6C1A75F49235D394A1F5296521EF2E1E046C342E151466FABD25A91C07F8D2FC",
+   "bytes": 4139
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scripts\\scope.py",
+   "sha256": "3E22B2C0CBBB59AD04245D6ECF45C2F8CE9DDB8658E404CD4B7BF827CD935CC5",
+   "bytes": 3380
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-aqueduct05-saltwater.json",
+   "sha256": "61E62A3BC333D3F9474DCFF4C2975B5249BAE08918AA1FC2FC3A3AC2BCA55C28",
+   "bytes": 2101
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bay02-saltspore-respawn-prawn-gull.json",
+   "sha256": "0A010A9ECE5082E8E57B6B1B64A291F475ECA0CFD03906D5B7F8E9B153191D47",
+   "bytes": 38712
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayarmada-airship-restore.json",
+   "sha256": "91FFB1EAC297B2B0AC624433F15ECF818DD4B1E0B6CFBB752B87414AC6B47692",
+   "bytes": 2909
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-baycave02-jelly.json",
+   "sha256": "989DF3FE591F7ADE1282E60BF1BE25F9DE404145D90ACB8009C3D5B387559C53",
+   "bytes": 124062
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-baycave11-bubble-touchbreak-recycle.json",
+   "sha256": "CAF6B2699668A8AFE9B5CD11A09E0CF4B35D00362C9FC8D9E1F9DD4DB07F3DEF",
+   "bytes": 78739
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort01-lamp-hinge.json",
+   "sha256": "9E75D0FC2BDDEE982F96592A47B5EBDC69C5920CDD6B83BFBCC01D8A1185BC53",
+   "bytes": 458
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort02-cannon-components.json",
+   "sha256": "3A60886DA184833E9E9F33CE8D5346B187D4760AAFC9B6B659D8F8B3427C4A91",
+   "bytes": 4574
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort02-cannon-control-fsm.json",
+   "sha256": "8F9C075765A0504525F3DCF489F38EAC0C6A4E0C96B1C430097A978928261B15",
+   "bytes": 621387
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-cog05-shield-cooldown.json",
+   "sha256": "CEADAAFFBCA4052C3BDDFF14FF493B793E3321F4A75CDAC6A4E7F07E1C87F147",
+   "bytes": 2578
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-dock02-lift.json",
+   "sha256": "FF9F3372B35576562D3799B9E35B12139456175E15C9B099E13AFA4567ECED59",
+   "bytes": 31221
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-dust03-grabtrigger.json",
+   "sha256": "7C58C7A83F4181E7B2FD024A9615FE5E7F26401CAF1634EC9A05C567CDE49176",
+   "bytes": 687
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-AirshipControl.json",
+   "sha256": "1C22CE03CCB2EF08666536562F2713D0C76FC42B75631E86909F8EC3148D14BA",
+   "bytes": 1396
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-AnimateTransformsWave.json",
+   "sha256": "AF4C0A181D0179650F30D55A59D1351ED8115FD7EAA037212F91A13E6A578A17",
+   "bytes": 499
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-BounceBubbleSpawner.json",
+   "sha256": "128F6277B52D80BCC98D6796829BCDA59EE7386FE63062F6ED6A059BCBD63EA1",
+   "bytes": 996
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-Breakable.json",
+   "sha256": "9EEF0F6A411AA48A209933DB96873BCAB694A67ED87456E6C57D02BB432700B8",
+   "bytes": 3022
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-ClampPositionToCamera.json",
+   "sha256": "2048F970833FC9922D209A5AECBA65F78D89EE86157E928FFDC8256755480A71",
+   "bytes": 238
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-ConstrainPosition.json",
+   "sha256": "6C6FEE88039EEA28830BF9BBF1AE2A6B592EC48A323CB52FA0C917063EAFB5DF",
+   "bytes": 883
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-CopyPosition.json",
+   "sha256": "C64983C9FFC1A06911462F96DFA7ACC9A0A8BFCCAD4F699FCCCF21C9647ED79E",
+   "bytes": 370
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-CurrencyCatcher.json",
+   "sha256": "7FA2CC4B92352A9958C0E8ACC5C0779BCF08077CF14CD89A91F77968955038E7",
+   "bytes": 547
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-DamageEnemies.json",
+   "sha256": "473DE995E7FF5DEC6B86CABF4B15B6A499383DEA1592E7EE89D75A1D384AF8A8",
+   "bytes": 8567
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-DamageHero.json",
+   "sha256": "BCAF8D81178316C87C19C57A3F740DF3F9008417A5AC03953030309E142F2D89",
+   "bytes": 2668
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-DamageHeroCooldownTarget.json",
+   "sha256": "F81CF69D2AB88FD928D2276A281C907D9C8279DBB94333E6D70E0B136ED819D0",
+   "bytes": 184
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-DeepSaltRegion.json",
+   "sha256": "C6CA364762C9948C81236BC1EBB6F810382EB6FCAB0F657B1667A8FCFAB1BBA1",
+   "bytes": 423
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-FireballProjectile.json",
+   "sha256": "6BC1188365F1051FB80A232DCE49C77C0FB20DDE38596272F4C59CAE7E5BE130",
+   "bytes": 1689
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-GrabTrigger.json",
+   "sha256": "FE7707025A9435D30A30DEFB27D1CB39A231F7EEEB30050546F5F207A83DADCB",
+   "bytes": 1040
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-HazardRespawnMarker.json",
+   "sha256": "37E58F49CFEA502A548D00C3E72FAB3E7883898667AA2E3696F0DD3C4876EC6B",
+   "bytes": 395
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-HazardRespawnRestore.json",
+   "sha256": "037EF275072D6962BA133266F4CA5C33680825F0D503C6595AB730AFBC5D1BB8",
+   "bytes": 909
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-HazardRespawnTrigger.json",
+   "sha256": "C4A132EC69AA03933A6031D4EB4877E08CCE21C91D29705A199507A86624724C",
+   "bytes": 538
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-HealthManager.json",
+   "sha256": "580ED0F5B4799D9384612FE49098462323E975F92A83B48ED5E93744814364F5",
+   "bytes": 8870
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-HitFlinger.json",
+   "sha256": "44E276AEE50D0B50C76029FF81BE02EDBA4C7C0C2B4F5568F2F0A596347E17D1",
+   "bytes": 604
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-LifebloodVinePustule.json",
+   "sha256": "230FF7FDE1A21D8C636B17065484D299DAD6AA029D3ADA2C679C7F183302BC72",
+   "bytes": 844
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-LiftEvent-wild.json",
+   "sha256": "5864F0D632378838BC36584BC43B051BBF7A0F1774EF2478BA71E07E2AC7A540",
+   "bytes": 2419
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-LiftEventBroadcaster.json",
+   "sha256": "F772E47F119198BE41155B94422AF760661F3D584D4E15BFCA4259831FBDD5B8",
+   "bytes": 824
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-LiftEventListener.json",
+   "sha256": "7C4C8CAF4C945E51E4AF1912D0B2296191F9975083CBC59FFAB0EDDFB9FB25A6",
+   "bytes": 238
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-MazeCorpseSpawner.json",
+   "sha256": "AFA3B59AB17FF295DD0C61D7DDFAA0F1C738AD92620F3E8B663DC88D87323373",
+   "bytes": 286
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-ObjectRocker.json",
+   "sha256": "6FD795459764E8E4D748039007922625CD638B61B068738971FF5AEB448D281A",
+   "bytes": 3349
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-ParticleCollisionDamageHero.json",
+   "sha256": "5BB0B8389CA3902F6747F04B263567045442A701731CA0A4E009A8E351C1CD86",
+   "bytes": 425
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-ParticleDamageHero.json",
+   "sha256": "5C09C520EA113D38CDD26EF1F78FDD3303D3E58C8B5E9B436A359B8AC4393A87",
+   "bytes": 356
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-ParticleSystemPool.json",
+   "sha256": "A03480924E3FD6DBAB687B22E8B04B668E36882DC2E8CB1F93A49CD72075C0BB",
+   "bytes": 691
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-PersonalObjectPool.json",
+   "sha256": "31B2A9604D63FE3179DD7CE0D77B648DC6D4D6EEE714E4336D7919942464453B",
+   "bytes": 1692
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-PinnedHingeAnimator.json",
+   "sha256": "B90414BD1AD7C579F36B0C3CD8AD71402E9F88DFD8AE6B7568B673F2B1EF28CF",
+   "bytes": 376
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-RecycleResetHandler.json",
+   "sha256": "EA5E997D599F29E0BDB4E3019FAC247A9C90BF56EB615C75B49B9072B66AE725",
+   "bytes": 765
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-RespawnEnemyInScene.json",
+   "sha256": "78E6E4DDFE5EFEA319468EA5DA45741AC3B3C49E678C01105567E6CFF27B8B3B",
+   "bytes": 544
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-Saltspore.json",
+   "sha256": "2E57DACCCA61B710281381DA63BBE83D270CC454D15391DE0E8A7F96105DD31D",
+   "bytes": 1094
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-SaltWater.json",
+   "sha256": "DE4CBDA6199A4741BD4424E39DC3D6D0B7F0BBC1CAF402CF73B72E53C26DFD90",
+   "bytes": 922
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-SwimBumpResponse.json",
+   "sha256": "4CCBB974D841BF08106C3A1F8DC76B3B427B8EE5D7D2C8375ED1451AC872A992",
+   "bytes": 1194
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-TouchBreak.json",
+   "sha256": "83E38ADC498B842C8BB80F2CB057DF3498F09C458F210A1F06C90F7AC2873CD6",
+   "bytes": 404
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-WalkSlope.json",
+   "sha256": "C1CA91AEFA429618F9454B90706E694D3E7502A1F5D70C3E65305C57F7A2EFF0",
+   "bytes": 796
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-WallClinger.json",
+   "sha256": "48227AF442F47543863E5D1D6F0E8445B860D84E1C621C37EEFCA1A4386DC0A2",
+   "bytes": 838
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-AirshipControl.json",
+   "sha256": "E2BDF927D4298435CE8734814C217AECCA4480A5DA7F284CBBC851DAA27F75E2",
+   "bytes": 218
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-AnimateTransformsWave.json",
+   "sha256": "A0E5E51A6EE3057D870FFF6C707A0DEC7BE7AC730DFB6843DF1DDFB2434473F2",
+   "bytes": 232
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-BounceBubbleSpawner.json",
+   "sha256": "8D80E46D672C37B652576227E5763348F29837C2639A7BB38F144036AA8DA20F",
+   "bytes": 228
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-Breakable.json",
+   "sha256": "DA34E1ADD5393FF4338D915502758B17063175B0CDB6F7862FE13842D729D5B8",
+   "bytes": 2971
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-ClampPositionToCamera.json",
+   "sha256": "74C6972456F84BC74DF738242F55B61572194AC2E318518BFAE6A4E38AEA64CF",
+   "bytes": 238
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-ConstrainPosition.json",
+   "sha256": "6E578E8F6837701DEA67926837BBB4B408C1C9F090467459399454D0CF5BFB21",
+   "bytes": 883
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-CopyPosition.json",
+   "sha256": "CA4B2F94AA96F43D0915EE4568A857C3A1202CCB32925A2A105B63A61A4EA60B",
+   "bytes": 320
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-CurrencyCatcher.json",
+   "sha256": "EA6276B24D80A5B4074691CAE0A45E3891FFBF27948B3C37EEFD868804150309",
+   "bytes": 220
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-DamageEnemies.json",
+   "sha256": "6B2AF3E86D95BDC225A8441550199E810AB119E7593FC9D4A453A970543279E0",
+   "bytes": 8189
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-DamageHero.json",
+   "sha256": "16369C20C3E6BDDD335B19977933E7643D90A12F769019AD6CDDC8FC1023BC16",
+   "bytes": 2586
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-DamageHeroCooldownTarget.json",
+   "sha256": "764E79456701D32529F3CF1CF3252BDDD2167A44A96C26EE1B3C2F8D70354BAE",
+   "bytes": 238
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-DeepSaltRegion.json",
+   "sha256": "3DC5DADD20A79905E271B06A0559DFEABC224634B06228DD1F9E590AC825088D",
+   "bytes": 218
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-FireballProjectile.json",
+   "sha256": "2CBBC222678C5749A8FD7D5FB726C9E50BE918E54C536B82EA87332BE7AC4722",
+   "bytes": 1689
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-GrabTrigger.json",
+   "sha256": "70018C191A2D56363B68FA8FDCB34BF5A29CB540E2FB72B11F9A42A4DBB58083",
+   "bytes": 212
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-HazardRespawnMarker.json",
+   "sha256": "811889380EC461E7215781CBCE43C83590DBC501706FB646C3C2979C3DBAD7B3",
+   "bytes": 395
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-HazardRespawnRestore.json",
+   "sha256": "7DAAFF1640D7AD2EC7B8D1CE4BEFCFA353B12C27D3A7F9FDCDDF96FF9BF38E6A",
+   "bytes": 230
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-HazardRespawnTrigger.json",
+   "sha256": "38AA48A73F606EB4B9F2E03463D2DE3A07614166D96932797B0D92222EB84F62",
+   "bytes": 538
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-HealthManager.json",
+   "sha256": "84FF1FFD3AB38F11CA821FFB332D023FAA2A3B8C803A9C4706A3A7F0B785C1CF",
+   "bytes": 8192
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-HitFlinger.json",
+   "sha256": "47A0C9FBDE9FC24BCE2E97FC790E7BF72397EF348DE92E3D61704004A0E20216",
+   "bytes": 210
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-LifebloodVinePustule.json",
+   "sha256": "3D45ED178C06583233B6A40592353CBA545F30E760F777B4850E5FE09BBE7F48",
+   "bytes": 230
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-LiftEventBroadcaster.json",
+   "sha256": "677868F7B50A4061AD301E1D277F8BBB4C40156C62A550265368FBFEAD20798F",
+   "bytes": 230
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-LiftEventListener.json",
+   "sha256": "554D7636549AE1453FBDDDCA6304828A740C2A84F446B84882EB0C612C64165D",
+   "bytes": 224
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-MazeCorpseSpawner.json",
+   "sha256": "538F9AA243AC8E49F3BF0D6C86871883DBD6D32957C6498A218CD77516CAEF19",
+   "bytes": 286
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-ObjectRocker.json",
+   "sha256": "30CD2042E5F2E53B26D65BF924362D324B2003FE6DC63C86559CCAABB236FF9A",
+   "bytes": 214
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-ParticleCollisionDamageHero.json",
+   "sha256": "E7C6D18E5E2F28DD3351BB69FFA5D6FDABD9A8FFED2EAADD729E52889860711A",
+   "bytes": 244
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-ParticleDamageHero.json",
+   "sha256": "B9B0157707F985273127A832F4A8F109BB284B3322F7767381C30BFCAA569E9E",
+   "bytes": 296
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-ParticleSystemPool.json",
+   "sha256": "45009A1386D1DCD1D63548FAFDCC5CE0A6474B095312401070233D9721293B11",
+   "bytes": 691
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-PersonalObjectPool.json",
+   "sha256": "B25AE202449C0C1E45535B91AF108347D8E0DB4A7DBAD29DD0F006E2053563B9",
+   "bytes": 1692
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-PinnedHingeAnimator.json",
+   "sha256": "0ED12938A7675114C9A308614013E8DBB665D99B08A19F58D4F5052210175D09",
+   "bytes": 228
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-RecycleResetHandler.json",
+   "sha256": "FD174E8630EA0D0A2BE79A1C69ADE936C62BC1C177520816D97474ED0ED82A73",
+   "bytes": 709
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-RespawnEnemyInScene.json",
+   "sha256": "69705F2626634FF65AFF766FFDC5E49C0D1CDDF4AE02B03B6DDBAD6B5735BC32",
+   "bytes": 228
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-Saltspore.json",
+   "sha256": "3C5FE3BBDA368D7AC3855220601F0BD6A72174ED8CCE81CB052CD9656AD633DA",
+   "bytes": 208
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-SaltWater.json",
+   "sha256": "1333F02A437F384315159407BEFBFDD8C602EA700445C9B9DB38A50ED656550F",
+   "bytes": 208
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-SwimBumpResponse.json",
+   "sha256": "513CC79E88E5EC2748CDC9046567E52411D2B26F453A68BDE801B5BD70E9970A",
+   "bytes": 222
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-TouchBreak.json",
+   "sha256": "4310816E2220569648A07D257F9BD9AF12BC10C99718C925C4F3FCFE32968126",
+   "bytes": 210
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-WalkSlope.json",
+   "sha256": "A49E2B779220FF9B8CDDF182C8F5B2EF7DCA8FF1093642E7AA1BE52A0EAD627D",
+   "bytes": 201
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-WallClinger.json",
+   "sha256": "36E88591BB83ABAEAA0EA3D307F2E869F3C0064F79522E5FB3AF08C41C39CEDC",
+   "bytes": 780
+  }
+ ],
+ "commands": [
+  {
+   "utc": "2026-12-12T04:17:41Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    "artifacts/game-scans/10e-world-objects/20261212T041708Z-10e/scripts/identity.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\identity-run.log"
+  },
+  {
+   "utc": "2026-12-12T04:17:56Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    ".../scripts/read_playerset_version.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\playerset-version.log"
+  },
+  {
+   "utc": "2026-12-12T04:18:03Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    ".../scripts/get-mvid.ps1",
+    "-GamePath",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\mvid-new.json"
+  },
+  {
+   "utc": "2026-12-12T04:17:59Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    ".../scripts/get-mvid.ps1",
+    "-GamePath",
+    "E:/projects/SilkConnect/test-runtime/Host"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\mvid-old.json"
+  },
+  {
+   "utc": "2026-12-12T04:18:19Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    ".../scripts/census.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\census-run.log"
+  },
+  {
+   "utc": "2026-12-12T04:19:39Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    ".../scripts/scope.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scope-run.log"
+  },
+  {
+   "utc": "2026-12-12T04:20:21Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    ".../scripts/dlc-inventory.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\dlc-inventory.log"
+  },
+  {
+   "utc": "2026-12-12T04:19:09Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    ".../scripts/hm-fsm-join.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\hm-fsm-join.log"
+  },
+  {
+   "utc": "2026-12-12T04:18:35Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    ".../scripts/query-types.py",
+    "Pool",
+    "Spawn",
+    "CreateObject",
+    "Projectile",
+    "[remaining query patterns]"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\query-types-1.log"
+  },
+  {
+   "utc": "2026-12-12T04:19:24Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    ".../scripts/query-types.py",
+    "^GuidedProjectile$|^MovingPlatform|^DamageEffectTicker$|^Hazard$|..."
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\query-types-2.log"
+  },
+  {
+   "utc": "2026-12-12T04:22:32Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_Fort_02",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "10599"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort02-cannon-control-fsm.json"
+  },
+  {
+   "utc": "2026-12-12T04:21:07Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_Fort_02",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "9882",
+    "--object-id",
+    "11165",
+    "--object-id",
+    "11029"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort02-cannon-components.json"
+  },
+  {
+   "utc": "2026-12-12T04:27:55Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_02",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "25522",
+    "--object-id",
+    "26270",
+    "--object-id",
+    "25476",
+    "--object-id",
+    "24697",
+    "--object-id",
+    "27614",
+    "--object-id",
+    "26639",
+    "--object-id",
+    "25444"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bay02-saltspore-respawn-prawn-gull.json"
+  },
+  {
+   "utc": "2026-12-12T04:27:57Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_Cave_02",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "8392",
+    "--object-id",
+    "8149",
+    "--object-id",
+    "9458"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-baycave02-jelly.json"
+  },
+  {
+   "utc": "2026-12-12T04:27:53Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_Cave_11",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "12309",
+    "--object-id",
+    "11276",
+    "--object-id",
+    "11149",
+    "--object-id",
+    "11512"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-baycave11-bubble-touchbreak-recycle.json"
+  },
+  {
+   "utc": "2026-12-12T04:27:59Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Aqueduct_05",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "8784",
+    "--object-id",
+    "8333"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-aqueduct05-saltwater.json"
+  },
+  {
+   "utc": "2026-12-12T04:28:01Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Dust_03",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "11699",
+    "--object-id",
+    "11700"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-dust03-grabtrigger.json"
+  },
+  {
+   "utc": "2026-12-12T04:28:13Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Cog_05",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "6391",
+    "--object-id",
+    "6611",
+    "--object-id",
+    "5910"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-cog05-shield-cooldown.json"
+  },
+  {
+   "utc": "2026-12-12T04:28:15Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Dock_02",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "16185",
+    "--object-id",
+    "17404",
+    "--object-id",
+    "16184"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-dock02-lift.json"
+  },
+  {
+   "utc": "2026-12-12T04:28:17Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_Armada",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "25076",
+    "--object-id",
+    "24195",
+    "--object-id",
+    "24178"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayarmada-airship-restore.json"
+  },
+  {
+   "utc": "2026-12-12T04:28:19Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_Fort_01",
+    "--game-path",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "--typetree",
+    "--object-id",
+    "4778"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort01-lamp-hinge.json"
+  },
+  {
+   "utc": "2026-12-12T04:25:36Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    ".../scripts/dump-method-il.ps1",
+    "-GamePath",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "-OutDir",
+    ".../new-il"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-SaltWater.json"
+  },
+  {
+   "utc": "2026-12-12T04:27:18Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    ".../scripts/dump-fields.ps1",
+    "-GamePath",
+    "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong",
+    "-OutDir",
+    ".../new-fields"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-DamageHero.json"
+  },
+  {
+   "utc": "2026-12-12T04:43:04Z",
+   "executable": "python",
+   "arguments": [
+    "-I",
+    ".../scripts/build_tables.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\build-tables-summary.json"
+  }
+ ],
+ "coverage": {
+  "scope": "component-script type census over both scene indexes (590 old / 662 new scenes) plus object-type lifecycle table",
+  "candidate_unit": "component script name (distinct across both builds); object types are logical groupings of 1..n scripts",
+  "enumeration_method": "regex over distinct scripts names (Pool|Spawn|Projectile|Water|Spike|Hazard|Damage|Break|Lift|Airship|Hinge|Rocker|Wave|Swim|Grab|Flinger|Salt|Clamp|Copy|Walk|Constrain|Ticker|Bomb|Bubble|Reelbug|Catching|Currency|Spline|Platform); enemy families from HealthManager+FSM join",
+  "candidates_discovered": 117,
+  "processed": 61,
+  "failed": 0,
+  "deferred": 56,
+  "records_emitted": 713,
+  "records_breakdown": {
+   "object_type_rows": 55,
+   "instance_group_rows": 658,
+   "meta_items_not_candidates": 7,
+   "processed_type_script_rows": 65,
+   "explanation": "117 candidates = 61 processed component scripts + 56 deferred component scripts. The 61 processed scripts map into 55 object-type rows (processed-type-scripts.csv); 4 further processed scripts are outside the regex pool. The 7 meta items in result.items are summaries, not candidates, and are excluded from records_emitted."
+  },
+  "complete": false,
+  "failures": [],
+  "limits": [
+   "61/117 component-script candidates are mapped into 55 object types; 56 are deferred and listed one row each in deferred-types.csv (group counts 11+16+9+6+4+10=56)",
+   "processed-type-scripts.csv has 65 rows: 61 in the candidate pool + 4 mapped scripts outside the pool (LifebloodVinePustule, LiftEventListenerPlayMakerFSM, RecycleResetHandler, WallClinger)",
+   "index counts include prefab-packed objects in the scene bundle, not only scene-placed instances",
+   "external prefab CAB names for pooled/spawned projectiles are read-only coordinates; names unresolved",
+   "no runtime execution; all runtime_cases not_run"
+  ],
+  "excluded_scopes": [
+   "Boss end/phase objects and Boss arenas (09 bosses.csv + task C)",
+   "BattleSceneEnemy/BattleWave wave control (05 encounters + task D)",
+   "death/rescue/respawn flow semantics (task I)",
+   "NPC/quest walking (CrossSceneWalker, Woodtock dialogue) -> task G",
+   "UI/currency counters and spline path math are not combat objects"
+  ]
+ },
+ "coverage_by_scope": [
+  {
+   "scope": "component-script type candidates",
+   "candidates_discovered": 117,
+   "processed": 61,
+   "failed": 0,
+   "deferred": 56,
+   "complete": false,
+   "note": "61 processed scripts map into 55 object types; 56 deferred rows in deferred-types.csv; arithmetic 61+56=117"
+  },
+  {
+   "scope": "object types (logical groupings)",
+   "candidates_discovered": 55,
+   "processed": 55,
+   "failed": 0,
+   "deferred": 0,
+   "complete": true,
+   "note": "object-types.csv rows; each type consumes 1..n processed component scripts (processed-type-scripts.csv)"
+  },
+  {
+   "scope": "DLC scene instance groups (type x scene)",
+   "candidates_discovered": 658,
+   "processed": 658,
+   "failed": 0,
+   "deferred": 0,
+   "complete": true,
+   "note": "658 groups = 588 version=new rows (DLC scenes plus 90 new-only rows in affected old rooms) + 70 version=old rows in affected old rooms; each row carries representative pathIds and full id list up to 20"
+  },
+  {
+   "scope": "DLC scenes (71 Bay_* + Cinematic_Submarine_travel)",
+   "candidates_discovered": 72,
+   "processed": 72,
+   "failed": 0,
+   "deferred": 0,
+   "complete": true,
+   "note": "every scene passed the scripts/fsms census; Cinematic_Submarine_travel has only 6 scripts/2 fsms and no E-scope objects"
+  },
+  {
+   "scope": "affected old rooms",
+   "candidates_discovered": 21,
+   "processed": 21,
+   "failed": 0,
+   "deferred": 0,
+   "complete": true,
+   "note": "21 affected old scenes = 20 scenes with version=old rows + Dust_12, which has only a new-only GrabTrigger row (10e:i0220, version=new, dlc_member=false); no old-version row exists for Dust_12 because old index GrabTrigger count is 0"
+  },
+  {
+   "scope": "meta summary items",
+   "candidates_discovered": 0,
+   "processed": 0,
+   "failed": 0,
+   "deferred": 0,
+   "complete": true,
+   "note": "6 result.items entries describe identity/census/scope/retrofit/gaps/cross-refs; they are not candidates and are excluded from all candidate arithmetic"
+  }
+ ],
+ "items": [
+  {
+   "stable_id": "M-identity",
+   "title": "two-build identity measured",
+   "status": "processed",
+   "facts": {
+    "old": {
+     "revision": "30000",
+     "assembly_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+     "mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+     "unity": "6000.0.50f1-uum-100966-branch1",
+     "scenes": 590
+    },
+    "new": {
+     "revision": "33339",
+     "assembly_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+     "mvid": "d09c5986-2b06-4ab7-ac78-73cb41c05fbd",
+     "unity": "6000.0.61f1",
+     "scenes": 662,
+     "application_version": "1.1.33339"
+    },
+    "baseline_match": true,
+    "steam_build": "27278562"
+   },
+   "evidence_ids": [
+    "10e:e0001",
+    "10e:e0002",
+    "10e:e0003",
+    "10e:e0004"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "M-census",
+   "title": "component/FSM type census both builds",
+   "status": "processed",
+   "facts": {
+    "old_script_names": 964,
+    "new_script_names": 1022,
+    "new_only_scripts": 60,
+    "old_only_scripts": 2,
+    "old_fsm_names": 652,
+    "new_fsm_names": 743,
+    "new_only_fsm_names": 92,
+    "old_only_fsm_names": 1,
+    "dlc_scenes": 72,
+    "removed_scenes": 0
+   },
+   "evidence_ids": [
+    "10e:e0005",
+    "10e:e0006",
+    "10e:e0007",
+    "10e:e0008",
+    "10e:e0009"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "M-dlc-scope",
+   "title": "DLC scene object coverage",
+   "status": "processed",
+   "facts": {
+    "dlc_scenes": 72,
+    "bay_scenes": 71,
+    "cinematic_scene": "Cinematic_Submarine_travel",
+    "instance_rows_version_new": 588,
+    "instance_rows_version_old": 70,
+    "instance_rows_new_non_dlc": 90,
+    "instances_dlc": 4010,
+    "scenes_with_enemy_bodies": 48
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0010",
+    "10e:e0012"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "M-old-room-retrofit",
+   "title": "DLC component types retrofitted into old rooms",
+   "status": "processed",
+   "facts": {
+    "salt_water": {
+     "Aqueduct_05": 2,
+     "Dust_05": 2,
+     "Dust_11": 1
+    },
+    "grab_trigger": {
+     "Dust_01": 3,
+     "Dust_03": 11,
+     "Dust_05": 4,
+     "Dust_11": 3,
+     "Dust_12": 1
+    },
+    "damage_hero_cooldown_target": {
+     "Cog_05": 8,
+     "Cog_06": 2,
+     "Cog_08": 2,
+     "Coral_02": 3,
+     "Coral_12": 2,
+     "Coral_32": 2
+    },
+    "lift_event": {
+     "Dock_02": 6,
+     "Dock_02b": 5,
+     "Dock_03": 2,
+     "Dock_03c": 2,
+     "Dock_04": 3,
+     "Dock_11": 2
+    },
+    "shadow_23": {
+     "added": [
+      "MapSceneRegion",
+      "TestGameObjectActivator",
+      "TriggerEnterEvent"
+     ],
+     "removed": [
+      "DeactivateIfPlayerdataFalse"
+     ]
+    }
+   },
+   "evidence_ids": [
+    "10e:e0011",
+    "10e:e0038"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "M-dynamic-gaps",
+   "title": "dynamic generators not statically expandable",
+   "status": "processed",
+   "facts": {
+    "resolved": [
+     "BounceBubbleSpawner creates PersonalObjectPool + Spawn/Recycle (10e:e0021)",
+     "Cannon PersonalObjectPool prefabs = FSM SpawnObjectFromGlobalPool prefabs (10e:e0015/e0016)",
+     "Jelly FSM RecycleSelf returns pooled enemy (10e:e0019)"
+    ],
+    "unresolved": [
+     "external prefab names behind CAB PPtrs",
+     "pool owner for RecycleSelf jelly",
+     "bomb/bullet/bubble prefabs spawned by FSM states without in-scene template"
+    ]
+   },
+   "evidence_ids": [
+    "10e:e0015",
+    "10e:e0016",
+    "10e:e0019",
+    "10e:e0021"
+   ],
+   "unknown_ids": [
+    "10e:u0002",
+    "10e:u0003"
+   ]
+  },
+  {
+   "stable_id": "M-crossrefs",
+   "title": "cross-references to other tasks",
+   "status": "processed",
+   "facts": {
+    "boss_end_objects_excluded": "09 bosses.csv + 10c; Bay Pirate Boss / Head / boss arenas not re-processed",
+    "battle_waves_excluded": "05 encounters + 10d; BattleSceneEnemy/BattleWave not enumerated",
+    "scene_entries": "10b rooms.csv/transitions.csv (reused index)",
+    "hooks": "10a hooks.csv (RecycleResetHandler.Add, HealthManager paths referenced)",
+    "death_rescue": "task I owns HazardRespawnTrigger/Marker and rescue flow"
+   },
+   "evidence_ids": [
+    "10e:e0005",
+    "10e:e0006",
+    "10e:e0007"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "M-accounting",
+   "title": "candidate accounting for types/scripts/instances",
+   "status": "processed",
+   "facts": {
+    "candidate_unit": "component script",
+    "candidate_pool": 117,
+    "processed_component_scripts": 61,
+    "deferred_component_scripts": 56,
+    "arithmetic": "61 + 56 = 117",
+    "object_types": 55,
+    "processed_type_script_rows": 65,
+    "processed_scripts_outside_pool": [
+     "LifebloodVinePustule",
+     "LiftEventListenerPlayMakerFSM",
+     "RecycleResetHandler",
+     "WallClinger"
+    ],
+    "meta_items_excluded": 6,
+    "records_emitted": 713,
+    "records_breakdown": "55 object types + 658 instance groups; 6 meta items are not records",
+    "affected_old_scenes": 21,
+    "affected_old_scenes_with_old_rows": 20,
+    "affected_old_scenes_new_only_rows": [
+     "Dust_12"
+    ],
+    "dust_12_instance_row": "10e:i0220 E-T25 GrabTrigger count=1 pathId=2996"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0011",
+    "10e:e0012"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T01",
+   "title": "bay_pirate_cannon",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Pirate Cannon / FSM Control+Fly Anim+harpoon_evade (HealthManager hp60)",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement; no spawner script",
+    "damage_entry": "DamageHero(damageDealt=1,hazardType=1) on body; Recoil",
+    "activation": "FSM Rest Ground/Wall/Work -> Wake on CheckAlertRangeByName(Wake Range) or TOOK DAMAGE",
+    "death_recycle": "HealthManager hp60 -> Death state -> Spawn Corpse via EnemyDeathEffectsRegular; PersistentBoolItem",
+    "reactivation": "FSM Summon Init/Summon Ready/Summon Pos re-enters as summon; HazardRespawnRestoreEnableParentRestore on wake states",
+    "cross_room": "unknown (respawn keeps native state; no cross-room evidence)",
+    "sync_state": "HP, FSM state, owning persistent bool, pooled projectile shots",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem + native scene save; corpse handled by death effects"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0013",
+    "10e:e0014",
+    "10e:e0015",
+    "10e:e0016",
+    "10e:e0034"
+   ],
+   "unknown_ids": [
+    "10e:u0001",
+    "10e:u0005"
+   ]
+  },
+  {
+   "stable_id": "E-T02",
+   "title": "bay_pirate_hookshot",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Pirate Hookshot / FSM Control+harpoon_evade",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement",
+    "damage_entry": "DamageHero contact; harpoon attack FSM",
+    "activation": "FSM wake range / TOOK DAMAGE",
+    "death_recycle": "HealthManager death + EnemyDeathEffectsRegular",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T03",
+   "title": "bay_pirate_bomber",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Pirate Bomber / FSM Control+Spawn Bombs",
+    "lifecycle_class": "dynamic_summoner",
+    "spawner_kind": "FSM 'Spawn Bombs' state spawns bomb objects",
+    "damage_entry": "DamageHero contact + bomb explosions",
+    "activation": "FSM combat",
+    "death_recycle": "HealthManager death",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state, live bombs",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0002"
+   ]
+  },
+  {
+   "stable_id": "E-T04",
+   "title": "bay_pirate_crab",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Pirate Crab (+kelp variant) / FSM Control+harpoon_evade",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement",
+    "damage_entry": "DamageHero contact",
+    "activation": "FSM wake",
+    "death_recycle": "HealthManager death",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T05",
+   "title": "bay_pirate_hulk",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Pirate Hulk (+kelp) / FSM Control+Climb Step+Spawn Bombs",
+    "lifecycle_class": "dynamic_summoner",
+    "spawner_kind": "FSM 'Spawn Bombs'",
+    "damage_entry": "DamageHero contact + bombs",
+    "activation": "FSM wake/Climb Step",
+    "death_recycle": "HealthManager death",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state, live bombs",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0002"
+   ]
+  },
+  {
+   "stable_id": "E-T06",
+   "title": "bay_gull",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Gull Small/Large (+call/blue variants) / FSM Glide Motion + FSM",
+    "lifecycle_class": "static_placed_with_respawn",
+    "spawner_kind": "scene placement; RespawnEnemyInScene on bench rest",
+    "damage_entry": "DamageHero contact; no projectile script observed",
+    "activation": "Glide Motion FSM (Idle/Glide Start/Up/Down)",
+    "death_recycle": "HealthManager death; RespawnEnemyInScene.ResetRoutine on bench rest",
+    "reactivation": "RespawnEnemyInScene.Respawn restores damageDealt, resets hierarchy and dead flag",
+    "cross_room": "unknown",
+    "sync_state": "HP, alive/dead, respawn marker",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem; bench-rest respawn"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0018",
+    "10e:e0024"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T07",
+   "title": "bay_prawn",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Prawn (+Kelp variants) / FSM Follow Surface+Water Control+Seafarer Control",
+    "lifecycle_class": "static_placed_with_respawn",
+    "spawner_kind": "scene placement; RespawnEnemyInScene",
+    "damage_entry": "DamageHero(damageDealt=1,hazardType=1); HealthManager hp50",
+    "activation": "Follow Surface FSM (Init/Idle/Rise To Surface/Follow Surface)",
+    "death_recycle": "HealthManager death; RespawnEnemyInScene on bench rest",
+    "reactivation": "RespawnEnemyInScene.Respawn",
+    "cross_room": "unknown",
+    "sync_state": "HP, surface-follow state, respawn marker",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem; bench-rest respawn"
+   },
+   "evidence_ids": [
+    "10e:e0017",
+    "10e:e0018",
+    "10e:e0024"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T08",
+   "title": "bay_jelly",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Jelly Tiny/Giant (+EggHatch variant) / FSM Control with RecycleSelf",
+    "lifecycle_class": "pooled_enemy",
+    "spawner_kind": "spawned from egg/pool (spawner not statically resolved); FSM Recycle returns to pool",
+    "damage_entry": "DamageHero(damageDealt=1,hazardType=1,damagePropertyFlags=256); FSM Splash SpawnObjectFromGlobalPool",
+    "activation": "FSM Control: Emerge/Hatch/Attack, alert via CheckAlertRangeByName",
+    "death_recycle": "FSM Recycle state: RecycleSelf + AddHP; HealthManager death",
+    "reactivation": "pool reuse via RecycleSelf; Emerge/Hatch re-spawn",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state, pooled instance identity",
+    "damage_authority": "host/native",
+    "persistence": "pool instance + PersistentBoolItem on giant variant"
+   },
+   "evidence_ids": [
+    "10e:e0019",
+    "10e:e0034"
+   ],
+   "unknown_ids": [
+    "10e:u0002",
+    "10e:u0003"
+   ]
+  },
+  {
+   "stable_id": "E-T09",
+   "title": "bay_squid",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Squid (+BlueBlood) / FSM Control+Decelerate/immune_to_spikes",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement",
+    "damage_entry": "DamageHero contact",
+    "activation": "FSM Control; swim",
+    "death_recycle": "HealthManager death",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T10",
+   "title": "bay_fisher",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay Fisher Tall/Long/Fly / FSM Control",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement",
+    "damage_entry": "unknown (no DamageHero observed on named root in index sample)",
+    "activation": "FSM Control",
+    "death_recycle": "HealthManager death",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state",
+    "damage_authority": "host/native",
+    "persistence": "unknown"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0001",
+    "10e:u0006"
+   ]
+  },
+  {
+   "stable_id": "E-T11",
+   "title": "clam_goomba",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Clam Goomba / FSM Control+Detect Grab+Snap Voice",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement",
+    "damage_entry": "DamageHero contact (index components)",
+    "activation": "FSM Control/Detect Grab",
+    "death_recycle": "HealthManager death",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state, grab state",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T12",
+   "title": "woodtock",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Woodtock Adult/Child / FSM Behaviour",
+    "lifecycle_class": "ambient_critter",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none observed (passive critter FSM Behaviour)",
+    "activation": "FSM Behaviour",
+    "death_recycle": "deactivation/none observed",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "FSM state only",
+    "damage_authority": "not_applicable",
+    "persistence": "unknown"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T13",
+   "title": "blade_spider",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Blade Spider / Blade Spider Hang / FSM Behaviour+Slash Splash Effect",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement",
+    "damage_entry": "DamageHero contact + slash splash effect",
+    "activation": "FSM Behaviour / hang",
+    "death_recycle": "HealthManager death",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state, hang state",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T14",
+   "title": "swamp_goomba",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Swamp Goomba / FSM Control+Drown",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement",
+    "damage_entry": "DamageHero contact; drown state",
+    "activation": "FSM Control",
+    "death_recycle": "HealthManager death",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state, drown",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T15",
+   "title": "blue_angel",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Blue Angel (+Blue Angel Bubble) / FSM Ambient Heatseekers+Spurt Bullets",
+    "lifecycle_class": "summoner",
+    "spawner_kind": "FSM Spurt Bullets / bubble spawn",
+    "damage_entry": "DamageHero contact; bubble damage",
+    "activation": "FSM Ambient Heatseekers",
+    "death_recycle": "HealthManager death; bubble Zero HP",
+    "reactivation": "FSM summon",
+    "cross_room": "unknown",
+    "sync_state": "HP, FSM state, live bubbles",
+    "damage_authority": "host/native",
+    "persistence": "unknown"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012"
+   ],
+   "unknown_ids": [
+    "10e:u0002",
+    "10e:u0006"
+   ]
+  },
+  {
+   "stable_id": "E-T16",
+   "title": "wallclinger",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "WallClinger (Bay_Island, Bay_Island_Basement)",
+    "lifecycle_class": "static_placed",
+    "spawner_kind": "scene placement",
+    "damage_entry": "unknown (no HealthManager in index rows)",
+    "activation": "WallClinger.Awake/FixedUpdate",
+    "death_recycle": "unknown",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "FSM/transform only",
+    "damage_authority": "host/native",
+    "persistence": "unknown"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0012",
+    "10e:e0035"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T17",
+   "title": "saltspore",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Bay_Saltspore0000* / Saltspore component",
+    "lifecycle_class": "static_respawning_hazard",
+    "spawner_kind": "scene placement; self-respawn",
+    "damage_entry": "explosionPrefab at hook/hero/enemy trigger (TriggerExplode)",
+    "activation": "Saltspore.BatchedUpdate on heroTrigger/enemyTrigger inside",
+    "death_recycle": "willRespawn=1, respawnDelay 3-4s, regen anim",
+    "reactivation": "respawn after delay (TriggerRoutine)",
+    "cross_room": "unknown",
+    "sync_state": "armed/triggered/isHooked, respawn timer",
+    "damage_authority": "host/native",
+    "persistence": "scene re-entry resets (derived)"
+   },
+   "evidence_ids": [
+    "10e:e0020"
+   ],
+   "unknown_ids": [
+    "10e:u0002"
+   ]
+  },
+  {
+   "stable_id": "E-T18",
+   "title": "bounce_bubble",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "BounceBubble spawned by BounceBubbleSpawner (bay_bubble_plant)",
+    "lifecycle_class": "dynamic_pooled_projectile",
+    "spawner_kind": "BounceBubbleSpawner creates a PersonalObjectPool at runtime, Spawn<BounceBubble>, Recycle on roof/exit",
+    "damage_entry": "BounceBubble contact damage (bubble prefab external)",
+    "activation": "BounceBubbleSpawner.Start/SpawnRoutine every spawnDelay(5)+offset(2.5)",
+    "death_recycle": "Recycle<BounceBubble> when above spawn height",
+    "reactivation": "pool reuse",
+    "cross_room": "no (scene-local pool)",
+    "sync_state": "live bubble positions/velocities",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0021"
+   ],
+   "unknown_ids": [
+    "10e:u0002"
+   ]
+  },
+  {
+   "stable_id": "E-T19",
+   "title": "touch_break",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "TouchBreak (kelp_jelly_egg1/2/3 and bg variants)",
+    "lifecycle_class": "static_breakable",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none (breaks on touch, breakChance 0.3, breakEffect + OnBreak)",
+    "activation": "OnTriggerEnter2D random <= breakChance",
+    "death_recycle": "Break(): isBroken=true, disable/effect",
+    "reactivation": "none observed",
+    "cross_room": "no",
+    "sync_state": "isBroken",
+    "damage_authority": "host/native",
+    "persistence": "isBroken serialized?"
+   },
+   "evidence_ids": [
+    "10e:e0021",
+    "10e:e0022"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T20",
+   "title": "lifeblood_vine_pustule",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "LifebloodVinePustule (Bay_Island_Basement_boss)",
+    "lifecycle_class": "static_breakable_regenerating",
+    "spawner_kind": "scene placement (boss-arena support object; C owns encounter)",
+    "damage_entry": "Hit(HitInstance) -> Break",
+    "activation": "Hit/ForceBreak",
+    "death_recycle": "Break() then Regenerate() coroutine",
+    "reactivation": "regenerates",
+    "cross_room": "unknown",
+    "sync_state": "HP/active state",
+    "damage_authority": "host/native",
+    "persistence": "boss scene state (C)"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0036"
+   ],
+   "unknown_ids": [
+    "10e:u0007"
+   ]
+  },
+  {
+   "stable_id": "E-T21",
+   "title": "breakable_pole_top_land",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "BreakablePoleTopLand (Bay_Fort_04?)",
+    "lifecycle_class": "static_breakable",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none observed (landing pole break)",
+    "activation": "landing",
+    "death_recycle": "break",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "unknown",
+    "damage_authority": "host/native",
+    "persistence": "unknown"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T22",
+   "title": "hit_flinger",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "HitFlinger (Bay_01, Bay_Armada, Bay_Fort_*)",
+    "lifecycle_class": "static_hazard",
+    "spawner_kind": "scene placement",
+    "damage_entry": "Fling() applies impulse to flingObjects on hit; hitParticle",
+    "activation": "hit event",
+    "death_recycle": "n/a (prop)",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "impulse/velocity of flung objects",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0037"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T23",
+   "title": "salt_water",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "SaltWater (+ SurfaceWaterRegion companion on same GameObject)",
+    "lifecycle_class": "environment_zone",
+    "spawner_kind": "scene placement (retrofit into old water rooms too)",
+    "damage_entry": "not direct HP damage: HeroController.EnteredSalt + speed modifiers",
+    "activation": "OnHeroEnteredWater / IsInside; mapZoneMask gate",
+    "death_recycle": "OnHeroExitedWater",
+    "reactivation": "n/a",
+    "cross_room": "no",
+    "sync_state": "hero inside-salt state + speed",
+    "damage_authority": "host/native (hero state)",
+    "persistence": "surface water state"
+   },
+   "evidence_ids": [
+    "10e:e0025",
+    "10e:e0038"
+   ],
+   "unknown_ids": [
+    "10e:u0004"
+   ]
+  },
+  {
+   "stable_id": "E-T24",
+   "title": "deep_salt_region",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "DeepSaltRegion",
+    "lifecycle_class": "environment_zone",
+    "spawner_kind": "scene placement",
+    "damage_entry": "not direct HP damage: deep salt speed (GlobalSettings.SaltWaterDeepAddSpeed)",
+    "activation": "TrackTriggerObjects.IsInside + requireSwimming",
+    "death_recycle": "OnDisable removes from active list",
+    "reactivation": "n/a",
+    "cross_room": "no",
+    "sync_state": "hero inside-deep-salt + speed",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0026"
+   ],
+   "unknown_ids": [
+    "10e:u0004"
+   ]
+  },
+  {
+   "stable_id": "E-T25",
+   "title": "grab_trigger",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "GrabTrigger (Grab Collider) + PlayMakerTriggerEnter2D",
+    "lifecycle_class": "trigger_zone",
+    "spawner_kind": "scene placement (Dust_* retrofit)",
+    "damage_entry": "no direct damage: sends targetTag(HeroBox) eventName(ENTER) to PlayMakerFSM",
+    "activation": "OnTriggerEnter2D + overlap point test",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "FSM event state",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0027"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T26",
+   "title": "damage_hero_cooldown_target",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "DamageHeroCooldownTarget marker next to DamageHero (Cog_05/06/08, Coral_02/12/32)",
+    "lifecycle_class": "damage_gate_marker",
+    "spawner_kind": "scene placement (retrofit into old rooms)",
+    "damage_entry": "does not damage; gates DamageHero cooldown via FSM action SetDamageHeroCooldown",
+    "activation": "FSM SetDamageHeroCooldown.OnEnter resolves DamageHeroCooldownTarget and toggles DamageHero cooldown",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "DamageHero cooldown window",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0028",
+    "10e:e0039"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T27",
+   "title": "particle_collision_damage_hero",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "ParticleCollisionDamageHero (Bay_Island_Basement_boss)",
+    "lifecycle_class": "particle_hazard",
+    "spawner_kind": "scene placement",
+    "damage_entry": "HeroBox.CheckForDamage on particle collision",
+    "activation": "OnParticleCollision when HeroBox active",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "particle collision events",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0029"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T28",
+   "title": "swim_bump_response",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "SwimBumpResponse / SwimSpeedDamper (bay_bubble_plant, cave water)",
+    "lifecycle_class": "water_physics",
+    "spawner_kind": "scene placement",
+    "damage_entry": "no HP damage; swim bump force/speed damper",
+    "activation": "OnTriggerEnter2D/OnCollisionEnter2D with Rigidbody2D",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "hero/water physics state",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0040"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T29",
+   "title": "lift_event_platform",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Lift Dropper L FSM Move + LiftEventBroadcaster; listeners on Tar Slug",
+    "lifecycle_class": "scripted_platform",
+    "spawner_kind": "scene placement (Dock_02 retrofit)",
+    "damage_entry": "none directly; listeners react (Tar Slug rides)",
+    "activation": "FSM Move Raise/Raised/Lower; broadcaster LiftStarted/LiftEnded raises FSM bool on listeners",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "platform phase + listener bool",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0031",
+    "10e:e0041"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T30",
+   "title": "airship",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "AirshipControl on airship_* (Bay_Armada, Bay_Fort_07) + HazardRespawnRestore",
+    "lifecycle_class": "moving_platform_scripted",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none directly (bodies kinematic while flying)",
+    "activation": "AirshipControl.Start/DoFlyIn/MoveRoutine; SetAtEntry",
+    "death_recycle": "DoCrashOut / crash routine",
+    "reactivation": "SetAtEntry on scene re-entry (derived)",
+    "cross_room": "cross-room? not evidenced",
+    "sync_state": "platform phase + body kinematic state",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem?"
+   },
+   "evidence_ids": [
+    "10e:e0032"
+   ],
+   "unknown_ids": [
+    "10e:u0003"
+   ]
+  },
+  {
+   "stable_id": "E-T31",
+   "title": "airship_restore_group",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "HazardRespawnRestore (airship parts, Bay_Armada/Bay_Fort_07/Bay_Treasure_Island)",
+    "lifecycle_class": "respawn_restore_group",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none; restores activeObj clone on hazard respawn",
+    "activation": "HazardRespawnRestore.OnPrePosition when WillRestore(pos)",
+    "death_recycle": "instantiates clone; gathers restore callers",
+    "reactivation": "EnableRestore/ReportShipCrashing",
+    "cross_room": "unknown",
+    "sync_state": "restored clone existence + active state",
+    "damage_authority": "host/native",
+    "persistence": "activeObj clone"
+   },
+   "evidence_ids": [
+    "10e:e0030",
+    "10e:e0032"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T32",
+   "title": "pinned_hinge_prop",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "PinnedHingeAnimator on lamp1/lamp2 (Bay_* scenes)",
+    "lifecycle_class": "animated_prop",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none (swing animation only; angularSpring 80, limit +-60)",
+    "activation": "Start/FixedUpdate",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "hinge angle",
+    "damage_authority": "not_applicable",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0033"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T33",
+   "title": "wave_animated_transforms",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "AnimateTransformsWave (cave kelp/plants)",
+    "lifecycle_class": "animated_prop",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none observed",
+    "activation": "Awake/Start/Update with spline",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "transform offsets",
+    "damage_authority": "not_applicable",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T34",
+   "title": "currency_catcher",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "CurrencyCatcher (Bay_Island_Twins, Bay_Raft)",
+    "lifecycle_class": "pickup_helper",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none; catches currency transforms",
+    "activation": "OnCollisionEnter2D",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "caught currency set",
+    "damage_authority": "host/native?",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T35",
+   "title": "personal_object_pool",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "PersonalObjectPool (base + DLC)",
+    "lifecycle_class": "pool_container",
+    "spawner_kind": "component; startupPool list of prefabs/sizes",
+    "damage_entry": "n/a (pool)",
+    "activation": "OnAwake/OnStart CreateStartupPools",
+    "death_recycle": "DestroyMyPooledObjects on unload",
+    "reactivation": "pool reuse",
+    "cross_room": "scene-scoped",
+    "sync_state": "pool contents and live members",
+    "damage_authority": "host/native",
+    "persistence": "scene lifetime"
+   },
+   "evidence_ids": [
+    "10e:e0015",
+    "10e:e0042"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T36",
+   "title": "recycle_reset_handler",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "RecycleResetHandler (DLC pooled effect objects, 110 instances/9 scenes)",
+    "lifecycle_class": "pool_recycle_hook",
+    "spawner_kind": "added by ObjectPool users (Add/AddTempAction) or serialized on pooled prefab",
+    "damage_entry": "n/a (pool)",
+    "activation": "OnPreRecycle",
+    "death_recycle": "n/a",
+    "reactivation": "resets state actions before reuse",
+    "cross_room": "scene-scoped",
+    "sync_state": "reset actions",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0023",
+    "10e:e0043"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T37",
+   "title": "respawn_enemy_in_scene",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "RespawnEnemyInScene (DLC enemies; 186 instances/20 scenes)",
+    "lifecycle_class": "enemy_respawn_controller",
+    "spawner_kind": "scene placement on enemy",
+    "damage_entry": "n/a; restores damageHero.damageDealt",
+    "activation": "Awake; bench rest EventRegister",
+    "death_recycle": "OnCorpseEmitted -> ResetRoutine",
+    "reactivation": "Respawn()",
+    "cross_room": "respawn on bench rest (same scene)",
+    "sync_state": "HP, alive, corpse emitted",
+    "damage_authority": "host/native",
+    "persistence": "bench-rest reset"
+   },
+   "evidence_ids": [
+    "10e:e0024",
+    "10e:e0018"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T38",
+   "title": "particle_system_pool",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "ParticleSystemPool (base game + DLC)",
+    "lifecycle_class": "particle_pool",
+    "spawner_kind": "component",
+    "damage_entry": "n/a",
+    "activation": "OnStart/PlayParticles",
+    "death_recycle": "StopParticles",
+    "reactivation": "reuse",
+    "cross_room": "scene-scoped",
+    "sync_state": "particle playing state",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0044"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T39",
+   "title": "fireball_projectile",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "FireballProjectile (base game)",
+    "lifecycle_class": "dynamic_projectile",
+    "spawner_kind": "spawned by enemy FSM/scripts",
+    "damage_entry": "projectile contact damage",
+    "activation": "Start/OnEnable",
+    "death_recycle": "FixedUpdate lifetime / pool recycle",
+    "reactivation": "reuse",
+    "cross_room": "no",
+    "sync_state": "position/velocity/lifetime",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0045"
+   ],
+   "unknown_ids": [
+    "10e:u0002"
+   ]
+  },
+  {
+   "stable_id": "E-T40",
+   "title": "breakable",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "Breakable / BreakableBreaker (base game 4964 instances/486 scenes)",
+    "lifecycle_class": "static_breakable",
+    "spawner_kind": "scene placement",
+    "damage_entry": "Hit(HitInstance) with firstHitOnly/cooldown; break callback",
+    "activation": "Hit",
+    "death_recycle": "Break",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "hp/broken state",
+    "damage_authority": "host/native",
+    "persistence": "PersistentBoolItem on some"
+   },
+   "evidence_ids": [
+    "10e:e0046"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T41",
+   "title": "constrain_position",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "ConstrainPosition (base game 298 instances/105 scenes)",
+    "lifecycle_class": "platform_constraint",
+    "spawner_kind": "scene placement",
+    "damage_entry": "n/a",
+    "activation": "Awake/LateUpdate; SetX/YMin/Max",
+    "death_recycle": "EndConstrain",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "constrained position",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0047"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T42",
+   "title": "hazard_respawn",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "HazardRespawnTrigger + HazardRespawnMarker (base game)",
+    "lifecycle_class": "respawn_marker",
+    "spawner_kind": "scene placement",
+    "damage_entry": "trigger sets hazard respawn point",
+    "activation": "OnTriggerEnter2D",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "respawn point persists per scene",
+    "sync_state": "respawn marker",
+    "damage_authority": "host/native (I owns death/rescue)",
+    "persistence": "scene respawn marker"
+   },
+   "evidence_ids": [
+    "10e:e0048"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T43",
+   "title": "damage_enemies_component",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "DamageEnemies (5330->5858 instances)",
+    "lifecycle_class": "universal_damage_dealer",
+    "spawner_kind": "n/a",
+    "damage_entry": "deals damage to HealthManager targets",
+    "activation": "n/a",
+    "death_recycle": "n/a",
+    "reactivation": "n/a",
+    "cross_room": "n/a",
+    "sync_state": "not synced as object",
+    "damage_authority": "host/native",
+    "persistence": "n/a"
+   },
+   "evidence_ids": [
+    "10e:e0034"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T44",
+   "title": "damage_hero_component",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "DamageHero (13208->16742 instances)",
+    "lifecycle_class": "universal_hero_damage_source",
+    "spawner_kind": "n/a",
+    "damage_entry": "damageDealt/hazardType/damageAllowedTime",
+    "activation": "trigger/collision",
+    "death_recycle": "n/a",
+    "reactivation": "n/a",
+    "cross_room": "n/a",
+    "sync_state": "cooldown/damageDealt",
+    "damage_authority": "host/native",
+    "persistence": "n/a"
+   },
+   "evidence_ids": [
+    "10e:e0034",
+    "10e:e0028"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "E-T45",
+   "title": "break_items_on_contact",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "BreakItemsOnContact (Bay_01, 364 instances)",
+    "lifecycle_class": "static_breakable_field",
+    "spawner_kind": "scene placement",
+    "damage_entry": "breaks overlapping breakables/items on contact (script name only observed)",
+    "activation": "contact",
+    "death_recycle": "break",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "broken item set",
+    "damage_authority": "host/native",
+    "persistence": "unknown"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T46",
+   "title": "received_damage_proxy",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "ReceivedDamageProxy (Bay_Cave_02, 42 instances)",
+    "lifecycle_class": "damage_forwarder",
+    "spawner_kind": "scene placement",
+    "damage_entry": "forwards damage between colliders/HealthManager",
+    "activation": "OnTrigger/collision (not read)",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "damage routing only",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T47",
+   "title": "camera_bound_prop",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "ClampPositionToCamera / CopyPosition / WalkSlope / ObjectRocker (Bay_* props)",
+    "lifecycle_class": "environment_helper",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none observed; camera clamp, transform copy, slope walk, rocking",
+    "activation": "Start/FixedUpdate",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "transform/camera-relative state",
+    "damage_authority": "not_applicable",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T48",
+   "title": "moving_platform",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "LiftPlatform / FloatingPlatform / ActivatorPlatform / ManualLift (bundle-packed)",
+    "lifecycle_class": "moving_platform",
+    "spawner_kind": "scene/prefab placement in scene bundle (index counts may include packed prefab variants)",
+    "damage_entry": "none directly (carries hero/enemies)",
+    "activation": "Start/FSM; DLC Bay_Armada FloatingPlatform on terrain colliders",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "platform transform/position",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0050"
+   ],
+   "unknown_ids": [
+    "10e:u0009"
+   ]
+  },
+  {
+   "stable_id": "E-T49",
+   "title": "cross_scene_walker",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "CrossSceneWalker on 'Pilgrim Fisher NPC Walker' (Belltown)",
+    "lifecycle_class": "cross_room_npc_walker",
+    "spawner_kind": "scene placement",
+    "damage_entry": "none observed",
+    "activation": "walker path across scenes",
+    "death_recycle": "scene unload",
+    "reactivation": "unknown",
+    "cross_room": "yes (native cross-scene walker)",
+    "sync_state": "walker route position",
+    "damage_authority": "native (NPC ownership in task G)",
+    "persistence": "scene transition state"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0010"
+   ]
+  },
+  {
+   "stable_id": "E-T50",
+   "title": "water_region_family",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "SurfaceWaterRegion + SurfaceWaterFloat/Floater/Splasher/AbyssWater/AbyssWaterTendrils/WaterDrip/NoWaterInteractionRegion",
+    "lifecycle_class": "environment_zone",
+    "spawner_kind": "scene placement",
+    "damage_entry": "no direct HP damage observed for SurfaceWaterRegion; splash/drip effects",
+    "activation": "trigger regions",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "water region membership",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0025"
+   ],
+   "unknown_ids": [
+    "10e:u0004"
+   ]
+  },
+  {
+   "stable_id": "E-T51",
+   "title": "spike_hazard",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "SpikeSlashReaction / SpikeCogFall / BreakOnHazard (base spikes + hazard breakers)",
+    "lifecycle_class": "static_hazard",
+    "spawner_kind": "scene placement",
+    "damage_entry": "spikes damage hero on slash/contact; BreakOnHazard breaks objects",
+    "activation": "trigger",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "no",
+    "sync_state": "n/a",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T52",
+   "title": "object_pool_manager",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "ObjectPool / PooledEffectManager (singletons)",
+    "lifecycle_class": "pool_manager",
+    "spawner_kind": "manager component",
+    "damage_entry": "n/a",
+    "activation": "runtime",
+    "death_recycle": "n/a",
+    "reactivation": "pool reuse",
+    "cross_room": "global",
+    "sync_state": "pool contents",
+    "damage_authority": "host/native",
+    "persistence": "runtime"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0003"
+   ]
+  },
+  {
+   "stable_id": "E-T53",
+   "title": "particle_damage_hero",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "ParticleDamageHero (base game 98->856 instances)",
+    "lifecycle_class": "particle_hazard",
+    "spawner_kind": "scene placement",
+    "damage_entry": "particle trigger damages hero",
+    "activation": "OnParticleTrigger",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "particle trigger state",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T54",
+   "title": "timed_ticker",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "TimedTicker (base game 15 instances)",
+    "lifecycle_class": "timed_dot",
+    "spawner_kind": "scene placement",
+    "damage_entry": "timer-driven damage/heal tick (name only; IL not read)",
+    "activation": "timer",
+    "death_recycle": "n/a",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "tick timer",
+    "damage_authority": "host/native",
+    "persistence": "none"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  },
+  {
+   "stable_id": "E-T55",
+   "title": "breakable_variants",
+   "status": "processed",
+   "facts": {
+    "representative_prefab_or_script": "BreakableHolder / BreakableGenerateCorpse / BreakableTriggerBreak / DropFloorBreaker / ProjectileBreakTrigger",
+    "lifecycle_class": "static_breakable",
+    "spawner_kind": "scene placement",
+    "damage_entry": "break callbacks / projectile break / floor drop",
+    "activation": "hit/trigger",
+    "death_recycle": "break",
+    "reactivation": "unknown",
+    "cross_room": "unknown",
+    "sync_state": "broken state",
+    "damage_authority": "host/native",
+    "persistence": "unknown"
+   },
+   "evidence_ids": [
+    "10e:e0007"
+   ],
+   "unknown_ids": [
+    "10e:u0001"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "10e:e0001",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": null,
+    "method": null,
+    "token": null,
+    "il_offset": null,
+    "bundle": null,
+    "cab": null,
+    "file_id": null,
+    "path_id": null
+   },
+   "observation": "old Host build: revision 30000, sha256 70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB, bytes 7004160, Unity 6000.0.50f1-uum-100966-branch1, scene bundles 590, BuildMetadata sha CDFBBC693EF41225AF96F8C58570895D5DF634AA8F887D1E49187853BA3CE400",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\identity.json"
+  },
+  {
+   "evidence_id": "10e:e0002",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": null,
+    "method": null,
+    "token": null,
+    "il_offset": null
+   },
+   "observation": "new Steam build: revision 33339, sha256 A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937, bytes 7284224, Unity 6000.0.61f1, scene bundles 662, BuildMetadata sha 562E0EB7D7DE6BA7E20F43DE9EF68CED98EF90CD991F4358ECEA1DFDA232C937, Steam build 27278562",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\identity.json"
+  },
+  {
+   "evidence_id": "10e:e0003",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\BuildMetadata.json",
+   "input_sha256": "562E0EB7D7DE6BA7E20F43DE9EF68CED98EF90CD991F4358ECEA1DFDA232C937",
+   "location": {
+    "assembly": null,
+    "type": "PlayerSettings",
+    "method": null,
+    "path_id": "1",
+    "file_id": null
+   },
+   "observation": "PlayerSettings raw version strings: old ['1.0.30000'], new ['1.1.33339'] (typetree read fails with 4-byte length mismatch on both builds)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\playerset-version.json"
+  },
+  {
+   "evidence_id": "10e:e0004",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll (both builds)",
+    "type": "HealthManager",
+    "method": null,
+    "token": null
+   },
+   "observation": "Module MVID measured via Mono.Cecil: old d16b7df8-836a-4f56-9471-1c32983a4eee, new d09c5986-2b06-4ab7-ac78-73cb41c05fbd",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\mvid-new.json"
+  },
+  {
+   "evidence_id": "10e:e0005",
+   "status": "observed",
+   "input_path": "E:/projects/SilkConnect/artifacts/game-scans/10b-room-transitions/20261211T155439Z-b10b2f/scene-index-old.sqlite",
+   "input_sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+   "location": {
+    "assembly": null,
+    "type": null,
+    "method": null,
+    "bundle": "scene-index-old.sqlite",
+    "path_id": null
+   },
+   "observation": "reused 10b index: sha256 7b02b759588b302b24cfefe172202aae6917fae9bd7c562cd9e1c0796e5e68e3, meta unityVersion 6000.0.50f1-uum-100966-branch1, sceneCount 590, scripts 524873 rows, fsms 585 scenes",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\census-run.log"
+  },
+  {
+   "evidence_id": "10e:e0006",
+   "status": "observed",
+   "input_path": "E:/projects/SilkConnect/artifacts/game-scans/10b-room-transitions/20261211T155439Z-b10b2f/scene-index-new.sqlite",
+   "input_sha256": "D845E8D0EBECB37B62F8BE89AC461F3EE5C717CFB1918A8B280F29EC27303D95",
+   "location": {
+    "bundle": "scene-index-new.sqlite",
+    "file_id": null
+   },
+   "observation": "reused 10b index: sha256 d845e8d0ebecb37b62f8be89ac461f3ee5c717cfb1918a8b280f29ec27303d95, meta unityVersion 6000.0.61f1, sceneCount 662, scripts 627729 rows, fsms 656 scenes",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\census-run.log"
+  },
+  {
+   "evidence_id": "10e:e0007",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\script-census-diff.csv",
+   "input_sha256": "4D9A13F1B4392D8E7AFD7DF076EE413EA96CBA8912DD902A346DD3FA3D2EDBD8",
+   "location": {
+    "assembly": "scene index scripts table",
+    "type": "component-script census",
+    "method": null
+   },
+   "observation": "per-script instance/scene counts both builds: 964 old script names, 1022 new; 60 new-only scripts (SaltWater, Saltspore, DeepSaltRegion, GrabTrigger, TouchBreak, RecycleResetHandler, RespawnEnemyInScene, BounceBubbleSpawner, LiftEvent*, AirshipControl, PinnedHingeAnimator, HitFlinger, WallClinger, DamageHeroCooldownTarget, HazardRespawnRestore, LifebloodVinePustule, ...), 2 old-only (CorpseRegular, MenuScroller)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\script-census-diff.csv"
+  },
+  {
+   "evidence_id": "10e:e0008",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\fsm-census-diff.csv",
+   "input_sha256": "F1AFCA77681D0E2CBECDDA2E462856BC41A1C788DF1F46A21B73AC64D1436B60",
+   "location": {
+    "assembly": "scene index fsms table",
+    "type": "FSM name census"
+   },
+   "observation": "652 old FSM names, 743 new; 92 new-only FSM names incl. harpoon_evade, Seafarer Control, Water Control, Spawn Bombs, Spurt Bullets, Ambient Heatseekers, Death Check; 1 old-only (Custom Stun Control)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\fsm-census-diff.csv"
+  },
+  {
+   "evidence_id": "10e:e0009",
+   "status": "observed",
+   "input_path": "E:/projects/SilkConnect/artifacts/game-scans/10b-room-transitions/20261211T155439Z-b10b2f/scene-index-new.sqlite",
+   "input_sha256": "D845E8D0EBECB37B62F8BE89AC461F3EE5C717CFB1918A8B280F29EC27303D95",
+   "location": {
+    "assembly": null,
+    "type": "scene set diff"
+   },
+   "observation": "72 scenes added (71 Bay_* + Cinematic_Submarine_travel), 0 removed; old 590, new 662",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\dlc-inventory.log"
+  },
+  {
+   "evidence_id": "10e:e0010",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scene-category-census.csv",
+   "input_sha256": "A6C6C82BF2922EC57AA2EDFC20D43EFCB34C7C81ED7AA8B19D301D399DE8D5D3",
+   "location": {
+    "type": "per-scene category census"
+   },
+   "observation": "category counts (enemy_body, damage_hero/enemies, hazard_env, breakable, pool, spawn, platform, projectile) for all 590 old + 662 new scenes",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scene-category-census.csv"
+  },
+  {
+   "evidence_id": "10e:e0011",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scope-run.log",
+   "input_sha256": "EBA3A2A9BDD553D6F675EAC3DA8ADF6D866EE1CC7F83CAF4BD35883589203B7F",
+   "location": {
+    "type": "affected old scene script diff",
+    "location": "Aqueduct_05, Shadow_23, Dust_01/03/05/11/12, Cog_05/06/08, Coral_02/12/32, Dock_02/02b/03/03c/04/11"
+   },
+   "observation": "old rooms gained DLC component types: Aqueduct_05 +SaltWater x2, +SurfaceWaterRegion untouched; Dust_03 +GrabTrigger x11; Dust_01 +3; Dust_05 +4 and +SaltWater x2; Dust_11 +3 +SaltWater x1; Cog_05 +DamageHeroCooldownTarget x8 on Shield Collider; Dock_02 +LiftEventBroadcaster x1 +LiftEventListener x5; Dock_02b +5; Dock_03 +2; Dock_04 +3; Shadow_23 +MapSceneRegion/TestGameObjectActivator/TriggerEnterEvent, -DeactivateIfPlayerdataFalse x1",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\scope-run.log"
+  },
+  {
+   "evidence_id": "10e:e0012",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\dlc-enemy-inventory.csv",
+   "input_sha256": "8983CD052167047BB0840B6FB3CCB1E15A0CEA2EE9F3E5C6E9667B28567AE22E",
+   "location": {
+    "type": "DLC HealthManager + FSM inventory"
+   },
+   "observation": "177 enemy name+FSM identities in the 72 DLC scenes; top: Bay Pirate Cannon 30, Bay Pirate Hookshot 24, Bay Pirate Hook Fly Variant 20, Bay Pirate Bomber 17, Bay Gull Small 11, Bay Pirate Crab 11, Bay Prawn 9+9, Bay Jelly Tiny/Giant (multiple numbered variants), Saltspore 206 instances (separate type), Woodtock, Blade Spider, Clam Goomba, Bay Squid, Swamp Goomba, Blue Angel",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\dlc-enemy-inventory.csv"
+  },
+  {
+   "evidence_id": "10e:e0013",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_fort_02.bundle",
+   "input_sha256": "4E2135B54B1A9BC713C051E6A879CF1A2B30322F647D4266287A8D883B99D88B",
+   "location": {
+    "bundle": "bay_fort_02.bundle",
+    "cab": "scene CAB",
+    "file_id": null,
+    "path_id": "9882/11029/11165",
+    "object_path": "Bay Pirate Cannon",
+    "fsm": null,
+    "state": null,
+    "action_index": null
+   },
+   "observation": "Bay Pirate Cannon components: HealthManager hp=60 enemyType=0, smallGeoDrops=6, shellShardDrops=5; DamageHero damageDealt=1 hazardType=1; PersonalObjectPool startupPool size2+size1 with external prefabs",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort02-cannon-components.json"
+  },
+  {
+   "evidence_id": "10e:e0014",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_fort_02.bundle",
+   "input_sha256": "4E2135B54B1A9BC713C051E6A879CF1A2B30322F647D4266287A8D883B99D88B",
+   "location": {
+    "bundle": "bay_fort_02.bundle",
+    "path_id": "10599",
+    "object_path": "Bay Pirate Cannon",
+    "fsm": "Control",
+    "state": "Shoot;Shoot 2;Recycle;Death",
+    "action_index": "10,12"
+   },
+   "observation": "Control FSM start 'Set Hook Parameters', 117 states; Shoot state actions[10] and [12] are SpawnObjectFromGlobalPool; Death->Spawn Corpse; Summon Init/Ready/Pos states; Rest Ground/Wall/Work -> Wake paths; Init via CheckAlertRangeByName(Wake Range)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\fsm-bayfort02-cannon-control-summary.json"
+  },
+  {
+   "evidence_id": "10e:e0015",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_fort_02.bundle",
+   "input_sha256": "4E2135B54B1A9BC713C051E6A879CF1A2B30322F647D4266287A8D883B99D88B",
+   "location": {
+    "bundle": "bay_fort_02.bundle",
+    "path_id": "11165",
+    "object_path": "Bay Pirate Cannon",
+    "file_id": "74",
+    "cab": "CAB-643033e586322174ded155be77c03304"
+   },
+   "observation": "PersonalObjectPool.startupPool refs: (size 2, prefab fileId74 pathId -7836839297900786871), (size 1, prefab -81085134893601184); external CAB name resolved from assets_file.externals, prefab names not resolved (unknown u0002)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort02-cannon-components.json"
+  },
+  {
+   "evidence_id": "10e:e0016",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_fort_02.bundle",
+   "input_sha256": "4E2135B54B1A9BC713C051E6A879CF1A2B30322F647D4266287A8D883B99D88B",
+   "location": {
+    "bundle": "bay_fort_02.bundle",
+    "path_id": "10599",
+    "fsm": "Control",
+    "state": "Shoot",
+    "action_index": "10,12"
+   },
+   "observation": "decoded params: action 10 prefab CAB-643033e586322174ded155be77c03304/-81085134893601184, action 12 prefab .../-7836839297900786871, both at spawnPoint FSM var 'Shoot Point'; same two prefabs are the PersonalObjectPool startup pools",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\fsm-bayfort02-cannon-spawn-decoded.json"
+  },
+  {
+   "evidence_id": "10e:e0017",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_cave_02.bundle",
+   "input_sha256": "9DBF12AFB1FD70359FA2D1120940360DEDD68E0C1C9B2FE3E6EC3B00BD43D3F8",
+   "location": {
+    "bundle": "bay_cave_02.bundle",
+    "path_id": "24697/27614",
+    "object_path": "Bay Prawn",
+    "fsm": "Follow Surface",
+    "state": "Init;Idle;Rise To Surface;Follow Surface"
+   },
+   "observation": "Bay Prawn: HealthManager hp=50 enemyType=0 damageScaling 1.5/1.25/1.0/1.0/1.0; DamageHero damageDealt=1 hazardType=1; FSM 'Follow Surface' states Init/Idle/Rise To Surface/Follow Surface",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bay02-saltspore-respawn-prawn-gull.json"
+  },
+  {
+   "evidence_id": "10e:e0018",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_02.bundle",
+   "input_sha256": "880D15647A344BBE64B8841CC7F4CE2117B89315CA3F6CCDE2B188D0DDB72886",
+   "location": {
+    "bundle": "bay_02.bundle",
+    "path_id": "25444/26639",
+    "object_path": "Bay Gull Small",
+    "fsm": "Glide Motion",
+    "state": "Idle;Glide Start;Glide Up;Glide Down"
+   },
+   "observation": "Bay Gull Small FSM 'Glide Motion' start Init with Idle/Glide Start/Glide Up/Glide Down; RespawnEnemyInScene component on gull; prawn also carries RespawnEnemyInScene 27553",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bay02-saltspore-respawn-prawn-gull.json"
+  },
+  {
+   "evidence_id": "10e:e0019",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_cave_02.bundle",
+   "input_sha256": "9DBF12AFB1FD70359FA2D1120940360DEDD68E0C1C9B2FE3E6EC3B00BD43D3F8",
+   "location": {
+    "bundle": "bay_cave_02.bundle",
+    "path_id": "8392",
+    "object_path": "Bay Jelly Tiny",
+    "fsm": "Control",
+    "state": "Recycle;Splash;Hatch;Emerge;Attack Spawn A",
+    "action_index": null
+   },
+   "observation": "Jelly Control FSM: Splash=SpawnObjectFromGlobalPool (prefab fileId37/5316812620653411019 at Self), Recycle=ActivateGameObject+RecycleSelf+AddHP, Hatch/Emerge handle egg->jelly, Attack Spawn A/B/C; DamageHero damageDealt=1 hazardType=1 damagePropertyFlags=256; HealthManager 8149 present",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-baycave02-jelly.json"
+  },
+  {
+   "evidence_id": "10e:e0020",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_02.bundle",
+   "input_sha256": "880D15647A344BBE64B8841CC7F4CE2117B89315CA3F6CCDE2B188D0DDB72886",
+   "location": {
+    "bundle": "bay_02.bundle",
+    "path_id": "25522",
+    "object_path": "Bay_Saltspore0000 (5)",
+    "fsm": null
+   },
+   "observation": "Saltspore serialized: willRespawn=1, respawnDelay 3-4s, triggerDelay 0.05-0.1, anticDuration 0.75-0.95, explosionPrefab external (fileId91/-3453672504692089182), explosionSpawnPoint(-0.67,0); heroTrigger/enemyTrigger refs null at serialization",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bay02-saltspore-respawn-prawn-gull.json"
+  },
+  {
+   "evidence_id": "10e:e0021",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_cave_11.bundle",
+   "input_sha256": "E03F2A95A4DB8BC8AF94DA26B1E8D1622FBCC15E0CC5AAD50EA69E57A87E0E58",
+   "location": {
+    "bundle": "bay_cave_11.bundle",
+    "path_id": "12309/11276/11149",
+    "object_path": "bay_bubble_plant / kelp_jelly_egg3 / Depart Pop"
+   },
+   "observation": "BounceBubbleSpawner spawnDelay=5 spawnDelayOffset=2.5 bubblePrefab external (fileId50/-2013638461054252869) spawnPoint(-0.23,3.2); TouchBreak breakChance=0.3 breakEffect in-scene 2243; RecycleResetHandler on pooled 'Depart Pop'/'Explosion' objects",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-baycave11-bubble-touchbreak-recycle.json"
+  },
+  {
+   "evidence_id": "10e:e0022",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "TouchBreak",
+    "method": "System.Void TouchBreak::OnTriggerEnter2D(UnityEngine.Collider2D)",
+    "token": null,
+    "il_offset": "IL_0000-IL_0026"
+   },
+   "observation": "IL: if(isBroken) return; Random.Range(0,1) <= breakChance -> Break(); else touchSound; Break() sets isBroken and break effect (called at IL_0021)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-TouchBreak.json"
+  },
+  {
+   "evidence_id": "10e:e0023",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "RecycleResetHandler",
+    "method": "System.Void RecycleResetHandler::OnPreRecycle()",
+    "token": null,
+    "il_offset": "IL_0000-IL_009A"
+   },
+   "observation": "OnPreRecycle invokes every resetActions entry then clears the list; resetSelfActions entries invoke with (gameObject, object) then clear; Add/AddTempAction attach the component if absent",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-RecycleResetHandler.json"
+  },
+  {
+   "evidence_id": "10e:e0024",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "RespawnEnemyInScene",
+    "method": "System.Void RespawnEnemyInScene::Respawn()",
+    "token": null,
+    "il_offset": "IL_0000-IL_0079"
+   },
+   "observation": "Respawn: re-activate when corpse invisible, restore DamageHero.damageDealt=damageHeroDamage, ResetDynamicHierarchy.DoReset(false), HealthManager.SetIsDead(false); OnCorpseEmitted/ResetRoutine drive bench-rest respawn",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-RespawnEnemyInScene.json"
+  },
+  {
+   "evidence_id": "10e:e0025",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "SaltWater",
+    "method": "System.Void SaltWater::OnHeroEnteredWater(HeroController)",
+    "token": null,
+    "il_offset": "IL_0000-IL_0038"
+   },
+   "observation": "SaltWater.IsActive = overrideActive or mapZoneMask bit of current MapZone; OnHeroEnteredWater stores insideHero, adds to static _insideSaltWater, calls HeroController.EnteredSalt() when count>0; IsInside returns salt speed from GlobalSettings.SaltWaterAddSpeed/SaltWaterDeepAddSpeed (no direct HP damage in these methods)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-SaltWater.json"
+  },
+  {
+   "evidence_id": "10e:e0026",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "DeepSaltRegion",
+    "method": "System.Boolean DeepSaltRegion::IsInsideAny(System.Boolean,System.Single&)",
+    "token": null,
+    "il_offset": "IL_0000-IL_0052"
+   },
+   "observation": "IsInsideAny iterates static _activeRegions, checks requireSwimming and TrackTriggerObjects.IsInside, returns GlobalSettings.SaltWaterfallAddSpeed / SaltWaterDeepAddSpeed; OnEnable adds region to _activeRegions",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-DeepSaltRegion.json"
+  },
+  {
+   "evidence_id": "10e:e0027",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "GrabTrigger",
+    "method": "System.Void GrabTrigger::OnTriggerEnter2D(UnityEngine.Collider2D)",
+    "token": null,
+    "il_offset": "IL_0000-IL_0078"
+   },
+   "observation": "OnTriggerEnter2D checks targetTag, overlap point via TryFindValidOverlapPoint, then PlayMakerFSM.SendEvent(eventName); no damage call. Dust_03 instance: targetTag=HeroBox, blockerMask=256, eventName=ENTER, fsm path 11248",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-GrabTrigger.json"
+  },
+  {
+   "evidence_id": "10e:e0028",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "DamageHeroCooldownTarget",
+    "method": "HutongGames.PlayMaker.Actions.SetDamageHeroCooldown::OnEnter()",
+    "token": null,
+    "il_offset": "IL_0000-IL_00FC"
+   },
+   "observation": "DamageHeroCooldownTarget has no fields/methods besides .ctor; only callers are SetDamageHeroCooldown.OnEnter at IL_0090/IL_00FC (GetComponent<DamageHeroCooldownTarget>); it is a marker used by the FSM action that toggles DamageHero cooldown",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\callers-DamageHeroCooldownTarget.json"
+  },
+  {
+   "evidence_id": "10e:e0029",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "ParticleCollisionDamageHero",
+    "method": "System.Void ParticleCollisionDamageHero::OnParticleCollision(UnityEngine.GameObject)",
+    "token": null,
+    "il_offset": "IL_0000-IL_0058"
+   },
+   "observation": "OnParticleCollision: if no particle system or HeroBox.Inactive return; GetCollisionEvents; if colliding object is hero, HeroBox.CheckForDamage(particle GameObject)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-ParticleCollisionDamageHero.json"
+  },
+  {
+   "evidence_id": "10e:e0030",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "HazardRespawnRestore",
+    "method": "System.Void HazardRespawnRestore::CloneActive()",
+    "token": null,
+    "il_offset": "IL_0000-IL_012A"
+   },
+   "observation": "CloneActive instantiates a clone of activeObj under the same parent, removes the clone's own HazardRespawnRestore, registers IHazardRespawnRestoreCaller children, applies activeState, rebuilds manualDestroy; OnPrePosition iterates _restoreGroups and calls OnPrePositionInstance when WillRestore(pos)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-HazardRespawnRestore.json"
+  },
+  {
+   "evidence_id": "10e:e0031",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "LiftEventBroadcaster",
+    "method": "System.Void LiftEventBroadcaster::LiftStarted()",
+    "token": null,
+    "il_offset": "IL_0000-IL_004C"
+   },
+   "observation": "Broadcaster dedupes by frameCount and iterates listeners calling LiftStarted/LiftEnded; LiftEventListenerPlayMakerFSM.LiftStarted -> SetBoolValue(true), LiftEnded -> SetBoolValue(false). Dock_02 'Lift Dropper L' broadcaster listeners = pathIds 17407,17404,17406 (LiftEventListener on Tar Slug (2)/Tar Slug)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-LiftEventBroadcaster.json"
+  },
+  {
+   "evidence_id": "10e:e0032",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_armada.bundle",
+   "input_sha256": "528D75CE723F68199797B29A99B14AA0A66350AFFC7525FC1ABE5116AA0EB7C5",
+   "location": {
+    "bundle": "bay_armada.bundle",
+    "path_id": "25076/24195",
+    "object_path": "airship_small_round",
+    "fsm": null
+   },
+   "observation": "AirshipControl serialized: enterFromPos(15,20), enterDuration=2, enterXCurve, preEnter/enter events; HazardRespawnRestore on same object: checkMethod=0, checkReferenceOffset(9.71,0), waitForCall=1, addOffscreenCleanupToEnemies=1, cleanupDistance(2,4)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayarmada-airship-restore.json"
+  },
+  {
+   "evidence_id": "10e:e0033",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_fort_01.bundle",
+   "input_sha256": "C75B1DB8D862F0FDF24B946B4443E05486F05ACF6F21AB531F8C64AA94094A64",
+   "location": {
+    "bundle": "bay_fort_01.bundle",
+    "path_id": "4778",
+    "object_path": "lamp1"
+   },
+   "observation": "PinnedHingeAnimator: angularSpring=80, angularDamping=15, verticalInertiaScale=0.2, accelerationSmoothing=0.1, angleLimitDegrees -60..60 (animated prop, no damage)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-bayfort01-lamp-hinge.json"
+  },
+  {
+   "evidence_id": "10e:e0034",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "HealthManager/DamageHero/DamageEnemies",
+    "method": null,
+    "token": null
+   },
+   "observation": "method inventories and fields read for the damage pipeline: HealthManager 109 methods (Hit/TakeDamage/Die overloads/SendDeathEvent/EnableRestore), DamageHero 35 methods + fields damageDealt/hazardType/damageAllowedTime/initialValue/resetOnEnable, DamageEnemies 111 methods",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-DamageHero.json"
+  },
+  {
+   "evidence_id": "10e:e0035",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-WallClinger.json",
+   "input_sha256": "36E88591BB83ABAEAA0EA3D307F2E869F3C0064F79522E5FB3AF08C41C39CEDC",
+   "location": {
+    "assembly": "old Assembly-CSharp.dll",
+    "type": "WallClinger/RecycleResetHandler/ClampPositionToCamera/CopyPosition/WalkSlope",
+    "method": null
+   },
+   "observation": "old build already contains managed types RecycleResetHandler, WallClinger, ClampPositionToCamera, CopyPosition, WalkSlope, but the old scenes contain 0 instances of them; 20 other DLC script types are absent from the old assembly (Saltspore, SaltWater, DeepSaltRegion, GrabTrigger, TouchBreak, RespawnEnemyInScene, BounceBubbleSpawner, LiftEvent*, AirshipControl, PinnedHingeAnimator, HitFlinger, DamageHeroCooldownTarget, HazardRespawnRestore, LifebloodVinePustule, ...)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-old-WallClinger.json"
+  },
+  {
+   "evidence_id": "10e:e0036",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "LifebloodVinePustule",
+    "method": "System.Collections.IEnumerator LifebloodVinePustule::Regenerate()",
+    "token": null
+   },
+   "observation": "LifebloodVinePustule exposes Hit/ForceBreak/Break + Regenerate coroutine and EffectSpawnTransform; 126 instances only in Bay_Island_Basement_boss (boss arena support object, encounter ownership task C)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-LifebloodVinePustule.json"
+  },
+  {
+   "evidence_id": "10e:e0037",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "HitFlinger",
+    "method": "System.Void HitFlinger::Fling()",
+    "token": null
+   },
+   "observation": "HitFlinger fields flingObjects/hitParticle/originOffset/rightAngleRange/leftAngleRange; Fling()/FlingHolding apply impulse to listed fling objects on hit",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-HitFlinger.json"
+  },
+  {
+   "evidence_id": "10e:e0038",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/aqueduct_05.bundle",
+   "input_sha256": "893B23175D7F1997981880EF76EC4AB227FB798B84255DC1AC8E33BA727EFE7A",
+   "location": {
+    "bundle": "aqueduct_05.bundle",
+    "path_id": "8784/8333",
+    "object_path": "Surface Water Region (1)"
+   },
+   "observation": "new Aqueduct_05: SurfaceWaterRegion component 8333 and SaltWater component 8784 on the same GameObject (m_GameObject path 168); SaltWater.surfaceWater -> 8333; mapZoneMask=30786325594112; old build had only 2 AbyssWater + 2 SurfaceWaterRegion on those objects",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-aqueduct05-saltwater.json"
+  },
+  {
+   "evidence_id": "10e:e0039",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "HutongGames.PlayMaker.Actions.SetDamageHeroCooldown",
+    "method": "System.Void HutongGames.PlayMaker.Actions.SetDamageHeroCooldown::OnEnter()",
+    "token": null,
+    "il_offset": "IL_0000-IL_0080"
+   },
+   "observation": "OnEnter resolves Target (FsmOwnerDefault), builds layer mask, collects DamageHero in children, and toggles their cooldown; only consumed DamageHeroCooldownTarget marker is on 'Shield Collider' objects in Cog_05 (retrofit)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-SetDamageHeroCooldown.json"
+  },
+  {
+   "evidence_id": "10e:e0040",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "SwimBumpResponse/SwimSpeedDamper",
+    "method": "signatures/fields only",
+    "token": null
+   },
+   "observation": "SwimBumpResponse reacts to Rigidbody2D collisions with sprint force/damper; paired SwimSpeedDamper on bay_bubble_plant (Bay_Cave_11 path 12396/12164) applies water movement damping, not damage",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-fields\\fields-SwimBumpResponse.json"
+  },
+  {
+   "evidence_id": "10e:e0041",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "LiftEventListenerPlayMakerFSM",
+    "method": "System.Void LiftEventListenerPlayMakerFSM::LiftStarted()",
+    "token": null,
+    "il_offset": "IL_0000-IL_0007"
+   },
+   "observation": "LiftStarted calls SetBoolValue(true), LiftEnded SetBoolValue(false); the bool is written into a named FSM bool (IsFsmBoolValid check), so listener state is FSM-local",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-LiftEventListenerPlayMakerFSM.json"
+  },
+  {
+   "evidence_id": "10e:e0042",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "PersonalObjectPool",
+    "method": "System.Void PersonalObjectPool::CreateStartupPools()",
+    "token": null
+   },
+   "observation": "PersonalObjectPool exposes CreateStartupPools/CreatePool/RegisterNewSpawned/EnsurePooledInScene/DestroyMyPooledObjects and PreUnloadingScene/UnloadingScene hooks; startupPool entries carry prefab+size+shared+initialiseSpawnedObjects",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-PersonalObjectPool.json"
+  },
+  {
+   "evidence_id": "10e:e0043",
+   "status": "observed",
+   "input_path": "E:/SteamLibrary/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data/StreamingAssets/aa/StandaloneWindows64/scenes_scenes_scenes/bay_cave_11.bundle",
+   "input_sha256": "E03F2A95A4DB8BC8AF94DA26B1E8D1622FBCC15E0CC5AAD50EA69E57A87E0E58",
+   "location": {
+    "bundle": "bay_cave_11.bundle",
+    "path_id": "11149",
+    "object_path": "Depart Pop"
+   },
+   "observation": "RecycleResetHandler serialized on 110 pooled effect objects in 9 Bay_Cave_* scenes (Depart Pop, Explosion 1/2/3, Bay_Tiny_Jelly_Impact_Pop); reset action lists are empty at serialization and filled at runtime",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\tt-baycave11-bubble-touchbreak-recycle.json"
+  },
+  {
+   "evidence_id": "10e:e0044",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "ParticleSystemPool",
+    "method": "System.Boolean ParticleSystemPool::OnStart()",
+    "token": null
+   },
+   "observation": "ParticleSystemPool: OnStart/PlayParticles/StopParticles/IsAlive; base-game particle pool with 3311->3562 instances (243->287 scenes)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-ParticleSystemPool.json"
+  },
+  {
+   "evidence_id": "10e:e0045",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "FireballProjectile",
+    "method": "System.Void FireballProjectile::Start()",
+    "token": null
+   },
+   "observation": "FireballProjectile has 22 methods (Start/OnEnable/FixedUpdate etc.); 242->305 instances, 62->86 scenes; used as spawned projectile (spawner FSM not expanded statically)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-FireballProjectile.json"
+  },
+  {
+   "evidence_id": "10e:e0046",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "Breakable",
+    "method": "IHitResponder/HitResponse Breakable::Hit(HitInstance)",
+    "token": null,
+    "il_offset": "IL_0000-IL_006B"
+   },
+   "observation": "Breakable.Hit rejects non-first hits when firstHitOnly, rejects ignoreDamagers, requires nail damage or manual trigger, enforces hitCooldownEndTime; 4964->6207 instances (486->548 scenes)",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-Breakable.json"
+  },
+  {
+   "evidence_id": "10e:e0047",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "ConstrainPosition",
+    "method": "System.Void ConstrainPosition::LateUpdate()",
+    "token": null
+   },
+   "observation": "ConstrainPosition LateUpdate applies axis constraints; 298->341 instances (105->116 scenes); base-game moving-constraint used with platform parents",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\new-il\\il-ConstrainPosition.json"
+  },
+  {
+   "evidence_id": "10e:e0048",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "input_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "location": {
+    "assembly": "Assembly-CSharp.dll",
+    "type": "HazardRespawnTrigger/HazardRespawnMarker",
+    "method": null
+   },
+   "observation": "HazardRespawnTrigger 2418->2677 instances, HazardRespawnMarker 3948->4473; death/rescue semantics owned by task I; scene respawn marker positions are native",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\typesig-new-HazardRespawnTrigger.json"
+  },
+  {
+   "evidence_id": "10e:e0049",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\query-types-1.log",
+   "input_sha256": "E420F08252E6A319A0756AAC1564CA3AF3E09B725EA284F9D27EE4F5292B60BC",
+   "location": {
+    "type": "targeted type query",
+    "method": null
+   },
+   "observation": "query results: ObjectPool 1/1, PersonalObjectPool 2502->2918 (360->411 scenes), ParticleSystemPool 3311->3562, RecycleResetHandler 0->110, RespawnEnemyInScene 0->186, Saltspore 0->206, TouchBreak 0->213, SaltWater 0->244, DeepSaltRegion 0->47, DamageHeroCooldownTarget 0->19, HazardRespawnRestore 0->30, LiftEventListener 0->19, AirshipControl 0->26, PinnedHingeAnimator 0->32, AnimateTransformsWave 0->45, HitFlinger 0->57, WallClinger 0->14, BreakItemsOnContact 341->364, ReceivedDamageProxy 11->42",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\query-types-1.log"
+  },
+  {
+   "evidence_id": "10e:e0050",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\query-types-1.log",
+   "input_sha256": "E420F08252E6A319A0756AAC1564CA3AF3E09B725EA284F9D27EE4F5292B60BC",
+   "location": {
+    "type": "moving platform query"
+   },
+   "observation": "FloatingPlatform 9->32 (new in Bay_Armada 32 on terrain colliders), LiftPlatform 116->144 (Aqueduct_01), ActivatorPlatform 71, ManualLift 1, WeaverLift 2, SuspendedPlatform 2, Walker 262, WalkerV2 84, CrossSceneWalker 3 (Belltown 'Pilgrim Fisher NPC Walker'); index counts may include prefab variants packed in the scene bundle",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10e-world-objects\\20261212T041708Z-10e\\query-types-1.log"
+  }
+ ],
+ "unknowns": [
+  {
+   "unknown_id": "10e:u0001",
+   "question": "What is the external prefab/controller identity for each enemy family beyond the scene GameObject name?",
+   "reason": "index groups components by GameObject name; names repeat with '(n)' suffixes and prefab dependencies live outside the scene bundle",
+   "evidence_ids": [
+    "10e:e0012",
+    "10e:e0013"
+   ],
+   "next_probe": "typetree of one instance per family + resolve m_Script CAB to a prefab name"
+  },
+  {
+   "unknown_id": "10e:u0002",
+   "question": "Which bundle contains the external prefabs CAB-643033e586322174ded155be77c03304 and the FSM spawn prefabs, and what are their names?",
+   "reason": "CAB scan of localpoolprefabs bundles found no match; scanning all 1215 bundles is out of the static budget",
+   "evidence_ids": [
+    "10e:e0015",
+    "10e:e0016"
+   ],
+   "next_probe": "parse Addressables catalog.bin bundle->asset mapping or scan remaining asset bundles"
+  },
+  {
+   "unknown_id": "10e:u0003",
+   "question": "Which pool owns pooled enemies/projectiles (RecycleSelf jelly, cannon shots) and how does a late joiner see live pooled instances?",
+   "reason": "FSM RecycleSelf and PersonalObjectPool refs are visible but pool manager assignment is runtime",
+   "evidence_ids": [
+    "10e:e0019",
+    "10e:e0042"
+   ],
+   "next_probe": "runtime probe of pool owner and RecycleResetHandler registration"
+  },
+  {
+   "unknown_id": "10e:u0004",
+   "question": "Does salt/deep-salt water ever deal HP damage, or only movement/speed/status?",
+   "reason": "SaltWater/DeepSaltRegion CIL shows EnteredSalt and speed modifiers; no damage call in the read methods. Drown FSMs on enemies and hero drowning flow not read",
+   "evidence_ids": [
+    "10e:e0025",
+    "10e:e0026"
+   ],
+   "next_probe": "read HeroController.EnteredSalt and hero drown flow; check DamageHero on water trigger objects"
+  },
+  {
+   "unknown_id": "10e:u0005",
+   "question": "Do any DLC enemies or platforms follow the player across rooms (cross-room persistence)?",
+   "reason": "no DLC object showed a cross-room component; CrossSceneWalker exists only for a Belltown NPC",
+   "evidence_ids": [
+    "10e:e0007",
+    "10e:e0050"
+   ],
+   "next_probe": "check scene transition events for enemy carriers; ask task B for additive scene links"
+  },
+  {
+   "unknown_id": "10e:u0006",
+   "question": "What is the damage entry for Bay Fisher and Blue Angel?",
+   "reason": "index rows for those names did not show a DamageHero/DamageEnemies sibling in the sampled scenes",
+   "evidence_ids": [
+    "10e:e0012"
+   ],
+   "next_probe": "typetree one Bay Fisher and one Blue Angel instance with children"
+  },
+  {
+   "unknown_id": "10e:u0007",
+   "question": "Is LifebloodVinePustule persistent across the boss fight and does it regenerate indefinitely?",
+   "reason": "Regenerate coroutine only; boss encounter state belongs to task C",
+   "evidence_ids": [
+    "10e:e0036"
+   ],
+   "next_probe": "read Regenerate MoveNext + boss controller references (task C)"
+  },
+  {
+   "unknown_id": "10e:u0008",
+   "question": "Should pooled projectile/enemy instances be synced by identity, or only their damage events?",
+   "reason": "policy question, not a static fact",
+   "evidence_ids": [
+    "10e:e0016",
+    "10e:e0019"
+   ],
+   "next_probe": "policy decision, then a minimal runtime case"
+  },
+  {
+   "unknown_id": "10e:u0009",
+   "question": "Which of the platform components are actually placed in DLC scenes vs packed prefab variants?",
+   "reason": "index scans all objects in a scene bundle, including prefab dependencies; FloatingPlatform 32 in Bay_Armada on 'terrain collider' objects suggests packed variants",
+   "evidence_ids": [
+    "10e:e0050"
+   ],
+   "next_probe": "use typetree GameObject paths/hierarchy for the platform group"
+  },
+  {
+   "unknown_id": "10e:u0010",
+   "question": "Does the CrossSceneWalker (Pilgrim Fisher NPC) need co-op state handling?",
+   "reason": "NPC/story ownership is task G; only the component census is in E scope",
+   "evidence_ids": [
+    "10e:e0050"
+   ],
+   "next_probe": "hand to 10g"
+  }
+ ],
+ "policy_questions": [
+  {
+   "question_id": "10e:q0001",
+   "question": "Who is authoritative for regular enemy HP and death: the room host or each client's native simulation?",
+   "options": [
+    "host authoritative with per-enemy state sync",
+    "each client native + damage event relay",
+    "hybrid (host owns death, clients own presentation)"
+   ],
+   "evidence_ids": [
+    "10e:e0013",
+    "10e:e0034",
+    "10e:e0024"
+   ]
+  },
+  {
+   "question_id": "10e:q0002",
+   "question": "Should live pooled projectiles (cannon shots, bubbles, bombs) be synced as entities or replayed only as damage/impact events?",
+   "options": [
+    "sync entity spawn/position/recycle",
+    "sync damage events only",
+    "sync spawn + first impact only"
+   ],
+   "evidence_ids": [
+    "10e:e0016",
+    "10e:e0021",
+    "10e:e0019"
+   ]
+  },
+  {
+   "question_id": "10e:q0003",
+   "question": "How should bench-rest enemy respawn (RespawnEnemyInScene) interact with co-op shared progress?",
+   "options": [
+    "each client respawns locally",
+    "host respawn broadcast",
+    "leave fully native per client"
+   ],
+   "evidence_ids": [
+    "10e:e0024"
+   ]
+  },
+  {
+   "question_id": "10e:q0004",
+   "question": "Are salt-water/deep-salt movement and speed states shared, or purely local hero state?",
+   "options": [
+    "local hero state only",
+    "share EnteredSalt status for visual parity",
+    "share position/velocity constraints"
+   ],
+   "evidence_ids": [
+    "10e:e0025",
+    "10e:e0026"
+   ]
+  },
+  {
+   "question_id": "10e:q0005",
+   "question": "Should moving platforms (airship, Dock lift, FloatingPlatform) be synchronized for late joiners?",
+   "options": [
+    "sync platform phase/position",
+    "late joiner reads native scene state only",
+    "sync only events (lift started/ended)"
+   ],
+   "evidence_ids": [
+    "10e:e0031",
+    "10e:e0032",
+    "10e:e0050"
+   ]
+  },
+  {
+   "question_id": "10e:q0006",
+   "question": "Do passive critters (Woodtock) and ambient props need any sync?",
+   "options": [
+    "no sync",
+    "sync death/alive only",
+    "full entity sync"
+   ],
+   "evidence_ids": [
+    "10e:e0012"
+   ]
+  }
+ ],
+ "runtime_cases": [
+  {
+   "case_id": "10e:r0001",
+   "preconditions": "isolated profile, DLC route unlocked, host+guest same build",
+   "native_entry": "Bay_Fort_02 entry via native transition (10b rooms.csv)",
+   "steps": [
+    "host enters Bay_Fort_02",
+    "guest joins before cannon wakes",
+    "guest hits Bay Pirate Cannon once",
+    "observe HP bar on both clients and cannon shot spawn"
+   ],
+   "observations": [
+    "cannon HP delta visible on both",
+    "pooled shot count/impact parity",
+    "death state and corpse once"
+   ],
+   "evidence_ids": [
+    "10e:e0013",
+    "10e:e0016"
+   ],
+   "status": "not_run"
+  },
+  {
+   "case_id": "10e:r0002",
+   "preconditions": "isolated profile, Bay_Cave_11 reachable",
+   "native_entry": "Bay_Cave_11 bay_bubble_plant",
+   "steps": [
+    "approach bubble plant",
+    "let it spawn bubbles",
+    "break kelp_jelly_egg by touch",
+    "leave and re-enter scene"
+   ],
+   "observations": [
+    "bubble spawn/recycle parity",
+    "TouchBreak broken state per client",
+    "re-entry resets"
+   ],
+   "evidence_ids": [
+    "10e:e0021",
+    "10e:e0022"
+   ],
+   "status": "not_run"
+  },
+  {
+   "case_id": "10e:r0003",
+   "preconditions": "isolated profile, Dust_03 and Cog_05 reachable",
+   "native_entry": "Dust_03 grab collider / Cog_05 shield collider",
+   "steps": [
+    "touch Dust_03 Grab Collider",
+    "hit Cog_05 shield with and without cooldown marker",
+    "compare hero damage"
+   ],
+   "observations": [
+    "grab FSM event fires",
+    "shield damage respects cooldown on both clients"
+   ],
+   "evidence_ids": [
+    "10e:e0027",
+    "10e:e0028",
+    "10e:e0039"
+   ],
+   "status": "not_run"
+  }
+ ]
+}

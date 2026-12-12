@@ -1,0 +1,3223 @@
+{
+ "schema_version": 1,
+ "job_id": "10b-room-transitions",
+ "run_id": "20261211T155439Z-b10b2f",
+ "started_utc": "2026-12-11T15:54:39Z",
+ "finished_utc": "2026-12-11T16:34:17Z",
+ "scan_mode": "static",
+ "runtime_status": "not_run",
+ "target": {
+  "game_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+  "game_version": "1.1.33339",
+  "steam_build": "27278562",
+  "unity_version": "6000.0.61f1",
+  "assembly_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+  "assembly_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+  "assembly_mvid": "d09c5986-2b06-4ab7-ac78-73cb41c05fbd",
+  "baseline_file": "scripts/game-target.json",
+  "baseline_match": false,
+  "version_evidence_ids": [
+   "10b:e0002",
+   "10b:e0031"
+  ]
+ },
+ "baseline_target": {
+  "game_path": "E:\\projects\\SilkConnect\\test-runtime\\Host",
+  "game_version": "1.0.30000",
+  "steam_build": "22479045",
+  "unity_version": "6000.0.50f1-uum-100966-branch1",
+  "assembly_path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+  "assembly_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+  "assembly_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+  "baseline_file": "scripts/game-target.json",
+  "baseline_match": true,
+  "version_evidence_ids": [
+   "10b:e0001"
+  ]
+ },
+ "repository_inputs": [
+  {
+   "path": "E:\\projects\\SilkConnect\\AGENTS.md",
+   "sha256": "94C0B4A009F48D3C8E81BEA0150FF7742138D345C68CD8D5BCCBE0965FEE39C2"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\00-COMMON.md",
+   "sha256": "FB6A8DE69D5BAE7403EE945A96D0533EA59338A61D8DEA8744F27BB6B51FCAAB"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\10-DLC-COVERAGE-SCAN.md",
+   "sha256": "F19FE36CE51F723ACC64738FB6E1F1DCB089E61843F89CAE49A997181C6158EF"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\templates\\REPORT.template.md",
+   "sha256": "B92CCB91415B945D2E482A2FBF52C5117F22BEFAFBB5A92AB55C07704D704739"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\templates\\RESULT.template.json",
+   "sha256": "05229632F4F7040151131A653963338BF7B4D2669B69F58FE7A5EBDB24F78D90"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\TODO.md",
+   "sha256": "6DF940EDB9B837CED283D02A4DB118D0929D70AD5498591595037DEBE45142BD"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\DEVELOPMENT.md",
+   "sha256": "09DCA3EC5E5D075BE9AB6210B8DBA09456CE506BB375BE26692EB2935A5701BB"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\ROOM-SYNC-20261203.md",
+   "sha256": "24F8165F399D5D61855A9F6F5138F84403C39EE2BA7E338F367B234F0F8017C5"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\scripts\\game-target.json",
+   "sha256": "3546458D5446ACA8571B92E8D528FA2797BC1B7280444BB51E972B0AE32B40EF"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\scripts\\silksong_assets.py",
+   "sha256": "567669259A5767EA26F8E2691A1FEF8E8D7C5C74559AF7B82AED7BD6EB71BF00"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\scripts\\Read-GameIL.ps1",
+   "sha256": "C8B39F7AC679E67BC1C569D02FC6B18F23AE547284179DCAB123B8E1FDF3B7F4"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\03-maps-transport-benches\\20261130T153814Z-c6d9e042\\facilities.csv",
+   "sha256": "AED06F818B61EBB109FCDE13E3F5E1403CEA600D8506CE31BA430A75704D61BD"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\03-maps-transport-benches\\20261130T153814Z-c6d9e042\\report.md",
+   "sha256": "E154C9A61FD70ADF30B6BF5A0C79C2A1AB7ADC61A6BDDFABB976BFB82CB30E97"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\05-encounters-bosses\\20261130T160429Z-3c2ed91d\\gates.csv",
+   "sha256": "E755234DA5CCDE64D853DEF8BEEBE61FA6F463CC362C9FF9C59E901A2F7ECE2C"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\05-encounters-bosses\\20261130T160429Z-3c2ed91d\\encounters.csv",
+   "sha256": "D8BAA0530C08CC9C809A3070A4449274448A323087F0D92BC69BB29DAFFBB24D"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\05-encounters-bosses\\20261130T160429Z-3c2ed91d\\report.md",
+   "sha256": "35E780F2404EC56A43A739676A37FE8809FD187346CC5EAB4FB28D368481897B"
+  }
+ ],
+ "input_manifest": [
+  {
+   "path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\StreamingAssets\\BuildMetadata.json",
+   "sha256": "CDFBBC693EF41225AF96F8C58570895D5DF634AA8F887D1E49187853BA3CE400",
+   "bytes": 143,
+   "kind": "build-metadata"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\BuildMetadata.json",
+   "sha256": "562E0EB7D7DE6BA7E20F43DE9EF68CED98EF90CD991F4358ECEA1DFDA232C937",
+   "bytes": 144,
+   "kind": "build-metadata"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+   "bytes": 7004160,
+   "kind": "assembly"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll",
+   "sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+   "bytes": 7284224,
+   "kind": "assembly"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\appmanifest_1030300.acf",
+   "sha256": "BD86216D9D49A807BF10875DB2499F0609398FFA22BFEE7616921A69622690AE",
+   "bytes": 855,
+   "kind": "steam-appmanifest"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\globalgamemanagers",
+   "sha256": "C10693A19E8B01829E433705015817AC1BD38CAE28DAB681C586A9466C38739D",
+   "bytes": 322244,
+   "kind": "unity-version-source"
+  },
+  {
+   "path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\globalgamemanagers",
+   "sha256": "707923032D936A8A561D404E7A434709960C6D282ED3E02A74E81BC9B78B6266",
+   "bytes": 329716,
+   "kind": "unity-version-source"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\identity.json",
+   "sha256": "4D33DAC82A99238AB0442B115F79B9B7ECE033BD078A205F025DA942C23E55E7",
+   "bytes": 1815,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-old.sqlite",
+   "sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+   "bytes": 59408384,
+   "kind": "derived-index"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-new.sqlite",
+   "sha256": "D845E8D0EBECB37B62F8BE89AC461F3EE5C717CFB1918A8B280F29EC27303D95",
+   "bytes": 72187904,
+   "kind": "derived-index"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-hashes-old.json",
+   "sha256": "1D1910BCDA06376E0DAB1DA3294391B1DF3B1B1BA5A9D4AD5AE98842DA3708A0",
+   "bytes": 99175,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-hashes-new.json",
+   "sha256": "3D6ADD12F94B1B182DCC48FF8292AD745624962226B08E5711D2C4FE317490C4",
+   "bytes": 111578,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-diff.json",
+   "sha256": "8FFB8FA265DF3555DC7D96A9F10C2B691F30CFFF51643803E1970B2B5D8E52BC",
+   "bytes": 11898,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-old.json",
+   "sha256": "29A0DC97D536840786DE2307F202A0FE5DAB4D5C24368AB7D1F0B3219D35177C",
+   "bytes": 913496,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-new.json",
+   "sha256": "8CEB6F5C64FC39D2885D0172773F71080DBCB7A7F0A549770EF69505D8A4A646",
+   "bytes": 1072739,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-diff.json",
+   "sha256": "97871342795BA231510EA653B0422A024EAC31FDABA71E47FF8B9DCA86C87291",
+   "bytes": 311299,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-set-diff.json",
+   "sha256": "7E86B53EC0939B0B25B6A6D7DEAB659F5DCB1769458344D71FB73DF6F0259940",
+   "bytes": 112467,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\additive-loaders-new.json",
+   "sha256": "3F94BBA13A37D6BAC3D5810244906BC9D22F0F6EE4C5BED0C124C50F50CD47C4",
+   "bytes": 23695,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-old.json",
+   "sha256": "A3636F454B2951D4D9256F25C57D353321FAC180A12131B231974D56ED720D95",
+   "bytes": 68591,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-new.json",
+   "sha256": "B0209BA7C8C18DE632BF4DE15ED7A4C4198EDE9E529C3F3B96C19FA4D9A34051",
+   "bytes": 77701,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-old.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0,
+   "kind": "input"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-new.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0,
+   "kind": "input"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions-boundary.json",
+   "sha256": "3E2D65E82EF779E0305DF5223B1ADE9CEDEC7C31EBE53F8291ED54BCA8AD32F9",
+   "bytes": 5527,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerset-version.json",
+   "sha256": "3EE026ACA5BEA7957A72E97070C06138CBA98F6D9CDBED6E03332E6FBA8C7E3D",
+   "bytes": 1964,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-field-io.json",
+   "sha256": "D7B6B4C9EECAC9D3493D8FC4B36B56AE5F9186C95AF8D9365627CDC7D806BC48",
+   "bytes": 88207,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay01-special.json",
+   "sha256": "6AF449E54047D5B18754A0136BE6052FB61D345F09ED80BE6012C9606B37B940",
+   "bytes": 8978,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-transitions-stats.json",
+   "sha256": "632004C9A89CBEA014D5B2A4B2459839AA79192C7C0B10C488C6CC8882C603F7",
+   "bytes": 1117,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\summary.json",
+   "sha256": "E4A1BAE967641953EDEC6506CE511145D07FF33432B4C5573F6985610BD91B37",
+   "bytes": 7490,
+   "kind": "derived-scan"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\table-stats.json",
+   "sha256": "F6A6C2A1CFF0AA6A4884F2FE9FBB5A4003A693855982BFF743A048FB7BC72B51",
+   "bytes": 974,
+   "kind": "derived-dataset"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BayBoatbugTargetScene.json",
+   "sha256": "2EF53FC02C08CA9F911E0268177D65ECD571401A516F1D37C271540A4ED99495",
+   "bytes": 451,
+   "kind": "input"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-bayIntroSequenceCompleted.json",
+   "sha256": "D8A357072F422412982B1F38D9002ADD4F45E8D704A64FCD90B2B6967468AE0D",
+   "bytes": 274,
+   "kind": "input"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BaySubEnteredFromScene.json",
+   "sha256": "BAC541273C204207F5AF0AA78345F14AF6B12BC0E2F1E9B2F94F291FB26B1DA8",
+   "bytes": 606,
+   "kind": "input"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BaySubmersibleLocation.json",
+   "sha256": "05550E96F0810B610B2FFAB59C476D626D7E047BFCB4D2CEABEF712BD6E59181",
+   "bytes": 1316,
+   "kind": "input"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BelltownCouriersOpenedBay.json",
+   "sha256": "D732F7E35C7FEFB3F7EA13F0726CE3FE98919AFC87F67F0A41F5B8347A01624E",
+   "bytes": 126,
+   "kind": "input"
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-UnlockedBaySubmersible.json",
+   "sha256": "BFB8D10FE6F7CF94CEF8614A6EBFF51EB238FCB8CB8E9CEA86C038B38A342782",
+   "bytes": 123,
+   "kind": "input"
+  }
+ ],
+ "raw_manifest": [
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\additive-loaders-new.json",
+   "sha256": "3F94BBA13A37D6BAC3D5810244906BC9D22F0F6EE4C5BED0C124C50F50CD47C4",
+   "bytes": 23695
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-index-new.log",
+   "sha256": "9AB625AE25902D56A2B6798A3FC754A521FB9CE8FD9BA25DEE2106A58AE188E3",
+   "bytes": 237
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-index-old.log",
+   "sha256": "AFE30C3D5A9CB6363A2CE839E5E75616BDA4E18FF549EAEC4D47FC650C11F433",
+   "bytes": 256
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-result.log",
+   "sha256": "2E905E663C2786CA459FDF4EEA7E17808DFFAF84444258CB51272F93C15E37D7",
+   "bytes": 316
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-special-transitions.log",
+   "sha256": "1FA4D53D2C2C2DE655EA6CC33F2A6A99DCF66EF08D9FA3CE884B4B5466839057",
+   "bytes": 939
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-tables.log",
+   "sha256": "50586F370C61F6217E6EB30D882A276A5249DBEBA550C203FD0068108A587833",
+   "bytes": 976
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build_result.py",
+   "sha256": "BEF3EAF5CD2CCDF1282D90CD32C66EDF93DA9B262B8282DA12AE4CCDC82FEC40",
+   "bytes": 58417
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build_special_transitions.py",
+   "sha256": "E2809527C566C9C9C4D6CDD8C13F123E777CFE82D65F1CB30CFFF90BAE0364BB",
+   "bytes": 15786
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build_tables.py",
+   "sha256": "532082CE9F0C6BDB9793AC06C6543793C3A2A0588E8E65EF1EA35C83B10AD08E",
+   "bytes": 18936
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-diff.json",
+   "sha256": "8FFB8FA265DF3555DC7D96A9F10C2B691F30CFFF51643803E1970B2B5D8E52BC",
+   "bytes": 11898
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-hashes-new.json",
+   "sha256": "3D6ADD12F94B1B182DCC48FF8292AD745624962226B08E5711D2C4FE317490C4",
+   "bytes": 111578
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-hashes-old.json",
+   "sha256": "1D1910BCDA06376E0DAB1DA3294391B1DF3B1B1BA5A9D4AD5AE98842DA3708A0",
+   "bytes": 99175
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\diff-scene-sets.log",
+   "sha256": "C40032963667D0EA46D8754DD44A38153A7C9C439C1A6689E285CE9FA5CEE0F3",
+   "bytes": 80
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\diff_scene_sets.py",
+   "sha256": "2CFB8859F95BC38A698726B4DE2D011FE444B4320287E101E0F52E20E3A77834",
+   "bytes": 1304
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-diff.json",
+   "sha256": "97871342795BA231510EA653B0422A024EAC31FDABA71E47FF8B9DCA86C87291",
+   "bytes": 311299
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-new.json",
+   "sha256": "8CEB6F5C64FC39D2885D0172773F71080DBCB7A7F0A549770EF69505D8A4A646",
+   "bytes": 1072739
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-old.json",
+   "sha256": "29A0DC97D536840786DE2307F202A0FE5DAB4D5C24368AB7D1F0B3219D35177C",
+   "bytes": 913496
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BayBoatbugTargetScene.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BayBoatbugTargetScene.json",
+   "sha256": "2EF53FC02C08CA9F911E0268177D65ECD571401A516F1D37C271540A4ED99495",
+   "bytes": 451
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-bayIntroSequenceCompleted.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-bayIntroSequenceCompleted.json",
+   "sha256": "D8A357072F422412982B1F38D9002ADD4F45E8D704A64FCD90B2B6967468AE0D",
+   "bytes": 274
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BaySubEnteredFromScene.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BaySubEnteredFromScene.json",
+   "sha256": "BAC541273C204207F5AF0AA78345F14AF6B12BC0E2F1E9B2F94F291FB26B1DA8",
+   "bytes": 606
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BaySubmersibleLocation.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BaySubmersibleLocation.json",
+   "sha256": "05550E96F0810B610B2FFAB59C476D626D7E047BFCB4D2CEABEF712BD6E59181",
+   "bytes": 1316
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BelltownCouriersOpenedBay.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BelltownCouriersOpenedBay.json",
+   "sha256": "D732F7E35C7FEFB3F7EA13F0726CE3FE98919AFC87F67F0A41F5B8347A01624E",
+   "bytes": 126
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-UnlockedBaySubmersible.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-UnlockedBaySubmersible.json",
+   "sha256": "BFB8D10FE6F7CF94CEF8614A6EBFF51EB238FCB8CB8E9CEA86C038B38A342782",
+   "bytes": 123
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\identity-run.log",
+   "sha256": "41B0F47B80EB3502476EAE6FA57C93E9C4EAFB826441A4C1A5D7CBEE6D288669",
+   "bytes": 1817
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\identity.json",
+   "sha256": "4D33DAC82A99238AB0442B115F79B9B7ECE033BD078A205F025DA942C23E55E7",
+   "bytes": 1815
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\identity.py",
+   "sha256": "E14160EB6FF46059CC40FE05DE03CDDA575982F357A8827DB0010FE0751F0665",
+   "bytes": 2181
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\names-Aqueduct_05.json",
+   "sha256": "AF10AEF796E67E9E88765FC766D44AEE61200DF0EF3BDD8E8397D0999C68B728",
+   "bytes": 2375
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\names-Bay_04.json",
+   "sha256": "A7099A3C7F7AC326022F33BAED2FD06A1C6F213FC65951F18F3A9AB120256AD8",
+   "bytes": 18546
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\names-Bay_05.json",
+   "sha256": "0E21CDAFDB977EC8B6975F49EFADAFD17015FF08F8A399371DB378A29C0CDE32",
+   "bytes": 8236
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\names-Bay_Fort_01-doors.json",
+   "sha256": "9283CBE9498DCA9AEC978CC7F34F4DAE5F67986A1768B3F9A7583BD2CB58B6C8",
+   "bytes": 775
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\names-Greymoor_08-doors.json",
+   "sha256": "D782C4CC5A8851BBB760D648B975D9855900A148F85549300C42DCF997BAF89A",
+   "bytes": 177
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\names-Shadow_23.json",
+   "sha256": "A92A581B77D4B497482A561736AA0C133AB8EC5C3E890176F56B8946A59136D6",
+   "bytes": 1148
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-new.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-new.json",
+   "sha256": "B0209BA7C8C18DE632BF4DE15ED7A4C4198EDE9E529C3F3B96C19FA4D9A34051",
+   "bytes": 77701
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-old.err",
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+   "bytes": 0
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-old.json",
+   "sha256": "A3636F454B2951D4D9256F25C57D353321FAC180A12131B231974D56ED720D95",
+   "bytes": 68591
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerset-version.json",
+   "sha256": "3EE026ACA5BEA7957A72E97070C06138CBA98F6D9CDBED6E03332E6FBA8C7E3D",
+   "bytes": 1964
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerset-version.log",
+   "sha256": "42D5B7C4AC0442DD2B002003C23F1312C59A3A0062EF813348D71575CF1400F6",
+   "bytes": 1511
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions-boundary.json",
+   "sha256": "3E2D65E82EF779E0305DF5223B1ADE9CEDEC7C31EBE53F8291ED54BCA8AD32F9",
+   "bytes": 5527
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions-run.log",
+   "sha256": "2DF4FBFD988442A28339A91954FF2E9B38A39EDE842D2252F6303CC52413ACDC",
+   "bytes": 48
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions.py",
+   "sha256": "568B0097E8B37E159E8925F7F9DA7DDEA8B6A8C59359CAC765C147CD5898A057",
+   "bytes": 2020
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\read_playerset_version.py",
+   "sha256": "CD11AFDF6A8D01EEC84DAE2DFABFB62806005045804C6835924B7507857779A9",
+   "bytes": 3112
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-additive.log",
+   "sha256": "FEB9AE4CB085B09D4BCEFAA253BDA46912941E6E68E496473FD374207A1D31A3",
+   "bytes": 383
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-edges.log",
+   "sha256": "002978EE7246C92280DDB3BE1C552127783E17E733909C630EF7CDB4E559CE57",
+   "bytes": 921
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-special-rerun.log",
+   "sha256": "41054E31865EC777175B538651D9B0ADDDB17D354EC0D81E2EB8857398ECEA5C",
+   "bytes": 6181
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-special-rerun2.log",
+   "sha256": "48BAD9978C81341C944D2D4D1FA0EF175D9D65FD5721DD9F94C0272E529B4607",
+   "bytes": 6182
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-special-rerun3.log",
+   "sha256": "20D4CB251445B55070C5E69BCD064D81DB17BA88D94435622F3448C6D6C5C2A0",
+   "bytes": 6183
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-special.log",
+   "sha256": "C25FCA492F73A639AB4C122DFC565737F1943F48F1A5FB10BE43BEC5FBE4910A",
+   "bytes": 6083
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan_additive.py",
+   "sha256": "6CFCB91D97CB07B757F2ABBBA21AB440B33608949FCA803CF49F54504955DA68",
+   "bytes": 1975
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan_edges.py",
+   "sha256": "214165C4BFF4FFAC29F84D94AF7DE90A2CC5589BB661A676C001077DEF35F89B",
+   "bytes": 11330
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan_special.py",
+   "sha256": "EB60026BE9133AEC8FCC1D5064E385778205D6D33A9BE6DCDC349D27D7BDD796",
+   "bytes": 13229
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-new.sqlite",
+   "sha256": "D845E8D0EBECB37B62F8BE89AC461F3EE5C717CFB1918A8B280F29EC27303D95",
+   "bytes": 72187904
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-old.sqlite",
+   "sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+   "bytes": 59408384
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-set-diff.json",
+   "sha256": "7E86B53EC0939B0B25B6A6D7DEAB659F5DCB1769458344D71FB73DF6F0259940",
+   "bytes": 112467
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Aqueduct_05.json",
+   "sha256": "3F942F83279429F4A307B2C385E975F8E78D40B99234419ABF155AA9633B8ED4",
+   "bytes": 185625
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_01.json",
+   "sha256": "181BAD43BBE9C9D7E294AC91227EBA5EBC0E67A43F30013F3B1B788C1C9DB168",
+   "bytes": 988989
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_01_boss.json",
+   "sha256": "66A208473B6A6AD03B6B037FE8CBFFE4C1AA038232CB35789227B4FFA20E6C72",
+   "bytes": 1037477
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_02.json",
+   "sha256": "CB56AEC0963622BF4772F02C77C4B166C0D1EA2371F8D7781840C883E94E6647",
+   "bytes": 1863497
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_03.json",
+   "sha256": "1AF223559302955DCA4EB084A2739E96C708AE185214A183582571DC2C807D6E",
+   "bytes": 189280
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_04.json",
+   "sha256": "95E7651FF12B26E5CB1D5CCE3814585F2645EB7007EF7C53C166BD4CD9B46A81",
+   "bytes": 592030
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_05.json",
+   "sha256": "4EB9FCA6EED0F9472B15DA36C86B91889955B7959C21013F655AD20231E5C3C6",
+   "bytes": 516776
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_06.json",
+   "sha256": "F05C9207C54C61D8E474A3984CF830CC132B213B01BE97564220B58D9CE2B6FE",
+   "bytes": 77494
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Armada.json",
+   "sha256": "533042BD2F652956DD289BFC6240FF21642CEDC48BDCC6D128E0A0B92DC6542A",
+   "bytes": 3568974
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_01.json",
+   "sha256": "3C5E64C64750C376A22098121622044C442FC862E36D20424FF73630B3153D24",
+   "bytes": 215817
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_02.json",
+   "sha256": "12E7BE9BCCA985948C10747A71390386A34D29C378631B6DCBB945B32C28BE94",
+   "bytes": 631516
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_03.json",
+   "sha256": "68DF463A2E23EE08074ADAFEA5D40F16F133397E78A70CFDF4BB1C8B377FE2E5",
+   "bytes": 342595
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_04.json",
+   "sha256": "F0DF5E61CE82462827C723C6422DC7936B4902A53AFA391CF362220135C3F755",
+   "bytes": 423568
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_05.json",
+   "sha256": "0F593EDCB0930269ADA4E079C01F9C8450B3F6FDD2C5C9110FEB0D31A9F27D81",
+   "bytes": 811871
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_06.json",
+   "sha256": "8FA92332421C997FC90A030B07E011B53C5C637E944106D8BDB9FCE04AC2F0BB",
+   "bytes": 551309
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_07.json",
+   "sha256": "6AD2CFD51DBD9C2FB854A9E976DB730E0E28CE608E0FD30E96E66C60723A7FCE",
+   "bytes": 304472
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_08.json",
+   "sha256": "5C92B78E4BD3DA10F653F4424A7EBAF02167AF4846BC1251E6D75F4155AF2F97",
+   "bytes": 736522
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_09.json",
+   "sha256": "5C57D6F48B8526263A045A462C32F422043997262093A0F8CCA68FBCAC56E303",
+   "bytes": 281864
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_10.json",
+   "sha256": "5A57F79BF3B4DEC27B5B9C54807429C70ADA714F501CBFDE922BF394B222E513",
+   "bytes": 626839
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_11.json",
+   "sha256": "C8EA64B91EB8ABA7D6564415F64ED973D66E1C5BCA2503A3CCC797B6580A8070",
+   "bytes": 1223919
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_12.json",
+   "sha256": "41A712576CD196855D85C19B7363F46E6B6A1995C477B76F8DFB3AB360CA3473",
+   "bytes": 422645
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Cave_Sub.json",
+   "sha256": "231C809560AF9F71E494F0128B7AB2250F8FC4B23A66E6197CADF1C4F49ED97C",
+   "bytes": 234935
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_01.json",
+   "sha256": "B2A1F5D1E2C0AD7CA38957C5300847F4E0CF7C0280C810D5611C712E9AFC9D92",
+   "bytes": 406850
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_01b.json",
+   "sha256": "AC93659B38182BB94D8C4F6F2F3910763FD69C618EA616BA69E0AA2C2299D0EC",
+   "bytes": 123042
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_02.json",
+   "sha256": "15FE44512337FE30FAAC59B07CDD7DC2A0A38AAED4C07A3E455A182DE219E2D9",
+   "bytes": 1674553
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_03.json",
+   "sha256": "030692B2F28E0BE56C6CEDFEDAB81B69EC006F81C836FB71419920701C7EA8A0",
+   "bytes": 1087408
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_04.json",
+   "sha256": "0991388677682DFAA5E76426B7CB9A736E61AF4E1B1E30D6CFEAE02A82BDF81A",
+   "bytes": 1161702
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_05.json",
+   "sha256": "FC5BCF6AE5F650D76A64599741ECA97B7AE1C788EC6B7661C001162F06201CE6",
+   "bytes": 1166804
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_06.json",
+   "sha256": "031555766D456FACD50275FD06FC2AC8973BD7CE827EAB2CCAF59200E1545A84",
+   "bytes": 1744738
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_07.json",
+   "sha256": "858EAD3F94E3B57ECEEF01E200AFDD186B665D7D854EF73332038D5B79DE8EA6",
+   "bytes": 1891799
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_08.json",
+   "sha256": "AAF260B447376229D48A40C7EFF2C786B6FDE66DFFC0149041815A0DE5F8933D",
+   "bytes": 612398
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_08b.json",
+   "sha256": "BEB64576130CB7A2360FC72A63B705278A28C3CB13AC2AF5D6F270376AEC9DEE",
+   "bytes": 2658
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_09.json",
+   "sha256": "9208545B878503EF0D9F5A3A0E109E4010684E653B43425F0F0F5DA3470F8AE5",
+   "bytes": 306984
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_10.json",
+   "sha256": "52FE4F29D0E19FFB2BD0DAC1F8865B6FD8EDE6F3907AB142C8FC3FA8F59FF309",
+   "bytes": 1754923
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_11.json",
+   "sha256": "0FFC4E0C6101F9F21580EC8C6C28EBD7D72DE4675EB100C004C78CF20ABAA58C",
+   "bytes": 217482
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_12.json",
+   "sha256": "99043B263C25F1A95EE53D1F67CC9B751806AA4732ABF37B4A7478FF816A6DD6",
+   "bytes": 1936486
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_13.json",
+   "sha256": "BDE61B91412D39EF57A2E53C7331BF7027DA4E9C2ACD11E749A2555C6AE2D0E3",
+   "bytes": 966952
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_14.json",
+   "sha256": "ECF1BA40A8B4DD416BBD67695A791856A192956FEF14DB4A30D100C61D1FB740",
+   "bytes": 174467
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_15.json",
+   "sha256": "4D2B1AED1A833921136D3CC92A99B3E5C8485648D099706F1B0A3C9130F4CB32",
+   "bytes": 33430
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Fort_Sub.json",
+   "sha256": "CEE14AD6755AA1D3867EC5D03DC8B65962A7C9F97D084CB201C30B065BAB4594",
+   "bytes": 4742
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_House.json",
+   "sha256": "BD530DA7596893ED50B360E4C2885AC4712548BBF36A3DD31A64FD15E1629F31",
+   "bytes": 147455
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island.json",
+   "sha256": "7ABA182B53D84959BF8E982C547EE2058A80408889B9ECA9DFC481ADDB0DEACC",
+   "bytes": 1955243
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Basement.json",
+   "sha256": "5114F145ACB86E3F54CA9F0279DA640A37ED59D5C16497F7042C5F378C090E3D",
+   "bytes": 255765
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Basement_03.json",
+   "sha256": "12C9CD61B61BEFBC642224A1041E526C521AE68FBA91C0D80A867039FAEBADA2",
+   "bytes": 474810
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Basement_boss.json",
+   "sha256": "146AB8A9E4D56CE71067DD7B44BD593D7B65496B8D14F6354857FA67F9C288CB",
+   "bytes": 920154
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Clam.json",
+   "sha256": "4E4913FAC265C38950B0EC59FD2A69DDEA851C04542D1C1EB51BE5FC51A51BFB",
+   "bytes": 1531247
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Lab.json",
+   "sha256": "315B6A1BF179177F6A250DB39D99A7E32198079D6FA02A473E60812346844B63",
+   "bytes": 2226
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Pillars.json",
+   "sha256": "0BD969949C37B5A5FA206E358DB834691E46EE9C51B1CDF9F3CFE3EFE8152199",
+   "bytes": 995898
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Tavern.json",
+   "sha256": "C0E2E02097447C98B49479B000F3A7BA79C8C7E8EF60007869763F247FA8221B",
+   "bytes": 499905
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Tavern_Interior.json",
+   "sha256": "4C947D77255D891B8B23D4EE4ED4FB52D084FF03E4CDC04179ACEFED0B010045",
+   "bytes": 253613
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Test.json",
+   "sha256": "7750CB6DF8B71321DBE0CA6731289F2812B039C93DD6EF742C905E66BB0EA5CD",
+   "bytes": 2208923
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Island_Twins.json",
+   "sha256": "2CDEB05EFD8D9326A31C78109C9252A28E193FE5B7F577DD43A6E04D7D845298",
+   "bytes": 2105482
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Mansion.json",
+   "sha256": "4BAC34DE3013E1BFDC4DD2C21087BAF8DF91411EEBB4FEEE391D404578E501FB",
+   "bytes": 982247
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Mansion_Basement.json",
+   "sha256": "90522482F97677179BA58658C1E5AB1F88BCA55548B1233AB61175521B874B9D",
+   "bytes": 81099
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Mansion_Interior.json",
+   "sha256": "653A8CF9CD4F3B137EA43C5FC94BDE66AEB892F79EC2C268DE3DFBB725C241F5",
+   "bytes": 280955
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Mansion_Interior_top.json",
+   "sha256": "24055BC4352C52AC4C9C88BB72C16EA0A902DB2AF0EB95999133CF5D674559B5",
+   "bytes": 154742
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Open_Sea.json",
+   "sha256": "68F4C9C00A59AB7DA9C4429151A7D27C580357111BCD69C6C517222F5A691D7B",
+   "bytes": 374970
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Pirate_Intro.json",
+   "sha256": "02B1278C245689CE5652D2B731907ED09E2C5D5DD2206F59798321C868E0DF5F",
+   "bytes": 68733
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Raft.json",
+   "sha256": "6BD668B0F15A1670DCFB53BB52D00CBCEEDF9A81B07F2AAD59E502B3683DF43D",
+   "bytes": 712325
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_01.json",
+   "sha256": "F4C0FB8EB9B7ACEA0769CAF692CBF85448B166A979ED339EE802C567F1B0E407",
+   "bytes": 442493
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_02.json",
+   "sha256": "81185614F70699A349FFF70D25A82E8EDC5E75DC645544BA4D2FB742492B2DAE",
+   "bytes": 420340
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_03.json",
+   "sha256": "65AAB7F87EDF61DA86A40E7C9C8D425597C74A07FC6102F96A2654B425722FA2",
+   "bytes": 402021
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_04.json",
+   "sha256": "B1BD3AF9817EBA24F1D3873AE208BD05621C45B3105B6CF3E7C9FB306D87315C",
+   "bytes": 506086
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_05.json",
+   "sha256": "2536513313BC23F3BF7DD6D6DCAD43FEA9B6F95611BAD2B8E04B751F04817FB8",
+   "bytes": 64429
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_06.json",
+   "sha256": "330733C549B7389293777575983BCCCC6A8DF6ED5ECF45A4F177DBE31386309E",
+   "bytes": 932646
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_07.json",
+   "sha256": "C05B7610B81B35A283BCE512173D2990674DF6ECF42B4F69B7F293FEFB1C6ADD",
+   "bytes": 6629
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_08.json",
+   "sha256": "FF99D075AB9EE706E69C7F30E385DD093B51DE0714DE2AFA94D0DDC3262FBB90",
+   "bytes": 1040631
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_09.json",
+   "sha256": "963604202A556E2E9720DF5F0052610E7A6829C240B7C43C25A432E544151C99",
+   "bytes": 124756
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Ship_Escape.json",
+   "sha256": "A3298FEDEDF26151C76C980E5F7666190C34B1B5F1FFA23C2B0964A079D0AF22",
+   "bytes": 18112
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Shop.json",
+   "sha256": "9EDF3814EBBD8D128A52E917CC9E929091EF10FBCC64739FF2E67AE8033E7950",
+   "bytes": 31711
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Submersible.json",
+   "sha256": "F1695D67B80A71459A99A724595F4A072AA69D54E22A5EFE14EE35B73B74701A",
+   "bytes": 287640
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Treasure_Island.json",
+   "sha256": "3FFCF39205FEC3B3BFD6C624AA85A0295FBA0EF4C97D183715E9CA535B7D4D91",
+   "bytes": 1059528
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Belltown.json",
+   "sha256": "4AA4034A498660E46B2553E65EA5A159290176C2A125617067105EB2EB5C1796",
+   "bytes": 711446
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Cinematic_Submarine_travel.json",
+   "sha256": "D6EC5710E07BE0AFDB67A29A81CD3F0582FEC11B048BF145999652A8529E6D86",
+   "bytes": 1566
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Shadow_23.json",
+   "sha256": "848CED103A8866292CE03B34A2FFF7208F5D281BCAC7724C564CD796C27F5C62",
+   "bytes": 72519
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\summary.json",
+   "sha256": "E4A1BAE967641953EDEC6506CE511145D07FF33432B4C5573F6985610BD91B37",
+   "bytes": 7490
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-field-io.json",
+   "sha256": "D7B6B4C9EECAC9D3493D8FC4B36B56AE5F9186C95AF8D9365627CDC7D806BC48",
+   "bytes": 88207
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-scenes.json",
+   "sha256": "87759C05A56783B634CFC25375EBC03C7DFD27109C3EB65F61AC4B9021A7CD50",
+   "bytes": 1381
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-transitions-stats.json",
+   "sha256": "632004C9A89CBEA014D5B2A4B2459839AA79192C7C0B10C488C6CC8882C603F7",
+   "bytes": 1117
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\table-stats.json",
+   "sha256": "F6A6C2A1CFF0AA6A4884F2FE9FBB5A4003A693855982BFF743A048FB7BC72B51",
+   "bytes": 974
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\transition-edges-new.csv",
+   "sha256": "337F660ACC3FA1A4FA0B9285A139DAB58226D543CBD977C99E7A9D1FBC3D1C33",
+   "bytes": 227265
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\transition-edges-old.csv",
+   "sha256": "939D4B58E4265A2E6796DE20EEAF196F7CA7095B707411EC93C41EFFF1AF0A9B",
+   "bytes": 192985
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-aqueduct05-8814.json",
+   "sha256": "0FD80E3C5F9F7FE2F51E96D0E797CE3002B31A1CF4D5DDB1B3AD6DB6C752A853",
+   "bytes": 1443
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-aqueduct05-gos.json",
+   "sha256": "CFDEF6250ECCF313B7257BA48EF4386C4F899577332CB5CBA3B1044898349A91",
+   "bytes": 1053
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay01-special.json",
+   "sha256": "6AF449E54047D5B18754A0136BE6052FB61D345F09ED80BE6012C9606B37B940",
+   "bytes": 8978
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay01-travel-fsms.json",
+   "sha256": "6FA288D80512248171EAB96267646F5DCB8875CAF584284DDC147CCB9D6BAD10",
+   "bytes": 453567
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay04-coords.json",
+   "sha256": "B2F688B02443BBCF95FC73D266536E7DABD670B5FDFE14EF5ACDCB07FD30970A",
+   "bytes": 91078
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay04-left1-components.json",
+   "sha256": "4D4DD02BB6804DF2E9BF01FC2A88C44F93C2F7D93E27C5ABB2100515448F3A47",
+   "bytes": 1723
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay04-left1-wall.json",
+   "sha256": "E5EE9DA10DE907669623A991A20EC1B6FF10C4201F677490FE3D9F84FC5EA47C",
+   "bytes": 1929
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay05-exit.json",
+   "sha256": "4B3C18818A1C874EC84F4AC3B517C93E606DBFA3A7AB7AFDB42F5DB3C7488537",
+   "bytes": 2710
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-baysub-3799.json",
+   "sha256": "9FB01CD4B87928AC25AFB4F29A2D60C4D930192B575B26C51B433EAFCC6F3C08",
+   "bytes": 82591
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-belltown-bayflag-10006.json",
+   "sha256": "76ED47590B535F694AF4E1AB88C89AAD8D56477F0EEACF8BF7295D95BF8594B8",
+   "bytes": 26747
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-cinematic-sub-26.json",
+   "sha256": "336A54C30F5C3139964D3C1141C9707C9B2007D5242A0D95B055BB0970C6B6A5",
+   "bytes": 1164
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-greymoor08-caravan-loader.json",
+   "sha256": "F2C7984CEDE04C88BD4C94D374F781E0E0E3F64A5C8A4C1C52FADAE19937EA3C",
+   "bytes": 660
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-shadow23-1555.json",
+   "sha256": "9ECFAB4719937B6D013B0189C72230850CFD4CB02B335FBA2647DB27B150CDF8",
+   "bytes": 1424
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-shadow23-courier-1401.json",
+   "sha256": "ABFDF68DF934771CCEA28158F1CF948FE22F76E0CA998C8BAA0F432B924DC91E",
+   "bytes": 8239
+  },
+  {
+   "path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-shadow23-gos.json",
+   "sha256": "B36CE8A899204E089AA0F4D18AFE9EBB8908DA1C485F55DE6500DAA366339BE3",
+   "bytes": 1242
+  }
+ ],
+ "commands": [
+  {
+   "utc": "2026-12-11T16:15:31Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\identity.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\identity-run.log"
+  },
+  {
+   "utc": "2026-12-11T15:55:37Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "--build-index",
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-old.sqlite",
+    "--game-path",
+    "E:\\projects\\SilkConnect\\test-runtime\\Host"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-index-old.log"
+  },
+  {
+   "utc": "2026-12-11T15:55:40Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "--build-index",
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-new.sqlite",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-index-new.log"
+  },
+  {
+   "utc": "2026-12-11T15:56:59Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan_edges.py",
+    "--raw",
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f",
+    "--old-game",
+    "E:\\projects\\SilkConnect\\test-runtime\\Host",
+    "--new-game",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "--hashes",
+    "--edges",
+    "--diff"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-edges.log"
+  },
+  {
+   "utc": "2026-12-11T16:06:30Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan_special.py",
+    "--raw",
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f",
+    "--game",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "--scenes-file",
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-scenes.json",
+    "--name-source",
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-new.sqlite",
+    "--playerdata",
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-new.json",
+    "--out-dir",
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special",
+    "--workers",
+    "2"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-special-rerun3.log"
+  },
+  {
+   "utc": "2026-12-11T16:11:06Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan_additive.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan-additive.log"
+  },
+  {
+   "utc": "2026-12-11T16:16:24Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions-run.log"
+  },
+  {
+   "utc": "2026-12-11T16:26:26Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\read_playerset_version.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerset-version.log"
+  },
+  {
+   "utc": "2026-12-11T16:33:54Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build_special_transitions.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-special-transitions.log"
+  },
+  {
+   "utc": "2026-12-11T16:16:33Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\diff_scene_sets.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\diff-scene-sets.log"
+  },
+  {
+   "utc": "2026-12-11T15:57:39Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "scripts/Read-GameIL.ps1",
+    "-Type",
+    "PlayerData",
+    "-Fields",
+    "-Json",
+    "-GamePath",
+    "E:\\projects\\SilkConnect\\test-runtime\\Host"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-old.json"
+  },
+  {
+   "utc": "2026-12-11T15:57:44Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "scripts/Read-GameIL.ps1",
+    "-Type",
+    "PlayerData",
+    "-Fields",
+    "-Json",
+    "-GamePath",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-new.json"
+  },
+  {
+   "utc": "2026-12-11T16:00:21Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "scripts/Read-GameIL.ps1",
+    "-FieldRefs",
+    "BelltownCouriersOpenedBay",
+    "-GamePath",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "-Limit",
+    "2000",
+    "-Json"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BelltownCouriersOpenedBay.json"
+  },
+  {
+   "utc": "2026-12-11T16:00:25Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "scripts/Read-GameIL.ps1",
+    "-FieldRefs",
+    "bayIntroSequenceCompleted",
+    "-GamePath",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "-Limit",
+    "2000",
+    "-Json"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-bayIntroSequenceCompleted.json"
+  },
+  {
+   "utc": "2026-12-11T16:00:29Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "scripts/Read-GameIL.ps1",
+    "-FieldRefs",
+    "UnlockedBaySubmersible",
+    "-GamePath",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "-Limit",
+    "2000",
+    "-Json"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-UnlockedBaySubmersible.json"
+  },
+  {
+   "utc": "2026-12-11T16:00:33Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "scripts/Read-GameIL.ps1",
+    "-FieldRefs",
+    "BaySubmersibleLocation",
+    "-GamePath",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "-Limit",
+    "2000",
+    "-Json"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BaySubmersibleLocation.json"
+  },
+  {
+   "utc": "2026-12-11T16:00:37Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "scripts/Read-GameIL.ps1",
+    "-FieldRefs",
+    "BayBoatbugTargetScene",
+    "-GamePath",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "-Limit",
+    "2000",
+    "-Json"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BayBoatbugTargetScene.json"
+  },
+  {
+   "utc": "2026-12-11T16:00:41Z",
+   "executable": "powershell",
+   "arguments": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "scripts/Read-GameIL.ps1",
+    "-FieldRefs",
+    "BaySubEnteredFromScene",
+    "-GamePath",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong",
+    "-Limit",
+    "2000",
+    "-Json"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\fieldrefs-BaySubEnteredFromScene.json"
+  },
+  {
+   "utc": "2026-12-11T15:58:03Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Aqueduct_05",
+    "--object-id",
+    "8814",
+    "--typetree",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-aqueduct05-8814.json"
+  },
+  {
+   "utc": "2026-12-11T15:58:05Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Shadow_23",
+    "--object-id",
+    "1555",
+    "--typetree",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-shadow23-1555.json"
+  },
+  {
+   "utc": "2026-12-11T16:07:06Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_04",
+    "--object-id",
+    "10976",
+    "--object-id",
+    "200",
+    "--typetree",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay04-left1-wall.json"
+  },
+  {
+   "utc": "2026-12-11T16:07:43Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_05",
+    "--object-id",
+    "12216",
+    "--object-id",
+    "12220",
+    "--object-id",
+    "12223",
+    "--object-id",
+    "12222",
+    "--typetree",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay05-exit.json"
+  },
+  {
+   "utc": "2026-12-11T16:01:17Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_01",
+    "--object-id",
+    "19576",
+    "--object-id",
+    "17632",
+    "--object-id",
+    "18791",
+    "--typetree",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay01-special.json"
+  },
+  {
+   "utc": "2026-12-11T16:05:23Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Cinematic_Submarine_travel",
+    "--object-id",
+    "26",
+    "--typetree",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-cinematic-sub-26.json"
+  },
+  {
+   "utc": "2026-12-11T16:05:25Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Bay_Submersible",
+    "--object-id",
+    "3799",
+    "--typetree",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-baysub-3799.json"
+  },
+  {
+   "utc": "2026-12-11T16:10:25Z",
+   "executable": "python",
+   "arguments": [
+    "scripts/silksong_assets.py",
+    "Greymoor_08",
+    "--object-id",
+    "8025",
+    "--typetree",
+    "--game-path",
+    "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-greymoor08-caravan-loader.json"
+  },
+  {
+   "utc": "2026-12-11T16:15:41Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build_tables.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-tables.log"
+  },
+  {
+   "utc": "2026-12-11T16:34:17Z",
+   "executable": "python",
+   "arguments": [
+    "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build_result.py"
+   ],
+   "exit_code": 0,
+   "raw_output_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-result.log"
+  }
+ ],
+ "coverage": {
+  "scope": "new-version non-empty TransitionPoint edges: target entry resolution (1660); old-version rows (1506), new rooms (662) and special-entry typetree scenes (75) are reported as separate scopes in report.md",
+  "enumeration_method": "Both per-version SQLite indices built locally from scenes_scenes_scenes bundles; every TransitionPoint row enumerated; target entry resolved against the target build's scripts table and GameObject names; special entries read from typetree/FSM for 72 new scenes + Aqueduct_05/Shadow_23/Belltown.",
+  "candidates_discovered": 1660,
+  "processed": 1610,
+  "failed": 50,
+  "deferred": 0,
+  "records_emitted": 3978,
+  "complete": false,
+  "failures": [
+   {
+    "edge_id": "10b:new:0032",
+    "reason": "entry_empty",
+    "target_scene": "Abyss_Cocoon",
+    "target_entry": ""
+   },
+   {
+    "edge_id": "10b:new:0276",
+    "reason": "entry_missing",
+    "target_scene": "Bay_Fort_01",
+    "target_entry": "right2"
+   },
+   {
+    "edge_id": "10b:new:0312",
+    "reason": "target_scene_missing",
+    "target_scene": "Bay_Island_Basement_02",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0424",
+    "reason": "target_scene_missing",
+    "target_scene": "Belltown_Room_Fisher",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0461",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "door_centipedeExit"
+   },
+   {
+    "edge_id": "10b:new:0685",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0940",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0947",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right"
+   },
+   {
+    "edge_id": "10b:new:0948",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0957",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0958",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0959",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0960",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0961",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "top1"
+   },
+   {
+    "edge_id": "10b:new:0962",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0963",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0964",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0965",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0966",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0967",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0968",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0969",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "top1"
+   },
+   {
+    "edge_id": "10b:new:0970",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0971",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0972",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0973",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0974",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0975",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0976",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0977",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "top1"
+   },
+   {
+    "edge_id": "10b:new:0978",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0979",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0980",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0981",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0982",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0983",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0984",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "top1"
+   },
+   {
+    "edge_id": "10b:new:0985",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "bot1"
+   },
+   {
+    "edge_id": "10b:new:0986",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left2"
+   },
+   {
+    "edge_id": "10b:new:0987",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0988",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0991",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0992",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right3"
+   },
+   {
+    "edge_id": "10b:new:0993",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0994",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:0995",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:0996",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   },
+   {
+    "edge_id": "10b:new:1104",
+    "reason": "target_scene_missing",
+    "target_scene": "Cog_11_Destroyed",
+    "target_entry": "left1"
+   },
+   {
+    "edge_id": "10b:new:1274",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "door2"
+   },
+   {
+    "edge_id": "10b:new:1306",
+    "reason": "target_scene_missing",
+    "target_scene": "[dynamic]",
+    "target_entry": "right1"
+   }
+  ],
+  "limits": [
+   "新版 1660 条非空目标边中 50 条未解析：45 条目标为 [dynamic]，3 条目标场景 bundle 不存在（Belltown_Room_Fisher、Cog_11_Destroyed、Bay_Island_Basement_02），1 条目标入口缺失（Bay_Fort_01/right2），1 条入口为空（Abyss_Cocoon）。",
+   "旧版 1440 条非空目标边中 48 条未解析：47 条目标场景缺失（含 [dynamic]），1 条入口为空。",
+   "除 75 个候选场景外，其余场景的特殊入口只有索引脚本/FSM 名称计数，未逐场景读 typetree 字段。",
+   "FSM action 参数池中 type 12/39/42 等（enum/array/变量引用）未完全解码；涉及这些参数的门控条件按 unknown 处理（10b:u0012）。",
+   "rooms.csv 的 title 使用规范场景名，未解析本地化区域标题；area 由场景名前缀推导。",
+   "共享 --build-index 对单个对象的 typetree 解析失败静默跳过且不计数；本轮无法给出索引内解析失败条数，索引只用于候选发现，关键结论均回到 typetree/FSM 复核。",
+   "globalgamemanagers 的 PlayerSettings typetree 读取在两版均因 4 字节长度差异失败；版本字符串改由同一 PlayerSettings 对象 raw bytes 提取，旧版对照得到已知的 1.0.30000。",
+   "所有 TransitionPoint 自身的序列化字段无条件；逐边剧情/能力/战斗门控未静态证明，按 unknown 记录。",
+   "590 个同名旧 bundle 哈希全部变化，bundle 哈希不能单独用于定位旧房间改动；改用 TransitionPoint/组件/FSM 集合差分。",
+   "records_emitted=3978 为 transitions.csv（3274 行，含旧版基线）、rooms.csv（662 行）与 special-transitions.csv（42 行）合计，不等于候选数。"
+  ],
+  "excluded_scopes": [
+   "运行时不执行；所有 runtime_cases 为 not_run。",
+   "生产源码、存档、插件、共享脚本未修改。",
+   "联机访问/重连位置不扩展，按约定引用任务 A（10a-version-hooks）。"
+  ],
+  "special_entry_edges": {
+   "scope": "special entry edges (FSM/cutscene, boat shop, submersible, additive scene)",
+   "enumeration_method": "reused special/<Scene>.json FSM action params, tt-bay01-special.json travelLocations, additive-loaders-new.json and the new-version scene index; no index rebuild or typetree re-run",
+   "candidates_discovered": 42,
+   "processed": 17,
+   "failed": 25,
+   "deferred": 0,
+   "records_emitted": 42,
+   "complete": false,
+   "dynamic_edge_ids": [
+    "10b:se:0008",
+    "10b:se:0009",
+    "10b:se:0018",
+    "10b:se:0019",
+    "10b:se:0020",
+    "10b:se:0021",
+    "10b:se:0022",
+    "10b:se:0023",
+    "10b:se:0024",
+    "10b:se:0025",
+    "10b:se:0026",
+    "10b:se:0027",
+    "10b:se:0028",
+    "10b:se:0029",
+    "10b:se:0030",
+    "10b:se:0031",
+    "10b:se:0032",
+    "10b:se:0033",
+    "10b:se:0034",
+    "10b:se:0035",
+    "10b:se:0036",
+    "10b:se:0037",
+    "10b:se:0038",
+    "10b:se:0039",
+    "10b:se:0040"
+   ],
+   "notes": [
+    "17 static edges: 6 literal FSM cutscene edges, 8 boat-shop targets, 2 additive-scene loaders, 1 submersible-to-cinematic edge.",
+    "25 [dynamic]/unresolved edges: 23 empty BeginSceneTransition actions (13 Bay Boatbug/Boat, 10 Crest Get Shrine memory) plus submersible final destination and StagTravel node.",
+    "Excluded non-transition/duplicate actions: SetHeroSceneTransitionBlock=35, OpenBaySubTravelMap=1, StartPreloadingScene=7."
+   ]
+  }
+ },
+ "items": [
+  {
+   "stable_id": "dlc:entrance:aqueduct05",
+   "title": "Aqueduct_05 right1 -> Bay_05 left1",
+   "status": "observed",
+   "facts": {
+    "edge_id": "10b:new:0083",
+    "source_path_id": "8814",
+    "target_entry": "Bay_05/left1",
+    "is_door": false,
+    "reverse_edge": "10b:new:0179",
+    "gate_conditions": "none serialized on TransitionPoint"
+   },
+   "evidence_ids": [
+    "10b:e0010",
+    "10b:e0006"
+   ],
+   "unknown_ids": [
+    "10b:u0001"
+   ]
+  },
+  {
+   "stable_id": "dlc:entrance:shadow23",
+   "title": "Shadow_23 right1 -> Bay_04 left1",
+   "status": "observed",
+   "facts": {
+    "edge_id": "10b:new:1348",
+    "source_path_id": "1555",
+    "target_entry": "Bay_04/left1",
+    "is_door": false,
+    "reverse_edge": "10b:new:0177",
+    "return_gate": "BayReturnOnewayWall (One Way Wall break)"
+   },
+   "evidence_ids": [
+    "10b:e0011",
+    "10b:e0013"
+   ],
+   "unknown_ids": [
+    "10b:u0001",
+    "10b:u0002"
+   ]
+  },
+  {
+   "stable_id": "dlc:route:shadow-to-aqueduct",
+   "title": "DLC 入口到另一出口的步行路线",
+   "status": "derived",
+   "facts": {
+    "route": [
+     "Shadow_23/right1",
+     "Bay_04/left1",
+     "Bay_04/right1",
+     "Bay_03/left1",
+     "Bay_03/right1",
+     "Bay_01/left1",
+     "Bay_01/top1",
+     "Bay_02/bot1",
+     "Bay_02/top1",
+     "Bay_05/bot1",
+     "Bay_05/left1",
+     "Aqueduct_05/right1"
+    ],
+    "edge_ids": [
+     "10b:new:1348",
+     "10b:new:0178",
+     "10b:new:0175",
+     "10b:new:0157",
+     "10b:new:0168",
+     "10b:new:0179"
+    ]
+   },
+   "evidence_ids": [
+    "10b:e0026",
+    "10b:e0012"
+   ],
+   "unknown_ids": [
+    "10b:u0001"
+   ]
+  },
+  {
+   "stable_id": "dlc:intro:sequence",
+   "title": "DLC 开场链：Bay_02 Present -> Bay_Pirate_Intro -> Bay_House",
+   "status": "observed",
+   "facts": {
+    "trigger_fsm": "Bay_02 Present/Sequence Control (24446)",
+    "cutscene_scene": "Bay_Pirate_Intro",
+    "entry_gate": "door_wakeTiedUp",
+    "next_transition": "Bay_Pirate_Intro Cutscene Group (4156) -> Bay_House door_wakeOnGround",
+    "completion_marker": "bayIntroSequenceCompleted=1 written in Bay_House door_wakeOnGround"
+   },
+   "evidence_ids": [
+    "10b:e0015",
+    "10b:e0016",
+    "10b:e0017"
+   ],
+   "unknown_ids": [
+    "10b:u0006"
+   ]
+  },
+  {
+   "stable_id": "dlc:travel:submersible",
+   "title": "Bay 潜水器快速旅行与过场",
+   "status": "observed",
+   "facts": {
+    "unlock": "UnlockedBaySubmersible=1 set in Bay_Submersible Machine/Sub Map 'Ensure Unlocked'",
+    "location_field": "BaySubmersibleLocation",
+    "entered_from": "BaySubEnteredFromScene",
+    "cinematic": "Cinematic_Submarine_travel StagTravel (achievementKey BAY_GET_SUB)",
+    "respawn": "Bay_Armada/Death Respawn Marker Sub"
+   },
+   "evidence_ids": [
+    "10b:e0018",
+    "10b:e0019",
+    "10b:e0022",
+    "10b:e0033",
+    "10b:e0040"
+   ],
+   "unknown_ids": [
+    "10b:u0009"
+   ]
+  },
+  {
+   "stable_id": "dlc:travel:boatbug",
+   "title": "Bay Boatbug Shop 船只快速旅行",
+   "status": "observed",
+   "facts": {
+    "component": "Bay_01/Bay Boatbug Shop (18791)",
+    "target_field": "BayBoatbugTargetScene written by OnPurchasedItem",
+    "destinations": [
+     "Bay_Island_Twins",
+     "Bay_Island_Clam",
+     "Bay_Island_Tavern",
+     "Bay_Island_Test",
+     "Bay_Raft",
+     "Bay_Island"
+    ]
+   },
+   "evidence_ids": [
+    "10b:e0020",
+    "10b:e0022",
+    "10b:e0034",
+    "10b:e0040"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "dlc:gate:courier",
+   "title": "Belltown 信使相关 Bay 标记",
+   "status": "observed",
+   "facts": {
+    "field_writes": [
+     "BelltownCouriersOpenedBay=1",
+     "BelltownCouriersBayQuestAvailableDlg=1"
+    ],
+    "field_reads": [
+     "bayIntroSequenceCompleted"
+    ],
+    "cil_direct_refs": 0
+   },
+   "evidence_ids": [
+    "10b:e0014",
+    "10b:e0022"
+   ],
+   "unknown_ids": [
+    "10b:u0008"
+   ]
+  },
+  {
+   "stable_id": "graph:additive:caravan",
+   "title": "Room_Caravan_Interior -> Greymoor_08 附加场景入口",
+   "status": "observed",
+   "facts": {
+    "edge_id": "10b:new:1273",
+    "additive_scene": "Greymoor_08_caravan",
+    "entry_path_id": "1927",
+    "loader_path_id": "8025",
+    "condition": "CaravanTroupeLocation==1"
+   },
+   "evidence_ids": [
+    "10b:e0023"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "graph:additive:bay",
+   "title": "Bay 附加场景/Boss 加载关系",
+   "status": "observed",
+   "facts": {
+    "Bay_01": "invasion loader -> Bay_01_boss",
+    "Bay_Island_Basement": "Boss Scene Loader -> Bay_Island_Basement_boss"
+   },
+   "evidence_ids": [
+    "10b:e0021",
+    "10b:e0040"
+   ],
+   "unknown_ids": []
+  },
+  {
+   "stable_id": "graph:unresolved",
+   "title": "未配对的边与缺失场景",
+   "status": "unknown",
+   "facts": {
+    "entry_missing": "Bay_Fort_08b->Bay_Fort_01/right2",
+    "missing_scenes": [
+     "Belltown_Room_Fisher",
+     "Cog_11_Destroyed",
+     "Bay_Island_Basement_02"
+    ],
+    "dynamic_targets": 45
+   },
+   "evidence_ids": [
+    "10b:e0024",
+    "10b:e0029"
+   ],
+   "unknown_ids": [
+    "10b:u0003",
+    "10b:u0004",
+    "10b:u0005"
+   ]
+  },
+  {
+   "stable_id": "special:fsm-cutscene",
+   "title": "FSM 字面量过场转场边",
+   "status": "observed",
+   "facts": {
+    "edges": [
+     "Bay_01/Bay Boatbug Game Pre->Bay_Open_Sea/door_startGame",
+     "Bay_02/Present->Bay_Pirate_Intro/door_wakeTiedUp",
+     "Bay_Open_Sea/Catching Game Control->Bay_01/door_gameEnd",
+     "Bay_Pirate_Intro/Cutscene Group->Bay_House/door_wakeOnGround",
+     "Bay_Ship_03/Bay Galleon Break Window->Bay_Ship_Escape/door_escape",
+     "Bay_Ship_Escape/door_escape->Bay_Treasure_Island/door_arrive"
+    ],
+    "table": "special-transitions.csv 10b:se:0001-0006"
+   },
+   "evidence_ids": [
+    "10b:e0032",
+    "10b:e0016",
+    "10b:e0017",
+    "10b:e0050"
+   ],
+   "unknown_ids": [
+    "10b:u0001",
+    "10b:u0006"
+   ]
+  },
+  {
+   "stable_id": "special:boat-shop",
+   "title": "Bay Boatbug Shop 船坞旅行目标",
+   "status": "observed",
+   "facts": {
+    "targets": [
+     "Bay_Island_Twins",
+     "Bay_Island_Clam",
+     "Bay_Island_Tavern",
+     "Bay_Island_Test",
+     "Bay_Raft",
+     "Bay_Island",
+     "Bay_Fort_01",
+     "Bay_Mansion"
+    ],
+    "conditions": [
+     "DiscoveredLocation_Reef/Raft/Blue/Fort/Mansion==true",
+     "Laboratory alt: pickedUpLightningBulb==false, DelayAltPurchase=1"
+    ],
+    "table": "special-transitions.csv 10b:se:0010-0017"
+   },
+   "evidence_ids": [
+    "10b:e0020",
+    "10b:e0022",
+    "10b:e0034",
+    "10b:e0040"
+   ],
+   "unknown_ids": [
+    "10b:u0013"
+   ]
+  },
+  {
+   "stable_id": "special:submersible-dynamic",
+   "title": "潜水器/StagTravel 动态目的地",
+   "status": "derived",
+   "facts": {
+    "static_edge": "Bay_Submersible/Machine->Cinematic_Submarine_travel",
+    "dynamic_final": "BaySubmersibleLocation/BaySubEnteredFromScene at runtime",
+    "cinematic_node": "Cinematic_Submarine_travel/StagTravel",
+    "table": "special-transitions.csv 10b:se:0007-0009"
+   },
+   "evidence_ids": [
+    "10b:e0018",
+    "10b:e0019",
+    "10b:e0033",
+    "10b:e0040"
+   ],
+   "unknown_ids": [
+    "10b:u0005",
+    "10b:u0013"
+   ]
+  },
+  {
+   "stable_id": "special:dynamic-targets",
+   "title": "空 BeginSceneTransition 的 [dynamic] 边",
+   "status": "unknown",
+   "facts": {
+    "count": 23,
+    "boat_shop_dynamic": 13,
+    "memory_dynamic": 10,
+    "plus_transport_dynamic": 2,
+    "policy": "sceneName 为空时保留 [dynamic]，不猜测目标"
+   },
+   "evidence_ids": [
+    "10b:e0033",
+    "10b:e0040"
+   ],
+   "unknown_ids": [
+    "10b:u0005"
+   ]
+  },
+  {
+   "stable_id": "special:exclusions",
+   "title": "未建边的非转场动作",
+   "status": "observed",
+   "facts": {
+    "SetHeroSceneTransitionBlock": 35,
+    "OpenBaySubTravelMap": 1,
+    "StartPreloadingScene": 7
+   },
+   "evidence_ids": [
+    "10b:e0035"
+   ],
+   "unknown_ids": []
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "10b:e0001",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\test-runtime\\Host\\Hollow Knight Silksong_Data\\StreamingAssets\\BuildMetadata.json",
+   "input_sha256": "CDFBBC693EF41225AF96F8C58570895D5DF634AA8F887D1E49187853BA3CE400",
+   "location": {
+    "build_metadata_revision": "30000",
+    "assembly_sha256": "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB",
+    "assembly_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+    "unity_version": "6000.0.50f1-uum-100966-branch1",
+    "bundle_count": 590,
+    "steam_build": "22479045"
+   },
+   "observation": "旧版 test-runtime/Host：revision=30000、Assembly-CSharp SHA-256=70713B...14BB、MVID=d16b7df8-...、Unity 6000.0.50f1-uum-100966-branch1、590 个场景 bundle；与 scripts/game-target.json 基线一致。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\identity.json"
+  },
+  {
+   "evidence_id": "10b:e0002",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\BuildMetadata.json",
+   "input_sha256": "562E0EB7D7DE6BA7E20F43DE9EF68CED98EF90CD991F4358ECEA1DFDA232C937",
+   "location": {
+    "build_metadata_revision": "33339",
+    "assembly_sha256": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
+    "assembly_mvid": "d09c5986-2b06-4ab7-ac78-73cb41c05fbd",
+    "unity_version": "6000.0.61f1",
+    "bundle_count": 662,
+    "steam_build": "27278562"
+   },
+   "observation": "新版 Steam 安装：revision=33339、Assembly-CSharp SHA-256=A6C208...F937、MVID=d09c5986-...、Unity 6000.0.61f1、662 个场景 bundle、appmanifest buildid=27278562。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\identity.json"
+  },
+  {
+   "evidence_id": "10b:e0031",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\globalgamemanagers",
+   "input_sha256": "707923032D936A8A561D404E7A434709960C6D282ED3E02A74E81BC9B78B6266",
+   "location": {
+    "object_type": "PlayerSettings",
+    "path_id": "1",
+    "byte_size": 804,
+    "raw_sha256": "063A50FB57294F78159DE66839DB5FA7792208605CEC6712B8261CCE72E3E728",
+    "version_string": [
+     {
+      "offset": 636,
+      "text": "1.1.33339"
+     }
+    ],
+    "old_control": {
+     "path_id": "1",
+     "version_string": [
+      {
+       "offset": 628,
+       "text": "1.0.30000"
+      }
+     ],
+     "raw_sha256": "CEAC79AF5236FB02086CD42495913FD13B43E8CADCCE82F7DB250B840E44BB77"
+    },
+    "typetree_error": "ValueError: Expected to read 804 bytes, but only read 800 bytes"
+   },
+   "observation": "独立复测 PlayerSettings.bundleVersion：新版 globalgamemanagers 的 PlayerSettings（pathId 1）对象 raw bytes 中唯一形如 x.y.z 的字符串为 1.1.33339（offset 636）；旧版同对象唯一版本字符串为 1.0.30000（offset 628），与 scripts/game-target.json 的已知 bundleVersion 一致。UnityPy typetree 读取因 4 字节长度差异失败，故使用对象 raw bytes 提取。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerset-version.json"
+  },
+  {
+   "evidence_id": "10b:e0003",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-old.sqlite",
+   "input_sha256": "7B02B759588B302B24CFEFE172202AAE6917FAE9BD7C562CD9E1C0796E5E68E3",
+   "location": {
+    "tool": "scripts/silksong_assets.py --build-index",
+    "meta_sceneCount": "590",
+    "meta_unityVersion": "6000.0.50f1-uum-100966-branch1",
+    "transitions": 1506,
+    "scripts": 524873,
+    "fsms": 22646,
+    "flags": 3834
+   },
+   "observation": "旧版索引由本轮在 raw 下重建：590 场景、1506 条 TransitionPoint 行、524,873 条脚本行、22,646 条 FSM 行。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-index-old.log"
+  },
+  {
+   "evidence_id": "10b:e0004",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-index-new.sqlite",
+   "input_sha256": "D845E8D0EBECB37B62F8BE89AC461F3EE5C717CFB1918A8B280F29EC27303D95",
+   "location": {
+    "tool": "scripts/silksong_assets.py --build-index",
+    "meta_sceneCount": "662",
+    "meta_unityVersion": "6000.0.61f1",
+    "transitions": 1768,
+    "scripts": 627729,
+    "fsms": 27139,
+    "flags": 4459
+   },
+   "observation": "新版索引由本轮在 raw 下重建：662 场景、1768 条 TransitionPoint 行、627,729 条脚本行、27,139 条 FSM 行。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\build-index-new.log"
+  },
+  {
+   "evidence_id": "10b:e0005",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-diff.json",
+   "input_sha256": "8FFB8FA265DF3555DC7D96A9F10C2B691F30CFFF51643803E1970B2B5D8E52BC",
+   "location": {
+    "old_bundles": 590,
+    "new_bundles": 662,
+    "added": 72,
+    "removed": 0,
+    "changed_same_name": 590
+   },
+   "observation": "新旧 scenes_scenes_scenes 文件级对比：新增 72 个场景、删除 0、590 个同名 bundle 哈希全部变化（整包重打包，哈希差异不能单独用于定位旧房间改动）。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-diff.json"
+  },
+  {
+   "evidence_id": "10b:e0006",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-new.json",
+   "input_sha256": "8CEB6F5C64FC39D2885D0172773F71080DBCB7A7F0A549770EF69505D8A4A646",
+   "location": {
+    "rows_new": 1768,
+    "rows_old": 1506,
+    "new_status_counts": {
+     "entry_ok_transition_point": 1609,
+     "entry_empty": 1,
+     "no_target_scene": 108,
+     "entry_missing": 1,
+     "target_scene_missing": 48,
+     "entry_in_additive_scene": 1
+    },
+    "old_status_counts": {
+     "entry_ok_transition_point": 1391,
+     "entry_empty": 1,
+     "no_target_scene": 66,
+     "target_scene_missing": 47,
+     "entry_in_additive_scene": 1
+    },
+    "verification": "target scene scripts table then GameObject name fallback"
+   },
+   "observation": "两版 TransitionPoint 全量边表：新版 1768 行（1609 目标入口为 TransitionPoint、1 为附加场景入口、108 无目标、48 目标场景缺失、1 目标入口缺失、1 入口为空）；旧版 1506 行。目标入口按各自构建的场景对象重新定位，不沿用旧 pathId。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-new.json"
+  },
+  {
+   "evidence_id": "10b:e0007",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-set-diff.json",
+   "input_sha256": "7E86B53EC0939B0B25B6A6D7DEAB659F5DCB1769458344D71FB73DF6F0259940",
+   "location": {
+    "script_added_scenes": 305,
+    "script_removed_scenes": 44,
+    "fsm_added_scenes": 69,
+    "fsm_removed_scenes": 5,
+    "dlc_specific_old_scenes": [
+     "Aqueduct_05",
+     "Shadow_23",
+     "Belltown",
+     "Menu_Title"
+    ]
+   },
+   "observation": "旧场景组件/FSM 集合差分：305 个场景新增组件、44 个移除；多数为全局 SaltWater/SeafarerHookCondition 等机制。DLC 相关旧场景改动集中在 Aqueduct_05（新增入口 TransitionPoint）、Shadow_23（新增入口 + Bay React Range/Progress Courier Bay Quest FSM + bay_one_way_blocker）、Belltown（Bay Flag FSM/对话）、Menu_Title（标题演出）。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scene-set-diff.json"
+  },
+  {
+   "evidence_id": "10b:e0010",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\aqueduct_05.bundle",
+   "input_sha256": "893B23175D7F1997981880EF76EC4AB227FB798B84255DC1AC8E33BA727EFE7A",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\aqueduct_05.bundle",
+    "cab": "aqueduct_05",
+    "file_id": 0,
+    "path_id": "8814",
+    "object_path": "right1",
+    "script": "TransitionPoint"
+   },
+   "observation": "Aqueduct_05 新增 TransitionPoint pathId 8814：targetScene=Bay_05、entryPoint=left1、isADoor=0、isInactive=0、entryOffset=(-1.7,0)、respawnMarker pathId 8294。旧索引中 Aqueduct_05 只有 left1->Aqueduct_03 一条 TransitionPoint。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-aqueduct05-8814.json"
+  },
+  {
+   "evidence_id": "10b:e0011",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\shadow_23.bundle",
+   "input_sha256": "DA1A96B9A8A1658A0DDC10EA8FF7F68A2A72FA1AE6A0B8DC1403E09D0AA90D86",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\shadow_23.bundle",
+    "cab": "shadow_23",
+    "file_id": 0,
+    "path_id": "1555",
+    "object_path": "right1",
+    "script": "TransitionPoint"
+   },
+   "observation": "Shadow_23 新增 TransitionPoint pathId 1555：targetScene=Bay_04、entryPoint=left1、isADoor=0、isInactive=0、entryOffset=(0,0)、respawnMarker pathId 1406。旧索引中 Shadow_23 只有 left1->Shadow_02。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-shadow23-1555.json"
+  },
+  {
+   "evidence_id": "10b:e0012",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_05.bundle",
+   "input_sha256": "5249702B1EC0F274B3712A1CA20979B7924219F78D5FBF52AE4ADA5C624712E4",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_05.bundle",
+    "cab": "bay_05",
+    "file_id": 0,
+    "path_id": "12216",
+    "object_path": "left1",
+    "script": "TransitionPoint"
+   },
+   "observation": "Bay_05 left1（pathId 12216）为目标 Scene= Aqueduct_05、entryPoint= right1 的返回 TransitionPoint；对应的 Aqueduct_05 right1 为 pathId 8814/8295。出口附近未发现门控脚本或玩家数据条件。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay05-exit.json"
+  },
+  {
+   "evidence_id": "10b:e0013",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_04.bundle",
+   "input_sha256": "8D3B040E09EA0DDF2113DEF418843227D7928E566D7E702C0B658B347C61CC4B",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_04.bundle",
+    "cab": "bay_04",
+    "file_id": 0,
+    "path_id": "10976",
+    "object_path": "left1",
+    "script": "TransitionPoint",
+    "one_way_wall": {
+     "game_object_path_id": "200",
+     "persistent_bool_path_id": "10978",
+     "fsm_path_id": "10070",
+     "fsm_name": "break_floor",
+     "wall_local_position": {
+      "x": 5.570000171661377,
+      "y": 11.510000228881836
+     },
+     "left1_local_position": {
+      "x": 2.5,
+      "y": 11.0
+     }
+    }
+   },
+   "observation": "Bay_04 left1（pathId 10976）返回 Shadow_23/right1。出口左侧 3.07 单位处有 'One Way Wall'（GameObject 200，Transform x=5.57/y=11.51），挂 PersistentBoolItem pathId 10978（持久 ID=BayReturnOnewayWall）与 break_floor FSM（NAIL HIT->Hit、HEAVY->Instant Break）。从 Bay 侧返回需先破墙。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions-boundary.json"
+  },
+  {
+   "evidence_id": "10b:e0014",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\belltown.bundle",
+   "input_sha256": "1A29B87A88FFE8D0BB1B8363EAA53E5707E34BBC363E156106D2753E330314B8",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\belltown.bundle",
+    "cab": "belltown",
+    "file_id": 0,
+    "path_id": "9998",
+    "object_path": "Couriers Quest Giver",
+    "fsm": "Dialogue",
+    "state": [
+     "Has Met?",
+     "Bay Notify",
+     "Bay Complete Convo 2",
+     "Bay Accepted Convo",
+     "Bay Quest Available"
+    ],
+    "action_index": {
+     "Has Met?": 1,
+     "Bay Notify": 2,
+     "Bay Complete Convo 2": 2,
+     "Bay Quest Available": 2
+    }
+   },
+   "observation": "Belltown 信使任务 FSM（pathId 9998）在 'Has Met?' 读取 bayIntroSequenceCompleted / BelltownCouriersOpenedBay，在 'Bay Notify'、'Bay Complete Convo 2' 等状态 SetPlayerDataBool BelltownCouriersOpenedBay=1，并在 'Bay Quest Available' 写 BelltownCouriersBayQuestAvailableDlg=1。CIL 中该布尔无直接读写（FSM-only）。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Belltown.json"
+  },
+  {
+   "evidence_id": "10b:e0015",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_house.bundle",
+   "input_sha256": "A30CA2EE7A3D117E33CBA8E31651E863241C8B194613DF64FD04B3603DC86EC2",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_house.bundle",
+    "cab": "bay_house",
+    "file_id": 0,
+    "path_id": "863",
+    "object_path": "door_wakeOnGround",
+    "fsm": "Wake Up Custom",
+    "state": "Save?",
+    "action_index": 4
+   },
+   "observation": "Bay_House 的 door_wakeOnGround FSM（pathId 863）在 'Save?' 状态 SetPlayerDataBool bayIntroSequenceCompleted=1，并启动信使相关任务（CheckQuestStateV2/BeginQuestV2）；该房间由 Bay_01 door2 进入。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_House.json"
+  },
+  {
+   "evidence_id": "10b:e0016",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_pirate_intro.bundle",
+   "input_sha256": "6FB8D254591B3E0AE4DB17F6A2EFAB3E0F97A95C9F6BD0412DD813E6C20484B8",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_pirate_intro.bundle",
+    "cab": "bay_pirate_intro",
+    "file_id": 0,
+    "path_id": "4156",
+    "object_path": "Cutscene Group",
+    "fsm": "Control",
+    "state": "Transition",
+    "action": "BeginSceneTransitionV2"
+   },
+   "observation": "Bay_Pirate_Intro 的 Cutscene Group FSM（pathId 4156）在 'Transition' 状态 BeginSceneTransitionV2 到 Bay_House、entryGateName=door_wakeOnGround，并在 'Fade Out Wait' 预载 Bay_House。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_Pirate_Intro.json"
+  },
+  {
+   "evidence_id": "10b:e0017",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_02.bundle",
+   "input_sha256": "880D15647A344BBE64B8841CC7F4CE2117B89315CA3F6CCDE2B188D0DDB72886",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_02.bundle",
+    "cab": "bay_02",
+    "file_id": 0,
+    "path_id": "24446",
+    "object_path": "Present",
+    "fsm": "Sequence Control"
+   },
+   "observation": "Bay_02 的 Present/Sequence Control FSM（pathId 24446）在 'Blackout' 预载 Bay_Pirate_Intro，在 'Change Scene' BeginSceneTransitionV2 到 Bay_Pirate_Intro、entryGateName=door_wakeTiedUp。该边为由 FSM 触发的过场入口，不出现在 TransitionPoint 表中。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\Bay_02.json"
+  },
+  {
+   "evidence_id": "10b:e0018",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_submersible.bundle",
+   "input_sha256": "6B62D05A2E468A4ECDBF7338E755321D5D5FAE841A93A39E536F18AF98C53251",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_submersible.bundle",
+    "cab": "bay_submersible",
+    "file_id": 0,
+    "path_id": "3799",
+    "object_path": "Machine",
+    "fsm": "Sub Map",
+    "states": [
+     "Ensure Unlocked",
+     "Can Travel?",
+     "Set Respawn",
+     "Armada Saves",
+     "Load Next Scene",
+     "Shells?"
+    ]
+   },
+   "observation": "Bay_Submersible 的 Machine/Sub Map FSM（pathId 3799）：'Ensure Unlocked' 写 UnlockedBaySubmersible=1；'Can Travel?' 读 BaySubEnteredFromScene、upgradedSeafarerCrest；'Set Respawn' 写 BaySubmersibleLocation；'Armada Saves' 设置 Bay_Armada/Death Respawn Marker Sub；'Load Next Scene' 写 nextScene=Room_Town_Stag_Station 并 LoadSceneSingleCustom Cinematic_Submarine_travel；'Shells' 安装 SubmersibleInstalledShells。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-baysub-3799.json"
+  },
+  {
+   "evidence_id": "10b:e0019",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\cinematic_submarine_travel.bundle",
+   "input_sha256": "71898BB0565BD96F44446FDF0CA9F3F75E6C8AEE5E716496C309D4A02C16D824",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\cinematic_submarine_travel.bundle",
+    "cab": "cinematic_submarine_travel",
+    "file_id": 0,
+    "path_id": "26",
+    "object_path": "CinematicSequence",
+    "script": "StagTravel",
+    "cinematicType": 1,
+    "achievementKey": "BAY_GET_SUB"
+   },
+   "observation": "Cinematic_Submarine_travel 的 StagTravel 组件（pathId 26）cinematicType=1、achievementKey=BAY_GET_SUB，并挂 normal/children 视频引用；与 Cinematic_Stag_travel 的 StagTravel 同一机制。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-cinematic-sub-26.json"
+  },
+  {
+   "evidence_id": "10b:e0020",
+   "status": "observed",
+   "input_path": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_01.bundle",
+   "input_sha256": "62A0B61D8CF94262A1CD7DFB6C48AEC387F7428D0D8440F09A0A5231EB4587B8",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_01.bundle",
+    "cab": "bay_01",
+    "file_id": 0,
+    "path_id": "18791",
+    "object_path": "Bay Boatbug Shop",
+    "script": "BayBoatbugShop",
+    "travel_locations": [
+     "Twins->Bay_Island_Twins",
+     "Clam->Bay_Island_Clam",
+     "Tavern->Bay_Island_Tavern",
+     "Reef->Bay_Island_Test",
+     "Raft->Bay_Raft",
+     "Laboratory->Bay_Island"
+    ],
+    "cil_write": "BayBoatbugShop.OnPurchasedItem -> PlayerData.BayBoatbugTargetScene"
+   },
+   "observation": "Bay_01 的 BayBoatbugShop（pathId 18791）序列化 travelLocations：目标场景、显示名键、AppearCondition（DiscoveredLocation_*）与 Cost；C# OnPurchasedItem 写 BayBoatbugTargetScene；FSM 17776 'Load Scene' 读该字符串并 BeginSceneTransition。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay01-special.json"
+  },
+  {
+   "evidence_id": "10b:e0021",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\additive-loaders-new.json",
+   "input_sha256": "3F94BBA13A37D6BAC3D5810244906BC9D22F0F6EE4C5BED0C124C50F50CD47C4",
+   "location": {
+    "Bay_01": {
+     "path_id": "17632",
+     "sceneNameToLoad": "Bay_01_boss",
+     "tests": [
+      [
+       "defeatedBayTownAssault",
+       0
+      ],
+      [
+       "UnlockedBaySubmersible",
+       1
+      ],
+      [
+       "completedMemory_seafarer",
+       1
+      ]
+     ]
+    },
+    "Bay_Island_Basement": {
+     "path_id": "17642",
+     "sceneNameToLoad": "Bay_Island_Basement_boss",
+     "tests": [
+      [
+       "BaySubmersibleDidFirstTravel",
+       0
+      ]
+     ]
+    }
+   },
+   "observation": "附加场景关系：Bay_01 'invasion loader' 在 defeatedBayTownAssault=false、UnlockedBaySubmersible=true、completedMemory_seafarer=true 时加载 Bay_01_boss；Bay_Island_Basement 'Boss Scene Loader' 在 BaySubmersibleDidFirstTravel=false 时加载 Bay_Island_Basement_boss。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay01-special.json"
+  },
+  {
+   "evidence_id": "10b:e0022",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-new.json",
+   "input_sha256": "B0209BA7C8C18DE632BF4DE15ED7A4C4198EDE9E529C3F3B96C19FA4D9A34051",
+   "location": {
+    "old_mvid": "d16b7df8-836a-4f56-9471-1c32983a4eee",
+    "new_mvid": "d09c5986-2b06-4ab7-ac78-73cb41c05fbd",
+    "old_fields": 1359,
+    "new_fields": 1533,
+    "new_only": 175,
+    "key_new_fields": [
+     "BaySubmersibleLocation",
+     "UnlockedBaySubmersible",
+     "BaySubmersibleDidFirstTravel",
+     "bayIntroSequenceCompleted",
+     "BelltownCouriersOpenedBay",
+     "BelltownCouriersBayQuestAvailableDlg",
+     "BayBoatbugTargetScene",
+     "BaySubEnteredFromScene",
+     "visitedBayTown",
+     "DiscoveredLocation_Raft"
+    ],
+    "cil_ref_counts": {
+     "BelltownCouriersOpenedBay": 0,
+     "UnlockedBaySubmersible": 0,
+     "BaySubmersibleLocation": 7,
+     "bayIntroSequenceCompleted": 1,
+     "BayBoatbugTargetScene": 2,
+     "BaySubEnteredFromScene": 3
+    }
+   },
+   "observation": "PlayerData 字段差分：旧 1359、新 1533，新增 175 个（含 144 个布尔与 Bay 子区域/任务标记）。CIL 引用：BelltownCouriersOpenedBay 与 UnlockedBaySubmersible 仅由 FSM 使用（0 直接引用）；BaySubmersibleLocation 7 处（含 RecordDoorEntry.RecordEntry 写入）；bayIntroSequenceCompleted 1 处（GameManager.TimePasses 读取）；BayBoatbugTargetScene 2 处（BayBoatbugShop.OnPurchasedItem 写入）；BaySubEnteredFromScene 3 处（FastTravelCutscene 读、GameManager.FixUpSaveState 写、GameMap.GetSceneName 读）。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\playerdata-fields-new.json"
+  },
+  {
+   "evidence_id": "10b:e0023",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\additive-loaders-new.json",
+   "input_sha256": "3F94BBA13A37D6BAC3D5810244906BC9D22F0F6EE4C5BED0C124C50F50CD47C4",
+   "location": {
+    "edge": "Room_Caravan_Interior:right1->Greymoor_08:door1 (10b:new:1273)",
+    "additive_scene": "Greymoor_08_caravan",
+    "entry_path_id": "1927",
+    "loader_path_id": "8025",
+    "test": "CaravanTroupeLocation==1"
+   },
+   "observation": "Room_Caravan_Interior right1 -> Greymoor_08 door1 的目标入口不在 Greymoor_08 基础包内，而在附加场景 Greymoor_08_caravan 的 TransitionPoint pathId 1927；Greymoor_08 'Caravan Scene Loader'（pathId 8025）以 CaravanTroupeLocation==1 条件加载。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-greymoor08-caravan-loader.json"
+  },
+  {
+   "evidence_id": "10b:e0024",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-new.json",
+   "input_sha256": "8CEB6F5C64FC39D2885D0172773F71080DBCB7A7F0A549770EF69505D8A4A646",
+   "location": {
+    "Bay_Fort_08b_left1": "Bay_Fort_01 right2 missing",
+    "missing_scenes": [
+     "Belltown_Room_Fisher",
+     "Cog_11_Destroyed",
+     "Bay_Island_Basement_02"
+    ],
+    "dynamic_targets": 45,
+    "Abyss_Cocoon": "self target with empty entryPoint"
+   },
+   "observation": "未配对项：Bay_Fort_08b left1 -> Bay_Fort_01 right2（Bay_Fort_01 只有 right1/right，无 right2）；Belltown_06 -> Belltown_Room_Fisher、Hang_08 -> Cog_11_Destroyed、Bay_Island_Basement -> Bay_Island_Basement_02 三个目标场景在 662 个 bundle 中不存在；45 条边目标为 [dynamic]；Abyss_Cocoon door_entry 为同场景空入口。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\names-Bay_Fort_01-doors.json"
+  },
+  {
+   "evidence_id": "10b:e0050",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\summary.json",
+   "input_sha256": "E4A1BAE967641953EDEC6506CE511145D07FF33432B4C5573F6985610BD91B37",
+   "location": {
+    "per_scene_dir": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special",
+    "scene_files": 75
+   },
+   "observation": "75 个候选场景的逐场景特殊入口 JSON：special/<Scene>.json 保存 special_components、fsm_hits、variables 与 errors；rooms.csv 的 DLC 行与特殊入口注释引用该集合。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\summary.json"
+  },
+  {
+   "evidence_id": "10b:e0060",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\additive-loaders-new.json",
+   "input_sha256": "3F94BBA13A37D6BAC3D5810244906BC9D22F0F6EE4C5BED0C124C50F50CD47C4",
+   "location": {
+    "components": 37,
+    "scenes": 24
+   },
+   "observation": "新版 SceneAdditiveLoadConditional 全量提取：37 个附加场景加载组件、24 个场景；字段包括 sceneNameToLoad、altSceneNameToLoad、setPdBoolOnLoad、tests/questTests。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\additive-loaders-new.json"
+  },
+  {
+   "evidence_id": "10b:e0032",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-field-io.json",
+   "input_sha256": "D7B6B4C9EECAC9D3493D8FC4B36B56AE5F9186C95AF8D9365627CDC7D806BC48",
+   "location": {
+    "filter": "BeginSceneTransition/BeginSceneTransitionV2/LoadSceneSingleCustom with non-empty target",
+    "edges": [
+     "Bay_01/Bay Boatbug Game Pre->Bay_Open_Sea/door_startGame",
+     "Bay_02/Present->Bay_Pirate_Intro/door_wakeTiedUp",
+     "Bay_Open_Sea/Catching Game Control->Bay_01/door_gameEnd",
+     "Bay_Pirate_Intro/Cutscene Group->Bay_House/door_wakeOnGround",
+     "Bay_Ship_03/Bay Galleon Break Window->Bay_Ship_Escape/door_escape",
+     "Bay_Ship_Escape/door_escape->Bay_Treasure_Island/door_arrive"
+    ]
+   },
+   "observation": "从 75 场景 special JSON 的 FSM action 参数池提取的 6 条字面量过场转场：源 GO/FSM/state、targetScene 与 entryGateName 均来自 action 参数；对应边见 special-transitions.csv 10b:se:0001-0006。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-field-io.json"
+  },
+  {
+   "evidence_id": "10b:e0033",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-field-io.json",
+   "input_sha256": "D7B6B4C9EECAC9D3493D8FC4B36B56AE5F9186C95AF8D9365627CDC7D806BC48",
+   "location": {
+    "empty_BeginSceneTransition": 23,
+    "boat_shop_dynamic": 13,
+    "memory_dynamic": 10,
+    "transport_dynamic": 2,
+    "target_placeholder": "[dynamic]"
+   },
+   "observation": "sceneName 为空、只能确定动态变量的 BeginSceneTransition 共 23 条（13 条 Bay Boatbug/Boat 读取 BayBoatbugTargetScene，10 条 Crest Get Shrine 内存转场）；另有潜水器最终目的地与 StagTravel 节点 2 条。均保留为 [dynamic] 行，不猜测目标。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-field-io.json"
+  },
+  {
+   "evidence_id": "10b:e0034",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay01-special.json",
+   "input_sha256": "6AF449E54047D5B18754A0136BE6052FB61D345F09ED80BE6012C9606B37B940",
+   "location": {
+    "bundle": "E:\\SteamLibrary\\steamapps\\common\\Hollow Knight Silksong\\Hollow Knight Silksong_Data\\StreamingAssets\\aa\\StandaloneWindows64\\scenes_scenes_scenes\\bay_01.bundle",
+    "path_id": "18791",
+    "object_path": "Bay Boatbug Shop",
+    "travel_locations": [
+     "Twins->Bay_Island_Twins",
+     "Clam->Bay_Island_Clam",
+     "Tavern->Bay_Island_Tavern",
+     "Reef->Bay_Island_Test",
+     "Raft->Bay_Raft",
+     "Laboratory->Bay_Island",
+     "Fort->Bay_Fort_01",
+     "Mansion->Bay_Mansion"
+    ]
+   },
+   "observation": "BayBoatbugShop.travelLocations 全量 8 项：目标场景均在新版 662 场景索引中存在；AppearCondition 分别为 none 或 DiscoveredLocation_Reef/Raft/Blue/Fort/Mansion==true；Laboratory 另有 AltCostCondition pickedUpLightningBulb==false、DelayAltPurchase=1；每项 Cost 只记录到资产 pathId，金额未解析。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\tt-bay01-special.json"
+  },
+  {
+   "evidence_id": "10b:e0035",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-transitions-stats.json",
+   "input_sha256": "632004C9A89CBEA014D5B2A4B2459839AA79192C7C0B10C488C6CC8882C603F7",
+   "location": {
+    "excluded_actions": {
+     "SetHeroSceneTransitionBlock": 35,
+     "OpenBaySubTravelMap": 1,
+     "StartPreloadingScene": 7
+    }
+   },
+   "observation": "未建边的非转场/重复动作：SetHeroSceneTransitionBlock 35 条（Clam Goomba 抓取期间临时锁）、OpenBaySubTravelMap 1 条（打开旅行地图 UI）、StartPreloadingScene 7 条（预载，已由对应 BeginSceneTransition/LoadSceneSingleCustom 建边）。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-transitions-stats.json"
+  },
+  {
+   "evidence_id": "10b:e0040",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-transitions.csv",
+   "input_sha256": "6F84FD55DFA4635686A83F6A386679F238401F681A414582E886E15AC32B919F",
+   "location": {
+    "rows": 42,
+    "static_edges": 17,
+    "dynamic_edges": 25,
+    "by_mechanism": {
+     "fsm_cutscene": 16,
+     "transport_cutscene": 3,
+     "boat_shop": 21,
+     "additive_scene": 2
+    }
+   },
+   "observation": "special-transitions.csv：42 条特殊入口边，其中静态可确认 17 条（6 条字面量 FSM 过场、8 条船坞目标、2 条附加场景、1 条潜水器到过场场景），[dynamic]/未解析 25 条（23 条空 BeginSceneTransition + 潜水器最终目的地 + StagTravel 节点）。",
+   "raw_path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\10b-room-transitions\\20261211T155439Z-b10b2f\\special-transitions.csv"
+  },
+  {
+   "evidence_id": "10b:e0025",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\summary.json",
+   "input_sha256": "E4A1BAE967641953EDEC6506CE511145D07FF33432B4C5573F6985610BD91B37",
+   "location": {
+    "candidate_scenes": 75,
+    "special_components": 1472,
+    "fsm_hits": 2257,
+    "errors": 0,
+    "scan_script": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\scan_special.py"
+   },
+   "observation": "特殊入口 typetree/FSM 扫描：72 个新版场景 + Aqueduct_05/Shadow_23/Belltown，共 75 个场景，记录 1,472 个特殊组件和 2,257 条相关 FSM action，0 解析错误。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\special\\summary.json"
+  },
+  {
+   "evidence_id": "10b:e0026",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\10b-room-transitions\\20261211T155439Z-b10b2f\\transitions.csv",
+   "input_sha256": "597C13C315D90FBFC29F06F0BA0651AD52206803751DB35F3BC6A68D3DD5452F",
+   "location": {
+    "route_edge_ids": [
+     "10b:new:1348",
+     "10b:new:0178",
+     "10b:new:0175",
+     "10b:new:0157",
+     "10b:new:0168",
+     "10b:new:0179"
+    ],
+    "entry_status": "all entry_ok_transition_point"
+   },
+   "observation": "有证据的 DLC 东西向路线：Shadow_23/right1 -> Bay_04/left1（10b:new:1348）-> Bay_04/right1 -> Bay_03/left1（0178）-> Bay_03/right1 -> Bay_01/left1（0175）-> Bay_01/top1 -> Bay_02/bot1（0157）-> Bay_02/top1 -> Bay_05/bot1（0168）-> Bay_05/left1 -> Aqueduct_05/right1（0179）；各目标入口均为对应构建的 TransitionPoint。",
+   "raw_path": "E:\\projects\\SilkConnect\\docs\\game-scan-prompts\\results\\10b-room-transitions\\20261211T155439Z-b10b2f\\transitions.csv"
+  },
+  {
+   "evidence_id": "10b:e0027",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-diff.json",
+   "input_sha256": "97871342795BA231510EA653B0422A024EAC31FDABA71E47FF8B9DCA86C87291",
+   "location": {
+    "added_edges": 259,
+    "removed_edges": 0,
+    "same_tuple_path_id_changed": 913,
+    "old_scenes_with_added_edges": [
+     "Aqueduct_05",
+     "Shadow_23"
+    ]
+   },
+   "observation": "新旧 TransitionPoint 结构差分：新增 259 条边（257 条在 71 个 bay 场景，2 条在旧场景 Aqueduct_05/Shadow_23），删除 0 条，913 条同名边的 pathId 变化（不能跨版本复用 pathId）。旧场景中只有 Aqueduct_05、Shadow_23 的 TransitionPoint 元组发生变化。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-diff.json"
+  },
+  {
+   "evidence_id": "10b:e0028",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-diff.json",
+   "input_sha256": "8FFB8FA265DF3555DC7D96A9F10C2B691F30CFFF51643803E1970B2B5D8E52BC",
+   "location": {
+    "added": [
+     "bay_01",
+     "bay_01_boss",
+     "bay_02",
+     "bay_03",
+     "bay_04",
+     "bay_05",
+     "bay_06",
+     "bay_armada",
+     "bay_cave_01",
+     "bay_cave_02",
+     "bay_cave_03",
+     "bay_cave_04",
+     "bay_cave_05",
+     "bay_cave_06",
+     "bay_cave_07",
+     "bay_cave_08",
+     "bay_cave_09",
+     "bay_cave_10",
+     "bay_cave_11",
+     "bay_cave_12",
+     "bay_cave_sub",
+     "bay_fort_01",
+     "bay_fort_01b",
+     "bay_fort_02",
+     "bay_fort_03",
+     "bay_fort_04",
+     "bay_fort_05",
+     "bay_fort_06",
+     "bay_fort_07",
+     "bay_fort_08",
+     "bay_fort_08b",
+     "bay_fort_09",
+     "bay_fort_10",
+     "bay_fort_11",
+     "bay_fort_12",
+     "bay_fort_13",
+     "bay_fort_14",
+     "bay_fort_15",
+     "bay_fort_sub",
+     "bay_house",
+     "bay_island",
+     "bay_island_basement",
+     "bay_island_basement_03",
+     "bay_island_basement_boss",
+     "bay_island_clam",
+     "bay_island_lab",
+     "bay_island_pillars",
+     "bay_island_tavern",
+     "bay_island_tavern_interior",
+     "bay_island_test",
+     "bay_island_twins",
+     "bay_mansion",
+     "bay_mansion_basement",
+     "bay_mansion_interior",
+     "bay_mansion_interior_top",
+     "bay_open_sea",
+     "bay_pirate_intro",
+     "bay_raft",
+     "bay_ship_01",
+     "bay_ship_02",
+     "bay_ship_03",
+     "bay_ship_04",
+     "bay_ship_05",
+     "bay_ship_06",
+     "bay_ship_07",
+     "bay_ship_08",
+     "bay_ship_09",
+     "bay_ship_escape",
+     "bay_shop",
+     "bay_submersible",
+     "bay_treasure_island",
+     "cinematic_submarine_travel"
+    ]
+   },
+   "observation": "新版新增 72 个场景 bundle：bay_01、bay_01_boss、bay_02..bay_06、bay_armada、bay_cave_01..12、bay_cave_sub、bay_fort_01/01b/02..15/sub、bay_house、bay_island 系列、bay_mansion 系列、bay_open_sea、bay_pirate_intro、bay_raft、bay_ship_01..09、bay_ship_escape、bay_shop、bay_submersible、bay_treasure_island、cinematic_submarine_travel。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\bundle-diff.json"
+  },
+  {
+   "evidence_id": "10b:e0029",
+   "status": "derived",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-new.json",
+   "input_sha256": "8CEB6F5C64FC39D2885D0172773F71080DBCB7A7F0A549770EF69505D8A4A646",
+   "location": {
+    "new_resolved": 1610,
+    "new_nonempty": 1660,
+    "old_resolved": 1392,
+    "old_nonempty": 1440,
+    "fallback_name_checks": [
+     "greymoor_08",
+     "bay_fort_01"
+    ]
+   },
+   "observation": "目标入口核验：新版 1,660 条非空目标边中 1,610 条解析成功（1,609 个 TransitionPoint + 1 个附加场景入口）；旧版 1,440 条中 1,392 条解析成功。索引 scripts 表未命中时回退到目标场景全部 GameObject 名称；仅 Greymoor_08/Bay_Fort_01 触发回退。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\edges-new.json"
+  },
+  {
+   "evidence_id": "10b:e0030",
+   "status": "observed",
+   "input_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions-boundary.json",
+   "input_sha256": "3E2D65E82EF779E0305DF5223B1ADE9CEDEC7C31EBE53F8291ED54BCA8AD32F9",
+   "location": {
+    "Shadow_23_right1": {
+     "x": 51.0,
+     "y": 9.43
+    },
+    "Shadow_23_bay_one_way_blocker": {
+     "x": 48.75,
+     "y": 9.53
+    },
+    "Aqueduct_05_right1": {
+     "x": 331.5,
+     "y": 17.0
+    },
+    "Aqueduct_05_breakable_wall": {
+     "x": 2.58,
+     "y": -0.43
+    }
+   },
+   "observation": "Shadow_23 的 bay_one_way_blocker（GameObject 279，PersistentBoolItem 1556）位于 right1 入口左侧 2.25 单位、同高，但只有 Transform+PersistentBoolItem，没有碰撞体；未找到读取该持久 ID 的 FSM/CIL。Aqueduct_05 的 Breakable Wall 位于 x=2.58，与 right1（x=331.5）相距很远，不构成入口门。",
+   "raw_path": "E:\\projects\\SilkConnect\\artifacts\\game-scans\\10b-room-transitions\\20261211T155439Z-b10b2f\\positions-boundary.json"
+  }
+ ],
+ "unknowns": [
+  {
+   "unknown_id": "10b:u0001",
+   "question": "每条 TransitionPoint 边是否存在剧情/能力/钥匙/战斗门控？",
+   "reason": "TransitionPoint 脚本序列化字段没有条件；索引与 FSM 扫描不能证明所有房间入口的原生门控。",
+   "evidence_ids": [
+    "10b:e0006",
+    "10b:e0010",
+    "10b:e0011",
+    "10b:e0025"
+   ],
+   "next_probe": "按房间读取门/闸/Trigger FSM 的 PlayerData/物品条件；对 DLC 两门用隔离档确认可达性。"
+  },
+  {
+   "unknown_id": "10b:u0002",
+   "question": "Bay_04 One Way Wall 的单向方向与 bay04_brokeReturnWall 的写入关系。",
+   "reason": "已确认墙/持久标记/破墙 FSM 与相对位置，但未静态证明墙只允许单向通过，也未定位 bay04_brokeReturnWall 的写入点。",
+   "evidence_ids": [
+    "10b:e0013"
+   ],
+   "next_probe": "在 Bay_04 以隔离档从 Shadow_23 进入并尝试原路返回，观察破墙前后与两个布尔。"
+  },
+  {
+   "unknown_id": "10b:u0003",
+   "question": "Bay_Fort_08b left1 -> Bay_Fort_01 right2 的目标入口在哪里？",
+   "reason": "Bay_Fort_01 基础包无 right2 对象，也无附加加载器；可能为遗留/动态引用。",
+   "evidence_ids": [
+    "10b:e0024",
+    "10b:e0029"
+   ],
+   "next_probe": "运行时观察该边是否触发及实际落点；检查后续构建是否改名为 right1/right。"
+  },
+  {
+   "unknown_id": "10b:u0004",
+   "question": "Belltown_Room_Fisher、Cog_11_Destroyed、Bay_Island_Basement_02 三个目标场景是否存在？",
+   "reason": "662 个 scenes bundle 中无同名文件；旧版同样缺前两个，Bay_Island_Basement_02 为新版新增引用。",
+   "evidence_ids": [
+    "10b:e0024"
+   ],
+   "next_probe": "在运行时观察这些边是否被调用；检查 Addressables 其他分组或后续版本。"
+  },
+  {
+   "unknown_id": "10b:u0005",
+   "question": "45 条目标为 [dynamic] 的边由什么机制在运行时选择目标场景？",
+   "reason": "索引只记录占位字符串，实际目标由脚本/FSM 在运行时设置。",
+   "evidence_ids": [
+    "10b:e0006",
+    "10b:e0027"
+   ],
+   "next_probe": "对 Dust_Maze、Room_Caravan_Spa 等场景读取触发 FSM 的场景名字段与 GameManager.nextScene。"
+  },
+  {
+   "unknown_id": "10b:u0006",
+   "question": "Bay_02 Present -> Bay_Pirate_Intro 过场的确切触发条件。",
+   "reason": "已确认 FSM 动作与入口门，但未定位触发事件/首次进入标志。",
+   "evidence_ids": [
+    "10b:e0017"
+   ],
+   "next_probe": "读取 Present FSM 的完整状态转移与触发 Trigger/PlayerData 条件。"
+  },
+  {
+   "unknown_id": "10b:u0007",
+   "question": "Shadow_23 的 bay_one_way_blocker 持久布尔由谁消费？",
+   "reason": "对象只有 Transform+PersistentBoolItem，无碰撞体；扫描的 FSM/CIL 未引用该 ID。",
+   "evidence_ids": [
+    "10b:e0030"
+   ],
+   "next_probe": "全局字符串/字段引用搜索及运行时观察入口是否出现阻挡。"
+  },
+  {
+   "unknown_id": "10b:u0008",
+   "question": "BelltownCouriersOpenedBay 是否影响任何房间/入口可用性？",
+   "reason": "该布尔仅由 Belltown 信使 FSM 写入、无 CIL 直接引用；未发现其控制 TransitionPoint 或门的证据。",
+   "evidence_ids": [
+    "10b:e0014",
+    "10b:e0022"
+   ],
+   "next_probe": "在 Belltown 信使任务前后观察 Bay 相关门/NPC/快捷入口状态。"
+  },
+  {
+   "unknown_id": "10b:u0009",
+   "question": "水下/游泳/潜水机制的完整区域入口集合。",
+   "reason": "仅对 75 个候选场景做了 typetree 明细；其余场景只有索引脚本计数（SaltWater/DeepSaltRegion/Swim*），未逐场景读字段。",
+   "evidence_ids": [
+    "10b:e0025"
+   ],
+   "next_probe": "按 SaltWater/DeepSaltRegion/SwimBumpResponse 组件对全 662 场景做字段级扫描。"
+  },
+  {
+   "unknown_id": "10b:u0010",
+   "question": "旧版 590 个场景中哪些房间因 DLC 发生行为变化？",
+   "reason": "590 个同名 bundle 哈希全部变化，无法用哈希定位；已用 TransitionPoint/组件/FSM 集合差分缩小到 3 个 DLC 相关旧场景，但全局机制（SaltWater 等）改动面很大。",
+   "evidence_ids": [
+    "10b:e0005",
+    "10b:e0007"
+   ],
+   "next_probe": "按组件类型分批做字段级差分，区分全局机制与 DLC 专属改动。"
+  },
+  {
+   "unknown_id": "10b:u0013",
+   "question": "船坞/潜水器旅行的运行时落点入口（entryGateName 为空）如何确定？",
+   "reason": "travelLocations 只给 TargetScene，不给入口；对应 BeginSceneTransition 的 entryGateName 为空。",
+   "evidence_ids": [
+    "10b:e0018",
+    "10b:e0020",
+    "10b:e0034"
+   ],
+   "next_probe": "在隔离档选择船坞目标并记录实际到达入口对象；读取 FastTravelCutscene/GameManager 的默认入口选择。"
+  },
+  {
+   "unknown_id": "10b:u0012",
+   "question": "FSM 参数池中未解码类型（12/39/42 等）承载了哪些具体条件值？",
+   "reason": "本轮解码器只覆盖常用 PlayMaker 参数池；enum/array/变量引用参数保留为 unmapped，相关条件无法判定。",
+   "evidence_ids": [
+    "10b:e0018",
+    "10b:e0025"
+   ],
+   "next_probe": "对相关 action 读取 paramName/paramDataType/paramDataPos 或运行时用 fsm.getVars 读取变量值。"
+  },
+  {
+   "unknown_id": "10b:u0011",
+   "question": "Abyss_Cocoon door_entry 同场景且 entryPoint 为空的语义。",
+   "reason": "TransitionPoint isADoor=1、targetScene 指向自身、entryPoint 为空；未查其过场/重生用途。",
+   "evidence_ids": [
+    "10b:e0024"
+   ],
+   "next_probe": "读取该对象所在门 FSM 与 GameManager 转场调用。"
+  }
+ ],
+ "policy_questions": [
+  {
+   "question_id": "10b:p0001",
+   "question": "DLC 两个入口是否按“始终可通行”处理，还是需要同步本档 bayIntroSequenceCompleted / 信使任务状态？",
+   "options": [
+    "入口始终可通行，仅同步完成标记",
+    "按本档剧情/任务状态限制入口",
+    "入口可通行但不同步任何 Bay 标记"
+   ],
+   "evidence_ids": [
+    "10b:e0010",
+    "10b:e0011",
+    "10b:e0014",
+    "10b:e0015"
+   ]
+  },
+  {
+   "question_id": "10b:p0002",
+   "question": "Bay 潜水器快速旅行（UnlockedBaySubmersible、BaySubmersibleLocation）是否作为共享设施解锁？",
+   "options": [
+    "按设施 ID 共享解锁但各自选择目的地",
+    "全本地不共享",
+    "共享解锁与上次位置"
+   ],
+   "evidence_ids": [
+    "10b:e0018",
+    "10b:e0022"
+   ]
+  },
+  {
+   "question_id": "10b:p0003",
+   "question": "BelltownCouriersOpenedBay / BelltownCouriersBayQuestAvailableDlg 是否纳入任务同步范围？",
+   "options": [
+    "纳入任务完成效果",
+    "仅本地剧情标记",
+    "只同步奖励来源"
+   ],
+   "evidence_ids": [
+    "10b:e0014",
+    "10b:e0022"
+   ]
+  }
+ ],
+ "runtime_cases": [
+  {
+   "case_id": "10b:rt0001",
+   "preconditions": "两档均使用隔离存档；Host 已解锁 Aqueduct/Shadow 路线并可正常步行；不修改存档字段。",
+   "native_entry": "Shadow_23 right1 新增 TransitionPoint（pathId 1555）",
+   "steps": [
+    "Host 从 Shadow_23 right1 步行进入 Bay_04 left1，记录到达场景/入口。",
+    "在 Bay_04 内击破 One Way Wall（BayReturnOnewayWall），原路返回 Shadow_23，记录是否成功。",
+    "再次进入 Bay_04 -> Bay_03 -> Bay_01（left1），记录各入口。",
+    "从 Bay_01 top1 -> Bay_02 bot1 -> Bay_02 top1 -> Bay_05 bot1 -> Bay_05 left1 -> Aqueduct_05 right1。",
+    "Guest 在 Host 已进入 Bay 后加入/重连，确认其本档入口与场景状态。"
+   ],
+   "observations": [
+    "到达场景名与入口对象",
+    "Bay_04 破墙前后的返回结果",
+    "bay04_brokeReturnWall/BayReturnOnewayWall 值",
+    "Bay_05 -> Aqueduct_05 双向通行"
+   ],
+   "evidence_ids": [
+    "10b:e0010",
+    "10b:e0011",
+    "10b:e0013",
+    "10b:e0026"
+   ],
+   "status": "not_run"
+  }
+ ]
+}
