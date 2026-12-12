@@ -23,7 +23,7 @@ internal static class SsmpDatagramFraming
     private static readonly Type PacketType = typeof(IPacket).Assembly.GetType("SSMP.Networking.Packet.Packet", true)!;
     internal static void Install(Harmony harmony)
     {
-        if (typeof(IPacket).Assembly.ManifestModule.ModuleVersionId != new Guid("fe22fb50-e31d-4908-b219-74ddb9b086d0"))
+        if (typeof(IPacket).Assembly.ManifestModule.ModuleVersionId != SsmpRuntimeIdentity.ModuleMvid)
             throw new NotSupportedException("The datagram adapter requires the pinned SSMP 0.3.1 build.");
         foreach (string name in new[] { "SSMP.Networking.Client.ClientUpdateManager", "SSMP.Networking.Server.ServerUpdateManager" })
         {

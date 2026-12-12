@@ -386,7 +386,7 @@ internal sealed class GlobProjectiles
         body.transform.position = new Vector3(110f, 70f, body.transform.position.z);
         body.constraints = RigidbodyConstraints2D.FreezeAll;
         Physics2D.SyncTransforms();
-        RecycleResetHandler.Add(body.gameObject, _ => body.constraints = original);
+        RecycleResetHandler.Add(body.gameObject, () => body.constraints = original);
     }
 
     private static void ObserveBufferedDamage(HeroBox __instance, GameObject __1, bool ___isHitBuffered,

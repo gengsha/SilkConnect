@@ -446,8 +446,7 @@ internal sealed class DebugWarp
         StopInputRoute();
         activeWait = null;
         pending = null;
-        debugState = null;
-        debugStateSlot = null;
+        ClearDebugState();
         faultInjector?.Clear("all");
 
         bool clearedInvincible = false;
@@ -800,7 +799,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -837,6 +836,8 @@ internal sealed class DebugWarp
                     DebugCombatProbe.ApproachMoorwing(hero);
                     Result(id, "combatApproach");
                 }
+                else if (target == "@combat-approach-fourth-chorus" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachFourthChorus(hero, gate));
                 else if (target == "@combat-approach-carmelita" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachCarmelita(hero));
                 else if (target == "@combat-approach-silk-mother")
@@ -894,8 +895,9 @@ internal sealed class DebugWarp
                     var json = Encoding.UTF8.GetString(Convert.FromBase64String(extraPayload));
                     var config = JObject.Parse(json, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
                     var plan = new DebugState(config, hero); // Preflight all IDs and parameters before changing state.
-                    debugState = null;
-                    plan.Apply();
+                    ClearDebugState();
+                    try { plan.Apply(); }
+                    catch { plan.RestoreRoomInvincibility(); throw; }
                     debugState = plan;
                     debugStateSlot = slot;
                     if (PlayerData.instance != null && PlayerData.instance.bindCutscenePlayed)
@@ -934,7 +936,7 @@ internal sealed class DebugWarp
         }
         if (target == "@load" || target == "@new")
         {
-            debugState = null;
+            ClearDebugState();
             LoadSlot(id, manager, scene, requiredSlot, target == "@new");
             return;
         }
@@ -1411,6 +1413,13 @@ internal sealed class DebugWarp
         active.Probe.Dispose();
     }
 
+    private void ClearDebugState()
+    {
+        debugState?.RestoreRoomInvincibility();
+        debugState = null;
+        debugStateSlot = null;
+    }
+
     internal void Shutdown()
     {
 #if WITH_SSMP
@@ -1422,6 +1431,7 @@ internal sealed class DebugWarp
         StopCombatProbe();
         StopInputRoute();
         activeWait = null;
+        ClearDebugState();
         faultInjector?.Dispose();
         faultInjector = null;
         rpcServer?.Dispose();

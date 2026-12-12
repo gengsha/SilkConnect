@@ -248,7 +248,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         var harmony = new Harmony("org.silkconnect.rescue");
 
         var takeDamage = AccessTools.Method(typeof(HeroController), nameof(HeroController.TakeDamage),
-            new[] { typeof(GameObject), typeof(CollisionSide), typeof(int), typeof(HazardType), typeof(DamagePropertyFlags) });
+            new[] { typeof(GameObject), typeof(CollisionSide), typeof(int), typeof(HazardType), typeof(DamagePropertyFlags), typeof(bool) });
         if (takeDamage != null)
         {
             harmony.Patch(takeDamage,
@@ -260,7 +260,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             log("[rescue] warning: HeroController.TakeDamage was not found");
         }
 
-        var die = AccessTools.Method(typeof(HeroController), "Die", new[] { typeof(bool), typeof(bool) });
+        var die = PersonalDeathContext.DieMethod;
         if (die != null)
             harmony.Patch(die, prefix: new HarmonyMethod(typeof(RescueClient), nameof(BeforeDie)));
         else
@@ -304,6 +304,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         harmony.Patch(AccessTools.Method(typeof(BattleScene), "Awake"),
             postfix: new HarmonyMethod(typeof(RescueClient), nameof(AfterBattleAwake)));
         patched = true;
+        if (takeDamage != null && die != null) log("[rescue] runtime.heroHooksInstalled");
     }
 
     private void OnConnect()
@@ -1929,9 +1930,10 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         rt.damageHazard = 0;
     }
 
-    private static bool BeforeDie(HeroController __instance, bool nonLethal, bool frostDeath, ref IEnumerator __result)
+    private static bool BeforeDie(HeroController __instance, bool nonLethal, object __1, ref IEnumerator __result)
     {
-        if (current is not { } rt || rt.bypassDieHook) return true;
+        // Salt has its own native death and cocoon handling.
+        if (current is not { } rt || rt.bypassDieHook || !PersonalDeathContext.IsNormalOrFrost(__1)) return true;
         int permadeath = (int)(PlayerData.instance?.permadeathMode ?? PermadeathModes.Off);
         bool intercept = RescueHazardRules.ShouldInterceptDie(
             rt.Connected,
@@ -1950,7 +1952,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             return true;
         }
 
-        rt.HandleInterceptedDeath(__instance, nonLethal, frostDeath);
+        rt.HandleInterceptedDeath(__instance, nonLethal, PersonalDeathContext.IsFrost(__1));
         __result = EmptyCoroutine();
         return false;
     }

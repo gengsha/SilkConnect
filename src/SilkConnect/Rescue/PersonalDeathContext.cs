@@ -1,9 +1,9 @@
 #if WITH_SSMP
 // Adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only):
 // HollowConnect/PersonalDeath.cs.
-// Adapted for Hollow Knight: Silksong (1.0.30000, Steam build 22479045):
+// Adapted for Hollow Knight: Silksong:
 // Preserves each player's own native respawn bench, temp respawn, and dream return fields,
-// and executes the original HeroController.Die(nonLethal, frostDeath) coroutine on HeroController.
+// and executes the original HeroController.Die(nonLethal, deathTypes) coroutine on HeroController.
 
 using System;
 using System.Collections;
@@ -16,8 +16,16 @@ namespace SilkConnect.Rescue;
 
 internal sealed class PersonalDeathContext
 {
-    private static readonly MethodInfo? DieMethod =
-        AccessTools.Method(typeof(HeroController), "Die", new[] { typeof(bool), typeof(bool) });
+    // DeathTypes is non-public in the game assembly. Use its boxed values for Harmony and reflection.
+    private static readonly Type? DeathTypes = typeof(HeroController).GetNestedType("DeathTypes", BindingFlags.NonPublic);
+    private static readonly object? NormalDeath = DeathTypes?.GetField("Normal")?.GetValue(null);
+    private static readonly object? FrostDeath = DeathTypes?.GetField("Frost")?.GetValue(null);
+    internal static readonly MethodInfo? DieMethod = DeathTypes != null && NormalDeath != null && FrostDeath != null
+        ? AccessTools.Method(typeof(HeroController), "Die", new[] { typeof(bool), DeathTypes })
+        : null;
+
+    internal static bool IsNormalOrFrost(object deathType) => Equals(deathType, NormalDeath) || IsFrost(deathType);
+    internal static bool IsFrost(object deathType) => Equals(deathType, FrostDeath);
 
     private readonly HeroController hero;
     private readonly PlayerData? player;
@@ -120,7 +128,7 @@ internal sealed class PersonalDeathContext
         setBypass(true);
         try
         {
-            if (DieMethod.Invoke(hero, new object[] { nonLethal, frostDeath }) is IEnumerator routine)
+            if (DieMethod.Invoke(hero, new object?[] { nonLethal, frostDeath ? FrostDeath : NormalDeath }) is IEnumerator routine)
                 hero.StartCoroutine(routine);
         }
         finally

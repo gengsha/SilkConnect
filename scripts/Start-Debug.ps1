@@ -297,17 +297,23 @@ try {
             if (!$entry.PSIsContainer -and !($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
                 $entry.Name -in @('key.pem', 'cert.cer', 'authorized.json', 'banned.json', 'whitelist.json') -and $entry.Length -le 16384) { continue }
             if ($entry.PSIsContainer -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-                !$ssmpHashes.ContainsKey($entry.Name) -or (Get-FileHash -LiteralPath $entry.FullName).Hash -ne $ssmpHashes[$entry.Name]) {
+                !$ssmpHashes.ContainsKey($entry.Name)) {
                 throw "Unexpected plugin file $($entry.FullName)"
+            }
+            $hash = (Get-FileHash -LiteralPath $entry.FullName).Hash
+            if ($hash -cne $ssmpHashes[$entry.Name] -and
+                !($entry.Name -ceq 'SSMP.dll' -and $hash -ceq $targetConfig.upstream.ssmpBaseDllSha256)) {
+                throw "Unexpected plugin checksum for $($entry.FullName)"
             }
         }
     }
     $ssmpSha256 = $null
     if ($WithSSMP) {
-        $ssmpSource = & (Join-Path $PSScriptRoot 'Get-SSMP.ps1')
+        $ssmpSource = & (Join-Path $PSScriptRoot 'Get-SSMP.ps1') -GamePath $source
         [void](New-Item -ItemType Directory -Path $ssmpDir -Force)
         foreach ($name in $ssmpHashes.Keys) { Copy-Item -LiteralPath (Join-Path $ssmpSource $name) -Destination $ssmpDir -Force }
-        $ssmpSha256 = $ssmpHashes['SSMP.dll']
+        $ssmpSha256 = (Get-FileHash -LiteralPath (Join-Path $ssmpDir 'SSMP.dll')).Hash
+        if ($ssmpSha256 -cne $ssmpHashes['SSMP.dll']) { throw 'Installed SSMP runtime checksum mismatch.' }
     } else {
         foreach ($name in $ssmpHashes.Keys) {
             $file = Join-Path $ssmpDir $name

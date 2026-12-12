@@ -51,6 +51,7 @@ internal sealed class DebugState
     private readonly PlayerData player = PlayerData.instance;
     private readonly HeroController hero;
     private bool? futureShellSatchelEquipped;
+    private CheatManager.InvincibilityStates? previousRoomInvincibility;
 
     internal DebugState(JObject config, HeroController hero)
     {
@@ -215,6 +216,13 @@ internal sealed class DebugState
     internal void Apply()
     {
         foreach (var write in writes) write();
+    }
+
+    internal void RestoreRoomInvincibility()
+    {
+        if (previousRoomInvincibility is not { } previous) return;
+        CheatManager.Invincibility = previous;
+        previousRoomInvincibility = null;
     }
 
     internal JObject Readback(out string[] mismatches)
@@ -499,6 +507,19 @@ internal sealed class DebugState
             var toggleJump = Upstream("ToggleInfiniteJump");
             writes.Add(() => { if (player.infiniteAirJump != enabled) toggleJump(); });
             Expect("cheat.infiniteJump", () => player.infiniteAirJump, enabled);
+            return;
+        }
+        if (TestRuntime.IsRoomTest && entry.Name.Equals("invincible", StringComparison.OrdinalIgnoreCase))
+        {
+            // TakeDamage reads the native cheat independently of the scene's damage mode.
+            var desired = enabled ? CheatManager.InvincibilityStates.FullInvincible : CheatManager.InvincibilityStates.Off;
+            writes.Add(() =>
+            {
+                previousRoomInvincibility ??= CheatManager.Invincibility;
+                CheatManager.Invincibility = desired;
+            });
+            Expect("cheat.invincible", () => CheatManager.Invincibility == CheatManager.InvincibilityStates.FullInvincible, enabled);
+            Expect("cheat.nativeInvincibility", () => CheatManager.Invincibility.ToString(), desired.ToString());
             return;
         }
         Need(Cheats.TryGetValue(entry.Name, out var cheat), $"Unknown cheat '{entry.Name}'.");

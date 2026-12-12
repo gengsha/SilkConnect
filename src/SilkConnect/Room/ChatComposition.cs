@@ -14,7 +14,6 @@ namespace SilkConnect.Room;
 internal static class ChatComposition
 {
     private const string PatchId = "org.silkconnect.chat-ime";
-    private static readonly Guid SupportedSsmp = new("fe22fb50-e31d-4908-b219-74ddb9b086d0");
     private static Keyboard? keyboard;
     private static int compositionLength;
     private static int lastCompositionFrame = -2;
@@ -34,7 +33,7 @@ internal static class ChatComposition
         // SSMP 0.3.1 registers this compiler-generated callback with its update loop.
         // Replace its single Enter read, leaving SSMP's focus, text, and send code intact.
         var callback = inputType == null ? null : AccessTools.DeclaredMethod(inputType, "<.ctor>b__4_0");
-        if (assembly.ManifestModule.ModuleVersionId != SupportedSsmp || callback == null)
+        if (assembly.ManifestModule.ModuleVersionId != SsmpRuntimeIdentity.ModuleMvid || callback == null)
         {
             warn("SSMP chat IME guard requires the verified SSMP 0.3.1 build.");
             return;

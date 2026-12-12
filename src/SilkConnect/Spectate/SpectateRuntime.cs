@@ -1,5 +1,5 @@
 #if WITH_SSMP
-// Voluntary Spectating Runtime for Hollow Knight: Silksong (1.0.30000, Steam build 22479045).
+// Voluntary Spectating Runtime for Hollow Knight: Silksong.
 // Design adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only):
 // HollowConnect/VoluntaryObservation.cs.
 // Extended with:
@@ -112,14 +112,11 @@ internal sealed class SpectateRuntime
             harmony = new Harmony("org.silkconnect.spectate");
 
             var takeDamage = AccessTools.Method(typeof(HeroController), nameof(HeroController.TakeDamage),
-                new[] { typeof(GameObject), typeof(CollisionSide), typeof(int), typeof(HazardType), typeof(DamagePropertyFlags) });
-            if (takeDamage != null)
-                harmony.Patch(takeDamage, prefix: new HarmonyMethod(typeof(SpectateRuntime), nameof(BeforeTakeDamage)));
-
-            var die = AccessTools.Method(typeof(HeroController), "Die",
-                new[] { typeof(bool), typeof(bool) });
-            if (die != null)
-                harmony.Patch(die, prefix: new HarmonyMethod(typeof(SpectateRuntime), nameof(BeforeDie)));
+                new[] { typeof(GameObject), typeof(CollisionSide), typeof(int), typeof(HazardType), typeof(DamagePropertyFlags), typeof(bool) })
+                ?? throw new MissingMethodException(nameof(HeroController), nameof(HeroController.TakeDamage));
+            var die = PersonalDeathContext.DieMethod ?? throw new MissingMethodException(nameof(HeroController), "Die");
+            harmony.Patch(takeDamage, prefix: new HarmonyMethod(typeof(SpectateRuntime), nameof(BeforeTakeDamage)));
+            harmony.Patch(die, prefix: new HarmonyMethod(typeof(SpectateRuntime), nameof(BeforeDie)));
 
             var regain = AccessTools.Method(typeof(HeroController), nameof(HeroController.RegainControl), Type.EmptyTypes);
             if (regain != null)
@@ -1117,9 +1114,9 @@ internal sealed class SpectateRuntime
     private static bool BeforeTakeDamage() =>
         active is not { phase: not SpectatePhase.Inactive };
 
-    private static bool BeforeDie(ref IEnumerator __result)
+    private static bool BeforeDie(object __1, ref IEnumerator __result)
     {
-        if (active is not { phase: not SpectatePhase.Inactive }) return true;
+        if (active is not { phase: not SpectatePhase.Inactive } || !PersonalDeathContext.IsNormalOrFrost(__1)) return true;
         __result = EmptyRoutine();
         return false;
     }

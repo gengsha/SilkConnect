@@ -1,9 +1,13 @@
+param([string]$GamePath = $env:SILKSONG_PATH)
+
 $ErrorActionPreference = 'Stop'
+if (!$GamePath) { $GamePath = 'E:\SteamLibrary\steamapps\common\Hollow Knight Silksong' }
+$target = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'game-target.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $cache = Join-Path $PSScriptRoot '..\artifacts\upstream\ssmp-0.3.1'
 [void](New-Item -ItemType Directory -Path $cache -Force)
 $files = [ordered]@{
-    'SSMP.dll' = 'AF2B6E4ACB60A1E8362FE8E691DF207C3E0FD5217475ED8994CDD0CC0CE2AAF8'
-    'BouncyCastle.Cryptography.dll' = '7419A1723E300F6B772BF8153138F92DA1BC47FC7D7FE096BDFACDFF88D6751F'
+    'SSMP.dll' = $target.upstream.ssmpBaseDllSha256
+    'BouncyCastle.Cryptography.dll' = $target.upstream.ssmpFiles.'BouncyCastle.Cryptography.dll'
 }
 $zipPath = Join-Path $cache 'SSMP.zip'
 if (!(Test-Path -LiteralPath $zipPath -PathType Leaf)) {
@@ -30,4 +34,26 @@ try {
         if ((Get-FileHash -LiteralPath $path).Hash -ne $files[$name]) { throw "SSMP file checksum mismatch ($name)." }
     }
 } finally { $zip.Dispose() }
-(Resolve-Path -LiteralPath $dest).Path
+$runtime = Join-Path $cache ('game-' + $target.gameVersion)
+[void](New-Item -ItemType Directory -Path $runtime -Force)
+foreach ($file in $target.upstream.ssmpFiles.PSObject.Properties) {
+    $path = Join-Path $runtime $file.Name
+    if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+        $temp = Join-Path $runtime ('build-' + [guid]::NewGuid().ToString('N'))
+        try {
+            $inputPath = Join-Path $dest $file.Name
+            if ($file.Name -ceq 'SSMP.dll') {
+                & (Join-Path $PSScriptRoot 'Patch-SsmpDeathHook.ps1') -GamePath $GamePath -InputDll $inputPath -OutputDll $temp
+            } else {
+                Copy-Item -LiteralPath $inputPath -Destination $temp
+            }
+            if ((Get-FileHash -LiteralPath $temp).Hash -cne $file.Value) { throw "SSMP generated file checksum mismatch ($($file.Name))." }
+            try { [IO.File]::Move($temp, $path) }
+            catch [IO.IOException] { if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw } }
+        } finally {
+            if (Test-Path -LiteralPath $temp -PathType Leaf) { Remove-Item -LiteralPath $temp }
+        }
+    }
+    if ((Get-FileHash -LiteralPath $path).Hash -cne $file.Value) { throw "SSMP runtime file checksum mismatch ($($file.Name))." }
+}
+(Resolve-Path -LiteralPath $runtime).Path

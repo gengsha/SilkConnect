@@ -204,13 +204,15 @@ SilkConnect $Version ($Channel) - Third-Party Provenance & License Notices
      SHA-256: $bepZipHash
    Upstream release: $($bepSpec.downloadUrl)
 
-3. SSMP v0.3.1 (Silksong Multiplayer transport & avatar framework)
+3. SSMP v0.3.1 (Silksong Multiplayer transport & avatar framework; game death hook adapted for $($target.gameVersion))
    Bundled runtime files:
    - payload/BepInEx/plugins/SSMP/SSMP.dll
      SHA-256: $($ssmpFiles['SSMP.dll'].sha256)
    - payload/BepInEx/plugins/SSMP/BouncyCastle.Cryptography.dll
      SHA-256: $($ssmpFiles['BouncyCastle.Cryptography.dll'].sha256)
    Upstream release: https://github.com/Extremelyd1/SSMP/releases/tag/v0.3.1
+   Upstream SSMP.dll SHA-256: $($target.upstream.ssmpBaseDllSha256)
+   Compatibility patch source: scripts/Patch-SsmpDeathHook.ps1
 
 4. Silksong.Archipelago (MIT)
    See licenses/SILKSONG-ARCHIPELAGO-MIT.txt for item/data attribution.

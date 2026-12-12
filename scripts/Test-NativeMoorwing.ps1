@@ -239,6 +239,13 @@ try {
     $roomCase = Initialize-RoomTestCase $profiles $fixtures $Port 'native-moorwing' $fixture $false $started -SkipBuild ([bool]$UsePrebuilt) -SequentialJoin $true
     Enter-Native 0
     Enter-Native 1
+    for ($side = 0; $side -lt 2; $side++) {
+        $state = Call-Side $side 'legacy' @{target = '@verify-state'; slot = $side + 1}
+        Write-Evidence $side 'fight-fixture' $state
+        if ($state.'cheat.nativeInvincibility' -cne 'FullInvincible') {
+            throw "Side $side reached Greymoor_08 without native test invincibility."
+        }
+    }
     Walk-IntoFight 0
     Walk-IntoFight 1
     Confirm-Fight 0

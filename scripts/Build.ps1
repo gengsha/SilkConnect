@@ -30,7 +30,7 @@ $project = if ($NoHarness) {
 }
 $buildArguments = @('build', $project, '-c', $Configuration, "-p:SilksongPath=$GamePath")
 if ($WithSSMP) {
-    $ssmp = & (Join-Path $PSScriptRoot 'Get-SSMP.ps1')
+    $ssmp = & (Join-Path $PSScriptRoot 'Get-SSMP.ps1') -GamePath $GamePath
     $buildArguments += "-p:SsmpPath=$ssmp"
 }
 & (Join-Path $PSScriptRoot 'Invoke-DevTool.ps1') -Tool 'dotnet' -Arguments $buildArguments

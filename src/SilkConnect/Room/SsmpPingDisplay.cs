@@ -8,7 +8,6 @@ namespace SilkConnect.Room;
 
 internal static class SsmpPingDisplay
 {
-    private static readonly Guid SupportedSsmp = new("fe22fb50-e31d-4908-b219-74ddb9b086d0");
     private static float nextRefresh;
 
     internal static void Install(Assembly assembly, Action<string> warn)
@@ -16,7 +15,7 @@ internal static class SsmpPingDisplay
         var closure = assembly.GetType("SSMP.Ui.PingInterface")?
             .GetNestedType("<>c__DisplayClass8_0", BindingFlags.NonPublic);
         var update = closure == null ? null : AccessTools.DeclaredMethod(closure, "<.ctor>b__0", Type.EmptyTypes);
-        if (assembly.ManifestModule.ModuleVersionId != SupportedSsmp || update == null)
+        if (assembly.ManifestModule.ModuleVersionId != SsmpRuntimeIdentity.ModuleMvid || update == null)
         {
             warn("SSMP ping display throttle requires the verified SSMP 0.3.1 build.");
             return;

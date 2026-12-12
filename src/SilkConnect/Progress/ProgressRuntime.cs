@@ -1067,14 +1067,14 @@ internal sealed class ProgressRuntime
             return;
         }
         var popup = CollectableUIMsg.Spawn(item, null, false);
-        if (popup == null) return; // The native stack is temporarily full.
+        if (popup == null) return; // Keep the item queued until the native popup spawns.
         save.Popups.Dequeue();
         log(item is IInventoryAtlasPopup || item is ToolItem ||
             ProgressCatalog.Unlocks.Any(source => source.Id == id) ||
             ProgressCatalog.ShopMaps.Any(source => source.Id == id) ||
             ProgressCatalog.WorldMaps.Any(source => source.Id == id) ||
             ProgressCatalog.SlabKeys.Any(source => source.Id == id)
-            ? $"[progress] popup slot={save.Slot} id={id} name=\"{popup.DisplayingItem.GetUIMsgName()}\" sprite={popup.DisplayingItem.GetUIMsgSprite()?.name ?? "<missing>"}"
+            ? $"[progress] popup slot={save.Slot} id={id} name=\"{item.GetUIMsgName()}\" sprite={item.GetUIMsgSprite()?.name ?? "<missing>"}"
             : $"[progress] popup slot={save.Slot} id={id}");
     }
 

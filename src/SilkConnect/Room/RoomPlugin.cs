@@ -34,8 +34,12 @@ public sealed class RoomPlugin : BaseUnityPlugin
         Server?.TickLifecycle();
     }
 
-    internal static bool SupportedGameBuild => Application.version == "1.0.30000" &&
-        typeof(HealthManager).Module.ModuleVersionId == new Guid("d16b7df8-836a-4f56-9471-1c32983a4eee");
+    internal const string SupportedGameVersion = "1.1.33339";
+    internal const string SupportedSteamBuild = "27278562";
+    private static readonly Guid SupportedGameAssemblyMvid = new("d09c5986-2b06-4ab7-ac78-73cb41c05fbd");
+
+    internal static bool SupportedGameBuild => Application.version == SupportedGameVersion &&
+        typeof(HealthManager).Module.ModuleVersionId == SupportedGameAssemblyMvid;
 
     private void OnDestroy() => DisconnectReturn.Reset();
 
@@ -92,6 +96,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
         var ssmp = Chainloader.PluginInfos["ssmp"].Instance.GetType().Assembly;
         ChatComposition.Install(ssmp, message => Logger.LogWarning(message));
         SsmpPingDisplay.Install(ssmp, message => Logger.LogWarning(message));
+        SsmpLocalNameplate.Install(ssmp, message => Logger.LogWarning(message));
         Client = new RoomClient(LogRoom);
         var status = Config.Bind("Interface", "TeammateStatus", false, "Show read-only health and connection state for teammates.");
         bool statusProbe = TestRuntime.IsRoomTest && TestRuntime.HasArgument("--silkconnect-teammate-status");
@@ -269,7 +274,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         else
         {
             log($"[room] combat, progress and teleport disabled: unsupported Silksong build {Application.version} ({typeof(HealthManager).Module.ModuleVersionId})");
-            compatibilityNotice = $"SilkConnect 当前不支持此游戏构建（{Application.version}）。当前支持 Steam 1.0.30000 / 22479045。此客户端无法加入 SilkConnect 房间同步。";
+            compatibilityNotice = $"SilkConnect 当前不支持此游戏构建（{Application.version}）。当前支持 Steam {RoomPlugin.SupportedGameVersion} / {RoomPlugin.SupportedSteamBuild}。此客户端无法加入 SilkConnect 房间同步。";
         }
         receiver.RegisterPacketHandler<ProgressPacket>(RoomMessage.Progress, packet =>
             QueueIncoming(RoomMessage.Progress, "recv:Progress", packet));

@@ -63,26 +63,47 @@ function Enter-Fight([int]$side) {
         throw "$($profiles[$side]) did not arrive with the cloak and an undefeated Fourth Chorus."
     }
     Write-Host "$($profiles[$side]) crossed the native gate into Bone_East_08/right1."
-    # Descend from the eastern passage and jump/glide left over the lava platforms.
-    $steps = @(@{ ms = 720; keys = @('Left'); stopWhen = @{ xLte = 143 } })
-    for ($jump = 0; $jump -lt 6; $jump++) {
-        $steps += @(
-            @{ ms = 720; keys = @('Left','Jump'); stopWhen = @{ xLte = 81.8 } },
-            @{ ms = 130; keys = @('Left'); stopWhen = @{ xLte = 81.8 } },
-            @{ ms = 800; keys = @('Left','Jump','Dash'); stopWhen = @{ xLte = 81.8 } },
-            @{ ms = 400; keys = @('Left'); stopWhen = @{ xLte = 81.8 } }
-        )
+    if ($side -eq 1) {
+        $deadline = [DateTime]::UtcNow.AddSeconds(5)
+        do {
+            $protected = @(Read-CaseLog $side '\[boss-music\] protect scene=Bone_East_08 cue=SongGolem ').Count -gt 0
+            if (!$protected) { Start-Sleep -Milliseconds 200 }
+        } until ($protected -or [DateTime]::UtcNow -ge $deadline)
+        if (!$protected) { throw 'Guest did not receive SongGolem music protection after native scene entry.' }
+        $musicPlacement = Call-Side $side 'legacy' @{ target = '@combat-approach-fourth-chorus'; argument = 'music'; slot = $side + 1 }
+        Save-Evidence $side 'music-placement' $musicPlacement
+        $musicLanding = Call-Side $side 'wait.until' @{
+            scene = 'Bone_East_08'; timeoutMs = 5000; heroOnGround = $true; heroCanInput = $true
+            heroXMin = ($musicPlacement.x - 0.5); heroXMax = ($musicPlacement.x + 0.5); heroYMin = $musicPlacement.floorY
+        } 8
+        Save-Evidence $side 'music-landing' $musicLanding
     }
-    $approach = Call-Side $side 'input.route' @{ scene = 'Bone_East_08'; steps = $steps } 23
+
+    # Set down on a solid platform east of Start Range, then walk into the native trigger.
+    $placement = Call-Side $side 'legacy' @{ target = '@combat-approach-fourth-chorus'; argument = 'fight'; slot = $side + 1 }
+    Save-Evidence $side 'fight-placement' $placement
+    if ($side -eq 0 -and !$placement.fightRangeActive) {
+        throw 'Host native Start Range was inactive before the fight approach.'
+    }
+    $landing = Call-Side $side 'wait.until' @{
+        scene = 'Bone_East_08'; timeoutMs = 5000; heroOnGround = $true; heroCanInput = $true
+        heroXMin = ($placement.x - 0.5); heroXMax = ($placement.x + 0.5); heroYMin = $placement.floorY
+    } 8
+    Save-Evidence $side 'fight-landing' $landing
+    $approach = Call-Side $side 'input.route' @{ scene = 'Bone_East_08'; steps = @(
+        @{ ms = 1000; keys = @('Left'); stopWhen = @{ xLte = 81.8 } }
+    ) } 8
     Save-Evidence $side 'approach' $approach
     $deadline = [DateTime]::UtcNow.AddSeconds(12)
     do {
         $arena = Read-Arena $side
         $head = Arena-Object $arena 'SG_head'
         $golem = Arena-Object $arena 'song_golem'
-        if ($arena.hero.x -le 83.2 -and $golem.active -and $head.active -and $head.health.hp -gt 0) {
+        if ($arena.hero.x -le 83.2 -and $arena.hero.y -gt $placement.floorY -and $arena.hero.onGround -and
+            !$arena.hero.dead -and !$arena.hero.hazardDeath -and !$arena.hero.hazardRespawning -and
+            $golem.active -and $head.active -and $head.health.hp -gt 0) {
             Save-Evidence $side 'fighting' $arena
-            Write-Host "$($profiles[$side]) entered the active Song Golem fight at x=$($arena.hero.x), HP=$($head.health.hp)."
+            Write-Host "$($profiles[$side]) entered the active Song Golem fight on solid ground at x=$($arena.hero.x), y=$($arena.hero.y), HP=$($head.health.hp)."
             return
         }
         Start-Sleep -Milliseconds 200
@@ -107,9 +128,13 @@ function Confirm-GuestFightMusic {
     $released = @($trace | Where-Object { $_ -cmatch '\[boss-music\] release scene=Bone_East_08 cue=SongGolem' })
     $mix = @($trace | Where-Object { $_ -cmatch '\[audio-state\] replay subtype=2 .*mixer=Music scene=Bone_East_08' }) | Select-Object -Last 1
     if (!$blocked.Count -or $released.Count -or $mix -cnotmatch 'cue=Normal ' -or
-        $arena.hero.x -gt 83.2 -or $arena.playerData.defeatedSongGolem -or $arena.music.cue -cne 'SongGolem' -or
+        $arena.playerData.defeatedSongGolem -or $arena.music.cue -cne 'SongGolem' -or
         $arena.music.playingClips -cnotcontains 'H92 Chorus') {
         throw 'Guest entrance music protection failed after the native fade window. See music-after-approach.json.'
+    }
+    if ($arena.hero.x -gt 83.2 -or $arena.hero.y -lt 5.5 -or $arena.hero.dead -or
+        $arena.hero.hazardDeath -or $arena.hero.hazardRespawning) {
+        throw "Guest lost the fight position during the fade window. Hero x=$($arena.hero.x), y=$($arena.hero.y). See music-after-approach.json."
     }
     Write-Host "Guest crossed the Music Region and kept SongGolem/Normal after 8.5 seconds. Listener volume=$($arena.music.listenerVolume)."
 }

@@ -41,8 +41,9 @@ $slamQuery = @{
 }
 $endingQuery = $arenaQuery.Clone()
 $endingQuery.Remove('rootName')
-$endingQuery.rootNames = @('Boss Scene', 'Corpse Hunter Queen(Clone)')
-$endingQuery.nameRegex = '^(Boss Scene|Battle Scene|Hunter Queen Boss|Corpse Hunter Queen.*)$'
+$endingQuery.rootNames = @('Boss Scene', 'Corpse Hunter Queen(Clone)', 'Memory Heart Death(Clone)')
+$endingQuery.nameRegex = '^(Boss Scene|Battle Scene|Hunter Queen Boss|Corpse Hunter Queen.*|Memory Heart Death\(Clone\))$'
+$endingQuery.includePersistent = $true
 $endingQuery.includeRenderers = $false
 $openingStates = @('Init', 'BG Dance', 'Challenge Pause', 'Battle Roar Antic', 'Battle Roar', 'Battle Roar End', 'Battle Dance',
                    'Launch In Antic', 'Launch In', 'Entry Pos', 'Enter L', 'Enter R', 'Entry Fall', 'Entry Land', 'Roar Antic', 'Roar', 'Battle Start')
@@ -66,6 +67,16 @@ function Test-SpikeVisible($spike) {
 
 function Fsm-State($actor, [string]$fsmName) {
     ($actor.fsms | Where-Object name -ceq $fsmName | Select-Object -First 1).state
+}
+
+function Test-CarmelitaEnding($view, $corpse) {
+    if (!$view.playerData.defeatedAntQueen) { return $false }
+    if ($view.scene -ceq $returnScene -and $view.ready -and !$view.inTransition -and $view.hero.canInput) { return $true }
+
+    # The native Heart Death sequence can wait for the player to advance its dialogue.
+    $memoryEnding = $view.objects | Where-Object { $_.active -and $_.name -ceq 'Memory Heart Death(Clone)' } | Select-Object -First 1
+    return ($view.scene -ceq $arena -and $view.hero.controlRelinquished -and
+        $corpse.active -and (Fsm-State $corpse 'Death') -ceq 'Heart Death' -and $null -ne $memoryEnding)
 }
 
 try {
@@ -222,8 +233,8 @@ try {
                 Save-Evidence $side 'death-corpse' $view
             }
             if ($view.playerData.defeatedAntQueen) { $died[$side] = $true }
-            if ($died[$side] -and $view.scene -ceq $returnScene -and $view.ready -and !$view.inTransition -and $view.hero.canInput) {
-                if (!$finished[$side]) { Save-Evidence $side 'aftermath-complete' $view }
+            if (!$finished[$side] -and (Test-CarmelitaEnding $view $corpse)) {
+                Save-Evidence $side 'aftermath-complete' $view
                 $finished[$side] = $true
             }
             $timeline[$side].Add([pscustomobject]@{
@@ -323,7 +334,7 @@ try {
             throw "Missing visible spikes on client $side. Short=$($shortSpikeSeen[$side]) full-arena=$($grindSpikeSeen[$side])."
         }
         if (!$finished[$side] -or !$bossFight[$side] -or !$corpseSeen[$side] -or $waves[$side].Count -ne 4) {
-            throw "Client $side did not complete Carmelita: waves=$($waves[$side].Count)/4 fight=$($bossFight[$side]) corpse=$($corpseSeen[$side]) defeated=$($died[$side]) returned=$($finished[$side]). Evidence $($case.CaseDirs[$side])"
+            throw "Client $side did not complete Carmelita: waves=$($waves[$side].Count)/4 fight=$($bossFight[$side]) corpse=$($corpseSeen[$side]) defeated=$($died[$side]) endingReached=$($finished[$side]). Evidence $($case.CaseDirs[$side])"
         }
     }
     if (!$guestMovementChecked) { throw "Guest movement and host avatar tracking were not verified after the challenge." }
@@ -334,7 +345,7 @@ try {
     $waveCorpses = @($guestLog | Select-String '\[carmelita\] guest wave corpse entity=(\d+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
     Save-Evidence 1 'wave-corpses' $waveCorpses
     if ($waveCorpses.Count -ne 7) { throw "Guest spawned $($waveCorpses.Count)/7 native wave corpses." }
-    Write-Host "Both clients saw all four waves and Carmelita's fight, recorded defeat, and regained control in Ant_Queen. Evidence $($case.CaseDirs -join ', ')"
+    Write-Host "Both clients saw all four waves and Carmelita's fight, recorded defeat, and reached the native memory ending. Evidence $($case.CaseDirs -join ', ')"
 } finally {
     try {
         if ($case) {

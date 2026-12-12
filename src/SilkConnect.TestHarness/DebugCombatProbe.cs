@@ -280,6 +280,55 @@ internal sealed class DebugCombatProbe : IDisposable
         Physics2D.SyncTransforms();
     }
 
+    internal static JObject ApproachFourthChorus(HeroController hero, string stage)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Bone_East_08" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "right1" || !hero.CanInput() ||
+            PlayerData.instance.defeatedSongGolem || stage is not ("music" or "fight"))
+            throw new InvalidOperationException("Fourth Chorus placement requires a fresh isolated Bone_East_08 test from right1.");
+
+        var roots = scene.GetRootGameObjects();
+        var boss = roots.Single(root => root.name == "Boss Scene").transform;
+        var range = boss.Find("Start Range").GetComponent<BoxCollider2D>();
+        var platform = boss.Find("Lava Plats/Song Golem Floor (4)").GetComponent<BoxCollider2D>();
+        var from = hero.transform.position;
+        // A guest may receive the host's fight state before placement. Inactive colliders have empty bounds.
+        float rangeEastX = range.transform.TransformPoint(range.offset + Vector2.right * (range.size.x * 0.5f)).x;
+        float x = rangeEastX + 3.5f;
+        float rayY = platform.bounds.max.y + 3f;
+        if (!range.isTrigger || from.x <= x)
+            throw new InvalidOperationException("Fourth Chorus placement requires the native fight trigger and an approach from the east.");
+
+        if (stage == "music")
+        {
+            // Enter the eastern Music Region on solid terrain before crossing the lava gap.
+            var region = roots.Single(root => root.name == "Music Region").GetComponents<BoxCollider2D>()
+                .Single(collider => collider.isActiveAndEnabled && collider.isTrigger && collider.bounds.min.x > rangeEastX);
+            x = region.bounds.max.x - 2f;
+            rayY = 10.5f;
+            if (from.x <= region.bounds.max.x)
+                throw new InvalidOperationException("Fourth Chorus music placement requires the hero outside the eastern Music Region.");
+        }
+
+        var floor = Physics2D.Raycast(new Vector2(x, rayY), Vector2.down, 4.5f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || (stage == "fight" && floor.collider != platform))
+            throw new InvalidOperationException($"Fourth Chorus {stage} placement could not find the expected floor.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        return new JObject
+        {
+            ["stage"] = stage, ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
+            ["floor"] = PathOf(floor.collider.transform), ["floorY"] = floor.point.y,
+            ["fightRangeEastX"] = rangeEastX, ["fightRangeActive"] = range.isActiveAndEnabled
+        };
+    }
+
     internal static JObject ApproachCarmelita(HeroController hero)
     {
         var scene = SceneManager.GetActiveScene();
@@ -445,7 +494,8 @@ internal sealed class DebugCombatProbe : IDisposable
                 var nail = hero.GetComponentInChildren<HeroNailImbuement>(true) ??
                     throw new InvalidOperationException("Native HeroNailImbuement was not found.");
                 nail.SetElement(action == "fireNeedle" ? NailElements.Fire : NailElements.Poison);
-                imbuement = nail.CurrentImbuement ?? throw new InvalidOperationException("Native nail imbuement was not found.");
+                imbuement = nail.GetConfig(nail.GetCurrentElement(includeNailArt: false)) ??
+                    throw new InvalidOperationException("Native nail imbuement was not found.");
                 var (anchor, dx, dy) = ComputeApproach(health, hp);
                 Attack(hero, health, dx, dy, anchor);
                 break;

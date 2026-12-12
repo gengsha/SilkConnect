@@ -30,7 +30,7 @@ function Add-HardLinkTree([string]$SourceDir, [string]$DestDir) {
     foreach ($file in Get-ChildItem -LiteralPath $SourceDir -Recurse -File -Force) {
         $dest = Join-Path $DestDir $file.FullName.Substring($sourcePrefix)
         New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force | Out-Null
-        if (![SilkConnectNativeLink]::CreateHardLinkW('\?\' + $dest, '\?\' + $file.FullName, [IntPtr]::Zero)) {
+        if (![SilkConnectNativeLink]::CreateHardLinkW('\\?\' + $dest, '\\?\' + $file.FullName, [IntPtr]::Zero)) {
             $errorCode = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
             throw "CreateHardLinkW failed for $($file.FullName) (Win32 error $errorCode)."
         }
