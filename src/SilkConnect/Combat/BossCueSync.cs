@@ -47,6 +47,9 @@ internal static class BossCueSync
     private static readonly Dictionary<GameObject, (string Scene, string State, float Until)> extraRoarProbes = new();
     private static (GameObject? Emitter, float Until) cogRoarProbe;
     private static float nextRoarProbe;
+    private const string CannonChargeLoop = "rock_roller_about_to_explode_loop";
+    private static readonly Dictionary<AudioSource, (HealthManager Owner, WorldAuxPacket Start)> cannonChargeLoops = new();
+    private static readonly List<(AudioSource Source, string Reason)> endedCannonCharges = new();
     private static Action<WorldAuxPacket>? sendPacket;
     private static Action<string>? log;
     private static bool installed, replaying;
@@ -157,6 +160,7 @@ internal static class BossCueSync
         StopRemoteRoars();
         publishedRoars.Clear();
         publishedExtraRoars.Clear();
+        cannonChargeLoops.Clear();
         extraRoarProbes.Clear();
         cogRoarProbe = default;
         nextRoarProbe = 0;
@@ -271,6 +275,13 @@ internal static class BossCueSync
         packet.Prefab = key;
         packet.Item = NativeCombatActions.SourceTemplateKey(source);
         if (loop && packet.Source == 0) packet.SourcePath = NativeCombatActions.SceneLoopEmitter(source);
+        if (loop && packet.Scope == EncounterCatalog.KelpPirateCrewId && clip.name == CannonChargeLoop &&
+            source != null && CannonChargeOwner(source) is { } cannon)
+        {
+            cannonChargeLoops[source] = (cannon, packet);
+            if (TestRuntime.IsRoomTest)
+                log?.Invoke($"[world-audio] cannon charge-start actor={CombatSceneObjects.PathOf(cannon.transform)} emitter={packet.SourcePath}");
+        }
         packet.X = position.x; packet.Y = position.y; packet.Z = position.z;
         packet.ScaleX = Mathf.Clamp01(volume); packet.ScaleY = Mathf.Clamp(pitch, .01f, 3f);
         packet.Angle = Mathf.Clamp01(spatialBlend) + (loop ? 2f : 0f);
@@ -492,10 +503,27 @@ internal static class BossCueSync
         Publish(__instance?.Owner, CueScreenFlashBomb, "flash_bomb");
     }
 
+    private static HealthManager? CannonChargeOwner(AudioSource source) =>
+        source.name == "Audio Loop Sizzle" && source.transform.parent is { name: "Bay Pirate Cannon Kelp Variant" } parent &&
+        parent.gameObject.scene.name == EncounterCatalog.KelpPirateCrewScene ? parent.GetComponent<HealthManager>() : null;
+
+    private static bool FinishCannonCharge(AudioSource source, string reason)
+    {
+        if (!cannonChargeLoops.Remove(source, out var charge)) return false;
+        if (WorldCombat.RefreshAuxiliary(charge.Start, true))
+        {
+            Publish(charge.Start.Copy(), CueAudioStop, CannonChargeLoop);
+            if (TestRuntime.IsRoomTest)
+                log?.Invoke($"[world-audio] cannon charge-stop emitter={charge.Start.SourcePath} reason={reason}");
+        }
+        return true;
+    }
+
     internal static void SendAudioStop(AudioSource source, string clipName, bool loop)
     {
-        if (replaying || sendPacket == null || clipName.Length is 0 or > 256 ||
-            !WorldCombat.TrySceneCueContext(source.gameObject, out var packet)) return;
+        if (replaying || sendPacket == null || clipName.Length is 0 or > 256) return;
+        if (loop && clipName == CannonChargeLoop && FinishCannonCharge(source, "native-stop")) return;
+        if (!WorldCombat.TrySceneCueContext(source.gameObject, out var packet)) return;
         if (loop && packet.Source == 0) packet.SourcePath = NativeCombatActions.SceneLoopEmitter(source);
         Publish(packet, CueAudioStop, clipName);
     }
@@ -577,8 +605,12 @@ internal static class BossCueSync
         packet = null!;
         if (replaying || sendPacket == null || owner == null || WorldCombat.IsLocalBossNode(owner.transform) ||
             WorldCombat.IsPerPlayerAftermathNode(owner.transform) || BossOutcomeSync.IsLocalAftermathEffect(owner)) return false;
-        return WorldCombat.TrySceneCueContext(owner, out packet) && BossOutcomeSync.IsBossScene(packet.Scene);
+        return WorldCombat.TrySceneCueContext(owner, out packet) &&
+            (BossOutcomeSync.IsBossScene(packet.Scene) || IsKelpCombatRoar(packet));
     }
+
+    private static bool IsKelpCombatRoar(WorldAuxPacket packet) =>
+        packet.Scene == EncounterCatalog.KelpPirateCrewScene && packet.Scope == EncounterCatalog.KelpPirateCrewId;
 
     private static void AfterDisplayBossTitle(DisplayBossTitle __instance, bool __runOriginal)
     {
@@ -661,7 +693,7 @@ internal static class BossCueSync
 
     private static string? RoarEmitter(WorldAuxPacket packet)
     {
-        if (!BossOutcomeSync.IsBossScene(packet.Scene)) return null;
+        if (!BossOutcomeSync.IsBossScene(packet.Scene) && !IsKelpCombatRoar(packet)) return null;
         if (packet.Scene == "Bone_05" && packet.Prefab == BossOutcomeRules.BellBeastPath) return RoarWave;
         return IsRoarEmitter(packet.Prefab) ? packet.Prefab : null;
     }
@@ -814,6 +846,18 @@ internal static class BossCueSync
         BossMusicProtection.Tick();
         SampleCurrentAudioCues();
         FlushPendingAudioStates();
+        // A killed cannon can lose its native emitter without executing the firing state's Stop action.
+        foreach (var (source, charge) in cannonChargeLoops)
+        {
+            if (charge.Owner == null || charge.Owner.isDead)
+                endedCannonCharges.Add((source, "owner-died"));
+            else if (source == null || !source.isActiveAndEnabled || !source.isPlaying || source.clip?.name != CannonChargeLoop)
+                endedCannonCharges.Add((source!, "emitter-stopped"));
+            else if (!WorldCombat.RefreshAuxiliary(charge.Start, true))
+                endedCannonCharges.Add((source, "authority-lost"));
+        }
+        foreach (var (source, reason) in endedCannonCharges) FinishCannonCharge(source, reason);
+        endedCannonCharges.Clear();
         ExpireRoarWave(RoarWave);
         ExpireRoarWave(SmallRoarWave);
         foreach (var (emitter, start) in publishedExtraRoars.ToArray())

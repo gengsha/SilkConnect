@@ -315,6 +315,209 @@ internal sealed class DebugCombatProbe : IDisposable
         };
     }
 
+    internal static JObject ApproachGiantGull(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Bay_Island_Pillars" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "bot_sub" ||
+            PlayerData.instance.GetBool("defeatedBayGull"))
+            throw new InvalidOperationException("Giant Gull placement requires a fresh isolated Bay_Island_Pillars visit from bot_sub.");
+
+        var bossScene = scene.GetRootGameObjects().Single(root => root.name == "Boss Scene").transform;
+        var gull = bossScene.Find("Bay Gull Huge");
+        var control = gull.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Control");
+        var range = gull.Find("Wake Range").GetComponent<BoxCollider2D>();
+        if (control.ActiveStateName != "Rest" || !range.isActiveAndEnabled || !range.isTrigger)
+            throw new InvalidOperationException("The Giant Gull must be resting with its native Wake Range enabled.");
+
+        // The submarine entry is below the arena. Stage on the authored roof just west of Wake Range.
+        var bounds = range.bounds;
+        float x = bounds.min.x - 1.8f;
+        var floor = Physics2D.Raycast(new Vector2(x, bounds.min.y + 2f), Vector2.down, 3f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - bounds.min.y) > 0.3f)
+            throw new InvalidOperationException("The Giant Gull's roof was not found outside Wake Range.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        hero.SetHeroParent(null);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        var camera = GameCameras.instance != null ? GameCameras.instance.cameraController : null;
+        if (camera != null) camera.SnapTo(position.x, position.y);
+        return new JObject
+        {
+            ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
+            ["floorY"] = floor.point.y, ["wakeRangeWestX"] = bounds.min.x
+        };
+    }
+
+    internal static JObject ApproachBayArmada(HeroController hero, string step)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Bay_Armada" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "bot2" ||
+            step is not ("A" or "B" or "A-emerge" or "B-emerge" or "A-status" or "B-status"))
+            throw new InvalidOperationException("Armada placement requires an isolated Bay_Armada visit from bot2.");
+
+        bool sectionA = step[0] == 'A';
+        string group = step.Substring(0, 1);
+        var roots = scene.GetRootGameObjects();
+        var range = roots.Single(root => root.name == "Battle Scene " + group).GetComponent<BoxCollider2D>();
+        if (!range.isActiveAndEnabled || !range.isTrigger ||
+            roots.Single(root => root.name == "Post Battle Scene Group " + group).activeInHierarchy)
+            throw new InvalidOperationException($"The Armada {group} battle trigger is unavailable or already cleared.");
+
+        var ship = roots.Single(root => root.name == (sectionA ? "Pirate_Sub_midsize" : "Pirate_Sub_large"));
+        var submarine = ship.GetComponent<PirateSubControl>();
+        var animator = (Animator)AccessTools.Field(typeof(PirateSubControl), "animator").GetValue(submarine)
+            ?? throw new InvalidOperationException($"The Armada {group} submarine is missing its authored Animator reference.");
+        var deckName = sectionA ? "terrain collider (1)" : "terrain collider (2)";
+        var deck = ship.transform.Find("anim parent/art/colliders/" + deckName).GetComponent<BoxCollider2D>();
+        float west = range.bounds.min.x;
+        float x = west - 2.2f;
+        var deckBounds = deck.bounds;
+        bool arrived = (bool)AccessTools.Field(typeof(PirateSubControl), "hasArrived").GetValue(submarine);
+        int arrivalState = (int)AccessTools.Field(typeof(PirateSubControl), "arriveAnimId").GetValue(submarine);
+        var state = animator.GetCurrentAnimatorStateInfo(0);
+        bool emerging = animator.enabled && (animator.IsInTransition(0) ||
+            state.shortNameHash == arrivalState && state.normalizedTime < 1f);
+        bool deckReady = arrived && !emerging && deck.isActiveAndEnabled && !deck.isTrigger &&
+            deckBounds.min.x < x && deckBounds.max.x > west + 2f;
+        var result = new JObject
+        {
+            ["nativeArrivalTriggered"] = arrived, ["emerging"] = emerging, ["deckReady"] = deckReady,
+            ["deckTop"] = deckBounds.max.y, ["triggerWestX"] = west
+        };
+        if (step.EndsWith("-status", StringComparison.Ordinal)) return result;
+
+        float y;
+        if (step.EndsWith("-emerge", StringComparison.Ordinal))
+        {
+            // Enter the actual watercraft trigger with the hero collider. The game animates the submarine.
+            var appear = (TriggerEnterEvent)AccessTools.Field(typeof(PirateSubControl), "triggerEnterEvent").GetValue(submarine);
+            var trigger = appear.GetComponents<BoxCollider2D>()
+                .Where(collider => collider.isActiveAndEnabled && collider.isTrigger)
+                .OrderByDescending(collider => collider.bounds.size.x).First();
+            var bounds = trigger.bounds;
+            x = bounds.center.x;
+            y = Mathf.Clamp(sectionA ? 25f : 45f, bounds.min.y + 2f, bounds.max.y - 2f);
+            if (x >= west - 2f || !trigger.OverlapPoint(new Vector2(x, y)))
+                throw new InvalidOperationException($"The Armada {group} submarine trigger is not reachable before battle.");
+            result["appearTrigger"] = PathOf(trigger.transform);
+        }
+        else
+        {
+            if (!deckReady) throw new InvalidOperationException($"The Armada {group} submarine has not surfaced: {result}.");
+            var floor = Physics2D.RaycastAll(new Vector2(x, deckBounds.max.y + 1f), Vector2.down, 2f, 1 << 8)
+                .FirstOrDefault(hit => hit.collider == deck);
+            if (floor.collider == null)
+                throw new InvalidOperationException($"The Armada {group} deck is not walkable at x={x:F2}, y={deckBounds.max.y:F2}.");
+            y = floor.point.y + 1.9f;
+            result["floorY"] = floor.point.y;
+        }
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, y, from.z);
+        hero.SetHeroParent(null);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        var camera = GameCameras.instance != null ? GameCameras.instance.cameraController : null;
+        if (camera != null) camera.SnapTo(position.x, position.y);
+        result["fromX"] = from.x;
+        result["fromY"] = from.y;
+        result["x"] = x;
+        result["y"] = y;
+        return result;
+    }
+
+    internal static JObject ApproachFortHulk(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Bay_Fort_08" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "left1" || !hero.CanInput() ||
+            PlayerData.instance.GetBool("bayFort08_battleCompleted"))
+            throw new InvalidOperationException("Fort Hulk placement requires a fresh isolated Bay_Fort_08 visit from left1.");
+
+        var shrine = scene.GetRootGameObjects().Single(root => root.name == "Crest Get Shrine");
+        var range = shrine.GetComponent<BoxCollider2D>();
+        var control = shrine.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Control");
+        if (!range.isActiveAndEnabled || !range.isTrigger || control.ActiveStateName != "Idle")
+            throw new InvalidOperationException($"The Seafarer shrine is unavailable (state={control.ActiveStateName}).");
+
+        float x = range.bounds.center.x;
+        var floor = Physics2D.Raycast(new Vector2(x, range.bounds.max.y + 2f), Vector2.down, 3.5f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - 37f) > 0.25f)
+            throw new InvalidOperationException($"The Seafarer shrine floor is missing at x={x:F2}.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        hero.SetHeroParent(null);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        var camera = GameCameras.instance != null ? GameCameras.instance.cameraController : null;
+        if (camera != null) camera.SnapTo(position.x, position.y);
+        return new JObject
+        {
+            ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
+            ["floorY"] = floor.point.y
+        };
+    }
+
+    internal static JObject PlaceKelpPirateCrew(HeroController hero, string stage)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Bay_Cave_11" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "left1" || !hero.CanInput() ||
+            stage is not ("inspect" or "join" or "exit" or "outside"))
+            throw new InvalidOperationException("Kelp Pirate Crew placement requires an isolated Bay_Cave_11 visit from left1.");
+
+        var battle = scene.GetRootGameObjects().Single(root => root.name == "Battle Scene");
+        float x = 3.8f, floorY = 7f;
+        float? inspectX = null;
+        if (stage is "inspect" or "join")
+        {
+            var inspect = battle.transform.Find("Wave Final/Bay Pirate Hulk Kelp Variant/Inspect Region");
+            var range = inspect.GetComponent<BoxCollider2D>();
+            var control = inspect.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Control");
+            if (!range.isTrigger || stage == "inspect" && (!range.isActiveAndEnabled || control.ActiveStateName != "Unencountered"))
+                throw new InvalidOperationException("Kelp Pirate Crew's first native inspect prompt is unavailable.");
+            inspectX = inspect.TransformPoint(range.offset).x;
+            x = stage == "join" ? inspectX.Value : range.bounds.min.x - 1.6f;
+            floorY = 51f;
+        }
+        else if (stage == "exit" && battle.transform.Find("Gates/Battle Gate Kelp").GetComponentsInChildren<Collider2D>(true)
+                 .Any(collider => collider.isActiveAndEnabled && !collider.isTrigger))
+            throw new InvalidOperationException("Kelp Pirate Crew's battle gate still blocks the exit.");
+
+        // At the inspect prompt the authored terrain box reaches y=51.112, just above the y=51 tile edge.
+        var floor = Physics2D.Raycast(new Vector2(x, floorY + 3f), Vector2.down, 3.2f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - floorY) > 0.2f)
+            throw new InvalidOperationException($"Kelp Pirate Crew's authored {stage} floor was not found at x={x:F3}. " +
+                (floor.collider != null ? $"Ray hit {floor.collider.name} at y={floor.point.y:F3}." : "Ray hit nothing."));
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        return new JObject
+        {
+            ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = x, ["y"] = position.y,
+            ["floorY"] = floor.point.y, ["inspectX"] = inspectX
+        };
+    }
+
     internal static JObject ApproachFourthChorus(HeroController hero, string stage)
     {
         var scene = SceneManager.GetActiveScene();

@@ -22,7 +22,7 @@ internal sealed class NativeBossEncounter
     internal readonly NativeBossDefinition Profile;
     private readonly RoomClient room;
     private readonly Action<string> log;
-    private PlayMakerFSM? control, aftermath;
+    private PlayMakerFSM? control, aftermath, sharedIntroDialogue, judgeNeedolinScene, judgeActor;
     private Transform? localGates, entryLeftGate, entryRightGate;
     private CheckYPosition? entryPosition;
     private readonly Dictionary<Fsm, LocalGate> gates = new();
@@ -35,8 +35,13 @@ internal sealed class NativeBossEncounter
     private int visit;
     private bool baseline, entryRequested, admitted, serverAdmitted, dead, authority, pendingOwner, sentReady, continued;
     private bool barriersReleased, controlContinued, nativeAftermathEntered, nativeGrantReached, localAftermath, ownedOnArrival;
-    private bool localIntroSuppressed, controlSuppressed, joinedLiveFight, defeatedOnArrival;
+    private bool localIntroSuppressed, controlSuppressed, joinedLiveFight, defeatedOnArrival, observedTerminal;
     private float nextRequest;
+    private bool sharedIntroActive;
+    private ulong sharedIntroSkipAttempt;
+    private bool judgeIntroStarted, judgeBattleReached, judgeBeganFollowing;
+    private bool judgeLeapt, judgeLanded, judgeRoared;
+    private int judgeDialogueLinesSkipped, judgeDeathBlows;
     private uint receivedPresentation;
     private CombatPacket? pendingStagger;
     private FsmEventTarget? pendingShrineStart;
@@ -62,12 +67,16 @@ internal sealed class NativeBossEncounter
     internal EncounterPhase Phase => state?.Phase ?? EncounterPhase.Idle;
     internal bool HasEntered => admitted && !dead;
     private bool HasRemoteActiveFight => baseline && state is { Attempt: > 0, Phase: >= EncounterPhase.Fighting } && !authority;
-    internal bool AwaitingNativeEntry => !entryRequested && !HasRemoteActiveFight;
+    internal bool ProtectingSharedIntro => sharedIntroActive && !dead && control != null;
+    internal bool AwaitingNativeEntry => ProtectingSharedIntro || !entryRequested && !HasRemoteActiveFight;
     // Final Bind Burst writes the terminal flag before Fade/Get Needolin/Memory.
     // Keep the authority's native ending alive across Settling/Completed. The
     // explicitly admitted local aftermath lease also survives an authority change.
     internal bool CanSimulate => authority && HasEntered &&
         (state?.Phase < EncounterPhase.Settling || Profile.HasAftermath && nativeAftermathEntered);
+    private bool IsLastJudge => Id == NativeBossCatalog.LastJudgeId;
+    private bool HasSharedJudgeEntrance => IsLastJudge && state is { Attempt: > 0, Phase: >= EncounterPhase.Opening };
+    internal bool KeepsJudgeIntroLocal => IsLastJudge && ProtectingSharedIntro;
     private bool Terminal => state?.Phase >= EncounterPhase.Settling;
     internal static JArray ProbeInventory() => TestRuntime.IsRoomTest && runtime != null ? runtime.BossInventory() : new JArray();
     // Unity destroyed components are not CLR null; probes may run during unload.
@@ -80,13 +89,17 @@ internal sealed class NativeBossEncounter
         ["aftermathState"] = StateName(aftermath), ["nativeAftermathEntered"] = nativeAftermathEntered,
         ["localAftermath"] = localAftermath, ["nativeGrantReached"] = nativeGrantReached,
         ["ownedOnArrival"] = ownedOnArrival, ["controlContinued"] = controlContinued,
-        ["deferredGates"] = gates.Values.Count(gate => gate.DeferredClose != null), ["continuationWait"] = continuationWait
+        ["deferredGates"] = gates.Values.Count(gate => gate.DeferredClose != null), ["continuationWait"] = continuationWait,
+        ["sharedIntroActive"] = ProtectingSharedIntro, ["sharedIntroSkipAttempt"] = sharedIntroSkipAttempt,
+        ["judgeLeapt"] = judgeLeapt, ["judgeLanded"] = judgeLanded, ["judgeRoared"] = judgeRoared,
+        ["judgeDialogueLinesSkipped"] = judgeDialogueLinesSkipped, ["judgeDeathBlows"] = judgeDeathBlows
     };
     internal NativeBossEncounter(NativeBossDefinition profile, RoomClient room, Action<string> log)
     { Profile = profile; this.room = room; this.log = log; }
     internal static void Install(Harmony harmony, EncounterRuntime owner)
     {
         runtime = owner;
+        SharedIntroDialogue.Install(harmony);
         // Normal native transitions call EnterState directly, bypassing SetState.
         harmony.Patch(AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) }),
             prefix: new HarmonyMethod(typeof(NativeBossEncounter), nameof(EnteringState)));
@@ -146,11 +159,21 @@ internal sealed class NativeBossEncounter
         ReferenceEquals(machine, aftermath.Fsm) && aftermath.ActiveStateName == Profile.AftermathState;
     private static void EnteringState(Fsm __instance, FsmState __0)
     {
-        if (__0 == null || runtime?.ForBossMachine(__instance) is not { } boss) return;
+        if (__0 == null) return;
+        if (TestRuntime.IsRoomTest && __0.Name == "Final Blow" && __instance.Owner is PlayMakerFSM corpse &&
+            corpse.FsmName == "Control" && corpse.gameObject.scene.name == NativeBossCatalog.LastJudgeScene &&
+            NativeBossCatalog.IsLastJudgeCorpse(corpse.gameObject) && runtime?.LastJudge is { } judge)
+            judge.judgeDeathBlows++;
+        if (runtime?.ForBossMachine(__instance) is not { } boss) return;
         if (TestRuntime.IsRoomTest && boss.Profile.PlaysLocalTerminalSequence && boss.HasEntered &&
             __0.Name is "Wait" or "Rotation Sequence" or "Lift Inspect Wait" or "Lock Inspect Start" or "Lock Inspect Idle")
             boss.log($"[native-boss] local-sequence visit={boss.visit} id={boss.Id} state={__0.Name}");
-        boss.Entering(__0.Name);
+        if (boss.sharedIntroDialogue != null && ReferenceEquals(boss.sharedIntroDialogue.Fsm, __instance))
+            boss.ObserveSharedIntro(__0.Name, boss.Profile.SharedIntroDialogueStates);
+        else if (boss.judgeActor != null && ReferenceEquals(boss.judgeActor.Fsm, __instance))
+            boss.ObserveJudgeActor(__0.Name);
+        else
+            boss.Entering(__0.Name);
     }
     private static bool BeforeGateEvent(Fsm __instance, FsmEvent __0)
     {
@@ -200,19 +223,23 @@ internal sealed class NativeBossEncounter
         else gate.DeferredClose = null;
         return false;
     }
-    internal bool KeepsControllerInCheckpoint => Profile.CompletesThroughActorDeath;
+    internal bool KeepsControllerInCheckpoint => Profile.CompletesThroughActorDeath || Profile.TerminalObservedState.Length != 0;
     internal bool NeedsController => control == null;
-    internal bool Owns(Fsm machine) => control != null && ReferenceEquals(control.Fsm, machine);
+    internal bool Owns(Fsm machine) => control != null && ReferenceEquals(control.Fsm, machine) ||
+        sharedIntroDialogue != null && ReferenceEquals(sharedIntroDialogue.Fsm, machine) ||
+        judgeActor != null && ReferenceEquals(judgeActor.Fsm, machine);
     internal void Sample(int currentVisit, IEnumerable<PlayMakerFSM> machines)
     {
         visit = currentVisit;
         if (control == null)
         {
-            control = machines.FirstOrDefault(machine => machine.FsmName == Profile.FsmName &&
+            control = machines.FirstOrDefault(machine => machine.gameObject.scene.name == Profile.Encounter.SimulationScene &&
+                machine.FsmName == Profile.FsmName &&
                 TransformPath.PathOf(machine.transform) == Profile.Encounter.ControllerPath);
             if (control == null) return;
             if (!control.FsmStates.Any(item => item.Name == Profile.EntryState) ||
-                (!Profile.CompletesThroughActorDeath && !control.FsmStates.Any(item => item.Name == Profile.TerminalState)))
+                (!Profile.CompletesThroughActorDeath && !control.FsmStates.Any(item => item.Name == Profile.TerminalState)) ||
+                Profile.TerminalObservedState.Length != 0 && !control.FsmStates.Any(item => item.Name == Profile.TerminalObservedState))
             { log($"[native-boss] incompatible scene={Profile.Encounter.Scene} id={Id}"); control = null; return; }
             var root = control.transform;
             while (root.parent != null) root = root.parent;
@@ -225,8 +252,18 @@ internal sealed class NativeBossEncounter
                 if (TransformPath.Find(root, Profile.Encounter.ControllerPath + "/" + path) is { } introBranch) introBranches.Add(introBranch);
             if (Profile.EntryLeftGate.Length != 0) entryLeftGate = TransformPath.Find(root, Profile.EntryLeftGate);
             if (Profile.EntryRightGate.Length != 0) entryRightGate = TransformPath.Find(root, Profile.EntryRightGate);
+            if (Profile.SharedIntroDialoguePath.Length != 0)
+                sharedIntroDialogue = TransformPath.Find(root, Profile.Encounter.ControllerPath + "/" + Profile.SharedIntroDialoguePath)?
+                    .GetComponents<PlayMakerFSM>().SingleOrDefault(machine => machine.FsmName == "Dialogue");
+            if (IsLastJudge)
+            {
+                judgeNeedolinScene = control.GetComponents<PlayMakerFSM>().SingleOrDefault(machine => machine.FsmName == "Needolin Scene");
+                judgeActor = TransformPath.Find(root, Profile.DeathActorPath)?.GetComponents<PlayMakerFSM>()
+                    .SingleOrDefault(machine => machine.FsmName == "Control");
+            }
             entryPosition = control.FsmStates.FirstOrDefault(item => item.Name == Profile.EntryPositionState)?.Actions.OfType<CheckYPosition>().SingleOrDefault();
-            defeatedOnArrival = PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag);
+            defeatedOnArrival = Profile.Encounter.CompletionFlag.Length != 0 &&
+                PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag);
             ownedOnArrival = Profile.HasAftermath && Profile.AftermathOwnedFlag.Length != 0 &&
                 PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag) && PlayerData.instance.GetBool(Profile.AftermathOwnedFlag);
             log($"[native-boss] bound visit={visit} id={Id} controller={Profile.Encounter.ControllerPath} ownedOnArrival={ownedOnArrival}");
@@ -234,6 +271,8 @@ internal sealed class NativeBossEncounter
         if (localGates != null)
             foreach (var gate in localGates.GetComponentsInChildren<PlayMakerFSM>(true)) OwnsGate(gate.Fsm);
         BindAftermath();
+        if (sharedIntroDialogue != null)
+            ObserveSharedIntro(sharedIntroDialogue.ActiveStateName, Profile.SharedIntroDialogueStates);
         Entering(control.ActiveStateName);
     }
     private void BindAftermath()
@@ -281,10 +320,37 @@ internal sealed class NativeBossEncounter
         nativeAftermathEntered = true;
         if (grantStates.Contains(entered.Name)) nativeGrantReached = true;
     }
+    private void ObserveSharedIntro(string name, string[] introStates)
+    {
+        if (!sharedIntroActive && !entryRequested && introStates.Contains(name) && LocalHeroReady())
+            sharedIntroActive = true;
+    }
     private void Entering(string name)
     {
-        if (name != Profile.EntryState || entryRequested || !LocalHeroReady()) return;
-        RequestEntry(name);
+        if (authority && name == Profile.TerminalObservedState && name.Length != 0)
+            observedTerminal = true;
+        if (IsLastJudge)
+        {
+            if (name is "Needolin Lock" or "Intro Flare" or "Judge Leap" or "Lept" or "End Needolin Scene" or "Start Fall")
+            {
+                judgeIntroStarted = sharedIntroActive = true;
+                judgeLeapt |= name == "Judge Leap";
+                if (name == "Intro Flare" && !HasSharedJudgeEntrance && LocalHeroReady()) RequestEntry(name);
+            }
+            else if (name == Profile.EntryState) judgeBattleReached = true;
+        }
+        if (name != Profile.EntryState)
+        {
+            ObserveSharedIntro(name, Profile.SharedIntroControlStates);
+            return;
+        }
+        if (sharedIntroActive)
+        {
+            // This authored entry follows the local dialogue, animation and control cleanup.
+            sharedIntroActive = false;
+            log($"[native-boss] shared-intro-closed visit={visit} id={Id} attempt={Attempt}");
+        }
+        if (!entryRequested && LocalHeroReady()) RequestEntry(name);
     }
     private bool LocalHeroReady() => !dead && control != null &&
         (control.isActiveAndEnabled || controlSuppressed || HasRemoteActiveFight) &&
@@ -301,7 +367,7 @@ internal sealed class NativeBossEncounter
         localIntroSuppressed = true;
         foreach (var branch in introBranches)
             if (branch != null && branch.gameObject.activeSelf) branch.gameObject.SetActive(false);
-        if (!Profile.CompletesThroughActorDeath && control != null && control.enabled)
+        if (!KeepsControllerInCheckpoint && control != null && control.enabled)
         {
             control.enabled = false;
             controlSuppressed = true;
@@ -316,7 +382,15 @@ internal sealed class NativeBossEncounter
     }
     private void ObserveLateJoinEntry(HeroController hero)
     {
-        if (!HasRemoteActiveFight || entryRequested || !LocalHeroReady() || entryLeftGate == null || entryRightGate == null) return;
+        if (!HasRemoteActiveFight || entryRequested || !LocalHeroReady()) return;
+        if (Profile.LateEntryRadius > 0)
+        {
+            float radius = Profile.LateEntryRadius;
+            if (((Vector2)(hero.transform.position - control!.transform.position)).sqrMagnitude <= radius * radius)
+                RequestEntry("late-join-arena");
+            return;
+        }
+        if (entryLeftGate == null || entryRightGate == null) return;
         float leftX = Math.Min(entryLeftGate.position.x, entryRightGate.position.x);
         float rightX = Math.Max(entryLeftGate.position.x, entryRightGate.position.x);
         float x = hero.transform.position.x;
@@ -330,6 +404,123 @@ internal sealed class NativeBossEncounter
         }
         RequestEntry("late-join-arena");
     }
+    private void AdvanceSharedIntro()
+    {
+        // The first player to reach the authored entry creates Opening on the server.
+        // Use that visit-scoped attempt to finish existing local conversations.
+        if (state is not { Attempt: > 0, Phase: >= EncounterPhase.Opening } || control == null) return;
+        if (sharedIntroSkipAttempt != Attempt)
+        {
+            sharedIntroSkipAttempt = Attempt;
+            log($"[native-boss] shared-intro-skip visit={visit} id={Id} attempt={Attempt} state={control.ActiveStateName}");
+        }
+        if (sharedIntroDialogue != null)
+        {
+            if (Profile.SharedIntroDialogueStates.Contains(sharedIntroDialogue.ActiveStateName))
+                SharedIntroDialogue.Advance(sharedIntroDialogue);
+        }
+        else if (Profile.SharedIntroControlStates.Contains(control.ActiveStateName))
+            SharedIntroDialogue.Advance(control);
+    }
+
+    private void ObserveJudgeActor(string name)
+    {
+        if (!judgeIntroStarted || judgeBattleReached) return;
+        if (name == "Intro Land" && !judgeLanded)
+        {
+            judgeLanded = true;
+            // This build disables KILL PILGRIMS on Intro Land and sends it
+            // from the combat slam instead. Run the authored NPC death FSMs
+            // on each visitor when the shared entrance actually lands.
+            EventRegister.SendEvent("KILL PILGRIMS", judgeActor!.gameObject);
+        }
+        judgeRoared |= name == "Intro Roar";
+    }
+
+    private void FollowLastJudgeEntrance(HeroController hero)
+    {
+        if (!HasSharedJudgeEntrance || judgeBattleReached || defeatedOnArrival || control == null || !LocalHeroReady()) return;
+        string current = control.ActiveStateName;
+        if (!judgeIntroStarted)
+        {
+            if (current is "Pause" or "Init" or "Music" or "Encountered" or "Start Refight" or null or "") return;
+            if (sharedIntroDialogue != null && SharedIntroDialogue.IsRunningFor(sharedIntroDialogue))
+            {
+                SharedIntroDialogue.Advance(sharedIntroDialogue);
+                return;
+            }
+            if (sharedIntroDialogue?.ActiveStateName is "End Dialogue" or "Send Event?") return;
+            if (hero.controlReqlinquished && control.FsmVariables.FindFsmBool("In Needolin Scene")?.Value != true) return;
+            if (judgeActor == null || judgeActor.ActiveStateName != "Dormant") return;
+
+            // Run the same background jump, landing and roar used by the first
+            // player. Keep the native actor running locally through BATTLE START.
+            judgeBeganFollowing = true;
+            sharedIntroDialogue?.SendEvent("STOP REACT");
+            control.SetState("Intro Flare");
+            log($"[native-boss] judge-follow visit={visit} attempt={Attempt} from={current}");
+        }
+        if (!judgeBeganFollowing || control.ActiveStateName != "Start Fall" || !hero.controlReqlinquished ||
+            PlayerData.instance.disableInventory || judgeNeedolinScene?.ActiveStateName is not ("End" or "No Turn") ||
+            hero.GetComponent<tk2dSpriteAnimator>()?.CurrentClip?.name is not ("TurnToChallengeTalk" or "ToChallengeTalk")) return;
+        // The prompted Needolin exit may leave its turn in control until the
+        // actor's roar. Release only the native Needolin pose from this intro.
+        hero.RegainControl();
+        hero.StartAnimationControlToIdle();
+    }
+
+    private static class SharedIntroDialogue
+    {
+        private static readonly System.Reflection.FieldInfo Instance = AccessTools.Field(typeof(DialogueBox), "_instance");
+        private static readonly AccessTools.FieldRef<DialogueBox, NPCControlBase> Instigator =
+            AccessTools.FieldRefAccess<DialogueBox, NPCControlBase>("instigator");
+        private static readonly AccessTools.FieldRef<DialogueBox, bool> Running =
+            AccessTools.FieldRefAccess<DialogueBox, bool>("isDialogueRunning");
+        private static readonly Action<DialogueBox> AdvanceConversation = AccessTools.MethodDelegate<Action<DialogueBox>>(
+            AccessTools.Method(typeof(DialogueBox), "AdvanceConversation"));
+
+        private static readonly Type? DialogueRunner = typeof(DialogueBox).GetNestedTypes(AccessTools.all)
+            .FirstOrDefault(type => type.Name.StartsWith("<RunDialogue>d__", StringComparison.Ordinal));
+        private static readonly System.Reflection.FieldInfo? RunnerBox = AccessTools.Field(DialogueRunner, "<>4__this");
+        private static readonly System.Reflection.FieldInfo? RunnerState = AccessTools.Field(DialogueRunner, "<>1__state");
+        private static readonly System.Reflection.FieldInfo? RunnerLines = AccessTools.Field(DialogueRunner, "lines");
+        private static readonly System.Reflection.FieldInfo? RunnerLineIndex = AccessTools.Field(DialogueRunner, "<lineIndex>5__3");
+
+        internal static void Install(Harmony harmony)
+        {
+            if (RunnerBox == null || RunnerState == null || RunnerLines == null || RunnerLineIndex == null ||
+                AccessTools.DeclaredMethod(DialogueRunner, "MoveNext") is not { } moveNext) return;
+            harmony.Patch(moveNext, prefix: new HarmonyMethod(typeof(SharedIntroDialogue), nameof(BeforeNextLine)));
+        }
+
+        private static void BeforeNextLine(object __instance)
+        {
+            if (runtime?.LastJudge is not { HasSharedJudgeEntrance: true, judgeIntroStarted: false } judge ||
+                judge.sharedIntroDialogue == null || ActiveBox(judge.sharedIntroDialogue) is not { } box ||
+                !ReferenceEquals(RunnerBox!.GetValue(__instance), box) ||
+                RunnerState!.GetValue(__instance) is not int state ||
+                RunnerLines!.GetValue(__instance) is not System.Collections.IList lines) return;
+            // State 6 resumes after the current line's native end callback.
+            // Let the iterator increment to the final line and render it itself.
+            if (state == 6 && RunnerLineIndex!.GetValue(__instance) is int index && index < lines.Count - 2)
+            {
+                judge.judgeDialogueLinesSkipped += lines.Count - 2 - index;
+                RunnerLineIndex.SetValue(__instance, lines.Count - 2);
+            }
+        }
+
+        private static DialogueBox? ActiveBox(PlayMakerFSM owner) =>
+            Instance.GetValue(null) is DialogueBox box && box != null && Running(box) &&
+            Instigator(box) is PlayMakerNPC npc && npc != null && npc.gameObject == owner.gameObject ? box : null;
+
+        internal static bool IsRunningFor(PlayMakerFSM owner) => ActiveBox(owner) != null;
+        internal static void Advance(PlayMakerFSM owner)
+        {
+            // Preserve each native CONVO_END and intermediate animation/state action.
+            if (ActiveBox(owner) is { } box) AdvanceConversation(box);
+        }
+    }
+
     private void ObserveCompletedEntry(HeroController hero)
     {
         if (entryRequested || !LocalHeroReady() || control == null || entryPosition is not { } check ||
@@ -373,6 +564,9 @@ internal sealed class NativeBossEncounter
             if (!baseline || packet.Epoch != epoch) { authority = sentReady = false; pendingOwner = packet.Authority; }
             baseline = true; epoch = packet.Epoch; state = next; serverAdmitted = packet.Entered;
             admitted = serverAdmitted && entryRequested && !dead;
+            if (HasSharedJudgeEntrance && !judgeBattleReached && !defeatedOnArrival && !packet.Entered &&
+                control != null && control.ActiveStateName is not ("Encountered" or "Start Refight"))
+                sharedIntroActive = true;
             if (Terminal) ClearDeferredGates();
             return;
         }
@@ -413,6 +607,14 @@ internal sealed class NativeBossEncounter
             if (entryRequested || admitted) Send(CombatKind.EncounterWithdraw);
             dead = true; authority = admitted = false; ClearDeferredGates();
         }
+        if (IsLastJudge)
+        {
+            if (HasSharedJudgeEntrance && !judgeBattleReached && !defeatedOnArrival && !entryRequested &&
+                control != null && control.ActiveStateName is not ("Encountered" or "Start Refight")) sharedIntroActive = true;
+            FollowLastJudgeEntrance(hero);
+        }
+        else if (ProtectingSharedIntro) AdvanceSharedIntro();
+        if (ProtectingSharedIntro && (!IsLastJudge || !entryRequested)) return;
         // Outside visitors may use an authored open entrance even if a delayed
         // local rule tried to quick-close it. Do not open Start Closed gates yet.
         if (Terminal && (Profile.HasAftermath || state?.Phase == EncounterPhase.Completed && Profile.CompletesThroughActorDeath))
@@ -446,14 +648,23 @@ internal sealed class NativeBossEncounter
             }
         }
         if (pendingOwner && !sentReady && WorldCombat.ScopePrepared(Id)) { sentReady = true; Send(CombatKind.EncounterReady); }
-        if (authority && state.Phase == EncounterPhase.Opening) Publish(EncounterPhase.Fighting);
+        if (authority && state.Phase == EncounterPhase.Opening && (!IsLastJudge || judgeBattleReached))
+            Publish(EncounterPhase.Fighting);
         ReleaseShrineStart();
-        if (!Profile.CompletesThroughActorDeath && authority && state.Phase == EncounterPhase.Fighting && PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag) &&
-            (!Profile.HasAftermath || nativeGrantReached))
+        if (!Profile.CompletesThroughActorDeath && authority && state.Phase == EncounterPhase.Fighting &&
+            (Profile.TerminalObservedState.Length != 0 ? observedTerminal : PlayerData.instance.GetBool(Profile.Encounter.CompletionFlag) &&
+                (!Profile.HasAftermath || nativeGrantReached)))
         { WorldCombat.FlushScope(Id); Publish(EncounterPhase.Settling); Publish(EncounterPhase.Completed); ClearDeferredGates(); }
         if (pendingStagger != null && !continued) ContinueAftermath(live: true);
         if (state.Phase != EncounterPhase.Completed || Profile.CompletesThroughActorDeath) return;
-        if (Profile.HasAftermath)
+        if (Profile.TerminalObservedState.Length != 0)
+        {
+            if (continued || !WorldCombat.ReleaseLocalBossSimulation(Id)) return;
+            continued = true;
+            if (!authority) control.Fsm.SetState(Profile.TerminalState);
+            log($"[native-boss] continued visit={visit} id={Id} epoch={epoch} attempt={Attempt} state={control.ActiveStateName}");
+        }
+        else if (Profile.HasAftermath)
         {
             ContinueAftermath(live: false);
             ReleaseTerminalGates();
@@ -486,10 +697,14 @@ internal sealed class NativeBossEncounter
         if (state?.Phase != EncounterPhase.Completed) return;
         if (!continued)
         {
-            if (!data.GetBool(Profile.Encounter.CompletionFlag))
+            if (IsLastJudge && !authority && !data.GetBool(Profile.Encounter.CompletionFlag))
+            {
+                if (!WorldCombat.TryStartLastJudgeDeath()) { WaitForContinuation("native-death-actor"); return; }
+            }
+            else if (!data.GetBool(Profile.Encounter.CompletionFlag))
             {
                 // Wait for the terminal actor snapshot. Its pose is the origin of the local corpse.
-                var health = WorldCombat.BeginLocalAftermath(Id, Profile.Encounter.ControllerPath, Profile.FsmName,
+                var health = WorldCombat.BeginLocalAftermath(Id, Profile.DeathActorPath, Profile.FsmName,
                     requireDeadSnapshot: true)?.GetComponent<HealthManager>();
                 if (health == null) { WaitForContinuation("native-death-actor"); return; }
                 health.SetIsDead(false);

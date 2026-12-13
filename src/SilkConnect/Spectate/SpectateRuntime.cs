@@ -1116,7 +1116,8 @@ internal sealed class SpectateRuntime
 
     private static bool BeforeDie(object __1, ref IEnumerator __result)
     {
-        if (active is not { phase: not SpectatePhase.Inactive } || !PersonalDeathContext.IsNormalOrFrost(__1)) return true;
+        if (active is not { phase: not SpectatePhase.Inactive } ||
+            !(PersonalDeathContext.IsNormalOrFrost(__1) || PersonalDeathContext.IsSalt(__1))) return true;
         __result = EmptyRoutine();
         return false;
     }

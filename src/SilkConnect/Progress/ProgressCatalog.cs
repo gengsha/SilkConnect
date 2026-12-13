@@ -372,7 +372,113 @@ internal enum ProgressId : ushort
 
     // Policy boundary fixes (2026-12-02): real Fleatopia Caravan Tool Pouch source & Broken SilkShot pickup
     ToolPouchCaravan = 586,
-    BrokenSilkShot = 587
+    BrokenSilkShot = 587,
+    KelpWayfinderStone = 588,
+
+    BayTownMap = 589,
+    BaySeaMap = 590,
+    BayKelpForestMap = 591,
+    BayFortMap = 592,
+    BayGalleonMap = 593,
+    BlueIslandMap = 594,
+    ToolTreasureTracker = 595,
+    ToolSaltSatchel = 596,
+    ToolLinecaster = 597,
+    BaySimpleKey = 598,
+    BayShopMemoryLocket = 599,
+    BayIslandLabKey = 600,
+    FortCellKey = 601,
+    MansionBedroomKey = 602,
+    BaySubmersible = 603,
+    BaySubmersibleShells = 604,
+    BayDiscoveredReef = 605,
+    BayDiscoveredRaft = 606,
+    BayDiscoveredBlue = 607,
+    BayDiscoveredFort = 608,
+    BayDiscoveredMansion = 609,
+    CrestSeafarer = 610,
+    QuestBayCrest = 611,
+    QuestBayCrestPt2 = 612,
+    QuestBayCrestPt3 = 613,
+    QuestBayFinalTreasurePre = 614,
+    QuestBayFinalTreasure = 615,
+    QuestBayFinalTreasure2 = 616,
+    QuestBayFinalTreasureFinal = 617,
+    QuestGiantGullHuntPre = 618,
+    QuestGiantGullHunt = 619,
+    QuestCourierBayAccessPre = 620,
+    QuestCourierBayAccess = 621,
+    QuestCourierBayAccessPt2 = 622,
+    QuestBayGullEggs = 623,
+    QuestBayDonation1 = 624,
+    QuestBayDonation2 = 625,
+    QuestRetrieveFishingHooks = 626,
+    QuestObtainLightningShield = 627,
+    QuestBayLinecaster = 628,
+    CrestSeafarerUpgrade = 629,
+    BayReturnWall = 630,
+
+    // Stable IDs for the native ReelbugsDeposited collection.
+    ReelbugAngel = 631,
+    ReelbugBlueJelly = 632,
+    ReelbugBluePrawn = 633,
+    ReelbugBlueTock = 634,
+    ReelbugBoneBasic = 635,
+    ReelbugBoneUrchin = 636,
+    ReelbugBoneWormTiny = 637,
+    ReelbugBoneWorm = 638,
+    ReelbugCauldronBug = 639,
+    ReelbugChunky = 640,
+    ReelbugCloverleaf = 641,
+    ReelbugCoralnut = 642,
+    ReelbugCucumber = 643,
+    ReelbugDeepFly = 644,
+    ReelbugDeepJelly = 645,
+    ReelbugDeepWorm = 646,
+    ReelbugDragonfly = 647,
+    ReelbugFlit = 648,
+    ReelbugGoldSpindle = 649,
+    ReelbugGoldsack = 650,
+    ReelbugGourd = 651,
+    ReelbugGrandIceflake = 652,
+    ReelbugGrandJelly = 653,
+    ReelbugGreyrag = 654,
+    ReelbugHermitBasic = 655,
+    ReelbugHermitPod = 656,
+    ReelbugHermitPoint = 657,
+    ReelbugIceflake = 658,
+    ReelbugIceshard = 659,
+    ReelbugJelly = 660,
+    ReelbugKelpJelly = 661,
+    ReelbugKite = 662,
+    ReelbugLongKite = 663,
+    ReelbugMosquitoLarva = 664,
+    ReelbugMosquitoSpitLarva = 665,
+    ReelbugMoss = 666,
+    ReelbugMuckbaby = 667,
+    ReelbugMucklip = 668,
+    ReelbugPondskater = 669,
+    ReelbugPrawnBaby = 670,
+    ReelbugRedCrab = 671,
+    ReelbugRedleaf = 672,
+    ReelbugRedwing = 673,
+    ReelbugRockGlow = 674,
+    ReelbugRock = 675,
+    ReelbugSail = 676,
+    ReelbugScuttler = 677,
+    ReelbugSeaCrab = 678,
+    ReelbugSeaSlug = 679,
+    ReelbugSeahorse = 680,
+    ReelbugServitor = 681,
+    ReelbugShardswimmer = 682,
+    ReelbugSpindle = 683,
+    ReelbugStickInsect = 684,
+    ReelbugSwampWorm = 685,
+    ReelbugTarSlug = 686,
+    ReelbugUrchin = 687,
+    ReelbugWhiteFlit = 688,
+    ReelbugWispcroak = 689,
+    ReelbugWorm = 690
 }
 
 internal readonly struct PickupSource
@@ -489,9 +595,11 @@ internal readonly struct UnlockSource
     internal string Scene { get; }
     internal string? Flag { get; }
     internal bool EnablesSilkSpecial { get; }
+    internal string? AlternateScene { get; }
 
-    internal UnlockSource(ProgressId id, string asset, string scene, string? flag = null, bool enablesSilkSpecial = false) =>
-        (Id, Asset, Scene, Flag, EnablesSilkSpecial) = (id, asset, scene, flag, enablesSilkSpecial);
+    internal UnlockSource(ProgressId id, string asset, string scene, string? flag = null, bool enablesSilkSpecial = false,
+        string? alternateScene = null) =>
+        (Id, Asset, Scene, Flag, EnablesSilkSpecial, AlternateScene) = (id, asset, scene, flag, enablesSilkSpecial, alternateScene);
 }
 
 internal readonly struct MovementSource
@@ -529,7 +637,10 @@ internal readonly struct ShopMapSource
     internal string Asset { get; }
     internal string Flag { get; }
 
-    internal ShopMapSource(ProgressId id, string asset, string flag) => (Id, Asset, Flag) = (id, asset, flag);
+    internal bool FromBayShop { get; }
+
+    internal ShopMapSource(ProgressId id, string asset, string flag, bool fromBayShop = false) =>
+        (Id, Asset, Flag, FromBayShop) = (id, asset, flag, fromBayShop);
 }
 
 internal readonly struct WorldMapSource
@@ -632,9 +743,17 @@ internal readonly struct FragmentSource
 internal static class ProgressCatalog
 {
     internal const string ReceiptScene = "SilkConnect";
+    internal const string KelpStoneScene = "Bay_Cave_11";
+    internal const string KelpStoneItem = "Bay Wayfinder Stone";
+    internal const string KelpStoneReturn = "Collectable Item Pickup Return";
+    internal const string KelpStoneCorpse = "Pickup";
 
     internal static readonly PickupSource[] Pickups =
     {
+        new(ProgressId.KelpWayfinderStone, KelpStoneScene, "Battle Return Scene[0]/Collectable Item Pickup Return[0]", KelpStoneReturn, KelpStoneItem),
+        new(ProgressId.BayIslandLabKey, "Bay_Island_Lab", "Collectable Item Pickup[0]", "Collectable Item Pickup", "Bay Island Lab Key"),
+        new(ProgressId.FortCellKey, "Bay_Island_Test", "airship states[0]/present[0]/End Scene[0]/Collectable Item Pickup Brig Key[0]",
+            "Collectable Item Pickup Brig Key", "Fort Cell Key", playerDataBool: "collectedFortCellKey"),
         new(ProgressId.CoralBellshrineKey, "Bellshrine_Coral", "Collectable Item Pickup[0]", "Collectable Item Pickup", "Simple Key"),
         new(ProgressId.SinnerRoadSimpleKey, "Dust_06", "Roachkeeper Key Control[0]/Collectable Item SimpleKey[0]", "Collectable Item SimpleKey", "Simple Key",
             canDetach: true, playerDataBool: "CollectedDustCageKey"),
@@ -692,6 +811,9 @@ internal static class ProgressCatalog
         new(ProgressId.BellhartShopMemoryLocket, "Crest Socket Unlocker", "PurchasedBelltownMemoryLocket", new[] { "Bellhart Crest Socket" }),
         new(ProgressId.PilgrimsRestShopMemoryLocket, "Crest Socket Unlocker", "PurchasedPilgrimsRestMemoryLocket", new[] { "Pilgrims Rest Crest Socket Unlocker", "Grindle Crest Socket" }),
         new(ProgressId.ArchitectKey, "Architect Key", "PurchasedArchitectKey", new[] { "Architect Key" }),
+        new(ProgressId.BaySimpleKey, "Simple Key", "PurchasedBaySimpleKey", new[] { "Bay Simple Key" }),
+        new(ProgressId.BayShopMemoryLocket, "Crest Socket Unlocker", "PurchasedBayMemoryLocket", new[] { "Bay Memory Locket" }),
+        new(ProgressId.MansionBedroomKey, "Mansion Bedroom Key", "BayMansionAttendantGaveKey", Array.Empty<string>()),
         new(ProgressId.WardKey, "Ward Key", "MerchantEnclaveWardKey", new[] { "City Merchant Ward Key" },
             worldScene: "Song_Enclave", worldPath: "Collectable Item Pickup[0]", worldMarker: "Collectable Item Pickup", worldFlag: "collectedWardKey")
     };
@@ -771,6 +893,9 @@ internal static class ProgressCatalog
         new(ProgressId.ToolCurveClawsUpgraded, "Curve Claws Upgraded"),
         new(ProgressId.ToolDustpilo, "Dustpilo"),
         new(ProgressId.ToolDeepPearl, "Deep Pearl"),
+        new(ProgressId.ToolTreasureTracker, "Treasure Tracker"),
+        new(ProgressId.ToolSaltSatchel, "Salt Satchel"),
+        new(ProgressId.ToolLinecaster, "Linecaster"),
         new(ProgressId.ToolFleaBrew, "Flea Brew"),
         new(ProgressId.ToolFlintstone, "Flintstone"),
         new(ProgressId.ToolHarpoon, "Harpoon"),
@@ -858,6 +983,8 @@ internal static class ProgressCatalog
 
     internal static readonly UnlockSource[] Unlocks =
     {
+        new(ProgressId.CrestSeafarer, "Seafarer", "Bay_02", alternateScene: "Bay_Fort_08"),
+        new(ProgressId.CrestSeafarerUpgrade, "Seafarer_v2", "Bay_01_boss", alternateScene: "Bay_Treasure_Island"),
         new(ProgressId.Silkspear, "Silk Spear", "Mosstown_02", "hasNeedleThrow", enablesSilkSpecial: true),
         new(ProgressId.ThreadStorm, "Thread Sphere", "Greymoor_22", "hasThreadSphere", enablesSilkSpecial: true),
         new(ProgressId.Sharpdart, "Silk Charge", "Crawl_05", "hasSilkCharge", enablesSilkSpecial: true),
@@ -927,11 +1054,12 @@ internal static class ProgressCatalog
         new(ProgressId.MapSinnersRoad, "Mapper Dustpens Map", "HasDustpensMap"),
         new(ProgressId.MapMountFay, "Mapper Peak Map", "HasPeakMap"),
         new(ProgressId.MapSandsOfKarak, "Mapper Coral Caverns Map", "HasCoralMap"),
-        new(ProgressId.MapBilewater, "Mapper Shadow Map", "HasSwampMap")
+        new(ProgressId.MapBilewater, "Mapper Shadow Map", "HasSwampMap"),
+        new(ProgressId.BayTownMap, "Bay Town Map", "HasBayTownMap", fromBayShop: true),
+        new(ProgressId.BaySeaMap, "Bay Undersea Map", "HasBaySeaMap", fromBayShop: true)
     };
 
-    // Remaining 14 non-Shakra maps backed by PlayerDataCollectable assets in fakecollectables.bundle
-    // (fixed pickups and paid Map Machines), completing all 28 Has*Map fields.
+    // Fixed pickups and paid Map Machines backed by PlayerDataCollectable assets.
     internal static readonly WorldMapSource[] WorldMaps =
     {
         new(ProgressId.MapUnderworks, "Understore Map", "HasCitadelUnderstoreMap", "Under_16"),
@@ -947,7 +1075,87 @@ internal static class ProgressCatalog
         new(ProgressId.MapSlab, "Slab Map", "HasSlabMap", "Slab_20"),
         new(ProgressId.MapWhiteward, "Ward Map", "HasWardMap", "Ward_01"),
         new(ProgressId.MapWhisperingVaults, "Library Map", "HasLibraryMap", "Library_04"),
-        new(ProgressId.MapChoralChambers, "Halls Map", "HasHallsMap", "Bellway_City", "Song_01b")
+        new(ProgressId.MapChoralChambers, "Halls Map", "HasHallsMap", "Bellway_City", "Song_01b"),
+        new(ProgressId.BayKelpForestMap, "Bay Kelp Cave Map", "HasBayKelpForestMap", "Bay_Cave_08"),
+        new(ProgressId.BayFortMap, "Bay Fort Map", "HasBayFortMap", "Bay_Fort_11"),
+        new(ProgressId.BayGalleonMap, "BayGalleonMap", "HasBayGalleonMap", "Bay_Ship_01", "Bay_Ship_06", "Bay_Ship_08"),
+        new(ProgressId.BlueIslandMap, "Blue Island Map", "HasBlueIslandMap", "Bay_Island_Lab")
+    };
+
+    // Only permanent transport access. The native travel flow owns each player's trip and respawn.
+    internal static readonly (ProgressId Id, string Flag)[] BayTravelAccess =
+    {
+        (ProgressId.BaySubmersible, "UnlockedBaySubmersible"),
+        (ProgressId.BaySubmersibleShells, "SubmersibleInstalledShells"),
+        (ProgressId.BayDiscoveredReef, "DiscoveredLocation_Reef"),
+        (ProgressId.BayDiscoveredRaft, "DiscoveredLocation_Raft"),
+        (ProgressId.BayDiscoveredBlue, "DiscoveredLocation_Blue"),
+        (ProgressId.BayDiscoveredFort, "DiscoveredLocation_Fort"),
+        (ProgressId.BayDiscoveredMansion, "DiscoveredLocation_Mansion")
+    };
+
+    internal static readonly (ProgressId Id, string Asset)[] ReelbugDeposits =
+    {
+        (ProgressId.ReelbugAngel, "Reelbug Angel"),
+        (ProgressId.ReelbugBlueJelly, "Reelbug Blue Jelly"),
+        (ProgressId.ReelbugBluePrawn, "Reelbug Blue Prawn"),
+        (ProgressId.ReelbugBlueTock, "Reelbug Blue Tock"),
+        (ProgressId.ReelbugBoneBasic, "Reelbug Bone Basic"),
+        (ProgressId.ReelbugBoneUrchin, "Reelbug Bone Urchin"),
+        (ProgressId.ReelbugBoneWormTiny, "Reelbug Bone Worm Tiny"),
+        (ProgressId.ReelbugBoneWorm, "Reelbug Bone Worm"),
+        (ProgressId.ReelbugCauldronBug, "Reelbug Cauldron Bug"),
+        (ProgressId.ReelbugChunky, "Reelbug Chunky"),
+        (ProgressId.ReelbugCloverleaf, "Reelbug Cloverleaf"),
+        (ProgressId.ReelbugCoralnut, "Reelbug Coralnut"),
+        (ProgressId.ReelbugCucumber, "Reelbug Cucumber"),
+        (ProgressId.ReelbugDeepFly, "Reelbug Deep Fly"),
+        (ProgressId.ReelbugDeepJelly, "Reelbug Deep Jelly"),
+        (ProgressId.ReelbugDeepWorm, "Reelbug Deep Worm"),
+        (ProgressId.ReelbugDragonfly, "Reelbug Dragonfly"),
+        (ProgressId.ReelbugFlit, "Reelbug Flit"),
+        (ProgressId.ReelbugGoldSpindle, "Reelbug Gold Spindle"),
+        (ProgressId.ReelbugGoldsack, "Reelbug Goldsack"),
+        (ProgressId.ReelbugGourd, "Reelbug Gourd"),
+        (ProgressId.ReelbugGrandIceflake, "Reelbug Grand Iceflake"),
+        (ProgressId.ReelbugGrandJelly, "Reelbug Grand Jelly"),
+        (ProgressId.ReelbugGreyrag, "Reelbug Greyrag"),
+        (ProgressId.ReelbugHermitBasic, "Reelbug Hermit Basic"),
+        (ProgressId.ReelbugHermitPod, "Reelbug Hermit Pod"),
+        (ProgressId.ReelbugHermitPoint, "Reelbug Hermit Point"),
+        (ProgressId.ReelbugIceflake, "Reelbug Iceflake"),
+        (ProgressId.ReelbugIceshard, "Reelbug Iceshard"),
+        (ProgressId.ReelbugJelly, "Reelbug Jelly"),
+        (ProgressId.ReelbugKelpJelly, "Reelbug Kelp Jelly"),
+        (ProgressId.ReelbugKite, "Reelbug Kite"),
+        (ProgressId.ReelbugLongKite, "Reelbug Long Kite"),
+        (ProgressId.ReelbugMosquitoLarva, "Reelbug Mosquito Larva"),
+        (ProgressId.ReelbugMosquitoSpitLarva, "Reelbug Mosquito Spit Larva"),
+        (ProgressId.ReelbugMoss, "Reelbug Moss"),
+        (ProgressId.ReelbugMuckbaby, "Reelbug Muckbaby"),
+        (ProgressId.ReelbugMucklip, "Reelbug Mucklip"),
+        (ProgressId.ReelbugPondskater, "Reelbug Pondskater"),
+        (ProgressId.ReelbugPrawnBaby, "Reelbug Prawn Baby"),
+        (ProgressId.ReelbugRedCrab, "Reelbug Red Crab"),
+        (ProgressId.ReelbugRedleaf, "Reelbug Redleaf"),
+        (ProgressId.ReelbugRedwing, "Reelbug Redwing"),
+        (ProgressId.ReelbugRockGlow, "Reelbug Rock Glow"),
+        (ProgressId.ReelbugRock, "Reelbug Rock"),
+        (ProgressId.ReelbugSail, "Reelbug Sail"),
+        (ProgressId.ReelbugScuttler, "Reelbug Scuttler"),
+        (ProgressId.ReelbugSeaCrab, "Reelbug Sea Crab"),
+        (ProgressId.ReelbugSeaSlug, "Reelbug Sea Slug"),
+        (ProgressId.ReelbugSeahorse, "Reelbug Seahorse"),
+        (ProgressId.ReelbugServitor, "Reelbug Servitor"),
+        (ProgressId.ReelbugShardswimmer, "Reelbug Shardswimmer"),
+        (ProgressId.ReelbugSpindle, "Reelbug Spindle"),
+        (ProgressId.ReelbugStickInsect, "Reelbug Stick Insect"),
+        (ProgressId.ReelbugSwampWorm, "Reelbug Swamp Worm"),
+        (ProgressId.ReelbugTarSlug, "Reelbug Tar Slug"),
+        (ProgressId.ReelbugUrchin, "Reelbug Urchin"),
+        (ProgressId.ReelbugWhiteFlit, "Reelbug White Flit"),
+        (ProgressId.ReelbugWispcroak, "Reelbug Wispcroak"),
+        (ProgressId.ReelbugWorm, "Reelbug Worm"),
     };
 
     internal static readonly BellwaySource[] Bellways =
@@ -1005,7 +1213,8 @@ internal static class ProgressCatalog
             ProgressId.Journal,
             ProgressId.GreatGourmandCompleted,
             ProgressId.GreatGourmandPaleOil,
-            ProgressId.DivingBellKey
+            ProgressId.DivingBellKey,
+            ProgressId.BayReturnWall
         };
         list.AddRange(GatedAbilities.Select(x => x.Id));
         list.AddRange(Pickups.Select(x => x.Id));
@@ -1020,6 +1229,8 @@ internal static class ProgressCatalog
         list.AddRange(WorldMaps.Select(x => x.Id));
         list.AddRange(Bellways.Select(x => x.Id));
         list.AddRange(Tubes.Select(x => x.Id));
+        list.AddRange(BayTravelAccess.Select(x => x.Id));
+        list.AddRange(ReelbugDeposits.Select(x => x.Id));
         list.AddRange(Benches.Select(x => x.Id));
         list.AddRange(SlabKeys.Select(x => x.Id));
         list.AddRange(QuestCatalog.GenericQuests.Select(x => x.Id));

@@ -93,13 +93,43 @@ internal readonly struct QuestSource
 }
 
 /// <summary>
-/// Complete 89/89 classification of Silksong 1.0.30000 (build 22479045) quest assets:
-/// 62 Quest (Wish) + 20 MainQuest + 7 SubQuest.
+/// Base-game and Sea of Sorrow quest assets, excluding quest boards and target assets.
 /// </summary>
 internal static class QuestCatalog
 {
     internal static readonly QuestSource[] AllQuests =
     {
+        new(ProgressId.QuestBayCrest, "Bay Crest", QuestKind.Main, QuestSyncPolicy.LocalStoryGate),
+        new(ProgressId.QuestBayCrestPt2, "Bay Crest Pt2", QuestKind.Main, QuestSyncPolicy.LocalStoryGate,
+            previousStep: "Bay Crest"),
+        new(ProgressId.QuestBayCrestPt3, "Bay Crest Pt3", QuestKind.Main, QuestSyncPolicy.LocalStoryGate,
+            previousStep: "Bay Crest Pt2"),
+        new(ProgressId.QuestBayFinalTreasurePre, "Bay Final Treasure Pre", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
+        new(ProgressId.QuestBayFinalTreasure, "Bay Final Treasure", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+            previousStep: "Bay Final Treasure Pre"),
+        new(ProgressId.QuestBayFinalTreasure2, "Bay Final Treasure 2", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+            previousStep: "Bay Final Treasure"),
+        new(ProgressId.QuestBayFinalTreasureFinal, "Bay Final Treasure Final", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+            previousStep: "Bay Final Treasure 2"),
+        new(ProgressId.QuestGiantGullHuntPre, "Giant Gull Hunt Pre", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+            requiredCompleteQuests: new[] { "Bay Donation 1" }),
+        new(ProgressId.QuestGiantGullHunt, "Giant Gull Hunt", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+            previousStep: "Giant Gull Hunt Pre"),
+        new(ProgressId.QuestCourierBayAccessPre, "Courier Bay Access Pre", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
+        new(ProgressId.QuestCourierBayAccess, "Courier Bay Access", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+            previousStep: "Courier Bay Access Pre"),
+        new(ProgressId.QuestCourierBayAccessPt2, "Courier Bay Access Pt2", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+            previousStep: "Courier Bay Access"),
+        new(ProgressId.QuestBayGullEggs, "Bay Gull Eggs", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
+        new(ProgressId.QuestBayDonation1, "Bay Donation 1", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
+        new(ProgressId.QuestBayDonation2, "Bay Donation 2", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate,
+            requiredCompleteQuests: new[] { "Bay Donation 1" }),
+        new(ProgressId.QuestRetrieveFishingHooks, "Retrieve Fishing Hooks", QuestKind.Wish, QuestSyncPolicy.AcceptGatedSettle,
+            QuestRewardMode.SharedProgressId, ProgressId.ToolSaltSatchel, tempDropItems: new[] { "Fishing Hook" }),
+        new(ProgressId.QuestObtainLightningShield, "Obtain Lightning Shield", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
+        new(ProgressId.QuestBayLinecaster, "Bay Linecaster", QuestKind.Wish, QuestSyncPolicy.LocalStoryGate),
+        new(ProgressId.None, "Courier Delivery Bay", QuestKind.Wish, QuestSyncPolicy.ExcludedRepeatable),
+
         // --- 46 AcceptGatedSettle wishes (ProgressId 500..545) ---
         new(ProgressId.QuestAntTrapper, "Ant Trapper", QuestKind.Wish, QuestSyncPolicy.AcceptGatedSettle,
             QuestRewardMode.SharedProgressId, ProgressId.MaskQuestAntTrapper,

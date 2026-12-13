@@ -312,10 +312,12 @@ internal static class BossStageSync
             BossOutcomeSync.IsLocalAftermathEffect(source) && BossOutcomeSync.IsLocalAftermathEffect(target)) return;
         if (!WorldCombat.TrySceneCueContext(source, out var packet)) return;
         var meta = GetStageMeta(target);
-        if (!meta.Eligible || meta.RewardPickup) return;
+        bool kelpBossParticle = IsParticlePulse(subtype) &&
+            EncounterCatalog.IsHulkParticle(packet.Scene, packet.Scope, CombatSceneObjects.PathOf(target.transform));
+        string path = kelpBossParticle ? CombatSceneObjects.PathOf(target.transform) : meta.Path;
+        if ((!meta.Eligible && !kelpBossParticle) || meta.RewardPickup) return;
         if (packet.Scope == 0 && !BossOutcomeSync.IsBossScene(packet.Scene)) return;
 
-        string path = meta.Path;
         if (path.Length == 0 || path.Length > 256) return;
 
         string pulseKey = subtype + "|" + path;
@@ -324,7 +326,7 @@ internal static class BossStageSync
         if (lastPulseSent.Count >= 256 && !lastPulseSent.ContainsKey(pulseKey)) return;
         lastPulseSent[pulseKey] = now;
 
-        bool includePose = path != BlueAngelSplash && (subtype is StageParticlePlay or StageParticleChildrenPlay);
+        bool includePose = !kelpBossParticle && path != BlueAngelSplash && (subtype is StageParticlePlay or StageParticleChildrenPlay);
         packet.Kind = WorldAuxKind.StageState;
         packet.Outcome = subtype;
         packet.Prefab = path;
@@ -373,6 +375,19 @@ internal static class BossStageSync
         packet.Sequence = checked(++sequence);
         packet.Id = Guid.NewGuid().ToString("N");
         sendPacket(packet);
+    }
+
+    private static bool IsParticlePulse(byte subtype) => subtype is StageParticlePlay or StageParticleStop;
+
+    internal static bool IsHulkParticle(Transform target)
+    {
+        if (target.name is not ("Pt Run" or "Pt Tele Antic")) return false;
+        string scene = target.gameObject.scene.name;
+        string path = CombatSceneObjects.PathOf(target);
+        return EncounterCatalog.IsHulkParticle(scene, 0, path) ||
+            EncounterCatalog.IsHulkParticle(scene, EncounterCatalog.KelpPirateCrewId, path) ||
+            EncounterCatalog.IsHulkParticle(scene, EncounterCatalog.FortHulkId, path) ||
+            EncounterCatalog.IsHulkParticle(scene, EncounterCatalog.ArmadaBId, path);
     }
 
     private static void ObserveState(GameObject? source, GameObject target, byte subtype, bool enabled, bool includePose)
@@ -444,6 +459,8 @@ internal static class BossStageSync
     private static bool IsLocalPresentation(string scene, string path) =>
         SilkMotherIntro.OwnsPresentation(scene, path) || SilkMotherWeb.OwnsPresentation(scene, path) ||
         SilkMotherPresentation.OwnsRubble(scene, path) || CarmelitaPresentation.OwnsChallenge(scene, path) ||
+        // Bind hides this actor before the same-scene reload. Replaying that state strands the return animation.
+        (scene == EncounterCatalog.FortHulkScene && path == "Crest Get Shrine[0]/Crest Get Hornet[0]") ||
         // Bell Eater plays the authored wall, camera, and rescue sequences on each client.
         (scene == NativeStageSync.BellEaterScene && path.StartsWith(NativeStageSync.BellEaterRoot, StringComparison.Ordinal));
 
@@ -576,7 +593,9 @@ internal static class BossStageSync
         // on the existing child without taking control of the child transform or FSM.
         bool blueAngelSplash = packet.Scene == CombatCatalog.BlueAngelScene && packet.Prefab == BlueAngelSplash &&
             packet.Outcome is StageParticlePlay or StageParticleStop or StageParticleChildrenPlay or StageParticleChildrenStop;
-        if (!blueAngelSplash && (WorldCombat.IsLocalBossNode(target) || WorldCombat.IsOwnedByBoundActor(target) ||
+        bool kelpBossParticle = IsParticlePulse(packet.Outcome) &&
+            EncounterCatalog.IsHulkParticle(packet.Scene, packet.Scope, packet.Prefab);
+        if (!blueAngelSplash && !kelpBossParticle && (WorldCombat.IsLocalBossNode(target) || WorldCombat.IsOwnedByBoundActor(target) ||
             WorldCombat.IsPerPlayerAftermathNode(target))) return;
         bool isRewardPickup = target.GetComponent<CollectableItemPickup>() != null ||
             target.GetComponentInChildren<CollectableItemPickup>(true) != null;
@@ -609,7 +628,7 @@ internal static class BossStageSync
                         mr.enabled = packet.PersistentDrop;
                     break;
                 case StageParticlePlay:
-                    if (packet.SemiPersistent) ApplyPoseIfMoved(target, packet);
+                    if (packet.SemiPersistent && !kelpBossParticle) ApplyPoseIfMoved(target, packet);
                     if (target.GetComponent<ParticleSystem>() is { } playPs)
                     {
                         int emitCount = (int)Math.Round(packet.ScaleX);
@@ -625,7 +644,7 @@ internal static class BossStageSync
                 case StageParticleStop:
                     if (target.GetComponent<ParticleSystem>() is { } stopPs && stopPs.isPlaying)
                     {
-                        stopPs.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+                        stopPs.Stop(kelpBossParticle, ParticleSystemStopBehavior.StopEmitting);
                         LogVfxSample("particle-stop", packet);
                     }
                     break;

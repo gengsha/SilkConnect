@@ -2,10 +2,11 @@
 param(
     [string]$HostProfile = 'lace-p58-host',
     [string]$GuestProfile = 'lace-p58-guest',
-    [Parameter(Mandatory)][string]$HostFixture,
-    [Parameter(Mandatory)][string]$GuestFixture,
+    [string]$HostFixture = (Join-Path $PSScriptRoot '../artifacts/fixtures/host-default.dat'),
+    [string]$GuestFixture = (Join-Path $PSScriptRoot '../artifacts/fixtures/guest-default.dat'),
     [ValidateRange(1024, 65535)][int]$Port = 28371,
-    [switch]$KeepClients, [switch]$ReuseClients, [switch]$SkipBuild
+    [switch]$KeepClients, [switch]$ReuseClients, [switch]$SkipBuild,
+    [switch]$VerifySharedIntro
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
@@ -15,6 +16,10 @@ if ($ReuseClients) { $started.AddRange([string[]]$profiles) }
 $fixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../examples/debug-room-state.json') -Raw | ConvertFrom-Json
 $fixture.cheats.invincible = $true
 $fixture.crest = [pscustomobject]@{id='Hunter'}
+if ($VerifySharedIntro) {
+    $fixture.cheats.invincible = $false
+    $fixture | Add-Member -Force NoteProperty playerFlags @{ encounteredLace1Grotto=$false; defeatedLace1=$false }
+}
 $actor = 'Boss Scene[0]/Lace Boss1[0]'
 $roomCase = $null
 function Call-Side([int]$side, [string]$method, [hashtable]$argsMap, [int]$timeout = 15) {
@@ -49,7 +54,7 @@ function Enter-From-Docks([int]$side) {
     if ($route.scene -cne 'Bone_East_12' -or $route.gate -cne 'left1') { throw 'The native Docks gate did not deliver left1.' }
     In-Scene $side 'Bone_East_12'
 }
-function Enter-Arena([int]$side) {
+function Approach-Arena([int]$side) {
     # This independent traversal gate is a disposable fixture. Combat gates and entry stay native.
     $null = Call-Side $side 'fsm.act' @{path='Demo States[0]/Regular[0]/Song_Gate_small[0]';action='setActive';active=$false}
     $walk = Call-Side $side 'input.route' @{scene='Bone_East_12';steps=@(
@@ -62,6 +67,9 @@ function Enter-Arena([int]$side) {
         @{ms=1500;keys=@('Right');stopWhen=@{xGte=93}},@{ms=180;keys=@()})
     $route = Call-Side $side 'input.route' @{scene='Bone_East_12';steps=$steps} 25
     Write-Evidence $side 'native-arena-approach' $route
+}
+function Enter-Arena([int]$side) {
+    Approach-Arena $side
     $steps = @(for ($pulse=0;$pulse -lt 10;$pulse++) { @{ms=190;keys=@('QuickCast')}; @{ms=180;keys=@()} })
     for ($cycle=0;$cycle -lt 3;$cycle++) {
         $q = Call-Side $side 'scene.query' @{nameRegex='^Lace Boss1$';components=@('PlayMakerFSM','HealthManager');limit=2}
@@ -70,6 +78,69 @@ function Enter-Arena([int]$side) {
         Write-Evidence $side "native-dialogue-$cycle" $response
     }
 }
+function Read-Intro([int]$side) {
+    $query = Call-Side $side 'scene.query' @{
+        nameRegex='^Lace Boss1$'; includeInactive=$true; includeDialogue=$true; limit=2
+        components=@('PlayMakerFSM','HealthManager'); playerDataFields=@('disablePause','isInvincible')
+    }
+    $inventory = Inventory $side
+    $control = $query.objects[0].fsms | Where-Object name -ceq 'Control'
+    return @{scene=$query.scene; visit=$query.visit; hero=$query.hero; dialogue=$query.dialogue; playerData=$query.playerData
+        control=$control.state; encounter=$inventory.nativeBosses[0]
+        actor=@($inventory.worldObjects | Where-Object prefab -ceq 'Lace Boss1')[0]}
+}
+function Wait-Intro([int]$side, [string]$label, [scriptblock]$test) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(12)
+    do {
+        $state = Read-Intro $side
+        if (& $test $state) { Write-Evidence $side $label $state; return $state }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    Write-Evidence $side "failed-$label" $state
+    throw "Lace check '$label' failed. Evidence: $($roomCase.CaseDirs[$side])"
+}
+function Verify-SharedIntro {
+    for ($side=0; $side -lt 2; $side++) {
+        Approach-Arena $side
+        $null = Wait-Intro $side 'in-first-meeting-dialogue' {param($state)
+            $state.control -match '^(Convo [1-4]|Grotto Meet [123])$' -and $state.dialogue.running -and
+            $state.hero.controlRelinquished -and $state.playerData.disablePause -and $state.playerData.isInvincible
+        }
+    }
+    $guest = Read-Intro 1
+    if (!$guest.dialogue.running -or $guest.encounter.entered) { throw 'Guest is not waiting in the same intro.' }
+    Write-Evidence 1 'guest-before-host-finishes' $guest
+
+    # The guest gets no input from this point until automated recovery is proven.
+    $steps = @(for ($pulse=0; $pulse -lt 10; $pulse++) { @{ms=160;keys=@('QuickCast')}; @{ms=160;keys=@()} })
+    for ($cycle=0; $cycle -lt 3; $cycle++) {
+        $route = Call-Side 0 'input.route' @{scene='Bone_East_12';steps=$steps} 10
+        Write-Evidence 0 "finish-dialogue-$cycle" $route
+        $hostState = Read-Intro 0
+        if ($hostState.hero.canInput -and !$hostState.dialogue.open -and !$hostState.dialogue.running) { break }
+    }
+    Write-Evidence 0 'host-after-reading' $hostState
+    if (!$hostState.hero.canInput -or $hostState.dialogue.open -or $hostState.dialogue.running) {
+        throw 'Host did not finish the native dialogue.'
+    }
+    $restored = {param($state)
+        $state.encounter.entered -and $state.encounter.phase -eq 'Fighting' -and
+        $state.hero.canInput -and !$state.hero.controlRelinquished -and
+        $state.dialogue.running -eq $false -and $state.dialogue.open -eq $false -and
+        $state.playerData.disablePause -eq $false -and $state.playerData.isInvincible -eq $false
+    }
+    $hostBattle = Wait-Intro 0 'host-restored-and-fighting' $restored
+    $guestBattle = Wait-Intro 1 'guest-restored-and-fighting' $restored
+    if ($hostBattle.encounter.attempt -eq 0 -or $hostBattle.encounter.attempt -ne $guestBattle.encounter.attempt -or
+        $hostBattle.encounter.authority -eq $guestBattle.encounter.authority) { throw 'Both players must enter one shared fight with one authority.' }
+    $move = Call-Side 1 'input.route' @{scene='Bone_East_12';steps=@(@{ms=300;keys=@('Left')})}
+    Write-Evidence 1 'guest-movement-after-recovery' $move
+    if ([Math]::Abs($move.x - $move.trace[0].x) -lt 0.25 -or $move.maxMoveInputAbs -lt 0.5) {
+        throw 'Guest did not move in response to normal input after recovery.'
+    }
+    Write-Host "Both players regained native control and entered shared Lace attempt $($hostBattle.encounter.attempt)."
+    Verify-SharedDefeat $hostBattle $guestBattle
+}
 function Query-Aftermath([int]$side, [string]$label) {
     $q = Call-Side $side 'scene.query' @{
         nameRegex='^Battle Gate|^Lace Boss1$|^Corpse Lace1';limit=20;includeInactive=$true;
@@ -77,6 +148,49 @@ function Query-Aftermath([int]$side, [string]$label) {
     }
     Write-Evidence $side $label $q
     return $q
+}
+function Verify-SharedDefeat($hostBattle, $guestBattle) {
+    $attempt = $hostBattle.encounter.attempt
+    $arenaVisits = @($hostBattle.visit, $guestBattle.visit)
+    $resolve = @{
+        target='@encounter-strike'; argument=$actor; fromScene='0'; slot=2
+    }
+    # The isolated attack driver positions the guest for native needle hits.
+    # The room authority still settles each hit and runs the native death.
+    $strikes = Call-Side 1 'legacy' $resolve 38
+    Write-Evidence 1 'guest-shared-defeat-strikes' $strikes
+    if (!$strikes.defeated -or $strikes.sent -lt 1 -or $strikes.initialHp -le 0) {
+        throw 'The guest needle strikes did not defeat Lace.'
+    }
+
+    for ($side=0; $side -lt 2; $side++) {
+        $null = Wait-Lace $side 'shared-defeat-completed' {param($d)
+            $result = $d.nativeBosses[0]
+            $result.attempt -eq $attempt -and $result.entered -and $result.phase -eq 'Completed' -and
+                $result.continued -and $result.barriersReleased
+        }
+        $end = Query-Aftermath $side 'shared-defeat-native-aftermath'
+        $gates = @($end.objects | Where-Object { $_.name -cin @('Battle Gate Left', 'Battle Gate') })
+        $closedGates = @($gates | Where-Object { @($_.colliders | Where-Object { $_.active -and !$_.trigger }).Count })
+        $corpse = @($end.objects | Where-Object { $_.active -and $_.name -match '^Corpse Lace1' })
+        if ($end.scene -cne 'Bone_East_12' -or $end.visit -ne $arenaVisits[$side] -or $end.hero.dead -or
+            !$end.hero.canInput -or $end.hero.controlRelinquished -or !$end.playerData.defeatedLace1 -or
+            $corpse.Count -ne 1 -or $gates.Count -ne 2 -or $closedGates.Count) {
+            throw "Shared Lace aftermath failed on side $side. Evidence: $($roomCase.CaseDirs[$side])"
+        }
+    }
+    for ($side=0; $side -lt 2; $side++) { Exit-Arena $side }
+    Write-Host "Shared Lace attempt $attempt completed on both clients and both reached Bellshrine_05/left1. $($roomCase.CaseDirs -join ', ')"
+}
+function Exit-Arena([int]$side) {
+    $steps = @(@{ms=1600;keys=@('Right');stopWhen=@{xGte=108}},@{ms=80;keys=@()},
+        @{ms=620;keys=@('Right','Jump')},@{ms=250;keys=@('Right','Dash')},
+        @{ms=5000;keys=@('Right');stopWhen=@{sceneChanged=$true}},
+        @{ms=4700;keys=@('Right');stopWhen=@{sceneChanged=$true}})
+    $route = Call-Side $side 'input.route' @{scene='Bone_East_12';steps=$steps} 30
+    Write-Evidence $side 'native-east-exit' $route
+    if ($route.scene -cne 'Bellshrine_05' -or $route.gate -cne 'left1') { throw "Side $side failed to take the native east exit." }
+    In-Scene $side 'Bellshrine_05'
 }
 function Read-NativeNeedleHits([int]$side, [string]$sourceAndOwner) {
     $log = $roomCase.Runs[$side].Data.liveBepInExLog
@@ -100,6 +214,7 @@ try {
     $roomCase | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $roomCase.CaseDirs[0] 'case.json')
     Enter-From-Docks 0
     Enter-From-Docks 1
+    if ($VerifySharedIntro) { Verify-SharedIntro; return }
     Enter-Arena 0
     $initial = Wait-Lace 0 'original-authority' {param($d) $d.nativeBosses[0].authority -and $d.nativeBosses[0].phase -eq 'Fighting' -and @($d.worldObjects | Where-Object prefab -ceq 'Lace Boss1')[0].hp -gt 0}
     $outside = Inventory 1
@@ -166,16 +281,7 @@ try {
         $end = Query-Aftermath $side 'defeated-with-gates-open'
         if (!$end.playerData.defeatedLace1 -or @($end.objects | Where-Object {$_.name -match '^Battle Gate' -and $_.active -and @($_.colliders | Where-Object {$_.active -and !$_.trigger}).Count}).Count) { throw "Lace flag or gate state is wrong on side $side." }
     }
-    for ($side=0;$side -lt 2;$side++) {
-        $steps = @(@{ms=1600;keys=@('Right');stopWhen=@{xGte=108}},@{ms=80;keys=@()},
-            @{ms=620;keys=@('Right','Jump')},@{ms=250;keys=@('Right','Dash')},
-            @{ms=5000;keys=@('Right');stopWhen=@{sceneChanged=$true}},
-            @{ms=4700;keys=@('Right');stopWhen=@{sceneChanged=$true}})
-        $route = Call-Side $side 'input.route' @{scene='Bone_East_12';steps=$steps} 30
-        Write-Evidence $side 'native-east-exit' $route
-        if ($route.scene -cne 'Bellshrine_05' -or $route.gate -cne 'left1') { throw "Side $side failed to take the native east exit." }
-        In-Scene $side 'Bellshrine_05'
-    }
+    for ($side=0;$side -lt 2;$side++) { Exit-Arena $side }
     Write-Host "Native Lace admission, guest attribution, handoff, late continuation, and both native exits passed. $($roomCase.CaseDirs -join ', ')"
 } finally {
     if (!$KeepClients) { Stop-RoomTestClients $started }

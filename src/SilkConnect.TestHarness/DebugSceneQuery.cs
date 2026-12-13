@@ -17,6 +17,12 @@ internal static class DebugSceneQuery
 {
     private static readonly AccessTools.FieldRef<CollectableItemPickup, double> PickupReadyTime =
         AccessTools.FieldRefAccess<CollectableItemPickup, double>("canPickupTime");
+    private static readonly AccessTools.FieldRef<CollectableItemPickup, bool> PickupConsumed =
+        AccessTools.FieldRefAccess<CollectableItemPickup, bool>("activatedRead");
+    private static readonly AccessTools.FieldRef<CollectableItemPickup, InteractEvents> PickupInteraction =
+        AccessTools.FieldRefAccess<CollectableItemPickup, InteractEvents>("interactEvents");
+    private static readonly AccessTools.FieldRef<InteractableBase, bool> InteractionShowing =
+        AccessTools.FieldRefAccess<InteractableBase, bool>("isShowingInteraction");
 
     private static JToken ReadCameraRumbles()
     {
@@ -63,7 +69,7 @@ internal static class DebugSceneQuery
                 ["combat.hitOptions"] = "Isolated native contact metadata: { path, mode: Full|FirstHit|None, first?, forbidden? } or {status:true} / {clear:true}. Does not call Hit or add silk.",
                 ["fsm.act"] = "Generic FSM/object driver: { rootName?, path?, pathSuffix?, name?, fsmName?, action: sendEvent|setState|getVars|setBool|setInt|setFloat|setString|pickupInstant|setActive, event?, state?, varName?, value?, active? }",
                 ["wait.until"] = "In-game frame-accurate wait: { timeoutMs?, scene?, sceneNot?, slot?, visitGt?, ready?, menuReady?, connected?, roomReady?, hosting?, heroXMin?, heroXMax?, heroYMin?, heroYMax?, heroCanInput?, heroOnGround?, playerDataBool?, sceneBool?, encounterId?, encounterStarted?, encounterCompleted?, encounterWave?, encounterEnemies?, encounterGateCollidersActive?, fsm?: {path?,pathSuffix?,name?,fsmName,state} }",
-                ["input.route"] = "Drive InControl HeroActions step sequence: { scene?, steps: [{ms, keys: [Left|Right|Up|Down|Jump|Dash|SuperDash|Evade|Attack|Cast|QuickCast], stopWhen?: {xGte?,xLte?,sceneChanged?}}] }",
+                ["input.route"] = "Drive InControl HeroActions step sequence: { scene?, steps: [{ms, keys: [Left|Right|Up|Down|Jump|Dash|SuperDash|Evade|Attack|Cast|QuickCast|Needolin], stopWhen?: {xGte?,xLte?,sceneChanged?}}] }",
                 ["fault.inject"] = "Inject save or network fault: { target: save|network, mode: failOnce|failAlways|delayMs|hold|release|drop|duplicate|capture|replay, channel?, ms?, count? }",
                 ["fault.clear"] = "Clear active fault injectors: { target?: save|network|all }",
                 ["fault.status"] = "Inspect active fault injection rules and counters.",
@@ -145,6 +151,16 @@ internal static class DebugSceneQuery
                 ["hazardRespawning"] = hero.cState.hazardRespawning,
                 ["attackCooldown"] = SafeToken(AccessTools.Field(typeof(HeroController), "attack_cooldown").GetValue(hero)),
                 ["animation"] = HeroAnimation(hero)
+            };
+        }
+
+        if (args.Value<bool?>("includeDialogue") == true)
+        {
+            var box = AccessTools.Field(typeof(DialogueBox), "_instance").GetValue(null) as DialogueBox;
+            result["dialogue"] = new JObject
+            {
+                ["running"] = box != null && AccessTools.Field(typeof(DialogueBox), "isDialogueRunning").GetValue(box) is true,
+                ["open"] = box != null && AccessTools.Field(typeof(DialogueBox), "isBoxOpen").GetValue(box) is true
             };
         }
 
@@ -312,6 +328,8 @@ internal static class DebugSceneQuery
         {
             var scale = go.transform.lossyScale;
             obj["worldScale"] = new JArray(scale.x, scale.y, scale.z);
+            if (go.GetComponent<Rigidbody2D>() is { } body)
+                obj["bodyPosition"] = new JArray(body.position.x, body.position.y);
             if (go.GetComponent<tk2dBaseSprite>() is { } tkSprite)
                 obj["spriteScale"] = new JArray(tkSprite.scale.x, tkSprite.scale.y, tkSprite.scale.z);
             obj["renderers"] = new JArray(go.GetComponents<Renderer>().Select(renderer => new JObject
@@ -403,12 +421,23 @@ internal static class DebugSceneQuery
         }
 
         var pickup = go.GetComponent<CollectableItemPickup>();
+        var interaction = pickup != null ? PickupInteraction(pickup) : go.GetComponent<InteractableBase>();
+        if (interaction != null)
+        {
+            obj["interaction"] = new JObject
+            {
+                ["available"] = interaction.isActiveAndEnabled && !interaction.IsDisabled,
+                ["showing"] = interaction.isActiveAndEnabled && InteractionShowing(interaction)
+            };
+        }
         if (pickup != null)
         {
             obj["pickup"] = new JObject
             {
                 ["item"] = pickup.Item?.name,
+                ["amount"] = (pickup.Item as CollectableItem)?.CollectedAmount,
                 ["enabled"] = pickup.isActiveAndEnabled,
+                ["consumed"] = PickupConsumed(pickup),
                 ["ready"] = pickup.isActiveAndEnabled && Time.timeAsDouble >= PickupReadyTime(pickup)
             };
         }

@@ -27,12 +27,14 @@ Check("Retired orphan ProgressIds are explicitly rejected",
 Check("ProgressId.None is rejected", !ProgressCatalog.Contains(ProgressId.None));
 Check("Unknown ProgressId is rejected", !ProgressCatalog.Contains((ProgressId)65000));
 
-// 2. Maps: 14 Shakra + 14 WorldMaps = all 28 Has*Map flags
-Check("ShopMaps count is 14", ProgressCatalog.ShopMaps.Length == 14);
-Check("WorldMaps count is 14", ProgressCatalog.WorldMaps.Length == 14);
+// 2. The base game and Bay shop/world sources cover 34 independent map flags.
+Check("ShopMaps count is 16", ProgressCatalog.ShopMaps.Length == 16);
+Check("WorldMaps count is 18", ProgressCatalog.WorldMaps.Length == 18);
+Check("Bay shop routes both maps to Bay stock", ProgressCatalog.ShopMaps.Where(m => m.FromBayShop)
+    .Select(m => m.Id).ToHashSet().SetEquals(new[] { ProgressId.BayTownMap, ProgressId.BaySeaMap }));
 var allMapFlags = ProgressCatalog.ShopMaps.Select(m => m.Flag)
     .Concat(ProgressCatalog.WorldMaps.Select(m => m.Flag)).ToArray();
-Check("All 28 map flags are unique", allMapFlags.Length == 28 && allMapFlags.Distinct(StringComparer.Ordinal).Count() == 28);
+Check("All 34 map flags are unique", allMapFlags.Length == 34 && allMapFlags.Distinct(StringComparer.Ordinal).Count() == 34);
 Check("All map flags start with Has and end with Map",
     allMapFlags.All(f => f.StartsWith("Has", StringComparison.Ordinal) && f.EndsWith("Map", StringComparison.Ordinal)));
 var expectedWorldMapFlags = new[]
@@ -40,15 +42,19 @@ var expectedWorldMapFlags = new[]
     "HasCitadelUnderstoreMap", "HasAbyssMap", "HasCloverMap", "HasSongGateMap",
     "HasHangMap", "HasCogMap", "HasCradleMap", "HasWeavehomeMap",
     "HasAqueductMap", "HasArboriumMap", "HasSlabMap", "HasWardMap",
-    "HasLibraryMap", "HasHallsMap"
+    "HasLibraryMap", "HasHallsMap", "HasBayKelpForestMap", "HasBayFortMap", "HasBayGalleonMap", "HasBlueIslandMap"
 };
 var actualWorldMapFlags = new HashSet<string>(ProgressCatalog.WorldMaps.Select(m => m.Flag), StringComparer.Ordinal);
-Check("WorldMaps covers all 14 non-Shakra Has*Map flags",
-    expectedWorldMapFlags.All(actualWorldMapFlags.Contains));
+Check("WorldMaps covers all non-shop Has*Map flags", actualWorldMapFlags.SetEquals(expectedWorldMapFlags));
+Check("Galleon map variants use one map flag and progress ID", ProgressCatalog.WorldMaps
+    .Single(m => m.Id == ProgressId.BayGalleonMap).Scenes.SequenceEqual(new[] { "Bay_Ship_01", "Bay_Ship_06", "Bay_Ship_08" }));
+Check("Bay travel only shares durable access flags", ProgressCatalog.BayTravelAccess.Select(s => s.Flag).ToHashSet()
+    .SetEquals(new[] { "UnlockedBaySubmersible", "SubmersibleInstalledShells", "DiscoveredLocation_Reef",
+        "DiscoveredLocation_Raft", "DiscoveredLocation_Blue", "DiscoveredLocation_Fort", "DiscoveredLocation_Mansion" }));
 Check("WorldMaps assets are unique and non-empty",
     ProgressCatalog.WorldMaps.All(m => !string.IsNullOrWhiteSpace(m.Asset) &&
         m.AssetPath == $"Assets/Data Assets/Collectables/Fake Collectables/{m.Asset}.asset") &&
-    ProgressCatalog.WorldMaps.Select(m => m.Asset).Distinct(StringComparer.Ordinal).Count() == 14);
+    ProgressCatalog.WorldMaps.Select(m => m.Asset).Distinct(StringComparer.Ordinal).Count() == 18);
 Check("WorldMaps every source has at least one scene",
     ProgressCatalog.WorldMaps.All(m => m.Scenes.Length >= 1 && m.Scenes.All(s => !string.IsNullOrWhiteSpace(s))));
 
@@ -175,26 +181,25 @@ Check("Progress apply queue permits a completed ID to be queued again",
 applyQueue.Clear();
 Check("Progress apply queue clear removes pending IDs", applyQueue.Count == 0);
 
-// 7. QuestCatalog: complete 89/89 coverage, uniqueness, links, and policies
-Check("QuestCatalog covers all 89 native quests", QuestCatalog.AllQuests.Length == 89,
+// 7. QuestCatalog coverage, uniqueness, links, and policies
+Check("QuestCatalog covers 89 base and 19 DLC quests", QuestCatalog.AllQuests.Length == 108,
     $"actual={QuestCatalog.AllQuests.Length}");
 Check("QuestCatalog names are all unique and non-empty",
     QuestCatalog.AllQuests.All(q => !string.IsNullOrWhiteSpace(q.Name)) &&
-    QuestCatalog.AllQuests.Select(q => q.Name).Distinct(StringComparer.Ordinal).Count() == 89);
-Check("QuestCatalog kind split is 62 Wish + 20 Main + 7 Sub",
-    QuestCatalog.AllQuests.Count(q => q.Kind == QuestKind.Wish) == 62 &&
-    QuestCatalog.AllQuests.Count(q => q.Kind == QuestKind.Main) == 20 &&
+    QuestCatalog.AllQuests.Select(q => q.Name).Distinct(StringComparer.Ordinal).Count() == 108);
+Check("QuestCatalog kind split is 78 Wish + 23 Main + 7 Sub",
+    QuestCatalog.AllQuests.Count(q => q.Kind == QuestKind.Wish) == 78 &&
+    QuestCatalog.AllQuests.Count(q => q.Kind == QuestKind.Main) == 23 &&
     QuestCatalog.AllQuests.Count(q => q.Kind == QuestKind.Sub) == 7);
-Check("QuestCatalog policy split is 47 AcceptGatedSettle + 1 Dedicated + 27 LocalStoryGate + 7 ExcludedRepeatable + 7 DerivedSubQuest",
-    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.AcceptGatedSettle) == 47 &&
+Check("QuestCatalog policy split is 48 AcceptGatedSettle + 1 Dedicated + 44 LocalStoryGate + 8 ExcludedRepeatable + 7 DerivedSubQuest",
+    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.AcceptGatedSettle) == 48 &&
     QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.Dedicated) == 1 &&
-    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.LocalStoryGate) == 27 &&
-    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.ExcludedRepeatable) == 7 &&
+    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.LocalStoryGate) == 44 &&
+    QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.ExcludedRepeatable) == 8 &&
     QuestCatalog.AllQuests.Count(q => q.Policy == QuestSyncPolicy.DerivedSubQuest) == 7);
-Check("QuestCatalog.GenericQuests has 74 IDs (500..573) all registered in ProgressCatalog",
-    QuestCatalog.GenericQuests.Length == 74 &&
-    QuestCatalog.GenericQuests.Select(q => q.Id).Distinct().Count() == 74 &&
-    QuestCatalog.GenericQuests.All(q => (ushort)q.Id >= 500 && (ushort)q.Id <= 573 && ProgressCatalog.Contains(q.Id)));
+Check("QuestCatalog.GenericQuests has 92 unique registered IDs", QuestCatalog.GenericQuests.Length == 92 &&
+    QuestCatalog.GenericQuests.Select(q => q.Id).Distinct().Count() == 92 &&
+    QuestCatalog.GenericQuests.All(q => ProgressCatalog.Contains(q.Id)));
 Check("Great Gourmand keeps dedicated ProgressId.GreatGourmandCompleted (6)",
     QuestCatalog.TryGetByName("Great Gourmand", out var gourmand) &&
     gourmand.Id == ProgressId.GreatGourmandCompleted &&
@@ -203,7 +208,7 @@ Check("Great Gourmand keeps dedicated ProgressId.GreatGourmandCompleted (6)",
 Check("Courier Delivery quests are ExcludedRepeatable with ProgressId.None",
     QuestCatalog.AllQuests.Where(q => q.Name.StartsWith("Courier Delivery", StringComparison.Ordinal))
         .All(q => q.Id == ProgressId.None && q.Policy == QuestSyncPolicy.ExcludedRepeatable) &&
-    QuestCatalog.AllQuests.Count(q => q.Name.StartsWith("Courier Delivery", StringComparison.Ordinal)) == 7);
+    QuestCatalog.AllQuests.Count(q => q.Name.StartsWith("Courier Delivery", StringComparison.Ordinal)) == 8);
 Check("All MainQuests are LocalStoryGate so Act/story transitions stay local",
     QuestCatalog.AllQuests.Where(q => q.Kind == QuestKind.Main)
         .All(q => q.Policy == QuestSyncPolicy.LocalStoryGate && q.Id != ProgressId.None));

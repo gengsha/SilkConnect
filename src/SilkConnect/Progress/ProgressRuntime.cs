@@ -52,10 +52,13 @@ internal sealed class ProgressRuntime
             (Marker, PlayerDataBool, ReceiptKey) = (marker, playerDataBool, receiptKey);
     }
 
+    private const string BayDustpiloScene = "Bay_Fort_11";
     private static readonly FieldInfo Persistent = AccessTools.Field(typeof(CollectableItemPickup), "persistent");
     private static readonly FieldInfo Activated = AccessTools.Field(typeof(CollectableItemPickup), "activatedSave");
+    private static readonly FieldInfo PickupInteraction = AccessTools.Field(typeof(CollectableItemPickup), "interactEvents");
     private static readonly FieldInfo PickupRoutine = AccessTools.Field(typeof(CollectableItemPickup), "pickupRoutine");
     private static readonly FieldInfo SaveTask = AccessTools.Field(typeof(SaveDataUtility), "_runningSaveTask");
+    private static readonly MethodInfo PickupInstant = AccessTools.Method(typeof(CollectableItemPickup), "DoPickupInstant");
     private static readonly MethodInfo UpdatePickup = AccessTools.Method(typeof(CollectableItemPickup), "OnSetSaveState");
     private static readonly Dictionary<ProgressId, GatedAbilitySource> GatedAbilityById = Index(ProgressCatalog.GatedAbilities, source => source.Id);
     private static readonly Dictionary<ProgressId, PickupSource> PickupById = Index(ProgressCatalog.Pickups, source => source.Id);
@@ -66,6 +69,10 @@ internal sealed class ProgressRuntime
     private static readonly Dictionary<ProgressId, FleaSource> FleaById = Index(ProgressCatalog.Fleas, source => source.Id);
     private static readonly Dictionary<ProgressId, UnlockSource> UnlockById = Index(ProgressCatalog.Unlocks, source => source.Id);
     private static readonly Dictionary<ProgressId, MovementSource> MovementById = Index(ProgressCatalog.MovementAbilities, source => source.Id);
+    private static readonly Dictionary<ProgressId, string> ReelbugById =
+        ProgressCatalog.ReelbugDeposits.ToDictionary(source => source.Id, source => source.Asset);
+    private static readonly Dictionary<ProgressId, string> BayTravelAccessById =
+        ProgressCatalog.BayTravelAccess.ToDictionary(source => source.Id, source => source.Flag);
     private static readonly Dictionary<ProgressId, ShopMapSource> ShopMapById = Index(ProgressCatalog.ShopMaps, source => source.Id);
     private static readonly Dictionary<ProgressId, WorldMapSource> WorldMapById = Index(ProgressCatalog.WorldMaps, source => source.Id);
     private static readonly Dictionary<ProgressId, BellwaySource> BellwayById = Index(ProgressCatalog.Bellways, source => source.Id);
@@ -83,7 +90,8 @@ internal sealed class ProgressRuntime
     private readonly FacilityProgress facility;
     private readonly QuestProgress questProgress;
     private readonly Dictionary<ProgressId, (CollectableItemPickup Pickup, PersistentBoolItem Marker)> bindings = new();
-    private readonly Dictionary<ProgressId, (CollectableItemPickup Pickup, PersistentBoolItem? Marker)> worldMapPickups = new();
+    private readonly Dictionary<ProgressId, (CollectableItemPickup Pickup, PersistentBoolItem? Marker)[]> worldMapPickups = new();
+    private (CollectableItemPickup Pickup, PersistentBoolItem? Marker)? bayDustpiloPickup;
     private readonly Dictionary<ProgressId, (CollectableItemPickup Pickup, PersistentBoolItem? Marker)> slabKeyPickups = new();
     private LoadedSave? loaded;
     private SceneData? interruptKeyCommitFor;
@@ -128,6 +136,11 @@ internal sealed class ProgressRuntime
                 return false;
             }
         }
+        if (IsBayDustpiloPickup(__instance) && __instance.Item is ToolItem { IsUnlocked: true })
+        {
+            __result = true;
+            return false;
+        }
         if (SceneData.instance is { } pearlData && IsDeepPearlPickup(__instance) && __instance.Item is ToolItem pearl)
         {
             __state.DeepPearl = true;
@@ -141,7 +154,8 @@ internal sealed class ProgressRuntime
         if (SceneData.instance is not { } data || !TryMatchPickup(__instance, out var match) ||
             __instance.Item is not CollectableItem item) return true;
         var marker = match.Marker;
-        bool alreadyClaimed = data.PersistentBools.GetValueOrDefault(marker.GetSceneName(), marker.GetId()) ||
+        bool alreadyClaimed = (TryMatchKelpStone(__instance, out _) && HasKelpStoneReceipt(data)) ||
+            data.PersistentBools.GetValueOrDefault(marker.GetSceneName(), marker.GetId()) ||
             (match.PlayerDataBool != null && PlayerData.instance != null && PlayerData.instance.GetBool(match.PlayerDataBool)) ||
             (match.ReceiptKey != null && data.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, match.ReceiptKey));
         if (alreadyClaimed)
@@ -170,6 +184,11 @@ internal sealed class ProgressRuntime
         {
             SceneName = marker.GetSceneName(), ID = marker.GetId(), Value = true
         });
+        if (TryMatchKelpStone(__instance, out _))
+        {
+            RecordKelpStone(data);
+            HideKelpStonePrompt(__instance);
+        }
         if (match.PlayerDataBool != null && PlayerData.instance != null)
             PlayerData.instance.SetBool(match.PlayerDataBool, true);
         if (match.ReceiptKey != null)
@@ -214,9 +233,77 @@ internal sealed class ProgressRuntime
         }
     }
 
+    private static bool TryMatchKelpStone(CollectableItemPickup pickup, out PersistentBoolItem marker)
+    {
+        marker = null!;
+        if (pickup.gameObject.scene.name != ProgressCatalog.KelpStoneScene || pickup.Item?.name != ProgressCatalog.KelpStoneItem ||
+            Persistent.GetValue(pickup) is not PersistentBoolItem localMarker || localMarker == null) return false;
+        string path = TransformPath.PathOf(pickup.transform);
+        string expected = path switch
+        {
+            "Battle Return Scene[0]/Collectable Item Pickup Return[0]" => ProgressCatalog.KelpStoneReturn,
+            // The native corpse detaches its reward while throwing it.
+            "Corpse Bay Pirate Hulk Kelp[0]/Pickup[0]" or "Corpse Bay Pirate Hulk Kelp(Clone)[0]/Pickup[0]" or
+            "Pickup[0]" => ProgressCatalog.KelpStoneCorpse,
+            _ => ""
+        };
+        if (expected.Length == 0) return false;
+        _ = localMarker.ItemData;
+        if (localMarker.GetId() != expected || localMarker.GetSceneName() != ProgressCatalog.KelpStoneScene ||
+            localMarker.GetIsSemiPersistent()) return false;
+        marker = localMarker;
+        return true;
+    }
+
+    private static bool HasKelpStoneReceipt(SceneData data) =>
+        data.PersistentBools.GetValueOrDefault(ProgressCatalog.KelpStoneScene, ProgressCatalog.KelpStoneReturn) ||
+        data.PersistentBools.GetValueOrDefault(ProgressCatalog.KelpStoneScene, ProgressCatalog.KelpStoneCorpse) ||
+        CollectableItemManager.GetItemByName(ProgressCatalog.KelpStoneItem)?.CollectedAmount > 0;
+
+    private static void HideKelpStonePrompt(CollectableItemPickup pickup)
+    {
+        if (PickupInteraction.GetValue(pickup) is InteractEvents interaction && interaction != null)
+            interaction.Deactivate(false);
+    }
+
+    private static void RecordKelpStone(SceneData data)
+    {
+        foreach (string id in new[] { ProgressCatalog.KelpStoneReturn, ProgressCatalog.KelpStoneCorpse })
+            if (!data.PersistentBools.GetValueOrDefault(ProgressCatalog.KelpStoneScene, id))
+                data.PersistentBools.SetValue(new PersistentItemData<bool> { SceneName = ProgressCatalog.KelpStoneScene, ID = id, Value = true });
+        var scene = SceneManager.GetActiveScene();
+        if (scene.name != ProgressCatalog.KelpStoneScene) return;
+        // SaveLevelState also reads the inactive return pickup. Preserve the shared
+        // receipt on the scene object before the save serializes it again.
+        var returnRoot = scene.GetRootGameObjects().FirstOrDefault(root => root.name == "Battle Return Scene");
+        var pickup = returnRoot != null ? returnRoot.transform.Find(ProgressCatalog.KelpStoneReturn)?.GetComponent<CollectableItemPickup>() : null;
+        if (pickup != null && TryMatchKelpStone(pickup, out var marker))
+        {
+            marker.SetValueOverride(true);
+            HideKelpStonePrompt(pickup);
+            // Also cover a return pickup whose parent is still inactive during this visit.
+            if (pickup.gameObject.activeSelf) UpdatePickup.Invoke(pickup, new object[] { true });
+        }
+    }
+
+    private static bool IsBayDustpiloPickup(CollectableItemPickup pickup) =>
+        pickup.gameObject.scene.name == BayDustpiloScene && pickup.name == "Collectable Item Pickup" &&
+        pickup.Item is ToolItem tool && tool.name == "Dustpilo";
+
+    private void RefreshBayDustpiloPickup(SceneData data)
+    {
+        if (bayDustpiloPickup is { } binding)
+            RefreshBoundFakeCollectablePickup(binding, data, "Bay Dustpilo");
+    }
+
     private static bool TryMatchPickup(CollectableItemPickup pickup, out PickupMatch match)
     {
         match = default;
+        if (TryMatchKelpStone(pickup, out var kelpMarker))
+        {
+            match = new PickupMatch(kelpMarker, null, null);
+            return true;
+        }
         var scene = pickup.gameObject.scene.name;
         string path = TransformPath.PathOf(pickup.transform);
         foreach (var definition in ProgressCatalog.Pickups)
@@ -361,7 +448,8 @@ internal sealed class ProgressRuntime
             if (hero.cState.dead || !hero.CanInput() || hero.controlReqlinquished || CollectableItemPickup.IsPickupPaused || GenericMessageCanvas.IsActive ||
                 ShopMapProgress.IsShopOpen() || facility.IsBuying() || QuestProgress.IsInteractiveBusy() ||
                 bindings.Values.Any(binding => binding.Pickup != null && PickupRoutine.GetValue(binding.Pickup) != null) ||
-                worldMapPickups.Values.Any(binding => binding.Pickup != null && PickupRoutine.GetValue(binding.Pickup) != null) ||
+                worldMapPickups.Values.Any(group => group.Any(binding =>
+                    binding.Pickup != null && PickupRoutine.GetValue(binding.Pickup) != null)) ||
                 slabKeyPickups.Values.Any(binding => binding.Pickup != null && PickupRoutine.GetValue(binding.Pickup) != null)) return;
 
             ShowNextPopup(save);
@@ -424,6 +512,7 @@ internal sealed class ProgressRuntime
                             RecordDeepPearlReceipt(data);
                             RefreshDeepPearlReturn();
                         }
+                        if (id == ProgressId.KelpWayfinderStone) RecordKelpStone(data);
                         candidateBuffer.Add(id);
                     }
             }
@@ -539,6 +628,29 @@ internal sealed class ProgressRuntime
             return true;
         }
 
+        if (ReelbugById.TryGetValue(id, out var reelbug))
+        {
+            if (ReelbugDepositProgress.HasClaim(reelbug, player)) return true;
+            if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
+            return ReelbugDepositProgress.TryApply(reelbug, player, scene);
+        }
+
+        if (id == ProgressId.BayReturnWall)
+        {
+            if (BayReturnWallProgress.HasClaim(player, data)) return true;
+            if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
+            return BayReturnWallProgress.TryApply(manager, player, data, scene);
+        }
+
+        if (BayTravelAccessById.TryGetValue(id, out var travelFlag))
+        {
+            if (player.GetBool(travelFlag)) return true;
+            if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
+            if (id == ProgressId.BaySubmersibleShells && !player.GetBool("UnlockedBaySubmersible")) return false;
+            manager.SetPlayerDataBool(travelFlag, true);
+            return player.GetBool(travelFlag);
+        }
+
         if (BellwayById.TryGetValue(id, out var station))
         {
             if (!SharedItemProgress.CanApplyRemote(manager, player)) return false;
@@ -560,11 +672,13 @@ internal sealed class ProgressRuntime
 
         if (HasClaim(id, player, data))
         {
+            if (id == ProgressId.KelpWayfinderStone) RecordKelpStone(data);
             if (id == ProgressId.ToolDeepPearl)
             {
                 RecordDeepPearlReceipt(data);
                 RefreshDeepPearlReturn();
             }
+            if (id == ProgressId.ToolDustpilo) RefreshBayDustpiloPickup(data);
             return true;
         }
 
@@ -584,6 +698,8 @@ internal sealed class ProgressRuntime
 
         if (PickupById.TryGetValue(id, out var pickup))
         {
+            if (id == ProgressId.KelpWayfinderStone && scene == pickup.Scene)
+                return ReplayKelpStonePickup(manager, player, data);
             if (scene == pickup.Scene && !bindings.ContainsKey(id)) return false;
             return GrantPickup(save, pickup, manager, player);
         }
@@ -591,6 +707,7 @@ internal sealed class ProgressRuntime
         if (ShopCollectableById.TryGetValue(id, out var shopCollectable))
         {
             if (shopCollectable.WorldScene == scene && !bindings.ContainsKey(id)) return false;
+            if (id == ProgressId.MansionBedroomKey && !player.GetBool("MetBayMansionAttendant")) return false;
             if (!SharedItemProgress.TryGrantShopCollectable(shopCollectable, manager, player, data, out var popup)) return false;
             save.PendingPopups[id] = popup;
             UpdateBoundPickupVisual(id);
@@ -632,6 +749,7 @@ internal sealed class ProgressRuntime
                 RecordDeepPearlReceipt(data);
                 RefreshDeepPearlReturn();
             }
+            if (id == ProgressId.ToolDustpilo) RefreshBayDustpiloPickup(data);
             save.PendingPopups[id] = popup;
             return true;
         }
@@ -680,6 +798,7 @@ internal sealed class ProgressRuntime
 
     private void RefreshSceneBoundProgress(GameManager manager, PlayerData player, SceneData data, string scene)
     {
+        if (scene == ProgressCatalog.KelpStoneScene && HasKelpStoneReceipt(data)) RecordKelpStone(data);
         string baseScene = GameManager.GetBaseSceneName(scene);
         foreach (var source in ProgressCatalog.Bellways)
             if (source.Scene == scene && shared.Contains(source.Id) && FacilityProgress.HasClaim(source, player))
@@ -699,6 +818,8 @@ internal sealed class ProgressRuntime
         foreach (var source in ProgressCatalog.SlabKeys)
             if (source.Scene == baseScene && shared.Contains(source.Id) && SlabKeyProgress.HasClaim(source, player))
                 RefreshBoundFakeCollectablePickup(slabKeyPickups, source.Id, data, "slab key");
+        if (scene == BayDustpiloScene && SharedItemProgress.HasToolClaim(ToolById[ProgressId.ToolDustpilo]))
+            RefreshBayDustpiloPickup(data);
     }
 
     private void ReportUpgradeBlock(LoadedSave save, UpgradeSource upgrade, PlayerData player, UnionGrantBlock block)
@@ -897,6 +1018,7 @@ internal sealed class ProgressRuntime
             return GatedAbilityProgress.HasNativeGrant(ability, player, scene) || GatedAbilityProgress.HasEligibility(ability, scene);
         if (id == ProgressId.GreatGourmandCompleted) return player.QuestCompletionData.GetData(GourmandProgress.QuestName).IsCompleted;
         if (id == ProgressId.GreatGourmandPaleOil) return GourmandProgress.HasOil(player, scene);
+        if (id == ProgressId.KelpWayfinderStone) return HasKelpStoneReceipt(scene);
         if (PickupById.TryGetValue(id, out var pickup))
             return scene.PersistentBools.GetValueOrDefault(pickup.Scene, pickup.Marker) ||
                 (pickup.PlayerDataBool != null && player.GetBool(pickup.PlayerDataBool)) ||
@@ -911,6 +1033,9 @@ internal sealed class ProgressRuntime
         if (MovementById.TryGetValue(id, out var movement)) return MovementProgress.HasClaim(movement, player);
         if (ShopMapById.TryGetValue(id, out var shopMap)) return ShopMapProgress.HasClaim(shopMap, player);
         if (WorldMapById.TryGetValue(id, out var worldMap)) return WorldMapProgress.HasClaim(worldMap, player);
+        if (ReelbugById.TryGetValue(id, out var reelbug)) return ReelbugDepositProgress.HasClaim(reelbug, player);
+        if (id == ProgressId.BayReturnWall) return BayReturnWallProgress.HasClaim(player, scene);
+        if (BayTravelAccessById.TryGetValue(id, out var travelFlag)) return player.GetBool(travelFlag);
         if (BellwayById.TryGetValue(id, out var station)) return FacilityProgress.HasClaim(station, player);
         if (TubeById.TryGetValue(id, out var tube)) return FacilityProgress.HasClaim(tube, player);
         if (BenchById.TryGetValue(id, out var bench)) return FacilityProgress.HasClaim(bench, scene);
@@ -1019,6 +1144,18 @@ internal sealed class ProgressRuntime
         }
     }
 
+    private bool ReplayKelpStonePickup(GameManager manager, PlayerData player, SceneData data)
+    {
+        if (!SharedItemProgress.CanApplyRemote(manager, player) || !player.GetBool("defeatedKelpPirateCrew")) return false;
+        var pickup = UnityEngine.Object.FindObjectsByType<CollectableItemPickup>(FindObjectsSortMode.None)
+            .FirstOrDefault(candidate => candidate.isActiveAndEnabled && TryMatchKelpStone(candidate, out _));
+        if (pickup == null || PickupRoutine.GetValue(pickup) != null) return false;
+        PickupInstant.Invoke(pickup, null);
+        if (!HasKelpStoneReceipt(data)) return false;
+        log("[progress] replayed native Bay Wayfinder Stone pickup");
+        return true;
+    }
+
     private bool GrantPickup(LoadedSave save, PickupSource definition, GameManager manager, PlayerData player)
     {
         if (!SharedItemProgress.CanApplyRemote(manager, player)) return false;
@@ -1034,6 +1171,7 @@ internal sealed class ProgressRuntime
                 SceneName = ProgressCatalog.ReceiptScene, ID = definition.ReceiptKey, Value = true
             });
         }
+        if (definition.Id == ProgressId.KelpWayfinderStone) RecordKelpStone(save.Data);
         CollectableItemManager.IncrementVersion();
         save.PendingPopups[definition.Id] = item;
         UpdateBoundPickupVisual(definition.Id);
@@ -1049,15 +1187,24 @@ internal sealed class ProgressRuntime
         catch (Exception error) { log($"[progress] pickup visual callback failed: {error.GetBaseException().Message}"); }
     }
 
-    private void RefreshBoundWorldMapPickup(ProgressId id, SceneData data) =>
-        RefreshBoundFakeCollectablePickup(worldMapPickups, id, data, "world map");
+    private void RefreshBoundWorldMapPickup(ProgressId id, SceneData data)
+    {
+        if (!worldMapPickups.TryGetValue(id, out var pickups)) return;
+        foreach (var binding in pickups)
+            RefreshBoundFakeCollectablePickup(binding, data, "world map");
+    }
 
     private void RefreshBoundFakeCollectablePickup(
         Dictionary<ProgressId, (CollectableItemPickup Pickup, PersistentBoolItem? Marker)> map,
         ProgressId id, SceneData data, string kind)
     {
-        if (!map.TryGetValue(id, out var binding) || binding.Pickup == null ||
-            !binding.Pickup.gameObject.activeInHierarchy) return;
+        if (map.TryGetValue(id, out var binding)) RefreshBoundFakeCollectablePickup(binding, data, kind);
+    }
+
+    private void RefreshBoundFakeCollectablePickup(
+        (CollectableItemPickup Pickup, PersistentBoolItem? Marker) binding, SceneData data, string kind)
+    {
+        if (binding.Pickup == null || !binding.Pickup.gameObject.activeInHierarchy) return;
         if (binding.Marker != null)
         {
             _ = binding.Marker.ItemData;
@@ -1167,15 +1314,19 @@ internal sealed class ProgressRuntime
         bindings.Clear();
         worldMapPickups.Clear();
         slabKeyPickups.Clear();
+        bayDustpiloPickup = null;
         // Inspect the hierarchy only in scenes with a catalogued native pickup.
         string baseScene = GameManager.GetBaseSceneName(scene);
-        if (!ProgressCatalog.Pickups.Any(source => scene == source.Scene) &&
+        if (scene != BayDustpiloScene && !ProgressCatalog.Pickups.Any(source => scene == source.Scene) &&
             !ProgressCatalog.ShopCollectables.Any(source => scene == source.WorldScene && source.WorldPath != null) &&
             !ProgressCatalog.WorldMaps.Any(source => source.MatchesScene(scene)) &&
             !ProgressCatalog.SlabKeys.Any(source => baseScene == source.Scene)) return;
 
         var pickups = SceneManager.GetActiveScene().GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<CollectableItemPickup>(true)).ToArray();
+
+        if (scene == BayDustpiloScene && pickups.FirstOrDefault(IsBayDustpiloPickup) is { } dustpilo)
+            bayDustpiloPickup = (dustpilo, Persistent.GetValue(dustpilo) as PersistentBoolItem);
 
         foreach (var definition in ProgressCatalog.Pickups)
         {
@@ -1200,11 +1351,9 @@ internal sealed class ProgressRuntime
         foreach (var map in ProgressCatalog.WorldMaps)
         {
             if (!map.MatchesScene(scene)) continue;
-            var pickup = pickups.FirstOrDefault(candidate => WorldMapProgress.TryMatchItem(candidate.Item, out var matched) &&
-                matched.Id == map.Id);
-            if (pickup == null) continue;
-            var marker = Persistent.GetValue(pickup) as PersistentBoolItem;
-            worldMapPickups.Add(map.Id, (pickup, marker != null ? marker : null));
+            var mapPickups = pickups.Where(candidate => WorldMapProgress.Matches(map, candidate.Item as PlayerDataCollectable))
+                .Select(pickup => (pickup, Persistent.GetValue(pickup) as PersistentBoolItem)).ToArray();
+            if (mapPickups.Length != 0) worldMapPickups.Add(map.Id, mapPickups);
         }
 
         foreach (var slabKey in ProgressCatalog.SlabKeys)

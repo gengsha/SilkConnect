@@ -40,7 +40,9 @@ internal static class BossOutcomeSync
         "Slab_10b", "Slab_16b", "Tut_03", "Weave_03", "Memory_Ant_Queen", "Memory_Coral_Tower",
         "Organ_01", "Room_CrowCourt_02", "Dust_Chef", "Bone_Steel_Servant", "Crawl_10",
         "Abyss_Cocoon", "Cradle_03", "Hang_07", "Hang_17b", "Bone_East_12", "Bone_East_18b",
-        "Song_Tower_01", "Belltown_08", "Crawl_04", CombatCatalog.BlueAngelScene
+        "Song_Tower_01", "Belltown_08", "Crawl_04", CombatCatalog.BlueAngelScene,
+        EncounterCatalog.FortHulkScene, EncounterCatalog.ArmadaScene, EncounterCatalog.TownAssaultScene,
+        NativeBossCatalog.TreasureScene, NativeBossCatalog.WhaleScene, NativeBossCatalog.GullScene
     };
 
     // Pure-flag Boss defeat PlayerData bools (verified in completion_mechanisms.csv).
@@ -261,7 +263,8 @@ internal static class BossOutcomeSync
     {
         if (replaying || !value || string.IsNullOrEmpty(boolName) || !SyncableDefeatFlags.Contains(boolName)) return;
         if (!WorldCombat.TryBossOutcomeContext(null, out var packet)) return;
-        if (packet.Scene == CombatCatalog.MotherScene || packet.Scene == "Bone_East_12") return;
+        if (packet.Scene == CombatCatalog.MotherScene || packet.Scene == "Bone_East_12" ||
+            (packet.Scene == "Coral_Judge_Arena" && boolName == "defeatedLastJudge")) return;
         if (boolName == CombatCatalog.BlueAngelDefeated && packet.Scene != CombatCatalog.BlueAngelScene) return;
         Publish(packet, AwardDefeatFlag, boolName, false);
     }

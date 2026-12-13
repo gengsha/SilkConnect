@@ -19,7 +19,10 @@ internal static class UnlockProgress
     {
         popup = null!;
         // Let the local ability or crest sequence retain control of its own acquisition and equipment.
-        if (!CanApplyRemote(source.Scene, manager, player, scene) || HasClaim(source, player)) return false;
+        var baseScene = GameManager.GetBaseSceneName(scene);
+        if (scene == source.Scene || scene == source.AlternateScene ||
+            (source.AlternateScene != null && baseScene == source.AlternateScene) ||
+            !CanApplyRemote(source.Scene, manager, player, scene) || HasClaim(source, player)) return false;
         if (source.Flag is { } flag)
         {
             var skill = ToolItemManager.GetToolByName(source.Asset);
@@ -34,9 +37,19 @@ internal static class UnlockProgress
         }
 
         var crest = ToolItemManager.GetCrestByName(source.Asset);
-        if (crest == null || !crest.IsBaseVersion) return false;
+        if (crest == null) return false;
+        bool seafarerUpgrade = source.Id == ProgressId.CrestSeafarerUpgrade;
+        if (seafarerUpgrade)
+        {
+            // The memory and story transitions belong to the local visit to the shrine.
+            if (!player.GetBool("completedMemory_seafarer") ||
+                ToolItemManager.GetCrestByName("Seafarer")?.IsUnlocked != true) return false;
+        }
+        else if (!crest.IsBaseVersion) return false;
+
         crest.Unlock();
         if (!crest.IsUnlocked) return false;
+        if (seafarerUpgrade) manager.SetPlayerDataBool("upgradedSeafarerCrest", true);
         popup = new CrestPopup(crest);
         return true;
     }

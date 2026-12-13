@@ -60,8 +60,9 @@ internal sealed class BattleEncounter
     private List<BattleWave>? waves;
     private BattleScene? battle, awaitingActivation;
     private Collider2D? wakeTrigger;
-    private bool hasOwnTriggerCollider;
-    private PlayMakerFSM? entryAlertMachine, controllerWakeMachine;
+    private bool hasOwnTriggerCollider, townCaptainDefeated;
+    private PlayMakerFSM? entryAlertMachine, controllerWakeMachine, kelpInspectMachine;
+    private PlayMakerNPC? kelpInspectPrompt;
     private AlertRange? controllerEntryRange;
     private AlertRange[] entryAlertRanges = Array.Empty<AlertRange>();
     private Vector2[] entryAnchors = Array.Empty<Vector2>();
@@ -130,6 +131,7 @@ internal sealed class BattleEncounter
         Patch(harmony, typeof(BattleScene), "StartWave", nameof(BeforeWaveRoutine));
         Patch(harmony, typeof(BattleWave), "WaveStarted", null, nameof(AfterWaveStarted));
         Patch(harmony, typeof(Fsm), "Event", nameof(BeforeFsmEvent), arguments: new[] { typeof(FsmEvent) });
+        Patch(harmony, typeof(Fsm), "EnterState", nameof(EnteringEnemyState), arguments: new[] { typeof(FsmState) });
         Patch(harmony, typeof(ObjectPool), nameof(ObjectPool.Spawn), null, nameof(AfterSpawn),
             new[] { typeof(GameObject), typeof(Transform), typeof(Vector3), typeof(Quaternion), typeof(bool) });
         Patch(harmony, typeof(ObjectPool), "RemoveSpawnedObject", nameof(BeforeRecycle), arguments: new[] { typeof(GameObject) });
@@ -167,15 +169,15 @@ internal sealed class BattleEncounter
         }
     }
 
-    internal bool MatchesNativeController(BattleScene controller) => controller.gameObject.scene.name == Definition.Scene &&
+    internal bool MatchesNativeController(BattleScene controller) => controller.gameObject.scene.name == Definition.SimulationScene &&
         (CompletionFlag.GetValue(controller) as string ?? "") == Definition.CompletionFlag &&
         TransformPath.PathOf(controller.transform) == Definition.ControllerPath;
 
     private bool IsComplete => battle != null && EncounterEntryRules.IsNativeSettlementComplete(
-        true, (bool)Completed.GetValue(battle), nativeEnding, nativeEndFinished,
+        true, (bool)Completed.GetValue(battle), nativeEnding || Definition.RequiresNativeEnd, nativeEndFinished,
         Definition.CompletionFlag.Length != 0,
         Definition.CompletionFlag.Length != 0 && PlayerData.instance.GetBool(Definition.CompletionFlag),
-        gateColliders.All(gate => gate == null || !gate.isActiveAndEnabled));
+        (Definition.RequiresNativeEnd || gateColliders.All(gate => gate == null || !gate.isActiveAndEnabled)));
 
     private bool Bind(BattleScene controller)
     {
@@ -185,6 +187,13 @@ internal sealed class BattleEncounter
             Waves.GetValue(controller) is not List<BattleWave> candidateWaves || candidateWaves.Count != Definition.WaveCount ||
             Gates.GetValue(controller) is not GameObject && !Definition.ScannedLayout) return false;
         var gates = Gates.GetValue(controller) as GameObject;
+        PlayMakerFSM? kelpInspect = null;
+        if (Definition.Id == EncounterCatalog.KelpPirateCrewId)
+        {
+            kelpInspect = controller.transform.Find(EncounterCatalog.KelpPirateCrewInspect)?.GetComponents<PlayMakerFSM>()
+                .SingleOrDefault(machine => machine.FsmName == "Control");
+            if (kelpInspect == null || kelpInspect.GetComponent<PlayMakerNPC>() == null) return false;
+        }
 
         var wake = Wake.GetValue(controller) as GameObject;
         var trigger = wake != null ? wake.GetComponents<Collider2D>().FirstOrDefault(area => area.isTrigger) : null;
@@ -208,7 +217,9 @@ internal sealed class BattleEncounter
         {
             var nativeWave = candidateWaves[wave - 1];
             if ((int)RemainingEnemies.GetValue(nativeWave) != Definition.RemainingToAdvance(wave)) return false;
-            var actors = nativeWave.GetComponentsInChildren<HealthManager>(true).ToLookup(item => item.name);
+            var actors = nativeWave.GetComponentsInChildren<HealthManager>(true)
+                .Where(item => !Definition.NestedWaveActors || item.transform.parent != nativeWave.transform)
+                .ToLookup(item => item.name);
             boundEnemies += actors.Sum(group => group.Count());
             for (int i = 0; i < enemies.Length; i++)
             {
@@ -231,12 +242,18 @@ internal sealed class BattleEncounter
         // Wave entrances can animate toward or away from the perspective camera.
         // Keep the world depth authoritative along with the existing visual scale.
         foreach (var actor in enemies)
+        {
             ReplicaPresentation.For(actor.Health.transform).ConfigureRootPose(ReplicaRootPose.Depth);
+            if (EncounterCatalog.IsHulkEncounter(Definition.Id) && IsPirateHulk(actor.Health))
+                BossOutcomeSync.CacheLocalCorpseSource(Definition.Scene, CombatSceneObjects.PathOf(actor.Health.transform), actor.Health.gameObject);
+        }
         battle = controller;
         BindingChecked = true;
         waves = candidateWaves;
         wakeTrigger = trigger;
         entryAlertMachine = alertMachine;
+        kelpInspectMachine = kelpInspect;
+        kelpInspectPrompt = kelpInspect != null ? kelpInspect.GetComponent<PlayMakerNPC>() : null;
         controllerEntryRange = entryRange;
         controllerWakeMachine = wakeMachine;
         gateColliders = gates != null ? gates.GetComponentsInChildren<Collider2D>(true).Where(collider => !collider.isTrigger).ToArray() : Array.Empty<Collider2D>();
@@ -462,6 +479,14 @@ internal sealed class BattleEncounter
         runtime.Capture(EncounterPhase.Fighting, runtime.appliedWave, 0);
     }
 
+    private static void EnteringEnemyState(Fsm __instance, FsmState __0)
+    {
+        if (__0?.Name != "Bay Death Start" || __instance.Name != "Control" ||
+            active?.ForEnemyMachine(__instance) is not { authority: true } encounter ||
+            encounter.Definition.Id != EncounterCatalog.TownAssaultId || __instance.Owner?.name != "Bay Pirate Boss") return;
+        encounter.townCaptainDefeated = true;
+    }
+
     private static bool BeforeFsmEvent(Fsm __instance, FsmEvent __0)
     {
         if (TestRuntime.IsRoomTest && __instance.ActiveStateName == "Custom Target?" && active?.ForEnemyMachine(__instance) is { } trace)
@@ -477,7 +502,11 @@ internal sealed class BattleEncounter
         return runtime.admitted && !runtime.dead && runtime.state?.Phase < EncounterPhase.Settling;
     }
 
-    internal bool AllowsEnemyUpdate(Fsm fsm) => applying || !enemyMachines.TryGetValue(fsm, out int id) ||
+    // The final-wave actor owns the local inspect prompt in the hierarchy. Its
+    // inspection must finish before the native BattleScene.StartBattle call.
+    internal bool AllowsEnemyUpdate(Fsm fsm) => applying || ReferenceEquals(kelpInspectMachine?.Fsm, fsm) ||
+        !enemyMachines.TryGetValue(fsm, out int id) ||
+        Definition.Id == EncounterCatalog.TownAssaultId && Definition.Enemy(id).Name == "Bay Pirate Boss" && !enemies[id].WasAlive ||
         EncounterEntryRules.AllowsPreBattleSimulation(IsNativeEntryActor(id), Definition.Enemy(id).Wave, appliedWave, HasRemoteActiveFight) ||
         authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
 
@@ -736,11 +765,17 @@ internal sealed class BattleEncounter
             checkedCompletionObjects = true;
             // EndBattle opens gates and sets the save flag. The native scene's completion
             // check updates the before/after objects and lets pickups load their own receipts.
-            if (ActiveAfterBattle.GetValue(battle) is GameObject reward && reward != null ||
-                InactiveAfterBattle.GetValue(battle) is GameObject inactive && inactive != null)
+            if (!Definition.RequiresNativeEnd && (ActiveAfterBattle.GetValue(battle) is GameObject reward && reward != null ||
+                InactiveAfterBattle.GetValue(battle) is GameObject inactive && inactive != null))
                 battle.StartCoroutine(CheckCompletion(battle));
         }
         var snapshot = state;
+        if (kelpInspectPrompt != null && snapshot is { Attempt: > 0, Phase: >= EncounterPhase.Fighting })
+        {
+            if (!kelpInspectPrompt.IsDisabled) kelpInspectPrompt.Deactivate(false);
+            if (!PlayerData.instance.GetBool(EncounterCatalog.KelpPirateCrewEncountered))
+                PlayerData.instance.SetBool(EncounterCatalog.KelpPirateCrewEncountered, true);
+        }
         if (Definition.Id == CarmelitaPresentation.Encounter && !authority && !pendingOwner && !finishedCarmelitaChallenge &&
             snapshot is { Phase: >= EncounterPhase.Fighting })
             finishedCarmelitaChallenge = CarmelitaPresentation.FinishLocalChallenge(battle, hero, log);
@@ -973,8 +1008,9 @@ internal sealed class BattleEncounter
             var health = enemy.Health;
             var slot = Definition.Enemy(i);
             if (slot.Wave > wave) sampledHp[i] = -1;
-            else if (prior.Hp[i] == 0 || !enemy.WasAlive || health == null || health.isDead) sampledHp[i] = 0;
-            // A special-death transition can hit zero before native Die marks it terminal.
+            else if (prior.Hp[i] == 0 || !enemy.WasAlive || health == null ||
+                (Definition.Id == EncounterCatalog.TownAssaultId && slot.Name == "Bay Pirate Boss" ? townCaptainDefeated : health.isDead)) sampledHp[i] = 0;
+            // A special-death transition can hit zero before the native terminal state.
             else sampledHp[i] = Mathf.Clamp(health.hp, health.hasSpecialDeath ? 1 : 0, slot.Hp);
             changed |= sampledHp[i] != prior.Hp[i];
         }
@@ -1009,6 +1045,17 @@ internal sealed class BattleEncounter
                 if (snapshot.Hp[i] != 0 || !actor.WasAlive) continue;
                 actor.WasAlive = false;
                 if (actor.Health == null) continue;
+                if (Definition.Id == EncounterCatalog.TownAssaultId && Definition.Enemy(i).Name == "Bay Pirate Boss" && nativeStarted)
+                {
+                    if (poses[i] is { } finalPose) ApplyPose(actor, finalPose);
+                    var transform = actor.Health.transform;
+                    ReplicaMotion.Release(transform);
+                    transform.GetComponent<ReplicaPresentation>()?.Release();
+                    NativeComponentCheckpoint.ReleaseChildren(transform);
+                    var control = actor.Health.GetComponents<PlayMakerFSM>().Single(machine => machine.FsmName == "Control");
+                    control.Fsm.SetState("Death Type");
+                    continue;
+                }
                 if (!actor.Frozen) EndInterruptedEntryRoar(i);
                 actor.Health.gameObject.SetActive(false);
                 actor.Health.transform.SetParent(null, true);
@@ -1110,6 +1157,8 @@ internal sealed class BattleEncounter
     private void FinishNative(bool quiet)
     {
         if (nativeEnding || IsComplete) return;
+        // The town captain's outro calls DoEndBattle from the per-player NPC.
+        if (Definition.Id == EncounterCatalog.TownAssaultId && !quiet) return;
         nativeEnding = true;
         nativeEndFinished = false;
         ClearAttacks("completion");
@@ -1345,7 +1394,7 @@ internal sealed class BattleEncounter
         return complete;
     }
 
-    private static void ApplyPose(Enemy actor, CombatPacket pose)
+    private void ApplyPose(Enemy actor, CombatPacket pose)
     {
         if (pose.Revision <= actor.AppliedPose) return;
         actor.AppliedPose = pose.Revision;
@@ -1353,6 +1402,8 @@ internal sealed class BattleEncounter
         actor.ResumeVelocity = new Vector2(pose.VelocityX, pose.VelocityY);
         var transform = actor.Health.transform;
         var motion = ReplicaMotion.For(transform);
+        if (EncounterCatalog.IsHulkEncounter(Definition.Id) && IsPirateHulk(actor.Health))
+            motion.UseKelpMesh();
         motion.Push(new Vector3(pose.X, pose.Y, transform.position.z));
         motion.ApplyPoseFacing(pose.Facing);
         PerformanceTrace.AppliedSync(13, pose.PoseQueuedAt);
@@ -1370,6 +1421,8 @@ internal sealed class BattleEncounter
         room.SendCombat(packet);
     }
 
+    private static bool IsPirateHulk(HealthManager health) => health.name is "Bay Pirate Hulk" or "Bay Pirate Hulk Kelp Variant";
+
     internal void Reset()
     {
         StopQueue();
@@ -1377,18 +1430,24 @@ internal sealed class BattleEncounter
         if (hitSource != null) UnityEngine.Object.Destroy(hitSource);
         foreach (var actor in enemies)
         {
-            if (actor?.Health != null) NativeFsmCheckpoint.Forget(actor.Health.transform);
-            if (actor is { Frozen: true } && actor.Health != null) NativeComponentCheckpoint.ReleaseChildren(actor.Health.transform);
+            if (actor?.Health == null) continue;
+            var target = actor.Health.transform;
+            if (EncounterCatalog.IsHulkEncounter(Definition.Id) && IsPirateHulk(actor.Health))
+                ReplicaMotion.Release(target);
+            NativeFsmCheckpoint.Forget(target);
+            if (actor.Frozen) NativeComponentCheckpoint.ReleaseChildren(target);
         }
         hitSource = null;
         battle = null;
         waves = null;
         wakeTrigger = null;
-        hasOwnTriggerCollider = false;
+        hasOwnTriggerCollider = townCaptainDefeated = false;
         awaitingActivation = null;
         entryAlertMachine = null;
         controllerEntryRange = null;
         controllerWakeMachine = null;
+        kelpInspectMachine = null;
+        kelpInspectPrompt = null;
         entryAlertRanges = Array.Empty<AlertRange>();
         entryAnchors = Array.Empty<Vector2>();
         entryAlertSeen = false;

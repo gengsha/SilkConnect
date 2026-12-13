@@ -12,6 +12,7 @@ internal sealed class ReplicaMotion : MonoBehaviour
     private bool visualFacing;
     private float bellAngle, bellSpin, bellAngleTime;
     private bool spinBell;
+    private KelpReplicaMesh? kelpMesh;
     internal bool WorldSpace = true;
     internal bool PredictPlayer;
     internal bool Controlled;
@@ -29,6 +30,7 @@ internal sealed class ReplicaMotion : MonoBehaviour
         Samples++;
         if (history.Add(new System.Numerics.Vector3(point.x, point.y, point.z), MotionTime)) Apply(point);
     }
+    internal void UseKelpMesh() => kelpMesh ??= KelpReplicaMesh.Create(gameObject);
     internal void PushBellAngle(float angle, float spin)
     {
         bellAngle = angle;
@@ -92,7 +94,12 @@ internal sealed class ReplicaMotion : MonoBehaviour
         }
         else transform.localPosition = point;
     }
-    private void OnDisable() => Flush();
+    private void OnDisable()
+    {
+        Flush();
+        kelpMesh?.Hide();
+    }
+    private void OnDestroy() => kelpMesh?.Dispose();
     internal static ReplicaMotion For(Transform target)
     {
         var motion = target.GetComponent<ReplicaMotion>() ?? target.gameObject.AddComponent<ReplicaMotion>();
@@ -103,6 +110,8 @@ internal sealed class ReplicaMotion : MonoBehaviour
     {
         if (target.GetComponent<ReplicaMotion>() is not { } motion) return;
         motion.Flush();
+        motion.kelpMesh?.Dispose();
+        motion.kelpMesh = null;
         motion.visualDepth = null;
         motion.visualFacing = false;
         motion.StopBellSpin();

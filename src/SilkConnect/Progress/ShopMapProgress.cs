@@ -16,12 +16,16 @@ internal static class ShopMapProgress
 {
     private const string StockPath = "Assets/Data Assets/Shop Items/Mapper Stock.asset";
     private const string StockBundle = "/mapperstock.asset.bundle";
+    private const string BayStockPath = "Assets/Data Assets/Shop Items/Bay Shopkeeper Stock.asset";
+    private const string BayStockBundle = "/shopitems.bundle";
     private static readonly FieldInfo SpawnedShop = AccessTools.Field(typeof(ShopOwnerBase), "_spawnedShop");
     private static readonly FieldInfo FlagField = AccessTools.Field(typeof(ShopItem), "playerDataBoolName");
     private static Func<ShopMapSource, ShopItem, Action?, bool>? deferSharedPurchase;
     private static AsyncOperationHandle<ShopItemList> stock;
     private static AsyncOperationHandle<IResourceLocator>? initialization;
     private static bool stockUnavailable;
+    private static AsyncOperationHandle<ShopItemList> bayStock;
+    private static bool bayStockUnavailable;
 
     internal static void Install(Harmony harmony, Func<ShopMapSource, ShopItem, Action?, bool> deferPurchase)
     {
@@ -59,8 +63,10 @@ internal static class ShopMapProgress
 
     internal static ShopItem? Resolve(ShopMapSource source)
     {
-        if (stockUnavailable) return null;
-        if (!stock.IsValid())
+        ref var handle = ref (source.FromBayShop ? ref bayStock : ref stock);
+        ref var unavailable = ref (source.FromBayShop ? ref bayStockUnavailable : ref stockUnavailable);
+        if (unavailable) return null;
+        if (!handle.IsValid())
         {
             initialization ??= Addressables.InitializeAsync(false);
             var init = initialization.Value;
@@ -68,17 +74,18 @@ internal static class ShopMapProgress
             bool initialized = init.Status == AsyncOperationStatus.Succeeded;
             Addressables.Release(init);
             initialization = null;
-            var location = initialized ? NativeInventoryAtlas.FindBundle(StockBundle) : null;
+            var location = initialized ? NativeInventoryAtlas.FindBundle(source.FromBayShop ? BayStockBundle : StockBundle) : null;
             if (location == null)
             {
-                stockUnavailable = true;
+                unavailable = true;
                 return null;
             }
-            stock = Addressables.LoadAssetAsync<ShopItemList>(new ResourceLocationBase(StockPath, StockPath,
+            string assetPath = source.FromBayShop ? BayStockPath : StockPath;
+            handle = Addressables.LoadAssetAsync<ShopItemList>(new ResourceLocationBase(assetPath, assetPath,
                 typeof(BundledAssetProvider).FullName, typeof(ShopItemList), location));
         }
-        return stock.IsDone && stock.Status == AsyncOperationStatus.Succeeded && stock.Result != null
-            ? stock.Result.ShopItems.SingleOrDefault(item => Matches(source, item))
+        return handle.IsDone && handle.Status == AsyncOperationStatus.Succeeded && handle.Result != null
+            ? handle.Result.ShopItems.SingleOrDefault(item => Matches(source, item))
             : null;
     }
 

@@ -377,6 +377,11 @@ internal sealed class WorldAuxRuntime
     internal void Receive(WorldAuxPacket packet)
     {
         if (!packet.Valid || packet.Visit != room.CurrentVisit) return;
+        if (BayEnvironmentSync.IsCue(packet))
+        {
+            if (WorldCombat.AuxiliaryEpochValid(packet)) BayEnvironmentSync.Apply(packet);
+            return;
+        }
         if (packet.Kind == WorldAuxKind.SceneCue)
         {
             if (packet.Outcome is BossCueSync.CueMusic or BossCueSync.CueSnapshot or BossCueSync.CueAtmos)

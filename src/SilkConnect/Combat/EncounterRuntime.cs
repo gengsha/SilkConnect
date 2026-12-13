@@ -52,19 +52,31 @@ internal sealed class EncounterRuntime
             if (Time.unscaledTime >= nextBossScan && bosses.Any(boss => boss.NeedsController))
             {
                 nextBossScan = Time.unscaledTime + .25f;
-                machines = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(true)).ToArray();
+                machines = ControllerRoots(bosses.Select(boss => boss.Profile.Encounter.SimulationScene))
+                    .SelectMany(root => root.GetComponentsInChildren<PlayMakerFSM>(true)).ToArray();
             }
             foreach (var boss in bosses) boss.Sample(visit, machines);
         }
         if (Time.unscaledTime < nextBattleScan || controllers.All(controller => controller.BindingChecked)) return;
         nextBattleScan = Time.unscaledTime + 1f;
-        var native = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BattleScene>(true)).ToArray();
+        var native = ControllerRoots(controllers.Select(controller => controller.Definition.SimulationScene))
+            .SelectMany(root => root.GetComponentsInChildren<BattleScene>(true)).ToArray();
         foreach (var controller in controllers) controller.Sample(visit, native);
+    }
+
+    private static IEnumerable<GameObject> ControllerRoots(IEnumerable<string> sceneNames)
+    {
+        foreach (string name in sceneNames.Distinct(StringComparer.Ordinal))
+        {
+            var nativeScene = SceneManager.GetSceneByName(name);
+            if (!nativeScene.IsValid() || !nativeScene.isLoaded) continue;
+            foreach (var root in nativeScene.GetRootGameObjects()) yield return root;
+        }
     }
 
     internal BattleEncounter? ForController(BattleScene controller)
     {
-        if (!room.IsConnected || scene != controller.gameObject.scene.name || controllers.Length == 0) return null;
+        if (!room.IsConnected || controllers.Length == 0) return null;
         string path = TransformPath.PathOf(controller.transform);
         return controllers.FirstOrDefault(candidate => candidate.Definition.ControllerPath == path && candidate.MatchesNativeController(controller));
     }
@@ -151,7 +163,7 @@ internal sealed class EncounterRuntime
     internal bool CompletesThroughActorDeath(ushort id, string path)
     {
         for (int i = 0; i < bosses.Length; i++)
-            if (bosses[i].Id == id && bosses[i].Profile.CompletesThroughActorDeath && bosses[i].Profile.Encounter.ControllerPath == path) return true;
+            if (bosses[i].Id == id && bosses[i].Profile.CompletesThroughActorDeath && bosses[i].Profile.DeathActorPath == path) return true;
         return false;
     }
     internal bool IsBossScope(ushort id)
@@ -173,6 +185,14 @@ internal sealed class EncounterRuntime
     internal bool AwaitingBossEntry(ushort id)
     {
         for (int i = 0; i < bosses.Length; i++) if (bosses[i].Id == id) return bosses[i].AwaitingNativeEntry;
+        return false;
+    }
+    internal NativeBossEncounter? LastJudge => bosses.FirstOrDefault(boss => boss.Id == NativeBossCatalog.LastJudgeId);
+    internal bool KeepsJudgeIntroLocal() => LastJudge?.KeepsJudgeIntroLocal == true;
+
+    internal bool ProtectsBossIntro(ushort id)
+    {
+        for (int i = 0; i < bosses.Length; i++) if (bosses[i].Id == id) return bosses[i].ProtectingSharedIntro;
         return false;
     }
     internal bool UsesLocalAftermathAudio(PlayMakerFSM machine)

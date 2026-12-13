@@ -20,12 +20,14 @@ internal sealed class PersonalDeathContext
     private static readonly Type? DeathTypes = typeof(HeroController).GetNestedType("DeathTypes", BindingFlags.NonPublic);
     private static readonly object? NormalDeath = DeathTypes?.GetField("Normal")?.GetValue(null);
     private static readonly object? FrostDeath = DeathTypes?.GetField("Frost")?.GetValue(null);
+    private static readonly object? SaltDeath = DeathTypes?.GetField("Salt")?.GetValue(null);
     internal static readonly MethodInfo? DieMethod = DeathTypes != null && NormalDeath != null && FrostDeath != null
         ? AccessTools.Method(typeof(HeroController), "Die", new[] { typeof(bool), DeathTypes })
         : null;
 
     internal static bool IsNormalOrFrost(object deathType) => Equals(deathType, NormalDeath) || IsFrost(deathType);
     internal static bool IsFrost(object deathType) => Equals(deathType, FrostDeath);
+    internal static bool IsSalt(object deathType) => SaltDeath != null && Equals(deathType, SaltDeath);
 
     private readonly HeroController hero;
     private readonly PlayerData? player;

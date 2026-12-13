@@ -26,7 +26,8 @@ internal sealed class DebugInputRoute : IDisposable
         Evade = 128,
         Attack = 256,
         Cast = 512,
-        QuickCast = 1024
+        QuickCast = 1024,
+        Needolin = 2048
     }
 
     private readonly struct StepSpec
@@ -43,7 +44,7 @@ internal sealed class DebugInputRoute : IDisposable
     {
         ["Left"] = Keys.Left, ["Right"] = Keys.Right, ["Up"] = Keys.Up, ["Down"] = Keys.Down,
         ["Jump"] = Keys.Jump, ["Dash"] = Keys.Dash, ["SuperDash"] = Keys.SuperDash, ["Evade"] = Keys.Evade,
-        ["Attack"] = Keys.Attack, ["Cast"] = Keys.Cast, ["QuickCast"] = Keys.QuickCast
+        ["Attack"] = Keys.Attack, ["Cast"] = Keys.Cast, ["QuickCast"] = Keys.QuickCast, ["Needolin"] = Keys.Needolin
     };
 
     private static DebugInputRoute? active;
@@ -93,7 +94,7 @@ internal sealed class DebugInputRoute : IDisposable
             [actions.Jump] = Keys.Jump, [actions.Dash] = Keys.Dash,
             [actions.SuperDash] = Keys.SuperDash, [actions.Evade] = Keys.Evade,
             [actions.Attack] = Keys.Attack, [actions.Cast] = Keys.Cast,
-            [actions.QuickCast] = Keys.QuickCast
+            [actions.QuickCast] = Keys.QuickCast, [actions.DreamNail] = Keys.Needolin
         };
         setValue = AccessTools.MethodDelegate<Action<OneAxisInputControl, float, ulong>>(
             AccessTools.Method(typeof(OneAxisInputControl), "SetValue"));

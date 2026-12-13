@@ -8,15 +8,16 @@ namespace SilkConnect.Combat;
 internal sealed class NativeBossDefinition
 {
     internal readonly EncounterDefinition Encounter;
-    internal readonly string FsmName, EntryState, TerminalState;
-    internal readonly string SimulationScene, SimulationRoot;
+    internal readonly string FsmName, EntryState, TerminalState, TerminalObservedState;
+    internal readonly string SimulationScene, SimulationRoot, DeathActorPath, SharedIntroDialoguePath;
     internal readonly string BarrierRoot, BarrierReleaseState, BarrierSignal;
     internal readonly string AftermathPath, AftermathFsm, AftermathState;
     internal readonly string AftermathOwnedFlag, AftermathGrantState, AftermathCounter;
     internal readonly int AftermathCounterInitial;
     internal readonly string EntryPositionState, EntryLeftGate, EntryRightGate;
-    internal readonly string[] CompletedEntryStates, LocalSubtrees, IntroSubtrees;
+    internal readonly string[] CompletedEntryStates, LocalSubtrees, IntroSubtrees, SharedIntroControlStates, SharedIntroDialogueStates;
     internal readonly bool CompletesThroughActorDeath, PlaysLocalTerminalSequence;
+    internal readonly float LateEntryRadius;
     internal bool HasAftermath => AftermathPath.Length != 0;
     internal NativeBossDefinition(ushort id, string scene, string path, string fsm, string entry, string terminal, string flag,
         string simulationScene = "", string simulationRoot = "",
@@ -27,7 +28,10 @@ internal sealed class NativeBossDefinition
         string entryPositionState = "", string[]? completedEntryStates = null,
         string entryLeftGate = "", string entryRightGate = "", string[]? localSubtrees = null,
         string[]? introSubtrees = null,
-        bool completesThroughActorDeath = false, bool playsLocalTerminalSequence = false)
+        bool completesThroughActorDeath = false, bool playsLocalTerminalSequence = false,
+        string? controllerScene = null, string terminalObservedState = "", float lateEntryRadius = 0,
+        string[]? sharedIntroControlStates = null, string deathActorPath = "",
+        string sharedIntroDialoguePath = "", string[]? sharedIntroDialogueStates = null)
     {
         SimulationScene = simulationScene; SimulationRoot = simulationRoot;
         BarrierRoot = barrierRoot; BarrierReleaseState = barrierReleaseState; BarrierSignal = barrierSignal;
@@ -37,16 +41,39 @@ internal sealed class NativeBossDefinition
         EntryPositionState = entryPositionState; CompletedEntryStates = completedEntryStates ?? Array.Empty<string>();
         EntryLeftGate = entryLeftGate; EntryRightGate = entryRightGate; LocalSubtrees = localSubtrees ?? Array.Empty<string>();
         IntroSubtrees = introSubtrees ?? Array.Empty<string>();
+        SharedIntroControlStates = sharedIntroControlStates ?? Array.Empty<string>();
+        SharedIntroDialoguePath = sharedIntroDialoguePath;
+        SharedIntroDialogueStates = sharedIntroDialogueStates ?? Array.Empty<string>();
+        DeathActorPath = deathActorPath.Length == 0 ? path : deathActorPath;
         CompletesThroughActorDeath = completesThroughActorDeath;
         PlaysLocalTerminalSequence = playsLocalTerminalSequence;
         FsmName = fsm; EntryState = entry; TerminalState = terminal;
+        TerminalObservedState = terminalObservedState;
+        LateEntryRadius = lateEntryRadius;
         Encounter = new EncounterDefinition(id, scene, path, flag, null, -1, new byte[] { 0 },
-            new (byte, string, int)[] { (1, "$native-terminal", 1) }, nativeBoss: this);
+            new (byte, string, int)[] { (1, "$native-terminal", 1) }, nativeBoss: this, simulationScene: controllerScene);
     }
 }
 
 internal static class NativeBossCatalog
 {
+    internal const string TreasureScene = "Bay_Treasure_Island";
+    internal const string TreasureBossPath = "Boss Scene Control[0]/Boss Scene[0]/Bay Pirate Boss[0]";
+    internal const string WhaleScene = "Bay_Island_Basement", WhaleSimulation = "Bay_Island_Basement_boss";
+    internal const string WhaleRoot = "Boss Scene[0]/Blue Whale Boss[0]";
+    internal const string WhaleHead = WhaleRoot + "/Sorting Group[0]/Head[0]";
+    internal const ushort LastJudgeId = 506;
+    internal const string LastJudgeScene = "Coral_Judge_Arena", LastJudgePath = "Boss Scene[0]/Last Judge[0]";
+
+    internal static bool IsLastJudgeCorpse(UnityEngine.GameObject? source)
+    {
+        if (source == null) return false;
+        for (var node = source.transform; node != null; node = node.parent)
+            if (node.name is "Corpse Last Judge" or "Corpse Last Judge(Clone)") return true;
+        return false;
+    }
+    internal const string GullScene = "Bay_Island_Pillars", GullPath = "Boss Scene[0]/Bay Gull Huge[0]";
+
     internal static readonly NativeBossDefinition[] Definitions =
     {
         new(500, "Cog_Dancers", "Boss Scene[0]", "Sequence", "Gates Close", "Wait", "defeatedCogworkDancers",
@@ -87,6 +114,34 @@ internal static class NativeBossCatalog
             barrierRoot: "Boss Scene[0]/Battle Gates[0]", barrierSignal: "BG OPEN",
             entryLeftGate: "Boss Scene[0]/Battle Gates[0]/Battle Gate Left[0]",
             entryRightGate: "Boss Scene[0]/Battle Gates[0]/Battle Gate[0]",
-            completesThroughActorDeath: true)
+            completesThroughActorDeath: true,
+            sharedIntroControlStates: new[] { "Take Control", "Take Control 2", "Take Control New",
+                "Convo 1", "Convo 2", "Convo 3", "Convo 4", "Grotto Meet 1", "Grotto Meet 2", "Grotto Meet 3",
+                "Grotto Remeet 1", "Grotto Remeet 2", "Grotto Remeet 3" }),
+        // The treasure captain's final HP is loaded by Final Idle. His NPC and
+        // the crest shrine run locally after the authored final defeat sequence.
+        new(503, TreasureScene, TreasureBossPath, "Control", "Final Roar", "Death Type", "",
+            simulationScene: TreasureScene, simulationRoot: TreasureBossPath,
+            introSubtrees: new[] { "Final Intro NPC[0]" }, localSubtrees: new[] { "Final Intro NPC[0]" },
+            terminalObservedState: "Final Death Stagger", lateEntryRadius: 18f),
+        // The first voyage loading condition belongs to the parent scene. On
+        // death the Head runs the journal/escape sequence on each visitor.
+        new(504, WhaleScene, WhaleHead, "Control", "Roar", "Death Hit", "",
+            simulationScene: WhaleSimulation, simulationRoot: WhaleRoot,
+            controllerScene: WhaleSimulation, terminalObservedState: "Death Explode", lateEntryRadius: 24f),
+        // The gull's own corpse writes defeatedBayGull during New Death/Blow.
+        new(505, GullScene, GullPath, "Control", "Roar", "", "defeatedBayGull",
+            simulationScene: GullScene, simulationRoot: GullPath,
+            completesThroughActorDeath: true, lateEntryRadius: 20f),
+        // Each visitor plays the native entrance when the shared attempt opens.
+        // The Judge actor becomes a replica once that visitor's entrance ends.
+        new(LastJudgeId, LastJudgeScene, "Boss Scene[0]", "Control", "Battle", "", "defeatedLastJudge",
+            simulationScene: LastJudgeScene, simulationRoot: LastJudgePath,
+            completesThroughActorDeath: true, deathActorPath: LastJudgePath,
+            localSubtrees: new[] { "Pilgrims[0]" },
+            sharedIntroControlStates: new[] { "Needolin Scene", "NPCs Start Singing", "Start Refight" },
+            sharedIntroDialoguePath: "Pilgrims[0]/Gate NPC[0]",
+            sharedIntroDialogueStates: new[] { "Meet", "Meet Shrines", "Meet Shrines Incomplete",
+                "Remeet Got Shrines", "Remeet Shrines Incomplete", "Remeet Shrines Complete" })
     };
 }

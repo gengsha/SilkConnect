@@ -42,6 +42,24 @@ internal sealed partial class RoomServer
             if (!IsSsmpScene(id, entry.Visit.Scene)) return;
             var ledger = AuxiliaryWorld(entry, packet);
             if (ledger == null || packet.Epoch != ledger.Epoch || !ledger.Ready) return;
+            if (BayEnvironmentSync.IsCue(packet))
+            {
+                if (packet.Scene != entry.Visit.Scene || !BayEnvironmentSync.Valid(packet)) return;
+                bool requesterOwns = ledger.Owns(Participant(id, entry), packet.Epoch);
+                if (!requesterOwns && (!entry.HasPosition || entry.LatestPresence is not { HasPosition: true, Dead: false } presence ||
+                    Math.Abs(presence.X - packet.X) > 10 || Math.Abs(presence.Y - packet.Y) > 10)) return;
+                if (packet.Outcome == BayEnvironmentSync.TouchBreakState)
+                {
+                    if (stageStates.TryGet(packet.Scene, packet.Prefab, packet.Outcome, out _)) return;
+                    stageStates.Store(packet.Scene, packet.Prefab, packet.Outcome, packet.Copy());
+                }
+                foreach (var recipient in entries)
+                    if (recipient.Key != id && recipient.Value.Visit.Scene == packet.Scene &&
+                        (packet.Outcome != BayEnvironmentSync.BenchRestCue ||
+                            ledger.Owns(Participant(recipient.Key, recipient.Value), packet.Epoch)))
+                        SendAuxiliary(recipient.Key, recipient.Value, packet);
+                return;
+            }
             if (packet.Kind == WorldAuxKind.Claim)
             {
                 if (!auxiliary.TryGetDrop(packet.Id, out var drop) || drop.Scene != entry.Visit.Scene || drop.Scope != packet.Scope || drop.Attempt != packet.Attempt ||

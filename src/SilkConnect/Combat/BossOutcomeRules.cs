@@ -100,6 +100,11 @@ internal static class BossOutcomeRules
         [("Shellwood_18", SplinterQueenPath)] = new(useNativePose: true, playOpeningEffects: true),
         // The encounter separately owns the timed death and gate release.
         [("Coral_27", CoralDrillerPath)] = new(useNativePose: true, hideActor: false, releaseGates: false),
+        [(EncounterCatalog.KelpPirateCrewScene, EncounterCatalog.KelpPirateCrewBossPath)] =
+            new(useNativePose: true, hideActor: false, releaseGates: false),
+        [(EncounterCatalog.FortHulkScene, EncounterCatalog.FortHulkPath)] = new(useNativePose: true, hideActor: false, releaseGates: false),
+        [(EncounterCatalog.ArmadaScene, EncounterCatalog.ArmadaHulkPath)] = new(useNativePose: true, hideActor: false, releaseGates: false),
+        [(EncounterCatalog.ArmadaScene, EncounterCatalog.ArmadaFreeHulkPath)] = new(useNativePose: true, releaseGates: false),
         [(GiantConchflyScene, GiantConchflyA)] = new(useNativePose: true, hideActor: false, releaseGates: false),
         [(GiantConchflyScene, GiantConchflyB)] = new(useNativePose: true, hideActor: false, releaseGates: false),
         [("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]")] = new("Boss Scene[0]/Dancer Control[0]/Dancer B[0]"),

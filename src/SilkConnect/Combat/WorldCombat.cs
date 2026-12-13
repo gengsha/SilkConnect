@@ -104,7 +104,8 @@ internal sealed class WorldCombat
             if (scopeId == 0) return true;
             var controller = encounters.StateFor(scopeId);
             return scopeBaseline && controller is { } state &&
-                (state.Entered || EncounterViewRules.CanObserve(scopeBaseline, state.Attempt, state.Phase));
+                (state.Entered || EncounterViewRules.CanObserve(scopeBaseline, state.Attempt, state.Phase)) &&
+                !encounters.ProtectsBossIntro(scopeId);
         }
     }
     private bool CanReceiveRemotePresentation => scopeId == 0 ? ready : CanApplyScopeState;
@@ -171,6 +172,7 @@ internal sealed class WorldCombat
         harmony.Patch(AccessTools.Method(typeof(ObjectPool), nameof(ObjectPool.Spawn), new[] { typeof(GameObject), typeof(Transform), typeof(Vector3), typeof(Quaternion), typeof(bool) }),
             postfix: new HarmonyMethod(typeof(WorldCombat), nameof(AfterSpawn)));
         NativeCombatActions.Install(harmony, log);
+        BayEnvironmentSync.Install(harmony, room);
         harmony.Patch(AccessTools.Method(typeof(Fsm), "Event", new[] { typeof(FsmEventTarget), typeof(FsmEvent) }),
             prefix: new HarmonyMethod(typeof(WorldCombat), nameof(BeforeSpineVolley)));
         harmony.Patch(AccessTools.Method(typeof(ReceivedDamageProxy), nameof(ReceivedDamageProxy.Hit)),
@@ -573,6 +575,8 @@ internal sealed class WorldCombat
         { runtime = actor.Owner; id = actor.Id; lifecycle = actor.Lifecycle; return true; }
         runtime = null!; id = 0; lifecycle = 0; return false;
     }
+    internal static bool IsAmbientActorRoot(GameObject item) => active is { } world &&
+        world.objects.TryGetValue(item, out var actor) && !actor.Spawned && !actor.LocalAftermath;
     internal static bool IsBoundRoot(Transform transform) => active is { } root &&
         (root.objects.ContainsKey(transform.gameObject) || root.scopes.Values.Any(scope => scope.objects.ContainsKey(transform.gameObject)));
     internal static bool IsOwnedByBoundActor(Transform transform) => active is { } root &&
@@ -631,6 +635,10 @@ internal sealed class WorldCombat
         new("Hunter_Queen_ground_spear_set", CarmelitaPresentation.Scene, CarmelitaPresentation.BossPath,
             ReplicaRootPose.Depth),
         new("Carmelita Sickle", CarmelitaPresentation.Scene, CarmelitaPresentation.BossPath,
+            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing),
+        new("Bay Jelly Tiny Recycle Variant", EncounterCatalog.KelpPirateCrewScene, EncounterCatalog.KelpPirateCrewBossPath,
+            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing),
+        new("Bay Kelp Jelly Bomb", EncounterCatalog.KelpPirateCrewScene, EncounterCatalog.KelpPirateCrewBossPath,
             ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing)
     };
 
@@ -816,6 +824,7 @@ internal sealed class WorldCombat
         epoch = next; owns = ready = pendingReady = false; attacks.Clear(); ClearWork();
         spineVolleys.Clear();
         settlement.Synchronize(true, scopeId, next, attempt);
+        bool protectIntro = scopeId != 0 && encounters.ProtectsBossIntro(scopeId);
         foreach (var actor in actors.Values)
         {
             if (actor.LocalAftermath) continue;
@@ -826,6 +835,7 @@ internal sealed class WorldCombat
             actor.CompactVisual?.ResetCadence();
             actor.RestoredNative = false; actor.NextNativeRestore = actor.NextNativeSample = actor.NextVisualSample = 0;
             if (actor.Object != null) { NativeFsmCheckpoint.Forget(actor.Object.transform); ReplicaMotion.Release(actor.Object.transform); }
+            if (actor.AdmissionDriver && protectIntro) continue;
             Freeze(actor, true);
             if (actor.Frozen && actor.Health != null && actor.Object != null)
                 SuppressContact(actor, unconfirmed: true);
@@ -1100,6 +1110,14 @@ internal sealed class WorldCombat
                     ReturnProjectileReplica(actor);
                     return;
                 }
+                if (packet.Life == EnemyLife.Dead && !owns && scopeId == NativeBossCatalog.LastJudgeId &&
+                    actor.Path == NativeBossCatalog.LastJudgePath && actor.Health != null &&
+                    PlayerData.instance?.GetBool("defeatedLastJudge") != true)
+                {
+                    var position = actor.Object.transform.position;
+                    actor.Object.transform.position = new Vector3(packet.X, packet.Y, position.z);
+                    if (StartLastJudgeDeath(actor)) return;
+                }
                 Freeze(actor, false);
                 if (packet.Life == EnemyLife.Dead && actor.Health != null)
                 {
@@ -1121,7 +1139,7 @@ internal sealed class WorldCombat
         objects.Add(actor.Object, actor);
         sampling.Track(actor);
         // A native pool may place the root in DontDestroyOnLoad. Use its encounter binding.
-        if (actor.PooledProjectile && FindProjectileBinding(actor.Prefab) is { } binding &&
+        if (actor.Spawned && FindProjectileBinding(actor.Prefab) is { } binding &&
             (binding.RootPose != ReplicaRootPose.None || binding.FadeChild != null))
             ReplicaPresentation.For(actor.Object.transform).ConfigureRootPose(binding.RootPose, binding.FadeChild);
         InvalidateDispatchCache();
@@ -1782,6 +1800,15 @@ internal sealed class WorldCombat
         return true;
     }
 
+    internal static bool TryBayEnvironmentContext(string sceneName, out WorldAuxPacket packet)
+    {
+        packet = null!;
+        if (active is not { ready: true, applying: false } world || world.scene != sceneName ||
+            world.epoch == 0 || !world.room.IsConnected) return false;
+        packet = new WorldAuxPacket { Session = world.room.SessionId, Visit = world.visit, Epoch = world.epoch, Scene = sceneName };
+        return true;
+    }
+
     internal static bool TryNativeStageContext(string sceneName, ushort scopeId, out WorldAuxPacket packet)
     {
         if (scopeId == NativeStageSync.CogScope) return TryCogStageContext(out packet);
@@ -1913,6 +1940,55 @@ internal sealed class WorldCombat
         ReplicaMotion.Release(actor.Object.transform);
         actor.Object.GetComponent<ReplicaPresentation>()?.Release();
     }
+    internal static bool ReleaseLocalBossSimulation(ushort id)
+    {
+        if (active == null || !active.scopes.TryGetValue(id, out var scope) ||
+            scope.encounters.StateFor(id) is not { Entered: true }) return false;
+        var authored = scope.actors.Values.Where(actor => !actor.Spawned && actor.Object != null).ToArray();
+        if (!authored.Any(actor => actor.AdmissionDriver)) return false;
+        foreach (var actor in authored)
+        {
+            ForgetNative(actor);
+            actor.LocalAftermath = true;
+            Freeze(actor, false);
+        }
+        return true;
+    }
+
+    internal static bool TryStartLastJudgeDeath()
+    {
+        if (active == null || !active.scopes.TryGetValue(NativeBossCatalog.LastJudgeId, out var scope)) return false;
+        var actor = scope.actors.Values.FirstOrDefault(item => item.Path == NativeBossCatalog.LastJudgePath);
+        return actor != null && StartLastJudgeDeath(actor);
+    }
+
+    private static bool StartLastJudgeDeath(Actor actor)
+    {
+        if (actor.LocalAftermath) return true;
+        if (actor.Life != EnemyLife.Dead || actor.Health == null || actor.Object == null) return false;
+
+        // The terminal packet is the handoff to the native corpse. Keep the
+        // replica visible through that handoff and release its frozen attack.
+        ForgetNative(actor);
+        actor.LocalAftermath = true;
+        Freeze(actor, false);
+        var root = actor.Object.transform;
+        // Both attack arcs detach during native playback. Resolve their authored
+        // paths through the same owner graph that tracks them for replication.
+        foreach (var child in NativeChildOwnership.Nodes(root))
+        {
+            if (child.name is not ("Swing Attack" or "Swing Attack Flame" or "Swing Flame")) continue;
+            if (NativeChildOwnership.Relative(root, child) is "Swing Attack[0]" or "Swing Attack Flame[0]" or "Swing Flame[0]")
+                child.gameObject.SetActive(false);
+        }
+        StopLoops(root);
+        if (!actor.Object.activeSelf) actor.Object.SetActive(true);
+        actor.Health.SetIsDead(false);
+        actor.Health.Die(null, AttackTypes.Nail, false);
+        if (TestRuntime.IsRoomTest) actor.Owner.log($"[native-boss] judge-death-start visit={actor.Owner.visit} attempt={actor.Owner.attempt}");
+        return true;
+    }
+
     internal static PlayMakerFSM? BeginLocalAftermath(ushort id, string path, string fsmName, bool requireDeadSnapshot = false)
     {
         if (active == null || !active.scopes.TryGetValue(id, out var scope) ||
@@ -2156,7 +2232,8 @@ internal sealed class WorldCombat
             actor = world.Owner(source.transform);
             runtime ??= actor?.Owner;
         }
-        if (actor is { Frozen: true }) return;
+        if (actor is { Frozen: true } || active?.scene == NativeBossCatalog.LastJudgeScene &&
+            NativeBossCatalog.IsLastJudgeCorpse(NativeCombatActions.StageAudioOrigin)) return;
         // Death Blow retires the dancer as the explosion starts. Its one-shot must outlive the actor.
         if (!loop && clip.name == "boss_death_pt_3" &&
             NativeCombatActions.StageAudioOrigin is { } dancer && BossCueSync.IsCogDancer(dancer) &&
@@ -2369,6 +2446,12 @@ internal sealed class WorldCombat
             actor = owned;
             runtime = owned.Owner;
         }
+        // Encounter wave actors are not world actors. A lethal needle hit can
+        // enter EnemyDeathEffects outside an FSM dispatch.
+        if (runtime == null && source != null && source.GetComponent<HealthManager>() is { } health &&
+            active is { } root && root.encounters.ForEnemy(health) is { } encounter &&
+            BossOutcomeRules.GetCorpsePresentation(root.scene, CombatSceneObjects.PathOf(source.transform)) != null)
+            runtime = root.Scope(encounter.Definition.Id);
         if (runtime == null) runtime = dispatchRuntime ?? (dispatchOwner != null ? dispatchOwner.Owner : null);
         if (runtime == null && active is { owns: true, ready: true } world && world.room.IsConnected)
             runtime = world;
@@ -2387,6 +2470,12 @@ internal sealed class WorldCombat
     {
         packet = new WorldAuxPacket();
         var runtime = dispatchRuntime ?? (dispatchOwner != null ? dispatchOwner.Owner : null);
+        if (active?.scene == NativeBossCatalog.LastJudgeScene &&
+            (NativeBossCatalog.IsLastJudgeCorpse(source) || NativeBossCatalog.IsLastJudgeCorpse(NativeCombatActions.StageAudioOrigin))) return false;
+        if (active?.encounters.KeepsJudgeIntroLocal() == true &&
+            (runtime?.scopeId == NativeBossCatalog.LastJudgeId || source != null &&
+                source.scene.name == NativeBossCatalog.LastJudgeScene &&
+                (source.transform.root.name == "Boss Scene" || source.transform.root.name == "Gate Bells"))) return false;
         if (authoredTitle && runtime == null && source != null)
             runtime = active?.Owner(source.transform)?.Owner;
         if (runtime == null)

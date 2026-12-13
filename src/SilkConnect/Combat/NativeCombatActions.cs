@@ -269,7 +269,7 @@ internal static class NativeCombatActions
         }
         if (AudioListener.volume == 0)
         {
-            TraceAudio($"drop muted key={packet.HitData}");
+            TraceAudio($"drop muted key={packet.HitData} emitter={emitter}");
             return;
         }
         if (!clips.TryGetValue(packet.HitData, out var clip))
@@ -324,7 +324,7 @@ internal static class NativeCombatActions
             source.clip = null;
             source.PlayOneShot(clip);
         }
-        TraceAudio($"replay clip={clip.name} key={packet.HitData} pitch={source.pitch:F2} volume={source.volume:F2} spatial={source.spatialBlend:F2} loop={source.loop} x={packet.X:F2} y={packet.Y:F2} template={template != null} rolloff={source.rolloffMode} min={source.minDistance:F2} route={source.outputAudioMixerGroup?.name ?? "default"}");
+        TraceAudio($"replay clip={clip.name} key={packet.HitData} pitch={source.pitch:F2} volume={source.volume:F2} spatial={source.spatialBlend:F2} loop={source.loop} x={packet.X:F2} y={packet.Y:F2} template={template != null} rolloff={source.rolloffMode} min={source.minDistance:F2} route={source.outputAudioMixerGroup?.name ?? "default"} emitter={emitter}");
     }
 
     internal static void Replay(WorldAuxPacket packet) => Replay(new CombatPacket

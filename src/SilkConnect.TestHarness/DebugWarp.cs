@@ -44,7 +44,7 @@ internal sealed class DebugWarp
         shrinePresentation?.Tick();
     }
 #endif
-    private (string Id, string Path, float Deadline)? screenshot;
+    private (string Id, string Path, float Deadline, bool Receipt)? screenshot;
     private (string Id, int Slot, float Deadline)? loading;
     private bool checkingSlot;
     private float nextOpeningSkip;
@@ -410,7 +410,7 @@ internal sealed class DebugWarp
                 WriteStateResult(id, "sessionReset", ResetSession(manager, ready));
                 return;
             case "screenshot":
-                Capture(id, returnBinary: p.Value<bool?>("returnBinary") ?? false);
+                Capture(id, returnBinary: p.Value<bool>("returnBinary"), windowFrame: p.Value<bool>("windowFrame"));
                 return;
             case "legacy":
             {
@@ -799,7 +799,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -843,6 +843,14 @@ internal sealed class DebugWarp
                 }
                 else if (target == "@combat-approach-blue-angel")
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBlueAngel(hero));
+                else if (target == "@combat-approach-giant-gull" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachGiantGull(hero));
+                else if (target == "@combat-approach-armada" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBayArmada(hero, gate));
+                else if (target == "@combat-approach-fort-hulk" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachFortHulk(hero));
+                else if (target == "@combat-place-kelp-pirate-crew" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.PlaceKelpPirateCrew(hero, gate));
                 else if (target == "@combat-approach-fourth-chorus" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachFourthChorus(hero, gate));
                 else if (target == "@combat-approach-carmelita" && silent)
@@ -1095,7 +1103,7 @@ internal sealed class DebugWarp
             .GetMethod("TryWarp", new[] { typeof(string), typeof(string) });
     }
 
-    private void Capture(string id, bool returnBinary = false)
+    private void Capture(string id, bool returnBinary = false, bool windowFrame = false)
     {
         if (screenshot.HasValue)
         {
@@ -1107,7 +1115,7 @@ internal sealed class DebugWarp
         {
             Directory.CreateDirectory(screenshotDirectory);
             var path = Path.Combine(screenshotDirectory, id + ".png");
-            if (silent || returnBinary)
+            if ((silent && !windowFrame) || returnBinary)
             {
                 var image = DebugCapture.Render();
                 if (image == null)
@@ -1129,7 +1137,7 @@ internal sealed class DebugWarp
             }
 
             ScreenCapture.CaptureScreenshot(path);
-            screenshot = (id, path, Time.realtimeSinceStartup + 10);
+            screenshot = (id, path, Time.realtimeSinceStartup + 10, windowFrame);
         }
         catch (Exception error)
         {
@@ -1144,7 +1152,8 @@ internal sealed class DebugWarp
         {
             if (IsCompletePng(capture.Path))
             {
-                Result(capture.Id, "captured", $"path=\"{capture.Path}\"");
+                if (capture.Receipt) WriteStateResult(capture.Id, "captured", new JObject { ["path"] = capture.Path });
+                else Result(capture.Id, "captured", $"path=\"{capture.Path}\"");
                 screenshot = null;
             }
             else if (Time.realtimeSinceStartup >= capture.Deadline)

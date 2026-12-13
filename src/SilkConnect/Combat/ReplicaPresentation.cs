@@ -55,7 +55,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         internal bool Present, Retained, ActivationOnly, LocalWarning;
         internal bool Visible => Renderers.Length + Sprites.Length + Animations.Length + Unity.Length + Particles.Length + ContactDamage.Length != 0;
 
-        internal void Refresh(List<Component> components)
+        internal void Refresh(List<Component> components, bool particlesUseNativePulses)
         {
             Present = true;
             Retained = false;
@@ -67,7 +67,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             Sprites = PresentationComponents.Refresh(components, Sprites);
             Animations = PresentationComponents.Refresh(components, Animations);
             Unity = PresentationComponents.Refresh(components, Unity);
-            Particles = PresentationComponents.Refresh(components, Particles);
+            // These emitters have ordered play/stop cues. A stopped snapshot can clear
+            // particles still fading from the latest cue on the replica.
+            Particles = particlesUseNativePulses ? Array.Empty<ParticleSystem>() : PresentationComponents.Refresh(components, Particles);
             ContactDamage = PresentationComponents.Refresh(components, ContactDamage);
             Colliders = PresentationComponents.Refresh(components, Colliders);
         }
@@ -305,7 +307,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             candidates.Add(child);
             if (!visualFields.TryGetValue(child, out var fields)) visualFields.Add(child, fields = new VisualFields());
             child.GetComponents(components);
-            fields.Refresh(components);
+            fields.Refresh(components, BossStageSync.IsHulkParticle(child));
             if (fadeChild != null && child.name == fadeChild && child.parent == root && NestedFadeType != null)
             {
                 fields.AuthoredFade = child.GetComponent(NestedFadeType);
