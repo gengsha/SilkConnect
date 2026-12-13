@@ -76,7 +76,7 @@ internal sealed class WorldCombatLedger
                 state.Lifecycle > prior.Lifecycle && (state.Lifecycle != prior.Lifecycle + 1 || state.Revision != 1 || state.Life != EnemyLife.Alive)) return false;
         }
         else if (state.Lifecycle != 1 || state.Revision != 1 || state.Life != EnemyLife.Alive) return false;
-        if (prior == null || prior.Lifecycle != state.Lifecycle) poses.Remove(state.Id);
+        if (prior == null || prior.Lifecycle != state.Lifecycle || state.Life != EnemyLife.Alive) poses.Remove(state.Id);
         entities[state.Id] = state; return true;
     }
     internal bool AcceptPose(SceneParticipant member, ulong epoch, ulong entity, uint lifecycle, uint sequence)
@@ -85,9 +85,32 @@ internal sealed class WorldCombatLedger
             poses.TryGetValue(entity, out var prior) && sequence <= prior) return false;
         poses[entity] = sequence; return true;
     }
+    internal bool IsCurrentPose(ulong entity, uint lifecycle, uint revision) =>
+        IsLive(entity, lifecycle) && poses.TryGetValue(entity, out var latest) && latest == revision;
     internal bool IsLive(ulong entity, uint lifecycle) => entities.TryGetValue(entity, out var item) &&
         item.Lifecycle == lifecycle && item.Life == EnemyLife.Alive;
 }
+
+#if WITH_SSMP
+// A terminal snapshot still carries the final position, identity and incarnation.
+// Only a live checkout consumes presentation, contact or recovery payloads.
+internal static class WorldFrameRetention
+{
+    internal static void Capture(CombatPacket retained, CombatPacket source, CombatPacket? previous)
+    {
+        retained.X = source.X; retained.Y = source.Y;
+        retained.VelocityX = source.VelocityX; retained.VelocityY = source.VelocityY; retained.Facing = source.Facing;
+        if (retained.Life != EnemyLife.Alive) return;
+        bool sameLife = previous != null && previous.Entity == retained.Entity && previous.Lifecycle == retained.Lifecycle;
+        retained.CopyPresentationFrom(!source.HasPresentation && sameLife ? previous! : source);
+        retained.CopyNativeFrom(!source.HasNativeState && sameLife ? previous! : source);
+        retained.ProjectileVisual = source.ProjectileVisual;
+    }
+
+    internal static bool EvidenceOnly(CombatPacket snapshot, bool bound, bool pending, bool hasEffects) =>
+        snapshot.Spawned && snapshot.Life != EnemyLife.Alive && !bound && !pending && !hasEffects;
+}
+#endif
 
 internal sealed class WorldEntityState
 {

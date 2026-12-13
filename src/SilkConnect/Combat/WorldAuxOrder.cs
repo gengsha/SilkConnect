@@ -7,20 +7,37 @@ namespace SilkConnect.Combat;
 // Neither a late frame nor a successor can resurrect a committed pickup or stop.
 internal sealed class WorldAuxOrder
 {
-    private readonly Dictionary<string, (ulong Epoch, uint Sequence, bool Terminal)> states = new(StringComparer.Ordinal);
-    internal const int Capacity = 2048;
+    internal const int MaxLiveVisuals = 2048;
+    internal const int MaxDropIds = 2048;
+    // 256 KiB of raw 128-bit visual IDs, excluding collection overhead. Each
+    // accepted Spawn reserves its own stop proof until the scene empties.
+    internal const int MaxVisualIds = 256 * 1024 / 16;
+    private readonly Dictionary<Guid, (ulong Epoch, uint Sequence)> active = new();
+    private readonly HashSet<Guid> stopped = new();
+    internal int ActiveCount => active.Count;
+    internal int TerminalCount => stopped.Count;
+    private bool Full => active.Count + stopped.Count >= MaxVisualIds + MaxDropIds;
+
     internal bool Accept(string id, ulong epoch, uint sequence, bool terminal)
     {
-        if (!Guid.TryParseExact(id, "N", out _) || epoch == 0 || sequence == 0) return false;
-        if (states.TryGetValue(id, out var prior))
+        if (!Guid.TryParseExact(id, "N", out var key) || epoch == 0 || sequence == 0 || stopped.Contains(key)) return false;
+        if (active.TryGetValue(key, out var prior))
         {
-            if (epoch < prior.Epoch || prior.Terminal && !terminal ||
-                epoch == prior.Epoch && sequence <= prior.Sequence) return false;
+            if (epoch < prior.Epoch || epoch == prior.Epoch && sequence <= prior.Sequence) return false;
         }
-        else if (states.Count >= Capacity) return false;
-        states[id] = (epoch, sequence, terminal); return true;
+        else if (Full) return false;
+        if (terminal) { active.Remove(key); stopped.Add(key); }
+        else active[key] = (epoch, sequence);
+        return true;
     }
-    internal void Clear() => states.Clear();
+
+    // Committed grants can be replayed after a change of authority. Their
+    // original epoch must not keep an already collected checkout alive.
+    internal void CommitGrant(string id)
+    {
+        if (Guid.TryParseExact(id, "N", out var key) && (active.Remove(key) || !Full)) stopped.Add(key);
+    }
+    internal void Clear() { active.Clear(); stopped.Clear(); }
 }
 
 // Per-scene bounded cache for stateful stage mutations so one large Boss arena

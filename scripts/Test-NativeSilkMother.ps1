@@ -4,7 +4,8 @@ param(
     [string]$GuestProfile = 'native-bell-b',
     [string]$HostFixture = (Join-Path $PSScriptRoot '../artifacts/fixtures/host-default.dat'),
     [string]$GuestFixture = (Join-Path $PSScriptRoot '../artifacts/fixtures/guest-default.dat'),
-    [int]$Port = 28369
+    [int]$Port = 28369,
+    [switch]$CapturePerformance
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,6 +19,31 @@ $started = [Collections.Generic.List[string]]::new()
 $fixture = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../examples/debug-room-state.json') | ConvertFrom-Json
 $fixture.cheats.invincible = $true
 $fixture.crest = [pscustomobject]@{ id = 'Hunter' }
+
+# Capture only the playable fight. Keep the full LateUpdate timeline even when
+# the detailed frame counter window reaches its 120-second limit.
+$fightCaptures = [Collections.Generic.List[object]]::new()
+function Start-SilkFightCapture {
+    foreach ($spec in @(
+        @{ method = 'debug.motion'; options = @{ seconds = 120; frameCounters = $true }; file = 'fight-frames.json' },
+        @{ method = 'debug.roomEventTrace'; options = @{}; file = 'fight-room-events.json' })) {
+        foreach ($index in 0, 1) {
+            $run = $case.Runs[$index].Data
+            $reply = Invoke-RoomRpc $run $spec.method $spec.options 10
+            if (!$reply.data.started) { throw "Side $index failed to start $($spec.method)." }
+            $fightCaptures.Add(@{ run = $run; method = $spec.method; path = (Join-Path $case.CaseDirs[$index] $spec.file) })
+        }
+    }
+}
+function Stop-SilkFightCapture {
+    foreach ($capture in $fightCaptures) {
+        try {
+            $reply = Invoke-RoomRpc $capture.run $capture.method @{ stop = $true } 35
+            Copy-Item -LiteralPath $reply.data.path -Destination $capture.path -ErrorAction Stop
+        } catch { Write-Warning "Failed to save $($capture.path): $($_.Exception.Message)" }
+    }
+    $fightCaptures.Clear()
+}
 
 function Save-SilkEvidence([int]$Side, [string]$Label, $Data) {
     $Data | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath (Join-Path $case.CaseDirs[$Side] "$Label.json")
@@ -112,6 +138,7 @@ try {
     }
     Write-Host 'Both clients played the native cocoon burst and boss title and regained control.'
 
+    if ($CapturePerformance) { Start-SilkFightCapture }
     $phases = @{}
     $webVerified = $false
     $crossedIntermission = $false
@@ -228,6 +255,7 @@ try {
     $visitorView = Read-SilkState $observerSide
     Save-SilkEvidence $authoritySide 'after-combat' $fightView
     Save-SilkEvidence $observerSide 'after-combat' $visitorView
+    if ($CapturePerformance) { Stop-SilkFightCapture }
     $deadFsm = Read-SilkFsm $fightView 'Death Sequence' 'Control'
     if (!$finishedFight -and (!$deadFsm.state -or $deadFsm.state -in @('Init','Idle'))) {
         throw "Authority did not enter the native death sequence. State $($deadFsm.state). Strike error: $lastStrikeError"
@@ -319,5 +347,6 @@ try {
     }
     Write-Host "Both clients completed Silk Mother ending A. Evidence: $($case.CaseDirs -join ', ')"
 } finally {
-    Stop-RoomTestClients $started
+    try { if ($fightCaptures.Count) { Stop-SilkFightCapture } }
+    finally { Stop-RoomTestClients $started }
 }

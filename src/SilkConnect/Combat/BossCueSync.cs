@@ -30,7 +30,7 @@ internal static class BossCueSync
     internal const byte CueOneShotAudio = 16;
     private const byte CueRoarStart = 8, CueRoarEnd = 9, CueCogDeathEffect = 11, CueBossTitle = 13;
     private const byte CueSilkWeb = 14, CueSilkRubble = 15;
-    private const byte CueBellEaterDrop = 18;
+    private const byte CueBellEaterDrop = 18, CueBlueAngelEvent = 19;
     private const string BellEaterRoofDrop = NativeStageSync.BellEaterRoot + "Coil Charge Roof[0]/Drop Bells[0]";
     private const string BellEaterGroundDrop = NativeStageSync.BellEaterRoot + "Coil Charge Ground[0]/Drop Bells[0]";
     private const string CogTitle = "COGWORK_DANCERS";
@@ -38,6 +38,8 @@ internal static class BossCueSync
     private const string RoarWave = "Roar Wave Emitter", SmallRoarWave = "Roar Wave Emitter Small";
     private static readonly Dictionary<string, WorldAuxPacket> publishedRoars = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (GameObject Emitter, WorldAuxPacket Start, float Until)> remoteRoars = new(StringComparer.Ordinal);
+
+    private static (WorldAuxPacket? Start, HeroController? Hero, int Version) blueAngelRoar;
 
     private const string ExtraRoarWave = "Roar Wave Emitter Extra", ExtraRoarEnd = "ROAR WAVE END";
     private static readonly Dictionary<GameObject, WorldAuxPacket> publishedExtraRoars = new();
@@ -521,6 +523,8 @@ internal static class BossCueSync
 
     private static void BeforeExtraRoarEnd(Fsm __instance, FsmEventTarget __0, FsmEvent __1)
     {
+        if (!replaying && __1?.Name is "DROP" or "SINK" or "LIFT" or "ATTACK")
+            ObserveBlueAngelEvent(__instance, __0, __1.Name);
         if (__1?.Name != ExtraRoarEnd || __0?.gameObject is not { } target ||
             __instance.GetOwnerDefaultTarget(target) is not { } emitter || emitter == null ||
             !publishedExtraRoars.TryGetValue(emitter, out var start) ||
@@ -530,6 +534,42 @@ internal static class BossCueSync
         // Link to the exact clone even if two emitters from the same FSM state overlap.
         end.Persistence = start.Id;
         Publish(end, CueRoarEnd, ExtraRoarWave, actionState: start.Item);
+    }
+
+    private static bool IsBlueAngelPlatformEvent(string path, string signal) =>
+        signal is "DROP" or "SINK" or "LIFT" && path is
+            (CombatCatalog.BlueAngelPlatforms + "/Drop Plat A[0]" or CombatCatalog.BlueAngelPlatforms + "/Drop Plat B[0]" or
+             CombatCatalog.BlueAngelPlatforms + "/Drop Plat C[0]" or CombatCatalog.BlueAngelPlatforms + "/Drop Plat D[0]" or
+             CombatCatalog.BlueAngelPlatforms + "/Drop Plat E[0]");
+
+    private static bool IsBlueAngelGrabEvent(string path, string signal) => signal == "ATTACK" && path is
+        (CombatCatalog.BlueAngelRoot + "/Angel_Lense_Grab[0]" or CombatCatalog.BlueAngelRoot + "/Angel_Lense_Grab B[0]" or
+         CombatCatalog.BlueAngelRoot + "/Angel_Lense_Grab C[0]");
+
+    private static void ObserveBlueAngelEvent(Fsm machine, FsmEventTarget eventTarget, string signal)
+    {
+        if (sendPacket == null || machine.Owner is not PlayMakerFSM owner || owner.FsmName != "Control" ||
+            owner.gameObject.scene.name != CombatCatalog.BlueAngelScene || eventTarget?.gameObject is not { } authoredTarget ||
+            machine.GetOwnerDefaultTarget(authoredTarget) is not { } target || target == null ||
+            !WorldCombat.TryNativeStageContext(CombatCatalog.BlueAngelScene, 0, out var packet)) return;
+        string sourcePath = CombatSceneObjects.PathOf(owner.transform);
+        string targetPath = CombatSceneObjects.PathOf(target.transform);
+        if (sourcePath == CombatCatalog.BlueAngelPlatforms && IsBlueAngelPlatformEvent(targetPath, signal) ||
+            sourcePath == CombatCatalog.BlueAngelPath && IsBlueAngelGrabEvent(targetPath, signal))
+            Publish(packet, CueBlueAngelEvent, targetPath, actionState: signal);
+    }
+
+    private static void ReplayBlueAngelEvent(WorldAuxPacket packet)
+    {
+        if (packet.Scene != CombatCatalog.BlueAngelScene || packet.Scope != 0 ||
+            PlayerData.instance?.GetBool(CombatCatalog.BlueAngelDefeated) == true || !WorldCombat.IsRemoteSceneCueContext(packet) ||
+            !(IsBlueAngelPlatformEvent(packet.Prefab, packet.Item) || IsBlueAngelGrabEvent(packet.Prefab, packet.Item)) ||
+            BossStageSync.ResolveTarget(packet.Prefab) is not { } target) return;
+        var controller = Array.Find(target.GetComponents<PlayMakerFSM>(), fsm => fsm.FsmName == "Control");
+        if (controller == null || !controller.isActiveAndEnabled) return;
+        controller.SendEvent(packet.Item);
+        if (TestRuntime.IsRoomTest)
+            log?.Invoke($"[blue-angel] native event target={target.name} signal={packet.Item} state={controller.ActiveStateName}");
     }
 
     private static bool TryRoarContext(GameObject? owner, out WorldAuxPacket packet)
@@ -686,6 +726,7 @@ internal static class BossCueSync
             CarmelitaPresentation.ReplayOpeningRoar(log);
         var emitter = GameCameras.instance?.transform.Find(name);
         if (emitter == null) return;
+        if (packet.Scene == CombatCatalog.BlueAngelScene) BeginBlueAngelRoar(packet);
         emitter.position = new Vector3(packet.X, packet.Y, 0f);
         remoteRoars[name] = (emitter.gameObject, packet, Time.time + (packet.Prefab == BossOutcomeRules.BellBeastPath ? 2.5f : 8f));
         FSMUtility.SendEventToGameObject(emitter.gameObject, RoarEvent(packet), false);
@@ -698,6 +739,37 @@ internal static class BossCueSync
             action.Fsm.GetOwnerDefaultTarget(action.gameObject) is { } source && source.GetComponent<AudioSource>() is { } audio)
             audio.PlayOneShot(clip, action.volume == null || action.volume.IsNone ? 1f : action.volume.Value);
         if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-cue] Bell Beast phase-two roar replay position={emitter.position}");
+    }
+
+    internal static void EnterBlueAngelLocalIntro(PlayMakerFSM intro)
+    {
+        if (remoteRoars.TryGetValue(RoarWave, out var roar) && roar.Start.Scene == CombatCatalog.BlueAngelScene &&
+            Time.time < roar.Until) BeginBlueAngelRoar(roar.Start, intro);
+    }
+
+    private static void BeginBlueAngelRoar(WorldAuxPacket packet, PlayMakerFSM? entering = null)
+    {
+        if (packet.Item != "Roar" || blueAngelRoar.Start?.Id == packet.Id || !WorldCombat.IsRemoteSceneCueContext(packet) ||
+            WorldCombat.ResolveCueActor(packet) is not { } actor || actor == null ||
+            CombatSceneObjects.PathOf(actor.transform) != CombatCatalog.BlueAngelPath ||
+            PlayerData.instance?.GetBool(CombatCatalog.BlueAngelDefeated) == true ||
+            Array.Find(actor.transform.parent.GetComponents<PlayMakerFSM>(), fsm => fsm.FsmName == "Intro Sequence")
+                is not { } intro || (intro != entering && intro.ActiveStateName != "Boss Entry") ||
+            HeroController.UnsafeInstance is not { } hero || hero.cState.dead) return;
+        FSMUtility.SendEventToGameObject(hero.gameObject, "ROAR ENTER", false);
+        blueAngelRoar = (packet, hero, HeroController.ControlVersion);
+        if (TestRuntime.IsRoomTest) log?.Invoke("[blue-angel] hero event=ROAR ENTER");
+    }
+
+    private static void EndBlueAngelRoar(WorldAuxPacket start)
+    {
+        if (blueAngelRoar.Start?.Id != start.Id) return;
+        var (_, hero, version) = blueAngelRoar;
+        blueAngelRoar = default;
+        if (SceneManager.GetActiveScene().name != CombatCatalog.BlueAngelScene || hero == null ||
+            HeroController.UnsafeInstance != hero || hero.cState.dead || HeroController.ControlVersion != version) return;
+        FSMUtility.SendEventToGameObject(hero.gameObject, "ROAR EXIT", false);
+        if (TestRuntime.IsRoomTest) log?.Invoke("[blue-angel] hero event=ROAR EXIT");
     }
 
     private static void TraceRoar(WorldAuxPacket packet, GameObject emitter)
@@ -757,7 +829,9 @@ internal static class BossCueSync
 
     private static bool StopRoarWave(string name)
     {
-        if (!remoteRoars.Remove(name, out var roar) || roar.Emitter == null) return false;
+        if (!remoteRoars.Remove(name, out var roar)) return false;
+        EndBlueAngelRoar(roar.Start);
+        if (roar.Emitter == null) return false;
         FSMUtility.SendEventToGameObject(roar.Emitter, "END", false);
         return true;
     }
@@ -874,6 +948,9 @@ internal static class BossCueSync
                     break;
                 case CueBellEaterDrop:
                     ReplayBellEaterDrop(packet);
+                    break;
+                case CueBlueAngelEvent:
+                    ReplayBlueAngelEvent(packet);
                     break;
                 case CueSilkRubble:
                     SilkMotherPresentation.ReplayRubble(packet, log);

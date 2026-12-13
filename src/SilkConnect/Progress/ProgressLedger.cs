@@ -11,6 +11,27 @@ internal sealed class ProgressLedger
     internal void Clear() => claims.Clear();
 }
 
+// Client-only, scoped to a loaded save and connection. Silence can also mean a
+// rejected offer, so keep probing even after reaching the maximum delay.
+internal sealed class ProgressOfferRetry
+{
+    private readonly Dictionary<ProgressId, (float Due, int Delay)> pending = new();
+
+    internal bool IsDue(ProgressLedger shared, ProgressId id, float now) =>
+        !shared.Contains(id) && (!pending.TryGetValue(id, out var retry) || now >= retry.Due);
+
+    internal void Offered(ProgressId id, float now)
+    {
+        int delay = pending.TryGetValue(id, out var retry) ? System.Math.Min(30, retry.Delay * 2) : 1;
+        // Spread a large save's later retries across eight scans, once per ID.
+        int offset = delay == 8 ? (int)id % 8 : 0;
+        pending[id] = (now + delay + offset, delay);
+    }
+
+    internal void Acknowledge(ProgressId id) => pending.Remove(id);
+    internal void Clear() => pending.Clear();
+}
+
 internal sealed class ProgressApplyQueue
 {
     private readonly Queue<ProgressId> queue = new();

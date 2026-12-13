@@ -799,7 +799,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -811,8 +811,13 @@ internal sealed class DebugWarp
                 combatProbe ??= new DebugCombatProbe(details => emit("combat.damage", details));
                 if (target == "@combat-attack")
                 {
-                    DebugCombatProbe.Attack(hero, gate);
-                    Result(id, "combatAttack");
+                    if (scene == "Bay_Cave_10" && gate == DebugCombatProbe.BlueAngelPath && HasArgument("--silkconnect-room-test"))
+                        WriteStateResult(id, "combatAttack", new JObject { ["sent"] = DebugCombatProbe.TryBlueAngelAttack(hero) });
+                    else
+                    {
+                        DebugCombatProbe.Attack(hero, gate);
+                        Result(id, "combatAttack");
+                    }
                 }
                 else if (target == "@combat-spine")
                     WriteStateResult(id, "combatSpine", DebugCombatProbe.ProbeSpine(hero, gate));
@@ -836,6 +841,8 @@ internal sealed class DebugWarp
                     DebugCombatProbe.ApproachMoorwing(hero);
                     Result(id, "combatApproach");
                 }
+                else if (target == "@combat-approach-blue-angel")
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBlueAngel(hero));
                 else if (target == "@combat-approach-fourth-chorus" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachFourthChorus(hero, gate));
                 else if (target == "@combat-approach-carmelita" && silent)

@@ -17,7 +17,33 @@ namespace SilkConnect.Combat;
 internal static class NativeFsmCheckpoint
 {
     private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-    private static readonly Dictionary<Type, FieldInfo[]> actionFields = new();
+    private sealed class ActionSchema
+    {
+        internal readonly (FieldInfo Field, string Key)[] Fields;
+        internal readonly long MinimumBytes;
+        internal ActionSchema(Type type, List<FieldInfo> fields)
+        {
+            Fields = new (FieldInfo, string)[fields.Count];
+            // The action envelope is always emitted. UTF-8 and JSON escaping can
+            // only increase the length of a key or type name in UTF-16 units.
+            MinimumBytes = "{\"type\":\"\",\"fields\":{}}".Length + (type.FullName?.Length ?? 0);
+            var counted = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < fields.Count; i++)
+            {
+                var field = fields[i];
+                string key = field.DeclaringType!.FullName + "/" + field.Name;
+                Fields[i] = (field, key);
+                // Encode may omit asset references and unsupported variable values.
+                // Count only unconditional keys, once per JObject, with quotes,
+                // colon and at least one byte for the value. Ignore commas.
+                var t = field.FieldType;
+                if ((t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(DelayedEvent) ||
+                     t == typeof(List<Vector2>) || t == typeof(Vector2) || t == typeof(Vector3) || t == typeof(Quaternion)) &&
+                    counted.Add(key)) MinimumBytes += key.Length + 4;
+            }
+        }
+    }
+    private static readonly Dictionary<Type, ActionSchema> actionFields = new();
     private static IEnumerable<PlayMakerFSM> Machines(Transform root) => NativeChildOwnership.Nodes(root).SelectMany(node => node.GetComponents<PlayMakerFSM>()).Where(machine =>
     {
         if (NativeChildOwnership.IsTransient(root, machine.transform) || WorldCombat.IsLocalBossMachine(machine) || WorldCombat.IsLocalBossNode(machine.transform)) return false;
@@ -100,7 +126,7 @@ internal static class NativeFsmCheckpoint
             }
         }
     }
-    private static IEnumerable<FieldInfo> RuntimeFields(Type type)
+    private static ActionSchema Schema(Type type)
     {
         if (actionFields.TryGetValue(type, out var cached)) return cached;
         var result = new List<FieldInfo>();
@@ -109,7 +135,7 @@ internal static class NativeFsmCheckpoint
                 (field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string) ||
                  field.FieldType == typeof(DelayedEvent) || typeof(NamedVariable).IsAssignableFrom(field.FieldType) || typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType) ||
                  field.FieldType == typeof(List<Vector2>) || field.FieldType == typeof(Vector2) || field.FieldType == typeof(Vector3) || field.FieldType == typeof(Quaternion))));
-        return actionFields[type] = result.ToArray();
+        return actionFields[type] = new ActionSchema(type, result);
     }
     private static JToken? Encode(object? value)
     {
@@ -369,16 +395,34 @@ internal static class NativeFsmCheckpoint
         }
         foreach (var callback in completed) callback();
     }
-    internal static JArray Capture(Transform root)
+    internal static JArray Capture(Transform root) => CaptureCore(root, null)!;
+    internal static string CaptureWorld(Transform root, ulong actorId)
+    {
+        var data = CaptureCore(root, actorId);
+        return data == null ? PresentationCodec.NativeOverflow : PresentationCodec.WriteWorldCheckpoint(data);
+    }
+    private static JArray? CaptureCore(Transform root, ulong? worldActorId)
     {
         using var measurement = CombatTiming.Measure("NativeFsmCheckpoint.Capture");
         using var paths = TransformPath.ReadSnapshot();
+        var machines = Machines(root).ToArray();
+        CombatTiming.CheckpointProbe? probe = null;
+        if (worldActorId is ulong id)
+        {
+            // Re-evaluate active states on every sample. A smaller state can fit
+            // immediately after an overflow. Never reuse an actor's previous verdict.
+            long minimum = 0;
+            foreach (var machine in machines)
+                if (machine.Fsm.ActiveState is { } state)
+                    foreach (var action in state.Actions) minimum += Schema(action.GetType()).MinimumBytes;
+            probe = CombatTiming.ObserveCheckpoint(id, minimum);
+            if (minimum > PresentationCodec.MaximumBytes && probe == null) return null;
+        }
         // References are immutable only during this synchronous capture. Never
         // retain paths across reparenting, pooling or a scene/authority change.
         var previousEncoding = encodedObjects; encodedObjects = new();
         try
         {
-            var machines = Machines(root).ToArray();
             var output = new JArray(new JObject
             {
                 ["components"] = NativeComponentCheckpoint.Capture(root),
@@ -396,11 +440,11 @@ internal static class NativeFsmCheckpoint
                 foreach (var action in actions)
                 {
                     var fields = new JObject();
-                    foreach (var field in RuntimeFields(action.GetType()))
+                    foreach (var (field, key) in Schema(action.GetType()).Fields)
                     {
                         var raw = field.GetValue(action);
                         if (raw is NamedVariable variable) raw = variable.RawValue;
-                        if (Encode(raw) is { } value) fields[field.DeclaringType!.FullName + "/" + field.Name] = value;
+                        if (Encode(raw) is { } value) fields[key] = value;
                     }
                     runtime.Add(new JObject { ["type"] = action.GetType().FullName, ["fields"] = fields });
                 }
@@ -419,6 +463,7 @@ internal static class NativeFsmCheckpoint
                     ["actions"] = runtime, ["variables"] = vars,
                     ["realClock"] = Time.realtimeSinceStartup, ["fixedCycle"] = CustomPlayerLoop.FixedUpdateCycle });
             }
+            probe?.MeasureFirst(root.name, output);
             return output;
         }
         finally { encodedObjects = previousEncoding; }
@@ -489,9 +534,9 @@ internal static class NativeFsmCheckpoint
                     var action = actions[i]; var record = records[i];
                     if (record.Value<string>("type") != action.GetType().FullName) throw new InvalidOperationException("Native action schema mismatch.");
                     var fields = (JObject)record["fields"]!;
-                    foreach (var field in RuntimeFields(action.GetType()))
+                    foreach (var (field, key) in Schema(action.GetType()).Fields)
                     {
-                        if (!fields.TryGetValue(field.DeclaringType!.FullName + "/" + field.Name, out var token)) continue;
+                        if (!fields.TryGetValue(key, out var token)) continue;
                         if (typeof(NamedVariable).IsAssignableFrom(field.FieldType))
                         {
                             if (PrepareVariableField(action, field, token, objects) is { } restore) changes.Add(restore);

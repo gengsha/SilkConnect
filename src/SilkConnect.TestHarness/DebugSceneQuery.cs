@@ -15,6 +15,9 @@ namespace SilkConnect;
 
 internal static class DebugSceneQuery
 {
+    private static readonly AccessTools.FieldRef<CollectableItemPickup, double> PickupReadyTime =
+        AccessTools.FieldRefAccess<CollectableItemPickup, double>("canPickupTime");
+
     private static JToken ReadCameraRumbles()
     {
         var camera = GlobalSettings.Camera.MainCameraShakeManager;
@@ -405,7 +408,8 @@ internal static class DebugSceneQuery
             obj["pickup"] = new JObject
             {
                 ["item"] = pickup.Item?.name,
-                ["enabled"] = pickup.isActiveAndEnabled
+                ["enabled"] = pickup.isActiveAndEnabled,
+                ["ready"] = pickup.isActiveAndEnabled && Time.timeAsDouble >= PickupReadyTime(pickup)
             };
         }
 
@@ -453,7 +457,11 @@ internal static class DebugSceneQuery
             var pickup = go.GetComponent<CollectableItemPickup>()
                 ?? throw new InvalidOperationException($"No CollectableItemPickup on '{path}'.");
             AccessTools.Method(typeof(CollectableItemPickup), "DoPickupInstant").Invoke(pickup, Array.Empty<object>());
-            return new JObject { ["path"] = path, ["action"] = action, ["item"] = pickup.Item?.name };
+            return new JObject
+            {
+                ["path"] = path, ["action"] = action, ["item"] = pickup.Item?.name,
+                ["toolUnlocked"] = pickup.Item is ToolItem tool ? tool.IsUnlocked : (bool?)null
+            };
         }
 
         string? fsmName = args.Value<string>("fsmName");

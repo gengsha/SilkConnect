@@ -18,6 +18,17 @@ internal static class CombatCatalog
     internal const ulong Collector = 3;
     internal const ulong Gloomfly = 1UL << 63;
 
+    // 10c:e0012–e0015. These are scene-world actors with stable authored paths.
+    internal const string BlueAngelScene = "Bay_Cave_10";
+    internal static bool IsBlueAngelHeatseeker(string scene, string prefab) => scene == BlueAngelScene &&
+        prefab is "BlueAngel Heatseeker" or "BlueAngel Heatseeker Storm Variant";
+    internal const string BlueAngelRoot = "Boss Scene[0]";
+    internal const string BlueAngelPath = BlueAngelRoot + "/Blue Angel[0]";
+    internal const string BlueAngelBubblePath = BlueAngelRoot + "/Blue Angel Bubble[0]";
+    internal const string BlueAngelWater = BlueAngelRoot + "/Surface Water Region Control[0]";
+    internal const string BlueAngelPlatforms = BlueAngelRoot + "/Drop Plat Control[0]";
+    internal const string BlueAngelDefeated = "defeatedBlueAngel";
+
     internal static ulong Entity(string scene) => scene switch
     {
         CrawlerScene => Crawler,

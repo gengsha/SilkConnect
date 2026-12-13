@@ -17,6 +17,11 @@ internal sealed class RoomEventTrace
     private static volatile RoomEventTrace? active;
     private readonly object gate = new();
     private readonly EventRow[] rows = new EventRow[Capacity];
+    // Motion samples can roll the main ring many times during one fight. Retain
+    // the costliest deliveries separately, without retaining packets or payloads.
+    private static readonly long SlowApplyTicks = Math.Max(1, Stopwatch.Frequency / 1000);
+    private readonly EventRow[] slowApplies = new EventRow[64];
+    private int slowApplyCount;
     private readonly List<FrameRow> frames = new();
     private readonly int mainThread = Environment.CurrentManagedThreadId;
     private readonly long origin = Stopwatch.GetTimestamp();
@@ -70,6 +75,19 @@ internal sealed class RoomEventTrace
             if (stopped) return;
             rows[count % Capacity] = row;
             count++;
+            if (row.Elapsed < SlowApplyTicks || row.Stage != "client.apply") return;
+            int index = slowApplyCount++;
+            if (index >= slowApplies.Length)
+            {
+                index = slowApplies.Length - 1;
+                if (row.Elapsed <= slowApplies[index].Elapsed) return;
+            }
+            while (index > 0 && row.Elapsed > slowApplies[index - 1].Elapsed)
+            {
+                slowApplies[index] = slowApplies[index - 1];
+                index--;
+            }
+            slowApplies[index] = row;
         }
     }
 
@@ -138,6 +156,8 @@ internal sealed class RoomEventTrace
     {
         internal RoomMessage? Channel;
         internal CombatKind? Combat;
+        internal WorldAuxKind? Auxiliary;
+        internal byte AuxOutcome;
         internal int Visit, Player, Subtype, NativeBytes, PresentationBytes;
         internal ulong Epoch, Attempt, Entity, Connection;
         internal uint Revision, Lifecycle, Sequence;
@@ -164,6 +184,19 @@ internal sealed class RoomEventTrace
                     Sequence = combat.AttackSequence;
                     NativeBytes = combat.NativeBytes;
                     PresentationBytes = combat.PresentationBytes;
+                    break;
+                case WorldAuxPacket auxiliary:
+                    Channel ??= RoomMessage.WorldAuxiliary;
+                    Auxiliary = auxiliary.Kind;
+                    AuxOutcome = auxiliary.Outcome;
+                    Visit = auxiliary.Visit;
+                    Epoch = auxiliary.Epoch;
+                    Encounter = auxiliary.Scope;
+                    Attempt = auxiliary.Attempt;
+                    Entity = auxiliary.Source;
+                    Lifecycle = auxiliary.SourceLife;
+                    Sequence = auxiliary.Sequence;
+                    PresentationBytes = auxiliary.VisualBytes;
                     break;
                 case RoomPacket member:
                     Channel ??= member.Connection == 0 ? RoomMessage.Visit : RoomMessage.Member;
@@ -218,8 +251,25 @@ internal sealed class RoomEventTrace
                 row.Peer, p.Player, p.Connection, p.Visit, p.Encounter, p.Epoch, p.Attempt,
                 p.Entity, p.Lifecycle, p.Revision, p.Sequence, p.Subtype, p.NativeBytes, p.PresentationBytes));
         }
+        var slow = new JArray();
+        for (int i = 0; i < Math.Min(slowApplyCount, slowApplies.Length); i++)
+        {
+            var row = slowApplies[i];
+            var p = row.Packet;
+            slow.Add(new JObject
+            {
+                ["unityFrame"] = row.Frame, ["startTicks"] = row.Started, ["elapsedTicks"] = row.Elapsed,
+                ["queueWaitTicks"] = row.Wait, ["depth"] = row.Depth, ["localGeneration"] = row.Generation,
+                ["channel"] = p.Channel?.ToString() ?? "", ["combatKind"] = p.Combat?.ToString() ?? "",
+                ["auxKind"] = p.Auxiliary?.ToString() ?? "", ["auxOutcome"] = p.AuxOutcome, ["subtype"] = p.Subtype,
+                ["visit"] = p.Visit, ["encounter"] = p.Encounter, ["epoch"] = p.Epoch, ["attempt"] = p.Attempt,
+                ["entity"] = p.Entity, ["lifecycle"] = p.Lifecycle, ["revision"] = p.Revision, ["sequence"] = p.Sequence,
+                ["nativeBytes"] = p.NativeBytes, ["presentationBytes"] = p.PresentationBytes
+            });
+        }
         return new JObject
         {
+            ["slowApplyThresholdTicks"] = SlowApplyTicks, ["slowApplyCount"] = slowApplyCount, ["slowClientApplies"] = slow,
             ["version"] = 1, ["ticksPerSecond"] = Stopwatch.Frequency, ["originTicks"] = origin,
             ["originUtc"] = utc.ToString("O"), ["overwrittenEvents"] = first,
             ["frameColumns"] = new JArray("ticks", "unityFrame", "gcGen0", "gcGen1", "gcGen2"),

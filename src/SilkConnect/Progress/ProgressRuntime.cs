@@ -20,6 +20,7 @@ internal sealed class ProgressRuntime
         internal readonly int Slot;
         internal readonly HashSet<ProgressId> Committed = new();
         internal readonly HashSet<ProgressId> CommittedNativeAbilities = new();
+        internal readonly ProgressOfferRetry Offers = new();
         internal readonly List<ProgressId> CandidateBuffer = new(ProgressCatalog.AllIds().Length);
         internal readonly HashSet<ProgressId> CandidateSet = new();
         internal readonly List<ProgressId> NativeAbilityBuffer = new(ProgressCatalog.GatedAbilities.Length);
@@ -35,6 +36,11 @@ internal sealed class ProgressRuntime
 
         internal LoadedSave(SceneData data, int slot) => (Data, Slot) = (data, slot);
     }
+
+    private const string DeepPearlScene = Combat.CombatCatalog.BlueAngelScene;
+    private const string DeepPearlItem = "Deep Pearl";
+    private const string DeepPearlMarker = "Pickup Return";
+    private const string DeepPearlReturnPath = "Boss Scene[0]/Pickup Return[0]";
 
     private readonly struct PickupMatch
     {
@@ -106,7 +112,7 @@ internal sealed class ProgressRuntime
     }
 
     private static bool BeforeNativePickup(CollectableItemPickup __instance, ref bool __result,
-        out (PickupMatch? Match, int Amount) __state)
+        out (PickupMatch? Match, int Amount, bool DeepPearl) __state)
     {
         __state = default;
         if (PlayerData.instance is { } player)
@@ -122,6 +128,16 @@ internal sealed class ProgressRuntime
                 return false;
             }
         }
+        if (SceneData.instance is { } pearlData && IsDeepPearlPickup(__instance) && __instance.Item is ToolItem pearl)
+        {
+            __state.DeepPearl = true;
+            if (pearl.IsUnlocked || pearlData.PersistentBools.GetValueOrDefault(DeepPearlScene, DeepPearlMarker))
+            {
+                __result = true;
+                return false;
+            }
+            return true;
+        }
         if (SceneData.instance is not { } data || !TryMatchPickup(__instance, out var match) ||
             __instance.Item is not CollectableItem item) return true;
         var marker = match.Marker;
@@ -133,15 +149,21 @@ internal sealed class ProgressRuntime
             __result = true; // The native caller still closes its interaction.
             return false;
         }
-        __state = (match, item.CollectedAmount);
+        __state = (match, item.CollectedAmount, false);
         return true;
     }
 
     private static void AfterNativePickup(CollectableItemPickup __instance, bool __result,
-        (PickupMatch? Match, int Amount) __state)
+        (PickupMatch? Match, int Amount, bool DeepPearl) __state)
     {
-        if (!__result || __state.Match is not { } match || __instance.Item is not CollectableItem item ||
-            item.CollectedAmount != __state.Amount + 1 || SceneData.instance is not { } data) return;
+        if (!__result || SceneData.instance is not { } data) return;
+        if (__state.DeepPearl)
+        {
+            if (__instance.Item is ToolItem { IsUnlocked: true }) RecordDeepPearlReceipt(data);
+            return;
+        }
+        if (__state.Match is not { } match || __instance.Item is not CollectableItem item ||
+            item.CollectedAmount != __state.Amount + 1) return;
         var marker = match.Marker;
         marker.SetValueOverride(true);
         data.PersistentBools.SetValue(new PersistentItemData<bool>
@@ -156,6 +178,39 @@ internal sealed class ProgressRuntime
             {
                 SceneName = ProgressCatalog.ReceiptScene, ID = match.ReceiptKey, Value = true
             });
+        }
+    }
+
+    private static bool IsDeepPearlPickup(CollectableItemPickup pickup)
+    {
+        if (pickup.gameObject.scene.name != DeepPearlScene || pickup.Item is not ToolItem tool || tool.name != DeepPearlItem)
+            return false;
+        // CollectableItemPickup.Awake removes the marker for native unique items.
+        if (TransformPath.PathOf(pickup.transform) == DeepPearlReturnPath) return true;
+        if (pickup.name != "Pickup") return false;
+        if (Persistent.GetValue(pickup) is PersistentBoolItem marker && marker != null && marker.GetId() == "Pickup") return true;
+        if (pickup.transform.parent is not { name: "Bubble" } bubble) return false;
+        // Death:Blow detaches the reward Bubble to the Bay_Cave_10 scene root.
+        return bubble.parent == null || bubble.parent.name is "Corpse Blue Angel" or "Corpse Blue Angel(Clone)";
+    }
+
+    private static void RecordDeepPearlReceipt(SceneData data)
+    {
+        if (data.PersistentBools.GetValueOrDefault(DeepPearlScene, DeepPearlMarker)) return;
+        data.PersistentBools.SetValue(new PersistentItemData<bool>
+        {
+            SceneName = DeepPearlScene, ID = DeepPearlMarker, Value = true
+        });
+    }
+
+    private static void RefreshDeepPearlReturn()
+    {
+        if (SceneManager.GetActiveScene().name == DeepPearlScene &&
+            Combat.CombatSceneObjects.Find(DeepPearlReturnPath) is { } source &&
+            source.GetComponent<CollectableItemPickup>() is { } pickup && IsDeepPearlPickup(pickup))
+        {
+            if (Persistent.GetValue(pickup) is PersistentBoolItem marker && marker != null) marker.SetValueOverride(true);
+            if (pickup.isActiveAndEnabled) UpdatePickup.Invoke(pickup, new object[] { true });
         }
     }
 
@@ -195,6 +250,7 @@ internal sealed class ProgressRuntime
         ready = false;
         interruptKeyCommitFor = null;
         shared.Clear();
+        loaded?.Offers.Clear();
         tracedReceipts.Clear();
         pendingProgress.Clear();
         retryProgressAt.Clear();
@@ -229,6 +285,7 @@ internal sealed class ProgressRuntime
         }
         else if (shared.Merge(packet.Id))
         {
+            loaded?.Offers.Acknowledge(packet.Id);
             if (PerformanceTrace.Enabled) tracedReceipts[packet.Id] = System.Diagnostics.Stopwatch.GetTimestamp();
             pendingProgress.Enqueue(packet.Id);
             log($"[progress] received id={packet.Id}");
@@ -261,15 +318,13 @@ internal sealed class ProgressRuntime
 
         try
         {
+            float now = Time.unscaledTime;
             foreach (var movement in ProgressCatalog.MovementAbilities)
                 if (MovementProgress.TryRecordNativeClaim(movement, player, save.Data, out bool receiptChanged) && receiptChanged)
                 {
                     log($"[progress] nativeMovement.receipt slot={slot} id={movement.Id}");
-                    if (!save.Committed.Contains(movement.Id) && !shared.Contains(movement.Id))
-                    {
-                        room.OfferProgress(movement.Id);
-                        log($"[progress] offered nativeMovement slot={slot} id={movement.Id}");
-                    }
+                    if (!save.Committed.Contains(movement.Id) && save.Offers.IsDue(shared, movement.Id, now))
+                        OfferClaim(save, movement.Id, now, nativeMovement: true);
                 }
 
             if (!save.Saving && CanSave(manager) && StoryGateGuard.CanSaveProgress(manager, player, scene))
@@ -289,18 +344,16 @@ internal sealed class ProgressRuntime
                 MovementProgress.ReconcileNativeArrival(scene, player, save.Data, log);
             }
 
-            if (Time.unscaledTime >= nextOffer)
+            if (now >= nextOffer)
             {
-                nextOffer = Time.unscaledTime + 1;
+                nextOffer = now + 1;
                 foreach (var id in save.Committed)
-                    if (!shared.Contains(id) && CanOfferClaim(id, player, save)) room.OfferProgress(id);
+                    if (save.Offers.IsDue(shared, id, now) && CanOfferClaim(id, player, save))
+                        OfferClaim(save, id, now);
                 foreach (var movement in ProgressCatalog.MovementAbilities)
-                    if (!save.Committed.Contains(movement.Id) && !shared.Contains(movement.Id) &&
+                    if (!save.Committed.Contains(movement.Id) && save.Offers.IsDue(shared, movement.Id, now) &&
                         MovementProgress.HasNativeClaimReceipt(movement, player, save.Data))
-                    {
-                        room.OfferProgress(movement.Id);
-                        log($"[progress] offered nativeMovement slot={slot} id={movement.Id}");
-                    }
+                        OfferClaim(save, movement.Id, now, nativeMovement: true);
             }
 
             StoryGateGuard.ObserveSave(slot, scene, player, data);
@@ -364,7 +417,15 @@ internal sealed class ProgressRuntime
             {
                 foreach (var id in ProgressCatalog.AllIds())
                     if (!save.Committed.Contains(id) && HasClaim(id, player, data) && candidateSet.Add(id))
+                    {
+                        if (id == ProgressId.ToolDeepPearl)
+                        {
+                            // Also canonicalize older native saves with the unique tool unlocked.
+                            RecordDeepPearlReceipt(data);
+                            RefreshDeepPearlReturn();
+                        }
                         candidateBuffer.Add(id);
+                    }
             }
             foreach (var id in nativeAbilities)
                 if (candidateSet.Add(id)) candidateBuffer.Add(id);
@@ -497,7 +558,15 @@ internal sealed class ProgressRuntime
             return HasClaim(id, player, data);
         }
 
-        if (HasClaim(id, player, data)) return true;
+        if (HasClaim(id, player, data))
+        {
+            if (id == ProgressId.ToolDeepPearl)
+            {
+                RecordDeepPearlReceipt(data);
+                RefreshDeepPearlReturn();
+            }
+            return true;
+        }
 
         if (GatedAbilityById.TryGetValue(id, out var gatedAbility))
         {
@@ -554,8 +623,15 @@ internal sealed class ProgressRuntime
 
         if (ToolById.TryGetValue(id, out var tool))
         {
+            if (id == ProgressId.ToolDeepPearl && scene == DeepPearlScene && Combat.BossOutcomeSync.BlueAngelLocalRewardPending)
+                return false;
             if (tool.ReplacedBy != ProgressId.None && shared.Contains(tool.ReplacedBy)) return false;
             if (!SharedItemProgress.TryGrantTool(tool, manager, player, out var popup)) return false;
+            if (id == ProgressId.ToolDeepPearl)
+            {
+                RecordDeepPearlReceipt(data);
+                RefreshDeepPearlReturn();
+            }
             save.PendingPopups[id] = popup;
             return true;
         }
@@ -681,6 +757,7 @@ internal sealed class ProgressRuntime
         {
             loaded = new LoadedSave(data, slot);
             boundVisit = 0;
+            nextOffer = 0;
             nextProgressApply = 0;
             nextCommitScan = 0;
             refreshSceneBindings = true;
@@ -796,6 +873,13 @@ internal sealed class ProgressRuntime
     private static bool CanSave(GameManager manager) => manager.profileID > 0 && CheatManager.AllowSaving &&
         !DemoHelper.IsDemoMode && !manager.gameConfig.disableSaveGame && Platform.Current != null &&
         Platform.Current.IsSaveStoreMounted && SaveTask.GetValue(null) == null;
+
+    private void OfferClaim(LoadedSave save, ProgressId id, float now, bool nativeMovement = false)
+    {
+        save.Offers.Offered(id, now);
+        room.OfferProgress(id);
+        if (nativeMovement) log($"[progress] offered nativeMovement slot={save.Slot} id={id}");
+    }
 
     private static bool CanOfferClaim(ProgressId id, PlayerData player, LoadedSave save)
     {

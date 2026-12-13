@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SilkConnect;
 
@@ -57,19 +58,44 @@ internal static class TransformPath
     // Transform.Find: duplicate sibling names are part of the wire identity.
     internal static Transform? Find(Transform root, string path)
     {
-        var parts = path.Split('/');
-        if (parts.Length == 0 || PathOf(root) != parts[0]) return null;
-        var current = root;
-        for (int i = 1; i < parts.Length; i++)
+        var cursor = new IndexedPath(path.AsSpan());
+        if (!cursor.Read() || !cursor.SameName(root.name) || !cursor.Segment.SequenceEqual(PathOf(root).AsSpan())) return null;
+        return FindChildren(root, cursor);
+    }
+
+    // Synchronous Unity main-thread reads only. Never retain roots across a reparent.
+    private static readonly List<GameObject> lookupRoots = new();
+    internal static Transform? FindInScene(Scene scene, ReadOnlySpan<char> path) => FindInScene(scene, path, out _);
+    internal static Transform? FindInScene(Scene scene, ReadOnlySpan<char> path, out bool foundRoot)
+    {
+        foundRoot = false;
+        var cursor = new IndexedPath(path);
+        if (!cursor.Read()) return null;
+        try
         {
-            string part = parts[i]; int bracket = part.LastIndexOf('[');
-            if (bracket < 0 || !part.EndsWith("]", System.StringComparison.Ordinal) ||
-                !int.TryParse(part.Substring(bracket + 1, part.Length - bracket - 2), out int occurrence) || occurrence < 0) return null;
-            string name = part.Substring(0, bracket); Transform? next = null;
-            for (int child = 0; child < current.childCount; child++)
+            scene.GetRootGameObjects(lookupRoots);
+            foreach (var root in lookupRoots)
+            {
+                if (root == null || !cursor.MatchNext(root.name)) continue;
+                foundRoot = true;
+                return FindChildren(root.transform, cursor);
+            }
+            return null;
+        }
+        finally { lookupRoots.Clear(); }
+    }
+
+    private static Transform? FindChildren(Transform current, IndexedPath cursor)
+    {
+        while (cursor.HasNext)
+        {
+            if (!cursor.Read()) return null;
+            Transform? next = null;
+            int count = current.childCount;
+            for (int child = 0; child < count; child++)
             {
                 var candidate = current.GetChild(child);
-                if (candidate.name == name && occurrence-- == 0) { next = candidate; break; }
+                if (cursor.MatchNext(candidate.name)) { next = candidate; break; }
             }
             if (next == null) return null;
             current = next;
@@ -83,21 +109,23 @@ internal static class TransformPath
         for (Transform? node = transform; node != null; node = node.parent)
         {
             int occurrence = 0;
+            string name = node.name;
             var parent = node.parent;
             if (parent != null)
             {
-                for (int index = 0; index < node.GetSiblingIndex(); index++)
-                    if (parent.GetChild(index).name == node.name) occurrence++;
+                int sibling = node.GetSiblingIndex();
+                for (int index = 0; index < sibling; index++)
+                    if (parent.GetChild(index).name == name) occurrence++;
             }
             else if (node.gameObject.scene.IsValid())
             {
                 foreach (var root in node.gameObject.scene.GetRootGameObjects())
                 {
                     if (root == node.gameObject) break;
-                    if (root.name == node.name) occurrence++;
+                    if (root.name == name) occurrence++;
                 }
             }
-            frames.Push($"{node.name}[{occurrence}]");
+            frames.Push($"{name}[{occurrence}]");
         }
         return string.Join("/", frames);
     }

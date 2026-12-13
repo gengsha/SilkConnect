@@ -37,6 +37,7 @@ internal sealed class DebugMotionTrace
     private float nextScan;
     private readonly float started = Time.unscaledTime;
     private readonly double deadline;
+    private readonly int gcBudgetMiB;
     private bool stopped;
     private readonly string contains, path;
     private readonly bool framesOnly;
@@ -48,6 +49,7 @@ internal sealed class DebugMotionTrace
     internal DebugMotionTrace(JObject options)
     {
         bool captureCounters = options.Value<bool>("frameCounters");
+        gcBudgetMiB = options.Value<int?>("gcBudgetMiB") ?? 0;
         path = options.Value<string>("path") ?? "";
         deadline = Time.realtimeSinceStartupAsDouble + Mathf.Clamp(options.Value<float?>("seconds") ?? 6f, 1, captureCounters ? 120 : path.Length != 0 ? 30 : 10);
         contains = options.Value<string>("contains") ?? "";
@@ -56,6 +58,21 @@ internal sealed class DebugMotionTrace
         {
             frameTimes.Capacity = framePhases.Capacity = DebugFrameCounters.Capacity;
             frameCounters = new DebugFrameCounters();
+        }
+        if (gcBudgetMiB != 0)
+        {
+            try
+            {
+                if (!captureCounters || options.Value<double?>("seconds") != 120)
+                    throw new InvalidOperationException("GC comparison requires 120 seconds of frame counters.");
+                DeferredNativeGc.BeginBlueAngelSample(gcBudgetMiB, deadline);
+            }
+            catch
+            {
+                timingWindow.Stop("invalid-gc-sample");
+                frameCounters?.Dispose();
+                throw;
+            }
         }
     }
     internal void Tick()
@@ -102,6 +119,7 @@ internal sealed class DebugMotionTrace
     {
         if (stopped) return;
         stopped = true;
+        if (gcBudgetMiB != 0) DeferredNativeGc.EndBlueAngelSample();
         timingWindow.Stop(reason);
         frameCounters?.Dispose();
     }
@@ -129,8 +147,15 @@ internal sealed class DebugMotionTrace
             report["targetFrameRate"] = Application.targetFrameRate;
             if (frameCounters != null) report["frameCounters"] = frameCounters.Report();
         }
+        var receipt = new JObject { ["path"] = path, ["rows"] = rows.Count, ["entities"] = entities.Count };
+        if (gcBudgetMiB != 0)
+        {
+            report["gcBudgetMiB"] = receipt["gcBudgetMiB"] = gcBudgetMiB;
+            receipt["sampleSeconds"] = frameTimes.Count < 2 ? 0 : frameTimes[^1] - frameTimes[0];
+            receipt["endedBy"] = report["windowTiming"]?["window"]?["endedBy"];
+        }
         File.WriteAllText(path, report.ToString(Formatting.None));
-        return new JObject { ["path"] = path, ["rows"] = rows.Count, ["entities"] = entities.Count };
+        return receipt;
     }
 }
 #endif

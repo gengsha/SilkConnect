@@ -20,6 +20,10 @@ internal sealed class WorldAuxPacket : IPacketData
     private byte[] visual = Array.Empty<byte>();
     internal string Visual { get => PresentationCodec.Expand(visual); set => visual = PresentationCodec.Compress(value); }
     internal bool HasVisual => visual.Length != 0;
+    internal bool SameVisual(WorldAuxPacket other) => visual.AsSpan().SequenceEqual(other.visual);
+    internal int VisualBytes => visual.Length;
+    internal void ClearVisual() => visual = Array.Empty<byte>();
+    internal bool IsDrop => Item.Length != 0 || Persistence.Length != 0;
     internal WorldAuxPacket Copy() => (WorldAuxPacket)MemberwiseClone();
     internal bool Valid => Enum.IsDefined(typeof(WorldAuxKind), Kind) && Guid.TryParseExact(Id, "N", out _) &&
         Session.Length == 32 && Visit > 0 && Epoch != 0 && (Scope == 0 || Attempt != 0) && Sequence != 0 &&

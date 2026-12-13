@@ -95,6 +95,8 @@ internal static class BossOutcomeRules
     {
         [("Bone_05", BellBeastPath)] = new(releaseGates: false, playOpeningEffects: true),
         [("Greymoor_08", MoorwingPath)] = new(releaseGates: false),
+        [(CombatCatalog.BlueAngelScene, CombatCatalog.BlueAngelPath)] = new(CombatCatalog.BlueAngelBubblePath,
+            useNativePose: true, releaseGates: false, playOpeningEffects: true),
         [("Shellwood_18", SplinterQueenPath)] = new(useNativePose: true, playOpeningEffects: true),
         // The encounter separately owns the timed death and gate release.
         [("Coral_27", CoralDrillerPath)] = new(useNativePose: true, hideActor: false, releaseGates: false),

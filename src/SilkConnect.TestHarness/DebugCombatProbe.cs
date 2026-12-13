@@ -280,6 +280,41 @@ internal sealed class DebugCombatProbe : IDisposable
         Physics2D.SyncTransforms();
     }
 
+    internal static JObject ApproachBlueAngel(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Bay_Cave_10" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "right1" || !hero.CanInput() ||
+            PlayerData.instance.GetBool("defeatedBlueAngel"))
+            throw new InvalidOperationException("Blue Angel placement requires an isolated Bay_Cave_10 test from right1 before defeat.");
+
+        var bossScene = scene.GetRootGameObjects().Single(root => root.name == "Boss Scene").transform;
+        var intro = bossScene.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Intro Sequence");
+        var range = bossScene.Find("Refight Range").GetComponent<BoxCollider2D>();
+        var from = hero.transform.position;
+        float east = range.bounds.max.x;
+        float x = east + 4f;
+        if (intro.ActiveStateName != "Encountered" || !range.isActiveAndEnabled || !range.isTrigger || from.x <= x)
+            throw new InvalidOperationException("Blue Angel's native refight range must be active with the hero approaching from the east.");
+
+        // Keep the ray in the lower approach passage under the right1 entry shaft.
+        var floor = Physics2D.Raycast(new Vector2(x, 16f), Vector2.down, 7f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || floor.distance < 1f)
+            throw new InvalidOperationException("Blue Angel's lower approach floor was not found outside Refight Range.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        return new JObject
+        {
+            ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
+            ["floor"] = PathOf(floor.collider.transform), ["floorY"] = floor.point.y, ["fightRangeEastX"] = east
+        };
+    }
+
     internal static JObject ApproachFourthChorus(HeroController hero, string stage)
     {
         var scene = SceneManager.GetActiveScene();
@@ -683,6 +718,17 @@ internal sealed class DebugCombatProbe : IDisposable
 #else
         throw new InvalidOperationException("The spine probe requires the room build.");
 #endif
+    }
+
+    internal const string BlueAngelPath = "Boss Scene[0]/Blue Angel[0]";
+
+    internal static bool TryBlueAngelAttack(HeroController hero)
+    {
+        var enemy = FindEnemy(BlueAngelPath, includeInactive: false);
+        if (!hero.CanAttack() || enemy == null || enemy.isDead || enemy.IsInvincible ||
+            enemy.GetComponent<Renderer>() is { enabled: false } || FindPrimaryHurtbox(enemy) == null) return false;
+        Attack(hero, enemy);
+        return true;
     }
 
     internal static void Attack(HeroController hero, string path)

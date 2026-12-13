@@ -243,6 +243,7 @@ internal enum ProgressId : ushort
     ToolThiefCharm = 372,
     ToolWallcling = 373,
     ToolWeightedAnklet = 374,
+    ToolDeepPearl = 375,
 
     // Remaining 14 non-Shakra world maps (completing 28/28 Has*Map)
     MapUnderworks = 400,
@@ -769,6 +770,7 @@ internal static class ProgressCatalog
         new(ProgressId.ToolCurveClaws, "Curve Claws"),
         new(ProgressId.ToolCurveClawsUpgraded, "Curve Claws Upgraded"),
         new(ProgressId.ToolDustpilo, "Dustpilo"),
+        new(ProgressId.ToolDeepPearl, "Deep Pearl"),
         new(ProgressId.ToolFleaBrew, "Flea Brew"),
         new(ProgressId.ToolFlintstone, "Flintstone"),
         new(ProgressId.ToolHarpoon, "Harpoon"),

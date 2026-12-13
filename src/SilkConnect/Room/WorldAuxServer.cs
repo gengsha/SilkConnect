@@ -10,9 +10,7 @@ internal sealed partial class RoomServer
 {
     // Room-lifetime committed facts survive the last visitor and authority handoff.
     // Visuals are disposable; grant/continuation facts never evict to make room.
-    private readonly Dictionary<string, WorldAuxPacket> auxiliary = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, HashSet<(string Session, int Slot)>> auxiliaryAudience = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, HashSet<(string Session, int Slot)>> auxiliaryReceipts = new(StringComparer.Ordinal);
+    private readonly WorldAuxLedger auxiliary = new();
     private readonly Dictionary<string, WorldAuxPacket> outcomes = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Scene, byte Subtype), WorldAuxPacket> sceneCues = new();
     private readonly Dictionary<string, WorldAuxPacket> journalAwards = new(StringComparer.Ordinal);
@@ -38,12 +36,7 @@ internal sealed partial class RoomServer
             var identity = (entry.Session, entry.ProgressSlot);
             if (packet.Kind is WorldAuxKind.Receipt)
             {
-                if (auxiliary.TryGetValue(packet.Id, out var fact) && fact.Kind == WorldAuxKind.Grant &&
-                    auxiliaryAudience.TryGetValue(packet.Id, out var audience) && audience.Contains(identity))
-                {
-                    if (!auxiliaryReceipts.TryGetValue(packet.Id, out var receipts)) auxiliaryReceipts.Add(packet.Id, receipts = new());
-                    receipts.Add(identity);
-                }
+                auxiliary.Acknowledge(packet.Id, identity);
                 return;
             }
             if (!IsSsmpScene(id, entry.Visit.Scene)) return;
@@ -51,21 +44,21 @@ internal sealed partial class RoomServer
             if (ledger == null || packet.Epoch != ledger.Epoch || !ledger.Ready) return;
             if (packet.Kind == WorldAuxKind.Claim)
             {
-                if (!auxiliary.TryGetValue(packet.Id, out var drop) || drop.Kind == WorldAuxKind.Retire ||
-                    drop.Item.Length == 0 && drop.Persistence.Length == 0 || drop.Scene != entry.Visit.Scene || drop.Scope != packet.Scope || drop.Attempt != packet.Attempt ||
+                if (!auxiliary.TryGetDrop(packet.Id, out var drop) || drop.Scene != entry.Visit.Scene || drop.Scope != packet.Scope || drop.Attempt != packet.Attempt ||
                     drop.Source != packet.Source || drop.SourceLife != packet.SourceLife) return;
                 if (drop.Kind == WorldAuxKind.Grant) { ReplayAuxiliary(id, entry); return; }
                 // The claimant's measured scene position, not a supplied item amount,
                 // authorizes collection. Native delayed motion permits a small radius.
                 if (!entry.HasPosition || entry.LatestPresence is not { HasPosition: true, Dead: false } presence ||
                     Math.Abs(presence.X - drop.X) > 5 || Math.Abs(presence.Y - drop.Y) > 5) return;
-                var grant = drop.Copy(); grant.Kind = WorldAuxKind.Grant; grant.Sequence++;
-                auxiliary[grant.Id] = grant;
                 var audience = new HashSet<(string, int)>();
                 foreach (var recipient in entries)
                     if (recipient.Value.Visit.Scene == entry.Visit.Scene && recipient.Value.ProgressSlot > 0)
-                    { audience.Add((recipient.Value.Session, recipient.Value.ProgressSlot)); SendAuxiliary(recipient.Key, recipient.Value, grant); }
-                auxiliaryAudience[grant.Id] = audience;
+                        audience.Add((recipient.Value.Session, recipient.Value.ProgressSlot));
+                if (!auxiliary.TryGrant(drop, audience, out var grant)) return;
+                foreach (var recipient in entries)
+                    if (recipient.Value.Visit.Scene == entry.Visit.Scene && audience.Contains((recipient.Value.Session, recipient.Value.ProgressSlot)))
+                        SendAuxiliary(recipient.Key, recipient.Value, grant);
                 log($"[world-drop] committed id={grant.Id} source={grant.Source} item={grant.Item} recipients={audience.Count}");
                 return;
             }
@@ -149,18 +142,14 @@ internal sealed partial class RoomServer
                 log($"[world-outcome] committed id={committed.Id} source={committed.Source} outcome={definition.Id}");
                 return;
             }
-            if (packet.Kind is not (WorldAuxKind.Spawn or WorldAuxKind.Frame or WorldAuxKind.Retire)) return;
-            if (auxiliary.TryGetValue(packet.Id, out var prior))
+            long before = packet.IsDrop ? auxiliary.DropRefusals : auxiliary.VisualRefusals;
+            if (!auxiliary.TryPublish(packet, entry.Visit.Scene, source.Path, out var accepted))
             {
-                if (prior.Kind is WorldAuxKind.Grant or WorldAuxKind.Retire ||
-                    prior.Source != packet.Source || prior.SourceLife != packet.SourceLife || prior.Scope != packet.Scope ||
-                    prior.Attempt != packet.Attempt || prior.Prefab != packet.Prefab || prior.Item != packet.Item ||
-                    prior.PersistentDrop != packet.PersistentDrop || prior.Persistence != packet.Persistence || prior.SemiPersistent != packet.SemiPersistent ||
-                    packet.Epoch < prior.Epoch || packet.Epoch == prior.Epoch && packet.Sequence <= prior.Sequence) return;
+                long refused = packet.IsDrop ? auxiliary.DropRefusals : auxiliary.VisualRefusals;
+                if (refused != before && (refused & (refused - 1)) == 0)
+                    log($"[world-aux] capacity scene={entry.Visit.Scene} drop={packet.IsDrop} refused={refused} visuals={auxiliary.LiveVisuals} drops={auxiliary.LiveDrops} bytes={auxiliary.LiveVisualBytes} retired={auxiliary.RetiredCount} grants={auxiliary.GrantCount}");
+                return;
             }
-            else if (packet.Kind != WorldAuxKind.Spawn || auxiliary.Count >= WorldAuxOrder.Capacity) return;
-            var accepted = packet.Copy(); accepted.Scene = entry.Visit.Scene; accepted.SourcePath = source.Path;
-            auxiliary[accepted.Id] = accepted;
             foreach (var recipient in entries)
                 if (recipient.Value.Visit.Scene == entry.Visit.Scene) SendAuxiliary(recipient.Key, recipient.Value, accepted);
         }
@@ -174,24 +163,10 @@ internal sealed partial class RoomServer
     private void ReplayAuxiliary(ushort id, Entry entry)
     {
         var identity = (entry.Session, entry.ProgressSlot);
-        foreach (var fact in auxiliary.Values)
+        foreach (var fact in auxiliary.Replay(entry.Visit.Scene, identity))
         {
-            if (fact.Kind == WorldAuxKind.Grant)
-            {
-                if (!auxiliaryAudience.TryGetValue(fact.Id, out var audience)) continue;
-                if (!audience.Contains(identity) || auxiliaryReceipts.TryGetValue(fact.Id, out var receipts) && receipts.Contains(identity)) continue;
-                SendAuxiliary(id, entry, fact);
-            }
-            else if (fact.Scene == entry.Visit.Scene && fact.Kind != WorldAuxKind.Retire)
-            {
-                var packet = fact.Copy();
-                var ledger = AuxiliaryWorld(entry, packet);
-                if (ledger != null) packet.Epoch = ledger.Epoch;
-                // A late scene visitor has no earlier Spawn in its local cache.
-                // Replay the retained Frame as a full visual keyframe.
-                packet.Kind = WorldAuxKind.Spawn;
-                SendAuxiliary(id, entry, packet);
-            }
+            if (fact.Kind != WorldAuxKind.Grant && AuxiliaryWorld(entry, fact) is { } ledger) fact.Epoch = ledger.Epoch;
+            SendAuxiliary(id, entry, fact);
         }
         foreach (var fact in outcomes.Values)
         {
@@ -249,10 +224,7 @@ internal sealed partial class RoomServer
 
     private void ClearAuxiliaryScene(string scene)
     {
-        var remove = new List<string>();
-        foreach (var pair in auxiliary)
-            if (pair.Value.Scene == scene && pair.Value.Kind != WorldAuxKind.Grant) remove.Add(pair.Key);
-        foreach (var key in remove) auxiliary.Remove(key);
+        auxiliary.ClearScene(scene);
         var removeCues = new List<(string, byte)>();
         foreach (var key in sceneCues.Keys) if (key.Scene == scene) removeCues.Add(key);
         foreach (var key in removeCues) sceneCues.Remove(key);

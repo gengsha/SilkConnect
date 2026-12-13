@@ -1,6 +1,7 @@
 #if WITH_SSMP
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -95,15 +96,27 @@ internal static class CombatSceneObjects
     }
     internal static Transform? Find(string path)
     {
-        foreach (var root in Roots())
+        long started = CombatTiming.IsWindowOpen ? Stopwatch.GetTimestamp() : 0;
+        var active = SceneManager.GetActiveScene();
+        bool searched = false, foundRoot = false;
+        Transform? found = null;
+        foreach (var scene in ResolveScenes())
         {
-            if (root == null) continue;
-            string rootPath = PathOf(root.transform);
-            if (path != rootPath && !path.StartsWith(rootPath + "/", StringComparison.Ordinal)) continue;
-            int prefixLength = rootPath.Length - TransformPath.PathOf(root.transform).Length;
-            if (TransformPath.Find(root.transform, path.Substring(prefixLength)) is { } found) return found;
+            if (!scene.IsValid() || !scene.isLoaded) continue;
+            var local = IndexedPath.InScene(path, scene == active ? null : scene.name);
+            if (local.IsEmpty) continue;
+            // A prefixed path may also be a literal active root name. A failed
+            // active lookup alone does not establish that its loader scene exists.
+            if (scene != active || !path.StartsWith("$scene:", StringComparison.Ordinal)) searched = true;
+            found = TransformPath.FindInScene(scene, local, out bool matched);
+            foundRoot |= matched;
+            if (found != null) break;
         }
-        return null;
+        if (started != 0)
+            CombatTiming.RecordCosmeticItem(found != null ? "CombatSceneObjects.Find.Hit" :
+                foundRoot ? "CombatSceneObjects.Find.MissChild" : searched ? "CombatSceneObjects.Find.MissRoot" :
+                "CombatSceneObjects.Find.MissScene", Stopwatch.GetTimestamp() - started);
+        return found;
     }
 
     internal static string PathOf(Transform target) => target.gameObject.scene == SceneManager.GetActiveScene() ?

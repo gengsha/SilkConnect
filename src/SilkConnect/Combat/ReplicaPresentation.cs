@@ -4,12 +4,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Text;
 using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -27,6 +24,8 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private static readonly HashSet<Animator> controlledUnity = new();
     private static readonly FieldInfo completedEvent = AccessTools.Field(typeof(tk2dSpriteAnimator), "AnimationCompletedEvent");
     private static readonly FieldInfo triggeredEvent = AccessTools.Field(typeof(tk2dSpriteAnimator), "AnimationEventTriggeredEvent");
+    private static readonly Type? NestedFadeType = AccessTools.TypeByName("TeamCherry.NestedFadeGroup.NestedFadeGroupBase");
+    private static readonly PropertyInfo? NestedFadeAlpha = NestedFadeType?.GetProperty("AlphaSelf");
     private static bool applying;
     internal static bool IsApplying => applying;
     private sealed class Playback { internal uint Serial; }
@@ -51,8 +50,27 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         internal Collider2D[] ContactColliders = Array.Empty<Collider2D>();
         internal Collider2D[] Colliders = Array.Empty<Collider2D>();
         internal Rigidbody2D? ContactBody;
-        internal bool ActivationOnly, LocalWarning;
+        internal Component? AuthoredFade;
+        internal string? BoundPath;
+        internal bool Present, Retained, ActivationOnly, LocalWarning;
         internal bool Visible => Renderers.Length + Sprites.Length + Animations.Length + Unity.Length + Particles.Length + ContactDamage.Length != 0;
+
+        internal void Refresh(List<Component> components)
+        {
+            Present = true;
+            Retained = false;
+            BoundPath = null;
+            AuthoredFade = null;
+            ContactBody = null;
+            ContactColliders = Array.Empty<Collider2D>();
+            Renderers = PresentationComponents.Refresh(components, Renderers);
+            Sprites = PresentationComponents.Refresh(components, Sprites);
+            Animations = PresentationComponents.Refresh(components, Animations);
+            Unity = PresentationComponents.Refresh(components, Unity);
+            Particles = PresentationComponents.Refresh(components, Particles);
+            ContactDamage = PresentationComponents.Refresh(components, ContactDamage);
+            Colliders = PresentationComponents.Refresh(components, Colliders);
+        }
     }
     private float nextRebuild, repair;
     private bool replica;
@@ -69,9 +87,30 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     // Preserve the existing angle field for mixed builds.
     private const string RootAngleField = "drillerAngle";
     private ReplicaRootPose rootPose, registeredRootPose;
-    internal void ConfigureRootPose(ReplicaRootPose fields)
+    private string? projectileFadeChild;
+    private Component? projectileFade;
+
+    internal (ushort Angle, byte Alpha)? CaptureProjectileVisual()
+    {
+        if (Time.unscaledTime >= nextRebuild) Build();
+        if (projectileFade == null || NestedFadeAlpha?.GetValue(projectileFade) is not float alpha) return null;
+        return ((ushort)(Mathf.RoundToInt(transform.eulerAngles.z * 10f) % 3600),
+            (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha) * 255f));
+    }
+
+    internal void ApplyProjectileVisual((ushort Angle, byte Alpha) visual)
+    {
+        if (Time.unscaledTime >= nextRebuild) Build();
+        ReplicaMotion.For(transform).SetVisualFacing(visual.Angle * .1f);
+        float alpha = visual.Alpha / 255f;
+        if (projectileFade != null && NestedFadeAlpha?.GetValue(projectileFade) is float prior && prior != alpha)
+            NestedFadeAlpha.SetValue(projectileFade, alpha);
+    }
+
+    internal void ConfigureRootPose(ReplicaRootPose fields, string? fadeChild = null)
     {
         registeredRootPose = fields;
+        projectileFadeChild = fadeChild;
         nextRebuild = 0;
         RequestKeyframe();
     }
@@ -236,6 +275,11 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             restoreBellRenderer = true;
         }
     }
+    // Unity notifies the root of direct changes. The staggered scan below also
+    // covers nested edits, detached children and component-only replacements.
+    private void OnTransformChildrenChanged() => nextRebuild = 0;
+    private void OnTransformParentChanged() => nextRebuild = 0;
+
     private void Build()
     {
         using var measurement = CombatTiming.MeasureWindow("ReplicaPresentation.Build");
@@ -245,52 +289,84 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         // Stagger maps for objects initially published on the same frame.
         nextRebuild = Time.unscaledTime + 1.25f + (GetInstanceID() & 15) * .024f;
         using var paths = TransformPath.ReadSnapshot();
-        var candidates = NativeChildOwnership.Nodes(transform).Where(child => child == transform || OwnsChild(child)).ToArray();
-        var candidateSet = new HashSet<Transform>(candidates);
-        var retained = new HashSet<Transform> { transform };
-        visualFields.Clear();
-        foreach (var child in candidates)
+        var root = transform;
+        var candidates = new List<Transform>(visualFields.Count);
+        var components = new List<Component>(8);
+        foreach (var fields in visualFields.Values) fields.Present = false;
+        projectileFade = null;
+        // These native fade parents can drive material properties or an entire subtree.
+        // Renderer tint alone does not carry the Blue Angel glow or the dart telegraph.
+        string? fadeChild = projectileFadeChild;
+        if (fadeChild == null && gameObject.scene.name == CombatCatalog.BlueAngelScene && gameObject.name == "Blue Angel")
+            fadeChild = "Glow";
+        foreach (var child in NativeChildOwnership.Nodes(root))
         {
-            var fields = new VisualFields { Renderers = child.GetComponents<Renderer>(), Sprites = child.GetComponents<tk2dBaseSprite>(),
-                Animations = child.GetComponents<tk2dSpriteAnimator>(), Unity = child.GetComponents<Animator>(), Particles = child.GetComponents<ParticleSystem>() };
+            if (child != root && !OwnsChild(child)) continue;
+            candidates.Add(child);
+            if (!visualFields.TryGetValue(child, out var fields)) visualFields.Add(child, fields = new VisualFields());
+            child.GetComponents(components);
+            fields.Refresh(components);
+            if (fadeChild != null && child.name == fadeChild && child.parent == root && NestedFadeType != null)
+            {
+                fields.AuthoredFade = child.GetComponent(NestedFadeType);
+                if (projectileFadeChild != null) projectileFade = fields.AuthoredFade;
+            }
             fields.LocalWarning = fields.Particles.Length != 0 && SimulateWarningLocally(child);
-            fields.ContactDamage = child.GetComponents<DamageHero>();
             fields.ActivationOnly = child.name == "Antic Bell Shaker" &&
                 child.gameObject.scene.name == "Bone_05_boss";
-            fields.Colliders = child.GetComponents<Collider2D>();
-            if (fields.ContactDamage.Length != 0 || child == transform && (bellCollider != null || child.GetComponent<HealthManager>() != null))
+            if (fields.ContactDamage.Length != 0 || child == root && (bellCollider != null || rootHealth != null))
             {
                 fields.ContactColliders = fields.Colliders;
                 fields.ContactBody = child.GetComponent<Rigidbody2D>();
             }
-            visualFields[child] = fields;
-            if (!fields.Visible && !fields.ActivationOnly) continue;
-            for (var parent = child; parent != null && candidateSet.Contains(parent); parent = parent.parent)
-            { retained.Add(parent); if (parent == transform) break; }
+        }
+        if (visualFields.Count != candidates.Count)
+        {
+            var missing = new List<Transform>();
+            foreach (var pair in visualFields) if (!pair.Value.Present) missing.Add(pair.Key);
+            foreach (var child in missing) visualFields.Remove(child);
         }
         foreach (var child in candidates)
         {
-            if (!retained.Contains(child)) continue;
-            string path = NativeChildOwnership.Relative(transform, child);
+            var fields = visualFields[child];
+            if (child != root && !fields.Visible && !fields.ActivationOnly && fields.AuthoredFade == null) continue;
+            for (var parent = child; parent != null && visualFields.TryGetValue(parent, out var ancestor); parent = parent.parent)
+            {
+                if (ancestor.Retained) break;
+                ancestor.Retained = true;
+                if (parent == root) break;
+            }
+        }
+        foreach (var child in candidates)
+        {
+            if (!visualFields[child].Retained) continue;
+            string path = NativeChildOwnership.Relative(root, child);
             bindings[path] = child;
         }
-        foreach (var key in bindings.Where(pair => pair.Value != null && pair.Value != transform && (!OwnsChild(pair.Value) || !retained.Contains(pair.Value))).Select(pair => pair.Key).ToArray())
-            bindings.Remove(key);
+        List<string>? removed = null;
+        foreach (var pair in bindings)
+        {
+            if (pair.Value == null) continue; // Destroyed children still need a "gone" record.
+            if (visualFields.TryGetValue(pair.Value, out var fields) && fields.Retained)
+                fields.BoundPath ??= pair.Key; // Preserve the first alias in wire order.
+            else (removed ??= new List<string>()).Add(pair.Key);
+        }
+        if (removed != null) foreach (var key in removed) bindings.Remove(key);
     }
     internal void RequestKeyframe() => repair = 0;
 
-    internal string Capture(bool force = false)
+    internal string Capture(bool force = false, bool compactProjectile = false)
     {
         using var measurement = CombatTiming.Measure("ReplicaPresentation.Capture");
         if (Time.unscaledTime >= nextRebuild) Build();
         Overflowed = false;
         Captures++;
-        ulong signature = Fingerprint();
+        ulong signature = force ? 0UL : Fingerprint(compactProjectile && projectileFade != null);
         if (!force && hasSignature && signature == lastSignature && Time.unscaledTime < repair) return "";
         Serializations++;
         // Stream the existing wire fields without building a temporary DOM for each update.
-        using var text = new StringWriter(CultureInfo.InvariantCulture);
-        using var writer = new JsonTextWriter(text) { AutoCompleteOnClose = false };
+        using var text = new PresentationCodec.JsonBuffer();
+        using var writer = text.OpenWriter();
         var root = transform;
         int nodeCount = 0;
         writer.WriteStartArray();
@@ -312,15 +388,15 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                 if (!visualFields.TryGetValue(target, out var fields)) continue;
                 WriteNode(writer, entry.Key, root, target, parent, fields);
             }
-            if (++nodeCount > 256 || text.GetStringBuilder().Length >= PresentationCodec.MaximumBytes)
+            if (++nodeCount > 256 || text.Length >= PresentationCodec.MaximumBytes)
             {
                 Overflowed = true;
                 return "";
             }
         }
         writer.WriteEndArray();
-        string encoded = text.ToString();
-        if (Encoding.UTF8.GetByteCount(encoded) > PresentationCodec.MaximumBytes)
+        string? encoded = text.Finish(checkpoint: false);
+        if (encoded == null)
         {
             Overflowed = true;
             return "";
@@ -331,6 +407,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         lastSignature = signature; hasSignature = true; repair = Time.unscaledTime + .85f;
         return encoded;
     }
+    private static float? ReadAuthoredFade(VisualFields fields) => fields.AuthoredFade != null &&
+        NestedFadeAlpha?.GetValue(fields.AuthoredFade) is float alpha ? alpha : null;
+
     private void WriteNode(JsonTextWriter writer, string path, Transform root, Transform target, Transform? parent, VisualFields fields)
     {
         writer.WriteStartObject();
@@ -397,6 +476,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             }
             writer.WriteEndArray();
         }
+        if (ReadAuthoredFade(fields) is float alpha) WriteField(writer, "authoredFade", alpha);
         if (fields.Animations.Length != 0)
         {
             WriteArray(writer, "animations");
@@ -462,8 +542,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private string ParentPath(Transform? parent)
     {
         if (parent == null) return "scene:";
-        foreach (var binding in bindings)
-            if (binding.Value == parent) return binding.Key;
+        if (visualFields.TryGetValue(parent, out var fields) && fields.BoundPath != null) return fields.BoundPath;
         return "scene:" + TransformPath.PathOf(parent);
     }
 
@@ -487,7 +566,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
 
     // Ignore continuously advancing animation/particle clocks when deciding
     // whether to allocate JSON. A periodic keyframe repairs accumulated drift.
-    private ulong Fingerprint()
+    private ulong Fingerprint(bool compactProjectile)
     {
         ulong hash = 14695981039346656037UL;
         void Add(int value) { hash = unchecked((hash ^ (uint)value) * 1099511628211UL); }
@@ -506,11 +585,15 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                 Add(target.localScale.GetHashCode());
                 Add(target.lossyScale.GetHashCode());
                 if ((rootPose & ReplicaRootPose.Depth) != 0) Add(target.position.z.GetHashCode());
-                if ((rootPose & ReplicaRootPose.AngleAndFacing) != 0) Add(target.eulerAngles.z.GetHashCode());
+                if (!compactProjectile && (rootPose & ReplicaRootPose.AngleAndFacing) != 0) Add(target.eulerAngles.z.GetHashCode());
                 if (rootHealth != null) { Add(rootHealth.IsInvincible ? 1 : 0); Add(rootHealth.InvincibleFromDirection); }
             }
             else { Add(target.localPosition.GetHashCode()); Add(target.localRotation.GetHashCode()); Add(target.localScale.GetHashCode()); Add(target.parent == null ? 0 : target.parent.GetInstanceID()); }
             if (!visualFields.TryGetValue(target, out var fields)) continue;
+            // The projectile batch carries these clocks. Keep full values in
+            // snapshots and repair frames without triggering a hierarchy resend for every turn/fade.
+            if ((!compactProjectile || fields.AuthoredFade != projectileFade) && ReadAuthoredFade(fields) is float alpha)
+                Add(alpha.GetHashCode());
             if (fields.ContactDamage.Length != 0 || fields.ContactColliders.Length != 0)
             {
                 Add(target.gameObject.layer);
@@ -539,17 +622,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         }
         return hash;
     }
-    internal static JArray? Decode(string encoded)
-    {
-        if (encoded.Length == 0 || encoded.Length > 65536) return null;
-        using var measurement = CombatTiming.MeasureWindow("ReplicaPresentation.Decode");
-        try
-        {
-            var nodes = JArray.Parse(encoded);
-            return nodes.Count <= 256 ? nodes : null;
-        }
-        catch (JsonException) { return null; }
-    }
+    internal static JArray? Decode(string encoded) => PresentationCodec.DecodeNodes(encoded);
 
     internal void Apply(string encoded, bool snapshot = false, JArray? parsed = null)
     {
@@ -561,8 +634,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         replica = true; applying = true;
         try
         {
-            foreach (var node in nodes.OfType<JObject>())
+            for (JToken? nodeToken = nodes.First; nodeToken != null; nodeToken = nodeToken.Next)
             {
+                if (nodeToken is not JObject node) continue;
                 string path = node.Value<string>("p") ?? "";
                 if (!bindings.TryGetValue(path, out var target) || target == null) continue;
                 if (node.Value<bool>("gone")) { if (path.Length != 0) target.gameObject.SetActive(false); continue; }
@@ -600,10 +674,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     if (parentId.StartsWith("scene:", StringComparison.Ordinal))
                     {
                         using var resolve = CombatTiming.MeasureWindow("ReplicaPresentation.ResolveSceneParent");
-                        string wanted = parentId.Substring(6);
-                        parent = wanted.Length == 0 ? null : UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects()
-                            .Select(root => TransformPath.Find(root.transform, wanted)).FirstOrDefault(item => item != null);
-                        resolved = wanted.Length == 0 || parent != null;
+                        var wanted = parentId.AsSpan(6);
+                        parent = wanted.IsEmpty ? null : TransformPath.FindInScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), wanted);
+                        resolved = wanted.IsEmpty || parent != null;
                     }
                     bool changed = resolved && target.parent != parent && parent != target && (parent == null || !parent.IsChildOf(target));
                     if (changed) { ReplicaMotion.Release(target); target.SetParent(parent, false); }
@@ -614,6 +687,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     if (target.gameObject.activeSelf != active) target.gameObject.SetActive(active);
                 }
                 if (!visualFields.TryGetValue(target, out var fields)) continue;
+                if (fields.AuthoredFade != null && node.Value<float?>("authoredFade") is float alpha &&
+                    alpha >= 0f && alpha <= 1f && ReadAuthoredFade(fields) != alpha)
+                    NestedFadeAlpha?.SetValue(fields.AuthoredFade, alpha);
                 bool visibleBell = true;
                 if (target == transform && bellRenderer != null && bellSprites != null)
                 {
@@ -873,6 +949,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
 
     internal void Release()
     {
+        nextRebuild = 0;
         ReleaseUnconfirmedColliders();
         foreach (var entry in terrainAnticParticles)
         {

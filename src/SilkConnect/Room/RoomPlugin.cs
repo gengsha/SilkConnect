@@ -112,12 +112,10 @@ public sealed class RoomPlugin : BaseUnityPlugin
     }
 }
 
-internal enum RoomMessage : byte { Visit, Member, Combat, CombatPose, Progress, Ranking, Presence, Teleport, WorldAuxiliary }
-
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "64";
+    internal const string Protocol = "65";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -171,13 +169,12 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     private static readonly long ReceiveBudgetTicks = Math.Max(1, Stopwatch.Frequency / 1000);
     private readonly RoomReceiveQueue<RoomMessage> incoming = new();
     private bool drainingIncoming;
-    private int receiveFrame = -1, frameProcessed, frameReliable;
+    private int receiveFrame = -1, frameProcessed;
+    private RoomReceivePolicy.ReliableBudget frameReliable;
     private long receiveSpent;
     private long deliveredReliable, deliveredState;
+    private long fencedWorldPoses, coalescedWorldPoses, expiredWorldPoses, deliveredWorldPoses;
     private long maxLatestLatency, maxFirstLatency;
-    private static readonly long MotionLifetime = Stopwatch.Frequency / 4;
-    private static readonly long PresenceLifetime = Stopwatch.Frequency;
-    private static readonly long VisualLifetime = Stopwatch.Frequency * 5;
     private readonly Dictionary<ushort, MemberVisit> members = new();
     private IClientAddonNetworkSender<RoomMessage>? sender;
     private string session = "";
@@ -309,6 +306,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         incoming.Reset();
         receiveFrame = -1;
         deliveredReliable = deliveredState = maxLatestLatency = maxFirstLatency = 0;
+        fencedWorldPoses = coalescedWorldPoses = expiredWorldPoses = deliveredWorldPoses = 0;
         drainingIncoming = false;
         session = Guid.NewGuid().ToString("N");
         localConnection++;
@@ -371,11 +369,16 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     private void EnqueueIncoming(int generation, RoomMessage kind, object packet)
     {
         RoomEventTrace.Mark("client.enqueue", packet, kind, depth: incoming.Count, generation: generation);
-        long now = Stopwatch.GetTimestamp();
-        if (RoomReceivePolicy.TryState(kind, packet, out var key, out ulong sequence, out bool presence, out bool visual))
-            incoming.EnqueueState(generation, kind, packet, now, key, sequence,
-                visual ? VisualLifetime : presence ? PresenceLifetime : MotionLifetime);
-        else incoming.Enqueue(generation, kind, packet, now);
+        int priorDepth = incoming.StateCount;
+        long priorCoalesced = incoming.Coalesced;
+        RoomReceivePolicy.Enqueue(incoming, generation, kind, packet, session, Stopwatch.GetTimestamp());
+        if (packet is CombatPacket { Kind: CombatKind.WorldPoseBatch or CombatKind.WorldPose })
+        {
+            // Count accepted samples, including replacements, not the batch envelope.
+            long replaced = incoming.Coalesced - priorCoalesced;
+            coalescedWorldPoses += replaced;
+            if (incoming.ReliableCount != 0) fencedWorldPoses += incoming.StateCount - priorDepth + replaced;
+        }
     }
 
     internal void DrainIncoming()
@@ -384,7 +387,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         if (receiveFrame != Time.frameCount)
         {
             receiveFrame = Time.frameCount;
-            frameProcessed = frameReliable = 0; receiveSpent = 0;
+            frameProcessed = 0; frameReliable = default; receiveSpent = 0;
         }
         // BeforeHit also calls this method. It must consume the SAME frame allowance.
         if (frameProcessed >= ReceivesPerFrame || receiveSpent >= ReceiveBudgetTicks) return;
@@ -397,10 +400,9 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             long now = started, deadline = started + ReceiveBudgetTicks - receiveSpent;
             int applied = 0, depth = incoming.Count;
             long longestWait = 0, firstWait = 0;
-            while (incoming.TryTake(frameProcessed, ReceivesPerFrame, now, deadline, out var next, frameReliable < 4))
+            while (frameReliable.TryTake(incoming, frameProcessed, ReceivesPerFrame, now, deadline, out var next))
             {
                 frameProcessed++;
-                if (!next.IsState) frameReliable++;
                 if (!next.IsState || now < next.ExpiresAt)
                 {
                     var applyTrace = PerformanceTrace.BeginSync(6);
@@ -408,6 +410,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
                     {
                         ApplyIncoming(next); applied++;
                         if (next.IsState) deliveredState++; else deliveredReliable++;
+                        if (next.IsState && next.Packet is CombatPacket { Kind: CombatKind.WorldPose }) deliveredWorldPoses++;
                     }
                     catch (Exception ex) { log($"[room] client delivery failed for {next.Kind}: {ex}"); }
                     finally
@@ -420,7 +423,11 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
                     longestWait = Math.Max(longestWait, now - next.EnqueuedAt);
                     firstWait = Math.Max(firstWait, now - next.FirstEnqueuedAt);
                 }
-                else now = Stopwatch.GetTimestamp();
+                else
+                {
+                    if (next.Packet is CombatPacket { Kind: CombatKind.WorldPose or CombatKind.WorldPoseBatch }) expiredWorldPoses++;
+                    now = Stopwatch.GetTimestamp();
+                }
             }
             maxLatestLatency = Math.Max(maxLatestLatency, longestWait);
             maxFirstLatency = Math.Max(maxFirstLatency, firstWait);
@@ -449,11 +456,22 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     {
         ["frame"] = Time.frameCount, ["generation"] = incoming.Generation,
         ["reliableDepth"] = incoming.ReliableCount, ["stateDepth"] = incoming.StateCount,
+        ["reliableEstimatedBytes"] = incoming.ReliableBytes, ["peakReliableEstimatedBytes"] = incoming.PeakReliableBytes,
+        ["peakReliableDepth"] = incoming.PeakReliableCount,
+        ["oldestReliableWaitMs"] = incoming.OldestReliableWait(Stopwatch.GetTimestamp()) * 1000d / Stopwatch.Frequency,
+        ["maxDequeuedReliableWaitMs"] = incoming.MaxReliableWait * 1000d / Stopwatch.Frequency,
+        // Difference same-generation samples to measure drain rate independently of handler success.
+        ["sampleTimeMs"] = Stopwatch.GetTimestamp() * 1000d / Stopwatch.Frequency,
+        ["dequeuedReliable"] = incoming.DrainedReliable, ["dequeuedReliableEstimatedBytes"] = incoming.DrainedReliableBytes,
+        ["pressureSkippedAuxFrames"] = incoming.PressureSkipped,
         ["coalesced"] = incoming.Coalesced, ["skipped"] = incoming.Skipped,
         ["deliveredReliable"] = deliveredReliable, ["deliveredState"] = deliveredState,
+        ["fencedWorldPoses"] = fencedWorldPoses, ["coalescedWorldPoses"] = coalescedWorldPoses,
+        ["expiredWorldPoses"] = expiredWorldPoses, ["deliveredWorldPoses"] = deliveredWorldPoses,
         ["maxLatestDeliveryMs"] = maxLatestLatency * 1000d / Stopwatch.Frequency,
         ["maxFirstDeliveryMs"] = maxFirstLatency * 1000d / Stopwatch.Frequency,
-        ["receiveBudgetMs"] = 1, ["reliablePerFrame"] = 4, ["totalPerFrame"] = ReceivesPerFrame,
+        ["receiveBudgetMs"] = 1, ["reliablePerFrame"] = RoomReceivePolicy.ReliableBudget.TotalLimit,
+        ["nonAuxReliablePerFrame"] = RoomReceivePolicy.ReliableBudget.NonAuxLimit, ["totalPerFrame"] = ReceivesPerFrame,
         ["motionLifetimeMs"] = 250, ["presenceLifetimeMs"] = 1000,
         ["semantics"] = "delivery-to-handler counters; handlers still validate session/epoch/visit"
     };
@@ -812,6 +830,7 @@ internal sealed partial class RoomServer : ServerAddon
                 FlushPendingVisits();
                 FlushWorldReadyDeadlines();
                 FlushCombatReadyDeadlines();
+                FlushWorldPoseBatches();
                 if (rankBoss) FlushRankings();
             }
         }
@@ -885,10 +904,11 @@ internal sealed partial class RoomServer : ServerAddon
                 worldReadyDeadlines.Clear();
                 encounterWorlds.Clear();
                 worldFrames.Clear(); worldCheckpoints.Clear(); worldVisuals.Clear(); encounterCheckpoints.Clear();
+                pendingWorldPoses.Clear(); nextWorldPoseFlush = 0;
                 hitReceipts.Clear();
                 pendingMotherUpdates.Clear();
                 progress.Clear();
-                auxiliary.Clear(); auxiliaryAudience.Clear(); auxiliaryReceipts.Clear(); outcomes.Clear();
+                auxiliary.Clear(); outcomes.Clear();
                 sceneCues.Clear(); journalAwards.Clear(); stageStates.Clear();
                 foreach (var encounter in encounters.Values) encounter.Clear();
                 foreach (var combat in combatScenes.Values) combat.Clear();

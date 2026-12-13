@@ -88,7 +88,9 @@ public sealed class SkinsPlugin : BaseUnityPlugin
             }
         };
 
-        engine = new SkinRuntimeEngine(this, LogSkins);
+        int textureBudgetMiB = Config.Bind("Skins", "TextureBudgetMiB", 1024,
+            "Estimated skin texture and decode budget in MiB, including readable theme backups. Read at startup.").Value;
+        engine = new SkinRuntimeEngine(this, LogSkins, textureBudgetMiB);
         server = new SkinSyncServer(LogSkins);
         client = new SkinSyncClient(LogSkins, this, engine, () => catalog);
         embeddedView = new SkinManagerOverlay(
@@ -547,7 +549,7 @@ public sealed class SkinsPlugin : BaseUnityPlugin
                     $"[skins] probe.status packs={catalog.Count} active=\"{engine.ActiveLocalPack?.DisplayName ?? "Default"}\" " +
                     $"activeFp={engine.ActiveLocalPack?.Fingerprint ?? "none"} loading={engine.IsLoading} " +
                     $"showTeammates={ShowTeammateSkins} fullTheme={FullThemeEnabled} localCols={engine.LocalAppliedCollections} cache={engine.CachedPackCount} " +
-                    $"localTex=\"{localTex}\" remoteTex=\"{remoteTex}\" peer=\"{peerSummary}\" uiOpen={uiOpen}");
+                    $"localTex=\"{localTex}\" remoteTex=\"{remoteTex}\" peer=\"{peerSummary}\" uiOpen={uiOpen} {engine.TextureStatus()}");
                 break;
             }
             case "select":

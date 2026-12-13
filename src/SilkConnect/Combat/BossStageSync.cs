@@ -30,6 +30,9 @@ internal static class BossStageSync
     internal const byte StageParticleChildrenEmission = 10;
     internal const byte StageFadeGroup = 11;
 
+    private const string BlueAngelSplash = CombatCatalog.BlueAngelPath + "/Splash Particles[0]";
+    private const string BlueAngelBattleGrade = CombatCatalog.BlueAngelRoot + "/GradeMarker Battle[0]";
+
     private static Action<WorldAuxPacket>? sendPacket;
     private static Action<string>? log;
     private static bool installed, replaying;
@@ -321,7 +324,7 @@ internal static class BossStageSync
         if (lastPulseSent.Count >= 256 && !lastPulseSent.ContainsKey(pulseKey)) return;
         lastPulseSent[pulseKey] = now;
 
-        bool includePose = subtype is StageParticlePlay or StageParticleChildrenPlay;
+        bool includePose = path != BlueAngelSplash && (subtype is StageParticlePlay or StageParticleChildrenPlay);
         packet.Kind = WorldAuxKind.StageState;
         packet.Outcome = subtype;
         packet.Prefab = path;
@@ -387,7 +390,7 @@ internal static class BossStageSync
         if (meta.RewardPickup && (subtype != StageActive || !enabled)) return;
 
         string path = meta.Path;
-        if (path.Length == 0 || path.Length > 256) return;
+        if (path.Length == 0 || path.Length > 256 || path == BlueAngelSplash) return;
 
         var pos = target.transform.position;
         string stateKey = subtype + "|" + path;
@@ -419,6 +422,11 @@ internal static class BossStageSync
         if (metaCache.TryGetValue(target, out var meta) && meta.SceneHandle == handle) return meta;
         bool eligible = ComputeEligibleStageObject(target, out bool rewardPickup);
         string path = eligible ? NativeChildOwnership.AuthoredStagePathOf(target.transform) : "";
+        if (!eligible && target.scene.name == CombatCatalog.BlueAngelScene && (target.name is "Splash Particles" or "GradeMarker Battle"))
+        {
+            path = NativeChildOwnership.AuthoredStagePathOf(target.transform);
+            eligible = path is BlueAngelSplash or BlueAngelBattleGrade;
+        }
         if (eligible && IsLocalPresentation(target.scene.name, path))
             eligible = false;
         if (meta == null)
@@ -538,6 +546,9 @@ internal static class BossStageSync
     internal static void Apply(WorldAuxPacket packet)
     {
         if (packet.Kind != WorldAuxKind.StageState || string.IsNullOrEmpty(packet.Prefab)) return;
+        // A retained pre-death arena mutation cannot supersede the native return branch.
+        if (packet.Scene == CombatCatalog.BlueAngelScene &&
+            (PlayerData.instance?.GetBool(CombatCatalog.BlueAngelDefeated) == true || BossOutcomeSync.BlueAngelLocalRewardPending)) return;
         if (packet.Outcome == NativeStageSync.Subtype)
         {
             if (!NativeStageSync.IsBinding(packet.Scene, packet.Scope, packet.Prefab, packet.PersistentDrop)) return;
@@ -561,8 +572,12 @@ internal static class BossStageSync
             finally { replaying = false; }
             return;
         }
-        if (WorldCombat.IsLocalBossNode(target) || WorldCombat.IsOwnedByBoundActor(target) ||
-            WorldCombat.IsPerPlayerAftermathNode(target)) return;
+        // Splash is attached to the replicated boss. Replay its authored particle pulse
+        // on the existing child without taking control of the child transform or FSM.
+        bool blueAngelSplash = packet.Scene == CombatCatalog.BlueAngelScene && packet.Prefab == BlueAngelSplash &&
+            packet.Outcome is StageParticlePlay or StageParticleStop or StageParticleChildrenPlay or StageParticleChildrenStop;
+        if (!blueAngelSplash && (WorldCombat.IsLocalBossNode(target) || WorldCombat.IsOwnedByBoundActor(target) ||
+            WorldCombat.IsPerPlayerAftermathNode(target))) return;
         bool isRewardPickup = target.GetComponent<CollectableItemPickup>() != null ||
             target.GetComponentInChildren<CollectableItemPickup>(true) != null;
         if (isRewardPickup && (packet.Outcome != StageActive || !packet.PersistentDrop)) return;

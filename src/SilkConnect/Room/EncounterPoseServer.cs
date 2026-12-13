@@ -28,9 +28,8 @@ internal sealed partial class RoomServer
     {
         var frames = FramesFor(encounter);
         var copy = CopyEncounterFrame(frame, CombatKind.EncounterPose, frame.Revision);
-        if (!copy.HasPresentation)
-            foreach (var prior in frames.Snapshot())
-                if (prior.Entity == frame.Entity && prior.Data.Attempt == frame.Attempt) { copy.CopyPresentationFrom(prior.Data); break; }
+        if (!copy.HasPresentation && frames.TryGet(frame.Entity, out var prior) && prior.Data.Attempt == frame.Attempt)
+            copy.CopyPresentationFrom(prior.Data);
         return frames.Store(frame.Attempt, frame.Epoch, frame.Entity, frame.Revision, copy);
     }
     private bool RetainEncounterCheckpoint(EncounterLedger encounter, CombatPacket packet)

@@ -108,6 +108,45 @@ internal static class CombatTiming
     private static long started;
     internal static Action<string, long, long>? TracePhase { get; set; }
     private static volatile Window? activeWindow;
+    // Only the first sample of each tracked actor goes through the full writer
+    // even when its lower bound is already conclusive. Keep no native objects.
+    internal sealed class CheckpointProbe
+    {
+        internal long Attempts, EarlyOverflow, MinBytes = long.MaxValue, MaxBytes;
+        private JObject? first;
+        internal void MeasureFirst(string name, JArray data)
+        {
+            using var text = new PresentationCodec.JsonBuffer();
+            long Measure(JToken? token)
+            {
+                if (token == null) return 0;
+                long start = text.Length;
+                using (var writer = text.OpenWriter()) token.WriteTo(writer);
+                return text.Length - start;
+            }
+            long actions = 0, variables = 0, keys = 0;
+            foreach (var node in data)
+            {
+                actions += Measure(node["actions"]);
+                variables += Measure(node["variables"]);
+                if (node["actions"] is JArray records)
+                    foreach (var record in records)
+                        if (record["fields"] is JObject fields)
+                            foreach (var field in fields.Properties()) keys += field.Name.Length;
+            }
+            first = new JObject
+            {
+                ["name"] = name.Length <= 100 ? name : name.Substring(0, 100), ["minimumBytes"] = MinBytes,
+                ["actionChars"] = actions, ["actionFieldNameChars"] = keys, ["variableChars"] = variables,
+                ["componentChars"] = Measure(data[0]!["components"]), ["callbackChars"] = Measure(data[0]!["physicsCallbacks"])
+            };
+        }
+        internal JObject Report(ulong id) => new()
+        {
+            ["id"] = id.ToString("X16"), ["attempts"] = Attempts, ["earlyOverflow"] = EarlyOverflow,
+            ["minActionLowerBound"] = MinBytes, ["maxActionLowerBound"] = MaxBytes, ["first"] = first
+        };
+    }
     internal sealed class Window
     {
         private readonly Counters counters = new();
@@ -115,6 +154,61 @@ internal static class CombatTiming
         private readonly int visit = CombatTiming.visit;
         private readonly int mainThread = Environment.CurrentManagedThreadId;
         private FramePhases phases;
+        // Exact workload counts, independent of Mono's allocation counter. Only the
+        // main-thread capture/parse paths contribute to these window-local totals.
+        private struct JsonWrites
+        {
+            internal long Count, Reused, Chars, Peak, Overflow;
+            internal void Record(long chars, bool reused, bool overflow)
+            {
+                Count++;
+                if (reused) Reused++;
+                if (overflow) Overflow++;
+                Chars += chars;
+                Peak = Math.Max(Peak, chars);
+            }
+            internal JObject Report() => new()
+            {
+                ["writes"] = Count, ["reusedBuffers"] = Reused, ["utf16Chars"] = Chars,
+                ["peakChars"] = Peak, ["overBudget"] = Overflow
+            };
+        }
+        private readonly Dictionary<ulong, CheckpointProbe> checkpoints = new();
+        private long checkpointAttempts, earlyOverflow;
+        internal CheckpointProbe? ObserveCheckpoint(ulong id, long minimum)
+        {
+            if (ended != 0 || Environment.CurrentManagedThreadId != mainThread) return null;
+            checkpointAttempts++;
+            if (!checkpoints.TryGetValue(id, out var probe) && checkpoints.Count < 8)
+                checkpoints.Add(id, probe = new CheckpointProbe());
+            if (probe != null)
+            {
+                probe.Attempts++;
+                probe.MinBytes = Math.Min(probe.MinBytes, minimum);
+                probe.MaxBytes = Math.Max(probe.MaxBytes, minimum);
+                if (probe.Attempts == 1) return probe;
+            }
+            if (minimum > PresentationCodec.MaximumBytes)
+            {
+                earlyOverflow++;
+                if (probe != null) probe.EarlyOverflow++;
+            }
+            return null;
+        }
+        private JsonWrites visualWrites, checkpointWrites;
+        private long decodedChars, decodedNodes;
+        internal void RecordJsonWrite(bool checkpoint, long chars, bool reused, bool overflow)
+        {
+            if (ended != 0 || Environment.CurrentManagedThreadId != mainThread) return;
+            if (checkpoint) checkpointWrites.Record(chars, reused, overflow);
+            else visualWrites.Record(chars, reused, overflow);
+        }
+        internal void RecordVisualRead(int chars, int nodes)
+        {
+            if (ended != 0 || Environment.CurrentManagedThreadId != mainThread) return;
+            decodedChars += chars;
+            decodedNodes += nodes;
+        }
         private long ended;
         private string reason = "running";
         internal void Stop(string reason = "saved")
@@ -126,6 +220,17 @@ internal static class CombatTiming
         internal JObject Inventory()
         {
             var result = counters.Inventory();
+            var actors = new JArray();
+            foreach (var entry in checkpoints) actors.Add(entry.Value.Report(entry.Key));
+            var world = checkpointWrites.Report();
+            world["attempts"] = checkpointAttempts;
+            world["earlyOverflow"] = earlyOverflow;
+            world["actors"] = actors;
+            result["jsonWork"] = new JObject
+            {
+                ["presentation"] = visualWrites.Report(), ["worldCheckpoint"] = world,
+                ["parsedPresentationChars"] = decodedChars, ["parsedPresentationNodes"] = decodedNodes
+            };
             result["window"] = new JObject { ["scope"] = "motion-trace", ["visit"] = visit,
                 ["seconds"] = Math.Round(((ended == 0 ? Stopwatch.GetTimestamp() : ended) - started) / (double)Stopwatch.Frequency, 6),
                 ["endedBy"] = reason, ["trafficBasis"] = "serialized bytes including server forwarding; excludes UDP framing" };
@@ -191,6 +296,10 @@ internal static class CombatTiming
     internal static void ObserveRoomQueue(int depth, int applied, int deferred, long wait) =>
         activeWindow?.RecordRoomQueue(depth, applied, deferred, wait);
     internal static bool IsWindowOpen => activeWindow != null;
+    internal static CheckpointProbe? ObserveCheckpoint(ulong id, long minimum) => activeWindow?.ObserveCheckpoint(id, minimum);
+    internal static void RecordJsonWrite(bool checkpoint, long chars, bool reused, bool overflow) =>
+        activeWindow?.RecordJsonWrite(checkpoint, chars, reused, overflow);
+    internal static void RecordVisualRead(int chars, int nodes) => activeWindow?.RecordVisualRead(chars, nodes);
     internal static void RecordCosmeticItem(string name, long elapsed) => activeWindow?.Record(name, elapsed);
     internal static void ObserveBacklog(string name, int count, long oldest)
     {

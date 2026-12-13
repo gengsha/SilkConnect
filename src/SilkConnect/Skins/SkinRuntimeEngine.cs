@@ -3,8 +3,8 @@
 // - Never mutates original native Texture2D for TK2D atlases; restores cleanly on hot-swap/Default.
 // - Strictly isolates remote teammates' SSMP-cloned tk2dSpriteCollectionData from local Hornet,
 //   so local player and every teammate can wear different skins simultaneously without cross-bleed.
-// - Decodes at most 1 PNG per frame with markNonReadable=true (cuts CPU RAM in half, prevents hitches).
-// - Enforces LRU VRAM eviction (max 4 cached skin packs outside active local/remote bindings).
+// - Shares one PNG decode per frame across local, remote and full-theme loaders.
+// - Budgets estimated texture bytes and evicts idle atlases in LRU order.
 //
 // Design reference for native material backup/restore: hollowConnect v0.3.3
 // (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only):
@@ -42,26 +42,17 @@ internal sealed class SkinRuntimeEngine : IDisposable
         }
     }
 
-    private sealed class CachedPackTextures
-    {
-        internal readonly SkinPackMetadata Pack;
-        internal readonly Dictionary<string, Texture2D?> Atlases = new(StringComparer.OrdinalIgnoreCase);
-        internal float LastUsedTime;
-
-        internal CachedPackTextures(SkinPackMetadata pack)
-        {
-            Pack = pack;
-            LastUsedTime = Time.unscaledTime;
-        }
-    }
-
     private readonly MonoBehaviour coroutineHost;
     private readonly Action<string> log;
     private readonly Dictionary<int, CollectionBackup> backups = new();
     private readonly Dictionary<Material, Texture?> nativeLocalMaterials = new();
     private readonly HashSet<Material> changedMaterials = new();
     private readonly Dictionary<(string CollectionKey, int AtlasIndex), Texture> trueNativeTextures = new();
-    private readonly Dictionary<SkinPackMetadata, CachedPackTextures> packCache = new();
+    private readonly Dictionary<SkinPackMetadata, Dictionary<string, SkinAtlas<Texture>>> packCache = new();
+    private readonly HashSet<Texture> awaitingSpriteSync = new();
+    private readonly Dictionary<int, Texture2D> localPending = new();
+    private readonly SkinTextureBudget budget;
+    private long atlasBytes, useSequence, skippedDecodes;
     private readonly Dictionary<ushort, RemoteBinding> remoteBindings = new();
     private sealed class RemoteBinding
     {
@@ -70,6 +61,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
         internal readonly tk2dSpriteAnimation? Library;
         internal readonly SkinPackMetadata Pack;
         internal readonly List<CollectionBackup> Collections = new();
+        internal readonly Dictionary<int, Texture2D> Pending = new();
         internal Coroutine? Routine;
         internal tk2dSpriteCollectionData? Knight;
         internal Material? KnightMaterial;
@@ -88,6 +80,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
         internal readonly TextureFormat Format;
         internal readonly bool MipChain;
         internal readonly byte[] Data;
+        internal long ReplacementBytes;
 
         internal TextureBackup(Texture2D texture, string packId)
         {
@@ -98,6 +91,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
             Format = texture.format;
             MipChain = texture.mipmapCount > 1;
             Data = texture.GetRawTextureData();
+            ReplacementBytes = TextureBytes(texture);
         }
     }
 
@@ -121,10 +115,11 @@ internal sealed class SkinRuntimeEngine : IDisposable
     internal int LocalAppliedCollections => localAppliedCollections;
     internal int LocalAppliedTexture2Ds => localAppliedTexture2Ds;
 
-    internal SkinRuntimeEngine(MonoBehaviour coroutineHost, Action<string> log)
+    internal SkinRuntimeEngine(MonoBehaviour coroutineHost, Action<string> log, int textureBudgetMiB)
     {
         this.coroutineHost = coroutineHost;
         this.log = log;
+        budget = new SkinTextureBudget(textureBudgetMiB);
     }
 
     internal void SetLocalSkin(SkinPackMetadata? pack, bool fullTheme)
@@ -138,6 +133,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
             localApplyRoutine = null;
         }
 
+        localPending.Clear();
         RestoreLocalTextures(fullTheme ? pack?.Id : null);
         if (pack == null)
         {
@@ -162,6 +158,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
             coroutineHost.StopCoroutine(localApplyRoutine);
             localApplyRoutine = null;
         }
+        localPending.Clear();
         localApplyRoutine = coroutineHost.StartCoroutine(ApplyLocalRoutine(activeLocalPack, fullThemeEnabled));
     }
 
@@ -208,6 +205,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
     private void RestoreRemoteBinding(RemoteBinding binding)
     {
         if (binding.Routine != null) coroutineHost.StopCoroutine(binding.Routine);
+        binding.Pending.Clear();
         foreach (var backup in binding.Collections)
         {
             RestoreCollection(backup);
@@ -313,23 +311,19 @@ internal sealed class SkinRuntimeEngine : IDisposable
         {
             if (col == null) continue;
             var backup = EnsureBackup(col, matchedKey, isRemote: false);
-            var resolved = new Dictionary<int, Texture2D>();
-
             foreach (var kv in atlases.OrderBy(a => a.Key))
             {
-                bool wasCached = HasCachedTexture(pack, matchedKey, kv.Key);
-                var nativeTex = FindNativeTexture(backup, kv.Key);
-                var tex = GetOrDecodeTexture(pack, matchedKey, kv.Key, kv.Value, nativeTex);
-                if (tex != null) resolved[kv.Key] = tex;
+                while (col != null && !ResolveAtlas(pack, matchedKey, kv.Key, kv.Value, backup, localPending))
+                    yield return null;
                 loadingDone++;
-                if (!wasCached) yield return null; // Frame-slice decoding: max 1 PNG per frame.
             }
 
             if (col != null)
             {
-                ApplyAtlasesToCollection(backup, resolved);
+                ApplyAtlasesToCollection(backup, localPending);
                 appliedCols++;
             }
+            localPending.Clear();
         }
 
         SyncSpriteMaterialInstances();
@@ -356,27 +350,45 @@ internal sealed class SkinRuntimeEngine : IDisposable
             string norm = SkinCatalogRules.NormalizeTexture2DName(tex.name);
             if (!pack.Texture2Ds.TryGetValue(norm, out var entry) || tex.width != entry.Width || tex.height != entry.Height) continue;
             int id = tex.GetInstanceID();
-            if (textureBackups.TryGetValue(id, out var prior) && prior.Texture == tex) continue;
-            var bytes = pack.ReadBytes(entry);
-            if (bytes == null) continue;
-
-            bool applied = false;
-            try
+            if (textureBackups.TryGetValue(id, out var prior))
             {
-                // Capture the original format and every mip before LoadImage replaces the texture data.
-                var backup = new TextureBackup(tex, pack.Id);
-                if (backup.Data.Length == 0) continue;
-                textureBackups[id] = backup;
-                applied = tex.LoadImage(bytes, markNonReadable: false);
+                if (prior.Texture != null) continue;
+                textureBackups.Remove(id);
             }
-            catch (Exception ex)
-            {
-                log($"[skins] texture.applySkipped name={tex.name} reason={ex.Message}");
-            }
-            if (!applied) RestoreLocalTexture(id);
+            while (tex != null && !ApplyThemeTexture(pack, entry, tex, id)) yield return null;
             localAppliedTexture2Ds = textureBackups.Count;
-            yield return null;
         }
+    }
+
+    private bool ApplyThemeTexture(SkinPackMetadata pack, SkinAssetEntry entry, Texture2D tex, int id)
+    {
+        if (!tex.isReadable || !CanRestoreTextureFormat(tex.format) || tex.width != entry.Width || tex.height != entry.Height)
+            return true;
+        long original = PixelBytes(tex);
+        var admission = Admit(entry, original, tex.mipmapCount > 1);
+        if (admission != SkinDecodeAdmission.Ready) return admission == SkinDecodeAdmission.Decline;
+        var bytes = ReadPng(pack, entry);
+        if (bytes == null) return true;
+        bool applied = false;
+        try
+        {
+            // Keep the full original mip chain until restoration has actually succeeded.
+            var backup = new TextureBackup(tex, pack.Id);
+            if (backup.Data.LongLength != original)
+            {
+                log($"[skins] texture.applySkipped name={tex.name} unexpectedRawBytes={backup.Data.LongLength} expected={original}");
+                return true;
+            }
+            textureBackups[id] = backup;
+            applied = tex.LoadImage(bytes, markNonReadable: false);
+            backup.ReplacementBytes = TextureBytes(tex);
+        }
+        catch (Exception ex)
+        {
+            log($"[skins] texture.applySkipped name={tex.name} reason={ex.Message}");
+        }
+        if (!applied) RestoreLocalTexture(id);
+        return true;
     }
 
     private static bool CanRestoreTextureFormat(TextureFormat format) =>
@@ -409,6 +421,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
                 texture.Apply(updateMipmaps: false);
             }
             textureBackups.Remove(id);
+            budget.Released(Time.frameCount, backup.Data.LongLength + backup.ReplacementBytes);
         }
         catch (Exception ex)
         {
@@ -443,22 +456,18 @@ internal sealed class SkinRuntimeEngine : IDisposable
 
             var backup = EnsureBackup(col, matchedKey, isRemote: true);
             binding.Collections.Add(backup);
-            var resolved = new Dictionary<int, Texture2D>();
-
             foreach (var kv in atlases.OrderBy(a => a.Key))
             {
-                bool wasCached = HasCachedTexture(pack, matchedKey, kv.Key);
-                var nativeTex = FindNativeTexture(backup, kv.Key);
-                var tex = GetOrDecodeTexture(pack, matchedKey, kv.Key, kv.Value, nativeTex);
-                if (tex != null) resolved[kv.Key] = tex;
-                if (!wasCached) yield return null;
+                while (col != null && !ResolveAtlas(pack, matchedKey, kv.Key, kv.Value, backup, binding.Pending))
+                    yield return null;
             }
 
             if (col != null)
             {
-                ApplyAtlasesToCollection(backup, resolved);
+                ApplyAtlasesToCollection(backup, binding.Pending);
                 applied++;
             }
+            binding.Pending.Clear();
         }
 
         SyncSpriteMaterialInstances();
@@ -570,6 +579,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
     private void SetMaterialTexture(Material material, Texture? texture)
     {
         if (material == null || material.mainTexture == texture) return;
+        if (material.mainTexture is { } previous) awaitingSpriteSync.Add(previous);
         material.mainTexture = texture;
         changedMaterials.Add(material);
     }
@@ -591,6 +601,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
             }
         }
         changedMaterials.Clear();
+        awaitingSpriteSync.Clear();
     }
 
     private void RestoreAllLocalCollections()
@@ -670,39 +681,91 @@ internal sealed class SkinRuntimeEngine : IDisposable
         return textures != null && atlasIdx >= 0 && atlasIdx < textures.Length ? textures[atlasIdx] : null;
     }
 
-    private bool HasCachedTexture(SkinPackMetadata pack, string collectionKey, int atlasIndex)
+    private static long PixelBytes(Texture2D texture)
     {
-        return packCache.TryGetValue(pack, out var entry) &&
-               entry.Atlases.ContainsKey($"{collectionKey}:{atlasIndex}");
+        int bytesPerPixel = texture.format switch
+        {
+            TextureFormat.Alpha8 => 1,
+            TextureFormat.RGB24 => 3,
+            _ => 4
+        };
+        return SkinTextureBudget.PixelBytes(texture.width, texture.height, bytesPerPixel, texture.mipmapCount);
     }
 
-    private Texture2D? GetOrDecodeTexture(
-        SkinPackMetadata pack,
-        string collectionKey,
-        int atlasIndex,
-        SkinAssetEntry assetEntry,
-        Texture? nativeTemplate)
+    private static long TextureBytes(Texture2D texture) => PixelBytes(texture) * (texture.isReadable ? 2 : 1);
+
+    private static byte[]? ReadPng(SkinPackMetadata pack, SkinAssetEntry entry)
     {
-        if (!packCache.TryGetValue(pack, out var cached))
-        {
-            cached = new CachedPackTextures(pack);
-            packCache[pack] = cached;
-        }
-        cached.LastUsedTime = Time.unscaledTime;
+        if (entry.ByteLength <= 0 || entry.ByteLength > SkinCatalogRules.MaxAtlasBytes) return null;
+        var bytes = pack.ReadBytes(entry, (int)entry.ByteLength);
+        // Files may have changed since discovery. Do not decode against a stale estimate.
+        return bytes != null && bytes.LongLength == entry.ByteLength &&
+            SkinCatalogRules.TryReadPngDimensions(bytes, out int width, out int height) &&
+            width == entry.Width && height == entry.Height ? bytes : null;
+    }
 
+    private (long Backups, long Readable) ThemeUsage()
+    {
+        long raw = 0, textures = 0;
+        foreach (var backup in textureBackups.Values)
+        {
+            raw += backup.Data.LongLength;
+            if (backup.Texture != null) textures += backup.ReplacementBytes;
+        }
+        return (raw, textures);
+    }
+
+    private SkinDecodeAdmission Admit(SkinAssetEntry entry, long original = 0, bool mipChain = false)
+    {
+        int frame = Time.frameCount;
+        if (budget.Busy(frame)) return SkinDecodeAdmission.Wait;
+        var theme = ThemeUsage();
+        long resident = atlasBytes + theme.Backups + theme.Readable;
+        long peak = SkinTextureBudget.PeakBytes(entry.Width, entry.Height, entry.ByteLength, original, mipChain);
+        var plan = budget.Plan(frame, resident, peak, 0);
+        if (plan == SkinDecodeAdmission.Decline)
+        {
+            // A hot swap may have changed a source material while a sprite still
+            // holds its old copy. Synchronize those copies before choosing victims.
+            if (peak <= budget.Limit - theme.Backups - theme.Readable) SyncSpriteMaterialInstances();
+            var idle = IdleAtlases(out long idleBytes);
+            plan = budget.Plan(frame, resident, peak, idleBytes);
+            if (plan == SkinDecodeAdmission.Trim)
+                Trim(idle, resident + peak - budget.Limit, false);
+            else if (plan == SkinDecodeAdmission.Decline)
+            {
+                skippedDecodes++;
+                log($"[skins] budget.skipped path=\"{entry.RelativePath}\" pinnedBytes={resident - idleBytes} peakBytes={peak} limitBytes={budget.Limit}");
+            }
+        }
+        // A pressure scan or decline also consumes this frame's work slot.
+        if (plan != SkinDecodeAdmission.Wait) budget.Started(frame);
+        return plan;
+    }
+
+    // False means resume on a later frame. Failed or over-budget slots fall
+    // back to their native material and can be retried on the next application.
+    private bool ResolveAtlas(SkinPackMetadata pack, string collectionKey, int atlasIndex, SkinAssetEntry assetEntry,
+        CollectionBackup backup, Dictionary<int, Texture2D> pending)
+    {
         string key = $"{collectionKey}:{atlasIndex}";
-        if (cached.Atlases.TryGetValue(key, out var existing))
+        if (packCache.TryGetValue(pack, out var cached) && cached.TryGetValue(key, out var existing))
         {
-            if (existing != null) return existing;
+            if (existing.Texture is Texture2D texture && texture != null)
+            {
+                existing.LastUse = ++useSequence;
+                pending[atlasIndex] = texture;
+                return true;
+            }
+            atlasBytes -= existing.Bytes;
+            cached.Remove(key);
+            if (cached.Count == 0) packCache.Remove(pack);
         }
-
-        var bytes = pack.ReadBytes(assetEntry);
-        if (bytes == null || !SkinCatalogRules.TryReadPngDimensions(bytes, out _, out _))
-        {
-            cached.Atlases[key] = null;
-            return null;
-        }
-
+        var admission = Admit(assetEntry);
+        if (admission != SkinDecodeAdmission.Ready) return admission == SkinDecodeAdmission.Decline;
+        var bytes = ReadPng(pack, assetEntry);
+        if (bytes == null) return true;
+        var nativeTemplate = FindNativeTexture(backup, atlasIndex);
         Texture2D? tex = null;
         try
         {
@@ -713,8 +776,7 @@ internal sealed class SkinRuntimeEngine : IDisposable
             if (!tex.LoadImage(bytes, markNonReadable: true))
             {
                 UnityEngine.Object.Destroy(tex);
-                cached.Atlases[key] = null;
-                return null;
+                return true;
             }
 
             if (nativeTemplate != null)
@@ -728,40 +790,77 @@ internal sealed class SkinRuntimeEngine : IDisposable
                 tex.wrapMode = TextureWrapMode.Clamp;
             }
 
-            cached.Atlases[key] = tex;
-            return tex;
+            var atlas = new SkinAtlas<Texture>(tex, TextureBytes(tex), ++useSequence);
+            if (!packCache.TryGetValue(pack, out cached))
+                packCache.Add(pack, cached = new Dictionary<string, SkinAtlas<Texture>>(StringComparer.OrdinalIgnoreCase));
+            cached.Add(key, atlas);
+            atlasBytes += atlas.Bytes;
+            pending[atlasIndex] = tex;
+            return true;
         }
         catch (Exception ex)
         {
             if (tex != null) UnityEngine.Object.Destroy(tex);
-            cached.Atlases[key] = null;
             log($"[skins] decode.failed pack=\"{pack.DisplayName}\" key={key} error={ex.GetType().Name}");
-            return null;
+            return true;
+        }
+    }
+
+    private List<(SkinPackMetadata Pack, string Key, SkinAtlas<Texture> Atlas)> IdleAtlases(out long bytes)
+    {
+        var pinned = new HashSet<Texture>(awaitingSpriteSync);
+        foreach (var tex in localPending.Values) pinned.Add(tex);
+        foreach (var binding in remoteBindings.Values)
+        {
+            foreach (var tex in binding.Pending.Values) pinned.Add(tex);
+            if (binding.KnightTexture != null) pinned.Add(binding.KnightTexture);
+            // Remote bindings can outlive a collection registry entry during a scene change.
+            foreach (var backup in binding.Collections)
+                foreach (var (material, _, original) in backup.Materials)
+                {
+                    if (original != null) pinned.Add(original);
+                    if (material != null && material.mainTexture is { } bound) pinned.Add(bound);
+                }
+        }
+        foreach (var (material, original) in nativeLocalMaterials)
+        {
+            if (original != null) pinned.Add(original);
+            if (material != null && material.mainTexture is { } bound) pinned.Add(bound);
+        }
+        return SkinAtlas<Texture>.Idle(packCache, pinned, out bytes);
+    }
+
+    private void Trim(List<(SkinPackMetadata Pack, string Key, SkinAtlas<Texture> Atlas)> idle, long bytes, bool enforceCount)
+    {
+        foreach (var (pack, key, atlas) in idle)
+        {
+            if (bytes <= 0 && (!enforceCount || packCache.Count <= MaxCachedPacks)) break;
+            var entries = packCache[pack];
+            entries.Remove(key);
+            if (entries.Count == 0) packCache.Remove(pack);
+            if (atlas.Texture != null)
+            {
+                UnityEngine.Object.Destroy(atlas.Texture);
+                budget.Released(Time.frameCount, atlas.Bytes);
+            }
+            atlasBytes -= atlas.Bytes;
+            bytes -= atlas.Bytes;
         }
     }
 
     private void EvictUnusedPacks()
     {
-        if (packCache.Count <= MaxCachedPacks) return;
+        if (packCache.Count <= MaxCachedPacks && atlasBytes <= budget.IdleLimit) return;
+        var idle = IdleAtlases(out long idleBytes);
+        Trim(idle, idleBytes - budget.IdleLimit, true);
+    }
 
-        var inUse = new HashSet<SkinPackMetadata>();
-        if (activeLocalPack != null) inUse.Add(activeLocalPack);
-        foreach (var binding in remoteBindings.Values) inUse.Add(binding.Pack);
-
-        var victims = packCache.Values
-            .Where(c => !inUse.Contains(c.Pack))
-            .OrderBy(c => c.LastUsedTime)
-            .ToList();
-
-        foreach (var victim in victims)
-        {
-            if (packCache.Count <= MaxCachedPacks) break;
-            foreach (var tex in victim.Atlases.Values)
-            {
-                if (tex != null) UnityEngine.Object.Destroy(tex);
-            }
-            packCache.Remove(victim.Pack);
-        }
+    internal string TextureStatus()
+    {
+        IdleAtlases(out long idleBytes);
+        var theme = ThemeUsage();
+        return $"atlasPinnedBytes={atlasBytes - idleBytes} atlasIdleBytes={idleBytes} themeBytes={theme.Readable} " +
+            $"backupBytes={theme.Backups} releasingBytes={budget.Releasing(Time.frameCount)} textureLimitBytes={budget.Limit} budgetSkips={skippedDecodes}";
     }
 
     private void PruneDestroyedBackups()
@@ -783,12 +882,14 @@ internal sealed class SkinRuntimeEngine : IDisposable
 
         foreach (var entry in packCache.Values)
         {
-            foreach (var tex in entry.Atlases.Values)
+            foreach (var atlas in entry.Values)
             {
-                if (tex != null) UnityEngine.Object.Destroy(tex);
+                if (atlas.Texture != null) UnityEngine.Object.Destroy(atlas.Texture);
             }
         }
         packCache.Clear();
+        atlasBytes = 0;
+        localPending.Clear();
         backups.Clear();
         nativeLocalMaterials.Clear();
     }

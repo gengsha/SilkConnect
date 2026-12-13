@@ -4,8 +4,15 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text.Json;
 using SilkConnect.Combat;
+using NativeGcSchedule = SilkConnect.NativeGcSchedule;
+using GcDecision = SilkConnect.NativeGcSchedule.Decision;
+using IndexedPath = SilkConnect.IndexedPath;
 using SilkConnect.Progress;
 using SilkConnect.Room;
+using SilkConnect.Skins;
+#if WITH_SSMP
+using NodeArray = Newtonsoft.Json.Linq.JArray;
+#endif
 
 bool jsonMode = false;
 bool listMode = false;
@@ -25,6 +32,185 @@ for (int i = 0; i < args.Length; i++)
 
 var groups = new List<(string Name, Action<Action<bool, string>> Body)>
 {
+    ("NativeGcSchedule", Expect =>
+    {
+        Expect(NativeGcSchedule.ValidLimits(128, 30) && NativeGcSchedule.ValidLimits(2048, 600),
+            "both legacy configuration boundaries remain readable");
+        Expect(!NativeGcSchedule.ValidLimits(127, 60) && !NativeGcSchedule.ValidLimits(2049, 60) &&
+               !NativeGcSchedule.ValidLimits(512, 29) && !NativeGcSchedule.ValidLimits(512, 601) &&
+               !NativeGcSchedule.ValidLimits(double.NaN, 60) && !NativeGcSchedule.ValidLimits(512, double.PositiveInfinity),
+            "invalid settings retain native behavior");
+
+        var gc = new NativeGcSchedule(2048, 600);
+        GcDecision Step(double used, double now, double threshold = 1024, int count = 1,
+            bool playing = true, bool opaque = false) => gc.Evaluate(used, threshold, now, count, playing, opaque);
+        Expect(gc.ExtraMiB == 512 && gc.WaitSeconds == 60, "persisted settings are capped");
+        Expect(Step(1024, 0) == GcDecision.Native && Step(1025, 0, playing: false) == GcDecision.Native && !gc.Pending,
+            "no request below or at threshold, or in menus");
+        Expect(Step(1536, 1) == GcDecision.HeapLimit && !gc.Pending, "first-frame overshoot passes immediately");
+        Expect(Step(1025, 2) == GcDecision.Defer && gc.Pending && gc.LimitMiB == 1536,
+            "a gameplay request can wait above the native threshold");
+        Expect(Step(1535, 61.99) == GcDecision.Defer && gc.RequestedAt == 2,
+            "repeated requests do not move the start time");
+        Expect(Step(1535, 62) == GcDecision.WaitLimit && !gc.Pending, "exact time limit releases");
+        Expect(Step(1025, 65) == GcDecision.Defer && Step(1536, 66) == GcDecision.HeapLimit && !gc.Pending,
+            "exact heap limit releases a pending request");
+        Expect(Step(1127, 68, 1126.4) == GcDecision.Defer && gc.LimitMiB == 1536 &&
+               Step(1537, 69, 1536) == GcDecision.HeapLimit, "native stutter increases cannot raise the total limit");
+        Expect(Step(385, 70, 384) == GcDecision.Defer && gc.LimitMiB == 576 &&
+               Step(576, 71, 400) == GcDecision.HeapLimit, "small heaps have a proportional cap that never slides up");
+        Expect(Step(1025, 80) == GcDecision.Defer && Step(1030, 81, opaque: true) == GcDecision.SceneFade && !gc.Pending,
+            "confirmed post-load black frame releases a waiting request");
+        Expect(Step(1025, 82, opaque: true) == GcDecision.SceneFade && !gc.Pending,
+            "an already safe transition needs no extra frame");
+        Expect(Step(1025, 85) == GcDecision.Defer && Step(1030, 86, playing: false) == GcDecision.LeftGameplay && !gc.Pending,
+            "leaving gameplay does not suppress the native branch");
+        Expect(Step(1025, 90) == GcDecision.Defer && gc.Cancel() && !gc.Cancel() && !gc.Pending,
+            "skipped native request clears a pending deadline exactly once");
+        Expect(Step(1025, 91) == GcDecision.Defer && Step(555, 93) == GcDecision.Native && !gc.Pending,
+            "a recovered heap ends the request");
+        Expect(Step(1025, 100) == GcDecision.Defer && Step(1050, 165, count: 2) == GcDecision.Defer &&
+               gc.RequestedAt == 165 && !gc.Continuing(1), "manual collection invalidates the old deadline even after rapid refill");
+        gc.LowMemory(2);
+        Expect(Step(1051, 166, count: 2) == GcDecision.LowMemory && !gc.Pending &&
+               Step(1052, 167, count: 2) == GcDecision.LowMemory, "low-memory bypass lasts until a collection");
+        Expect(Step(1052, 168, count: 3) == GcDecision.Defer, "new collection clears pressure bypass");
+        Expect(Step(1052, 167, count: 3) == GcDecision.WaitLimit && !gc.Pending, "clock rollback cannot extend the wait");
+        gc = new NativeGcSchedule(128, 30);
+        Expect(Step(1025, 200) == GcDecision.Defer && gc.LimitMiB == 1152 && Step(1152, 201) == GcDecision.HeapLimit,
+            "lower configured heap ceiling wins");
+        Expect(Step(1025, 210) == GcDecision.Defer && Step(1025, 240) == GcDecision.WaitLimit,
+            "shorter configured time limit wins");
+
+        gc = new NativeGcSchedule(512, 60);
+        GcDecision Sample(int mib, double used, double now, double threshold = 1024, int count = 5) =>
+            gc.Evaluate(used, threshold, now, count, true, false, mib);
+        Expect(Sample(512, 1536, 0) == GcDecision.HeapLimit && Sample(4096, 1536, 1) == GcDecision.HeapLimit,
+            "control and unsupported sample sizes use production limits");
+        Expect(Sample(2048, 576, 2, 384) == GcDecision.HeapLimit, "small heaps retain the proportional limit");
+        Expect(Sample(2048, 1536, 3) == GcDecision.Defer && gc.LimitMiB == 3072 &&
+               Sample(2048, 3072, 4) == GcDecision.HeapLimit, "large sample has a bounded 3 GiB total ceiling");
+        Expect(Sample(2048, 1800, 5) == GcDecision.Defer && Sample(2048, 1800, 65) == GcDecision.WaitLimit,
+            "the same wait cap applies to both samples");
+        Expect(Sample(512, 1025, 70) == GcDecision.Defer && Sample(2048, 1536, 71) == GcDecision.HeapLimit,
+            "changing sample cannot extend an older request");
+        Expect(Sample(2048, 1800, 72) == GcDecision.Defer && Sample(0, 1800, 73) == GcDecision.HeapLimit,
+            "production limits resume immediately after the sample");
+        gc.LowMemory(5);
+        Expect(Sample(2048, 1537, 74) == GcDecision.LowMemory && Sample(2048, 1537, 75, count: 6) == GcDecision.Defer,
+            "large sample retains the native low-memory bypass");
+
+        int availableMiB = 4096, reads = 0;
+        int ReadMemory() { reads++; return availableMiB; }
+        gc = new NativeGcSchedule(512, 60, ReadMemory);
+        Expect(Step(1536, 100) == GcDecision.HeapLimit && Step(1025, 101) == GcDecision.Defer &&
+               Step(1535, 102) == GcDecision.Defer && reads == 0, "no probe on initial overshoot or below the base ceiling");
+        Expect(Step(1536, 103) == GcDecision.Defer && gc.LimitMiB == 2048 && gc.RequestedAt == 101 && reads == 1,
+            "a pending request borrows up to 512 MiB at the base ceiling without moving its deadline");
+        availableMiB = 2048;
+        Expect(Step(1600, 103.99) == GcDecision.Defer && gc.BurstMiB == 512 && reads == 1 &&
+               Step(1600, 104) == GcDecision.Defer && gc.BurstMiB == 256 && reads == 2,
+            "pressure checks are throttled and a falling surplus shrinks the active grant");
+        availableMiB = 8192;
+        Expect(Step(1650, 105) == GcDecision.Defer && gc.BurstMiB == 256,
+            "the same request cannot grow again after a shrink");
+        availableMiB = 1400;
+        Expect(Step(1650, 106) == GcDecision.HeapLimit && gc.BurstMiB == 0 && !gc.Pending,
+            "low physical or commit headroom withdraws a running grant");
+        foreach (var (free, burst) in new[] { (-1, 0), (2047, 0), (2048, 128), (2560, 256), (3072, 384), (3584, 512) })
+        {
+            availableMiB = free;
+            Expect(Step(1025, 110) == GcDecision.Defer &&
+                   Step(1536, 111) == (burst == 0 ? GcDecision.HeapLimit : GcDecision.Defer) &&
+                   gc.BurstMiB == burst && (burst == 0 || Step(1536 + burst, 112) == GcDecision.HeapLimit),
+                $"available {free} MiB grants exactly {burst} MiB, including telemetry failure and exact ceilings");
+        }
+        Expect(Step(1025, 120) == GcDecision.Defer && Step(1536, 179) == GcDecision.Defer &&
+               Step(1600, 180) == GcDecision.WaitLimit, "a late grant cannot extend the 60 second wait");
+        Expect(Step(1025, 200) == GcDecision.Defer && Step(1536, 201) == GcDecision.Defer &&
+               Step(1550, 202, opaque: true) == GcDecision.SceneFade, "opaque fade takes precedence over a grant");
+        Expect(Step(1025, 210) == GcDecision.Defer && Step(1536, 211) == GcDecision.Defer &&
+               gc.Evaluate(1550, 1024, 212, 1, true, false, transitioning: true) == GcDecision.HeapLimit,
+            "a transition removes the adaptive allowance");
+        Expect(Step(1025, 220) == GcDecision.Defer && Step(1536, 221) == GcDecision.Defer &&
+               Step(1536, 222, count: 2) == GcDecision.HeapLimit && gc.BurstMiB == 0,
+            "manual GC clears the previous grant even after rapid refill");
+        Expect(Step(1025, 230) == GcDecision.Defer && Step(1536, 231) == GcDecision.Defer,
+            "a new request may grow independently");
+        gc.LowMemory(1);
+        Expect(Step(1600, 231.01) == GcDecision.LowMemory, "low-memory notification bypasses even the probe interval");
+        reads = 0;
+        Expect(Sample(512, 1025, 240) == GcDecision.Defer && Sample(512, 1536, 241) == GcDecision.HeapLimit &&
+               Sample(2048, 1500, 242) == GcDecision.Defer && Sample(0, 1536, 243) == GcDecision.HeapLimit && reads == 0,
+            "fixed samples and their inherited requests never acquire an adaptive grant");
+        Expect(Step(513, 250, 512) == GcDecision.Defer && Step(768, 251, 512) == GcDecision.HeapLimit && reads == 0,
+            "smaller native heaps cannot borrow");
+        gc = new NativeGcSchedule(256, 60, ReadMemory);
+        Expect(Step(1025, 260) == GcDecision.Defer && Step(1280, 261) == GcDecision.HeapLimit && reads == 0,
+            "a lower configured ceiling is respected even with ample memory");
+        if (OperatingSystem.IsWindows())
+            Expect(SilkConnect.NativeGcMemory.ReadAvailableMiB() >= 0, "Windows memory telemetry is readable");
+    }),
+    ("IndexedPath", Expect =>
+    {
+        static int Scan(string[] names, string path, out int visits)
+        {
+            visits = 0;
+            var cursor = new IndexedPath(path.AsSpan());
+            if (!cursor.Read() || cursor.HasNext) return -1;
+            for (int i = 0; i < names.Length; i++)
+            {
+                visits++;
+                if (cursor.MatchNext(names[i])) return i;
+            }
+            return -1;
+        }
+        // Model the old root selection only, counting the candidate and all prior roots visited by PathOf.
+        static int Reference(string[] names, string path, out int visits)
+        {
+            visits = 0;
+            for (int i = 0; i < names.Length; i++)
+            {
+                visits++;
+                int ordinal = 0;
+                for (int j = 0; j < i; j++) { visits++; if (names[j] == names[i]) ordinal++; }
+                if ($"{names[i]}[{ordinal}]" == path) return i;
+            }
+            return -1;
+        }
+        string[] roots = { "Gate", "gate", "", "Gate", "Gate[old]", "$scene:Boss" };
+        foreach (var key in new[] { "Gate[0]", "gate[0]", "[0]", "Gate[1]", "Gate[old][0]", "$scene:Boss[0]",
+            "Gate[2]", "Gate[00]", "Gate[+0]", "Gate[ 0]", "Gate[-0]", "Gate[2147483648]", "Gate[]", "Gate[", "", "/", "Gate[0]/" })
+            Expect(Scan(roots, key, out _) == Reference(roots, key, out _), $"canonical root matches original ordinal for '{key}'");
+        (roots[1], roots[3]) = (roots[3], roots[1]);
+        Expect(Scan(roots, "Gate[1]", out _) == 1, "a fresh lookup observes reordered roots");
+        const string full = "$scene:Arena/Boss Scene[0]/Arm[old][+1]/[00]";
+        Expect(IndexedPath.InScene(full, null).SequenceEqual(full.AsSpan()) && IndexedPath.InScene(full, "arena").IsEmpty &&
+            IndexedPath.InScene(full, "Are").IsEmpty && IndexedPath.InScene("Boss Scene[0]", "Arena").IsEmpty,
+            "active path stays literal and loader prefixes require an exact ordinal name and separator");
+        var nested = new IndexedPath(IndexedPath.InScene(full, "Arena"));
+        Expect(nested.Read() && nested.MatchNext("Boss Scene") && nested.Read() && !nested.MatchNext("Arm[old]") &&
+            !nested.MatchNext("Other") && nested.MatchNext("Arm[old]") && nested.Read() && nested.MatchNext("") && !nested.HasNext,
+            "children use last bracket, legacy integer parsing and independent equal-name counts");
+        foreach (var key in new[] { "A[0]//B[0]", "A[0]/B[0]/", "A[0]/B[-1]", "A[0]/B[0]x", "A[0]/B", "A[0]/B[2147483648]" })
+        {
+            var invalid = new IndexedPath(key.AsSpan());
+            Expect(invalid.Read() && invalid.HasNext && !invalid.Read(), $"malformed child rejected for '{key}'");
+        }
+        var names = Enumerable.Range(0, 256).Select(i => i % 2 == 0 ? "Other" : "Gate").ToArray();
+        foreach (var key in new[] { "Gate[127]", "Gate[128]" })
+        {
+            int expected = Reference(names, key, out int before);
+            int actual = Scan(names, key, out int after);
+            Expect(expected == actual && after == names.Length && before == names.Length * (names.Length + 1) / 2,
+                $"single pass for late hit or absent root '{key}'");
+            if (!jsonMode && filter == "IndexedPath") Console.WriteLine($"{key}: {before} reference / {after} single-pass root visits.");
+        }
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) Scan(names, "Gate[127]", out _);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+        Expect(allocated == 0, $"warm parsing and scanning of managed names allocates zero bytes (observed {allocated})");
+    }),
     ("RoomReceiveQueue", Expect =>
     {
         var queue = new RoomReceiveQueue<int>();
@@ -65,6 +251,31 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         q.EnqueueState(q.Generation, 2, "life2", 2, otherLifecycle, 1, 100);
         Expect(q.Count == 2, "pool reuse never coalesces distinct entity lifecycles");
         q.Reset();
+        q.EnqueueState(q.Generation, 2, "old", 0, key, 1, 100);
+        q.EnqueueState(q.Generation, 2, "ready", 1, otherLifecycle, 1, 100);
+        q.Enqueue(q.Generation, 1, "first", 2, 80);
+        q.EnqueueState(q.Generation, 2, "new", 3, key, 2, 100);
+        q.Enqueue(q.Generation, 1, "second", 4, 40);
+        q.EnqueueState(q.Generation, 2, "latest", 5, key, 3, 100);
+        Expect(q.TryTake(0, 32, 6, 100, out var ready, allowReliable: false) && (string)ready.Packet == "ready" &&
+            !q.TryTake(1, 32, 6, 100, out _, allowReliable: false), "a refreshed head cannot block another ready lifecycle or bypass its own fence");
+        Expect(q.OldestReliableWait(7) == 5 && q.ReliableBytes == 120 && q.PeakReliableCount == 2 && q.PeakReliableBytes == 120,
+            "reliable high water and oldest wait exclude state work");
+        Expect(q.TryTake(1, 32, 7, 100, out var first) && (string)first.Packet == "first" && q.ReliableBytes == 40 &&
+            q.OldestReliableWait(7) == 3 && !q.TryTake(2, 32, 7, 100, out _, allowReliable: false), "updated state still requires the second prefix");
+        Expect(q.TryTake(2, 32, 8, 100, out var second) && (string)second.Packet == "second" && q.ReliableBytes == 0 &&
+            q.OldestReliableWait(8) == 0 && q.MaxReliableWait == 5 && q.DrainedReliable == 2 && q.DrainedReliableBytes == 120 &&
+            q.PeakReliableBytes == 120, "reliable drain totals and peaks survive an empty queue");
+        Expect(q.TryTake(3, 32, 8, 100, out var latest) && (string)latest.Packet == "latest" && latest.FirstEnqueuedAt == 0,
+            "moving across fences keeps the first wait timestamp and newest sample");
+        q.EnqueueState(q.Generation, 2, "a", 9, key, 4, 100);
+        q.EnqueueState(q.Generation, 2, "b", 9, otherLifecycle, 2, 100);
+        q.EnqueueState(q.Generation, 2, "a2", 10, key, 5, 100);
+        Expect(q.TryTake(0, 32, 11, 100, out var sameFence) && (string)sameFence.Packet == "a2", "same-fence replacement keeps state order");
+        q.Reset();
+        q.Enqueue(q.Generation - 1, 1, "stale", 12, 999);
+        Expect(q.Count == 0 && q.ReliableBytes == 0 && q.PeakReliableCount == 0 && q.PeakReliableBytes == 0 &&
+            q.MaxReliableWait == 0 && q.DrainedReliable == 0 && q.DrainedReliableBytes == 0, "reconnect resets pressure metrics and rejects stale work");
         // A reliable burst keeps all settlements in order while the state lane
         // gets a turn after at most three reliable deliveries once its fence is met.
         q.EnqueueState(q.Generation, 2, "state", 1, key, 1, 1000000);
@@ -92,6 +303,83 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Expect(allocated == 0, $"steady receive scheduling allocates zero bytes after warmup (observed {allocated})");
 #if WITH_SSMP
+        var budget = new RoomReceivePolicy.ReliableBudget();
+        q.Reset();
+        for (int i = 0; i < 4; i++) q.Enqueue(q.Generation, 1, i, 1);
+        for (uint i = 1; i <= 12; i++) q.Enqueue(q.Generation, 3, new WorldAuxPacket { Kind = WorldAuxKind.StageState, Sequence = i }, 1);
+        q.EnqueueState(q.Generation, 2, "eligible", 1, key, 1, 100);
+        q.Enqueue(q.Generation, 3, new WorldAuxPacket { Kind = WorldAuxKind.Retire }, 1);
+        for (int i = 0; i < 16; i++)
+        {
+            if (i == 4) Expect(!budget.TryTake(q, i, 32, 10, 10, out _), "auxiliary burst cannot exceed the shared drain deadline");
+            Expect(budget.TryTake(q, i, 32, 2, 10, out var next) &&
+                (i < 4 ? (int)next.Packet == i : ((WorldAuxPacket)next.Packet).Sequence == i - 3),
+                "four regular and twelve auxiliary deliveries keep FIFO within the same frame");
+        }
+        Expect(budget.TryTake(q, 16, 32, 2, 10, out var eligible) && eligible.IsState &&
+            !budget.TryTake(q, 17, 32, 2, 10, out _) && q.ReliableCount == 1,
+            "the shared reliable cap defers retirement but still permits an eligible state");
+        budget = default;
+        for (int i = 0; i < 5; i++) q.Enqueue(q.Generation, 1, i, 1);
+        q.EnqueueState(q.Generation, 2, "fenced", 1, key, 2, 100);
+        q.Enqueue(q.Generation, 3, new WorldAuxPacket { Kind = WorldAuxKind.Spawn }, 1);
+        Expect(budget.TryTake(q, 0, 32, 2, 10, out var retired) && retired.Packet is WorldAuxPacket { Kind: WorldAuxKind.Retire },
+            "the next frame resumes at the deferred FIFO head");
+        for (int i = 0; i < 4; i++) Expect(budget.TryTake(q, i + 1, 32, 2, 10, out var regular) && (int)regular.Packet == i,
+            "auxiliary work does not consume the regular allowance");
+        Expect(!budget.TryTake(q, 5, 32, 2, 10, out _) && q.ReliableCount == 2 && q.StateCount == 1,
+            "neither an auxiliary event nor a fenced state can pass the fifth regular event");
+
+        var incoming = new RoomReceiveQueue<RoomMessage>();
+        long lifetime = Stopwatch.Frequency / 4;
+        void QueueAux(WorldAuxPacket packet, long at) => RoomReceivePolicy.Enqueue(incoming, incoming.Generation,
+            RoomMessage.WorldAuxiliary, packet, packet.Session, at);
+        var spawn = new WorldAuxPacket { Kind = WorldAuxKind.Spawn, Session = new string('a', 32), Id = new string('1', 32),
+            Sequence = 1, Scene = "test", Prefab = "effect", Source = 1, Visit = 1, Epoch = 1 };
+        QueueAux(spawn, 1);
+        long baseBytes = incoming.ReliableBytes;
+        var sample = spawn.Copy(); sample.Kind = WorldAuxKind.Frame; sample.Sequence = 2;
+        QueueAux(sample, lifetime);
+        var refresh = sample.Copy(); refresh.Sequence++;
+        QueueAux(refresh, lifetime + 1);
+        var transient = sample.Copy(); transient.Id = new string('2', 32);
+        QueueAux(transient, lifetime + 1);
+        Expect(incoming.StateCount == 1 && incoming.Coalesced == 1 && incoming.PressureSkipped == 1 && incoming.Skipped == 1,
+            "at one motion lifetime only new unscoped transient frame slots are throttled");
+        var scoped = transient.Copy(); scoped.Scope = 1; scoped.Attempt = 1;
+        var pickup = transient.Copy(); pickup.Item = "drop";
+        var persistent = transient.Copy(); persistent.Id = new string('3', 32); persistent.Persistence = "persist";
+        QueueAux(scoped, lifetime + 1); QueueAux(pickup, lifetime + 1); QueueAux(persistent, lifetime + 1);
+        Expect(incoming.StateCount == 4 && incoming.PressureSkipped == 1 && incoming.ReliableBytes == baseBytes,
+            "encounter and collectible updates remain eligible and do not inflate reliable bytes");
+        var repair = spawn.Copy(); repair.Visual = "compressed repair"; repair.Sequence = 4;
+        QueueAux(repair, lifetime + 1);
+        Expect(repair.VisualBytes > 0 && incoming.ReliableBytes == 2 * baseBytes + repair.VisualBytes,
+            "reliable auxiliary estimate includes the stored visual length");
+        var grant = pickup.Copy(); grant.Kind = WorldAuxKind.Grant;
+        var retire = repair.Copy(); retire.Kind = WorldAuxKind.Retire; retire.Sequence++;
+        QueueAux(grant, lifetime + 1); QueueAux(retire, lifetime + 1);
+        var checkpoint = new CombatPacket { Kind = CombatKind.WorldCheckpoint, NativeState = "checkpoint", Presentation = "edge" };
+        RoomReceivePolicy.Enqueue(incoming, incoming.Generation, RoomMessage.Combat, checkpoint, "", lifetime + 1);
+        Expect(incoming.ReliableCount == 5 && incoming.TryTake(0, 32, lifetime + 2, long.MaxValue, out var initial) &&
+            initial.Packet == spawn, "repairs, grants, retirements and native checkpoints remain in the reliable FIFO under pressure");
+        var recovered = transient.Copy(); recovered.Id = new string('4', 32);
+        QueueAux(recovered, lifetime + 2);
+        Expect(incoming.StateCount == 5 && incoming.PressureSkipped == 1, "fresh reliable head restores admission even before the FIFO empties");
+        var facts = new object[] { repair, grant, retire, checkpoint };
+        int factIndex = 0;
+        while (incoming.TryTake(0, 32, lifetime + 3, long.MaxValue, out var work))
+        {
+            if (work.IsState) continue;
+            Expect(work.Packet == facts[factIndex++], "critical facts keep their original order through pressure recovery");
+            if (work.Packet == checkpoint) Expect(work.EstimatedBytes >= checkpoint.NativeBytes + checkpoint.PresentationBytes,
+                "checkpoint estimate includes both encoded payloads");
+        }
+        Expect(factIndex == facts.Length && incoming.ReliableBytes == 0 && incoming.DrainedReliableBytes == incoming.PeakReliableBytes,
+            "all critical facts drain and release their byte charges");
+        incoming.Reset();
+        Expect(incoming.PressureSkipped == 0, "pressure skips are connection-local");
+
         var motion = new CombatPacket { Kind = CombatKind.WorldPose, Session = "s", Visit = 7, Epoch = 4, Entity = 42, Revision = 10 };
         Expect(RoomReceivePolicy.TryState(1, motion, out var motionKey, out var seq, out var presence) && seq == 10 && !presence,
             "pure world motion is replaceable");
@@ -322,6 +610,98 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(EncounterEntryRules.IsNativeSettlementComplete(true, true, false, false, true, true, false),
             "already-completed native controller without active EndBattle reports complete");
     }),
+#if WITH_SSMP
+    ("WorldAuxCapacity", Expect =>
+    {
+        var server = new WorldAuxLedger();
+        var client = new WorldAuxOrder();
+        var template = new WorldAuxPacket { Kind = WorldAuxKind.Spawn, Session = new string('a', 32), Visit = 1,
+            Scene = "arena", Prefab = "dust", Source = 7, Epoch = 1, Sequence = 1, Visual = "keyframe" };
+        WorldAuxPacket Spawn(int index)
+        {
+            var packet = template.Copy(); packet.Id = index.ToString("x32"); return packet;
+        }
+        bool Publish(WorldAuxPacket packet) => server.TryPublish(packet, "arena", "source", out _);
+        var first = Spawn(1);
+        Expect(Publish(first) && client.Accept(first.Id, 1, 1, false) && server.LiveVisuals == 1 &&
+            server.LiveVisualBytes == first.VisualBytes && first.HasVisual, "live visual is charged once");
+        var frame = first.Copy(); frame.Kind = WorldAuxKind.Frame; frame.Sequence = 2; frame.Visual = "updated presentation";
+        Expect(Publish(frame) && client.Accept(first.Id, 1, 2, false) && server.LiveVisualBytes == frame.VisualBytes,
+            "replacement releases the previous compressed payload");
+        var replay = server.Replay("arena", ("late", 3)).Single();
+        Expect(replay.Kind == WorldAuxKind.Spawn && replay.Visual == frame.Visual && replay.Sequence == 2 &&
+            !server.Replay("elsewhere", ("late", 3)).Any(), "late visitors receive the latest complete Spawn only in their scene");
+        var stop = first.Copy(); stop.Kind = WorldAuxKind.Retire;
+        Expect(!Publish(stop) && !client.Accept(stop.Id, 1, 1, true), "an old stop cannot retire newer state");
+        stop.Sequence = 3; stop.SourceLife++;
+        Expect(!Publish(stop), "a different source lifetime cannot replace or retire a checkout");
+        stop.SourceLife--; stop.Epoch = 2; stop.Sequence = 1;
+        Expect(server.TryPublish(stop, "arena", "source", out var sentStop) && !sentStop.HasVisual && stop.HasVisual &&
+            client.Accept(first.Id, 2, 1, true), "a successor can retire an active checkout without retaining its visual");
+        Expect(server.LiveVisuals == 0 && server.LiveVisualBytes == 0 && server.RetiredCount == 1 &&
+            client.ActiveCount == 0 && client.TerminalCount == 1 && !server.Replay("arena", ("late", 3)).Any(),
+            "retired checkouts leave only terminal proofs and are absent from replay");
+        var successor = first.Copy(); successor.Epoch = 3;
+        Expect(!Publish(frame) && !Publish(first) && !Publish(successor) && !client.Accept(first.Id, 1, 2, false) &&
+            !client.Accept(first.Id, 3, 1, false), "late frames, repair Spawns and new authorities cannot revive an ended ID");
+
+        for (int i = 2; i <= WorldAuxOrder.MaxVisualIds; i++)
+        {
+            var packet = Spawn(i);
+            if (!Publish(packet) || !client.Accept(packet.Id, 1, 1, false)) throw new InvalidOperationException($"premature visual exhaustion at {i}");
+            packet.Kind = WorldAuxKind.Retire; packet.Sequence++;
+            if (!Publish(packet) || !client.Accept(packet.Id, 1, 2, true)) throw new InvalidOperationException($"missing terminal reservation at {i}");
+        }
+        Expect(server.RetiredCount == WorldAuxOrder.MaxVisualIds && server.RetiredCount > 2048 && client.TerminalCount == server.RetiredCount &&
+            server.LiveVisualBytes == 0 && !Publish(Spawn(20000)) && server.VisualRefusals == 1,
+            "compact terminal budget outlasts the old combined limit and refuses new effects at saturation");
+        Expect(!Publish(successor) && server.VisualRefusals == 1 && !client.Accept(first.Id, 5, 1, false),
+            "saturation does not evict the earliest stop proof");
+
+        var drop = Spawn(20001); drop.Item = "item"; drop.PersistentDrop = true; drop.Persistence = "marker";
+        Expect(Publish(drop) && server.LiveDrops == 1 && client.Accept(drop.Id, 1, 1, false), "visual pressure cannot consume a drop reservation");
+        if (!server.TryGetDrop(drop.Id, out var owned)) throw new InvalidOperationException("missing stored drop");
+        var audience = new HashSet<(string, int)> { ("host", 1), ("guest", 2) };
+        Expect(server.TryGrant(owned, audience, out var grant) && grant.Valid && !grant.HasVisual && grant.Item == drop.Item &&
+            grant.Persistence == drop.Persistence && grant.PersistentDrop && grant.Kind == WorldAuxKind.Grant && server.LiveVisualBytes == 0,
+            "commit preserves reward data while releasing visual bytes at full visual pressure");
+        client.CommitGrant(drop.Id);
+        Expect(!server.TryGrant(owned, audience, out _) && !Publish(drop) && !client.Accept(drop.Id, 9, 1, false) &&
+            server.LiveDrops == 0 && server.GrantCount == 1, "duplicate claims and an authority change cannot reopen a grant");
+        Expect(!server.Acknowledge(drop.Id, ("guest", 1)) && !server.Acknowledge(drop.Id, ("late", 2)) &&
+            server.Acknowledge(drop.Id, ("host", 1)) && !server.Acknowledge(drop.Id, ("host", 1)),
+            "receipts are restricted to the original session and slot, once per recipient");
+        server.ClearScene("arena"); client.Clear();
+        Expect(server.RetiredCount == 0 && server.GrantCount == 1 && server.Replay("other", ("guest", 2)).Single().Id == drop.Id &&
+            !server.Replay("other", ("host", 1)).Any() && !server.Replay("arena", ("late", 2)).Any(),
+            "scene cleanup preserves only eligible unacknowledged reward deliveries");
+        client.CommitGrant(drop.Id);
+        Expect(!client.Accept(drop.Id, 10, 1, false) && server.Acknowledge(drop.Id, ("guest", 2)) &&
+            !server.Replay("other", ("guest", 2)).Any() && !Publish(drop) && server.GrantCount == 1,
+            "replay before Spawn and final receipt both preserve the committed ID");
+        Expect(Publish(first) && client.Accept(first.Id, 1, 1, false), "a vacated scene and a new visit release visual history");
+        var elsewhere = Spawn(20002);
+        Expect(server.TryPublish(elsewhere, "other", "source", out _), "a second scene can hold its own active checkout");
+        server.ClearScene("arena");
+        Expect(server.LiveVisuals == 1 && server.LiveVisualBytes == elsewhere.VisualBytes &&
+            server.Replay("other", ("guest", 2)).Single().Id == elsewhere.Id, "scene cleanup is isolated");
+        server.Clear();
+        Expect(server.GrantCount == 0 && server.LiveVisualBytes == 0 && server.VisualRefusals == 0 && Publish(drop),
+            "room shutdown clears all grants and counters");
+        for (int i = 1; i <= WorldAuxOrder.MaxLiveVisuals; i++)
+            if (!Publish(Spawn(i))) throw new InvalidOperationException($"live capacity exhausted at {i}");
+        Expect(!Publish(Spawn(20003)) && Publish(frame) && Publish(stop) && Publish(Spawn(20003)),
+            "a full live table still accepts updates and retires, immediately freeing an active slot");
+        for (int i = 1; i < WorldAuxOrder.MaxDropIds; i++)
+        {
+            var collectible = Spawn(30000 + i); collectible.Persistence = "native";
+            if (!Publish(collectible)) throw new InvalidOperationException($"drop capacity exhausted at {i}");
+        }
+        var overflow = Spawn(50000); overflow.Item = "overflow";
+        Expect(!Publish(overflow) && server.DropRefusals == 1 && server.TryGetDrop(drop.Id, out var reserved) &&
+            server.TryGrant(reserved, new() { ("guest", 2) }, out _), "even a full drop ledger can commit an admitted reward");
+    }),
+#endif
     ("StageStateCache", Expect =>
     {
         var cache = new StageStateCache<int>();
@@ -396,18 +776,22 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         var frames = new EncounterFrames<string>();
         frames.Follow(4, 8);
         Expect(frames.Store(4, 8, 1, 700, "first"), "retain native checkpoint before authority departure");
+        Expect(frames.Store(4, 8, 3, 5, "third"), "retain an out-of-order actor ID");
         Expect(frames.Store(4, 8, 2, 4, "second"), "per-actor sequence does not starve slower actor");
         Expect(!frames.Store(4, 8, 1, 699, "stale"), "reordered frame cannot replace a newer checkpoint");
         Expect(!frames.Store(4, 8, 1, 700, "duplicate"), "duplicate frame cannot replace checkpoint");
         frames.Follow(4, 9);
-        Expect(frames.Snapshot().Count() == 2, "handoff retains all actors in the same attempt");
-        Expect(!frames.Store(4, 8, 3, 900, "old-owner"), "old authority cannot introduce new actor after handoff");
+        Expect(frames.Snapshot().Select(frame => frame.Entity).SequenceEqual(new ulong[] { 1, 2, 3 }),
+            "handoff retains all actors in entity order");
+        Expect(frames.TryGet(1, out var retained) && retained.Epoch == 8 && retained.Data == "first" && !frames.TryGet(4, out _),
+            "same-attempt lookup can inherit the previous epoch only for the requested actor");
+        Expect(!frames.Store(4, 8, 4, 900, "old-owner"), "old authority cannot introduce new actor after handoff");
         Expect(frames.Store(4, 9, 1, 2, "promoted"), "new authority sequence may restart below old sequence");
-        Expect(frames.Snapshot().Single(frame => frame.Entity == 1).Data == "promoted", "successor replaces only its actor");
-        Expect(frames.Snapshot().Single(frame => frame.Entity == 2).Epoch == 8, "unsampled actor keeps its last known checkpoint");
+        Expect(frames.TryGet(1, out var promoted) && promoted.Epoch == 9 && promoted.Data == "promoted", "successor replaces only its actor");
+        Expect(frames.TryGet(2, out var other) && other.Epoch == 8 && other.Data == "second", "unsampled actor keeps its last known checkpoint");
         Expect(!frames.Store(3, 9, 1, 1000, "old-attempt"), "old attempt is rejected");
         frames.Follow(5, 10);
-        Expect(!frames.Snapshot().Any(), "retry clears all prior attempt checkpoints");
+        Expect(!frames.TryGet(1, out _) && !frames.TryGet(2, out _) && !frames.Snapshot().Any(), "retry clears all prior attempt checkpoints");
         Expect(!frames.Store(4, 10, 1, 1000, "old-life"), "previous attempt cannot refill new attempt");
         Expect(!frames.Store(5, 10, 0, 1, "invalid"), "zero entity is rejected");
         Expect(!frames.Store(5, 10, 1, 0, "invalid"), "zero pose revision is rejected");
@@ -568,15 +952,273 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(cadence.CanSample(1.41) && cadence.ShouldSend(idle, 1.41), "connection visit and audience reset force a full frame");
     }),
 #if WITH_SSMP
+    ("SsmpUpdateOverflow", SilkConnect.Tests.SsmpUpdateOverflowRules.Run),
     ("CombatPacketWire", SilkConnect.Tests.CombatPacketRules.Run),
+    ("WorldPoseBatchReceive", SilkConnect.Tests.CombatPacketRules.WorldPoseBatchReceive),
     ("CombatTimingWindow", SilkConnect.Tests.CombatPacketRules.Timing),
 #endif
+    ("SkinTextureBudget", Expect =>
+    {
+        const long mib = SkinTextureBudget.MiB;
+        var budget = new SkinTextureBudget(1024);
+        Expect(budget.Limit == 1024 * mib && budget.IdleLimit == 128 * mib, "default total and idle caps");
+        Expect(new SkinTextureBudget(256).IdleLimit == 64 * mib && new SkinTextureBudget(4096).Limit == 4096 * mib,
+            "smaller budgets shrink idle storage and large limits use 64-bit bytes");
+        long rgba = SkinTextureBudget.PixelBytes(8192, 8192, 4, 1);
+        Expect(rgba == 256 * mib, "maximum non-readable RGBA32 atlas has one 256 MiB copy");
+        Expect(SkinTextureBudget.PixelBytes(4096, 4096, 3, 1) == 48 * mib, "RGB24 uses three bytes per pixel");
+        Expect(SkinTextureBudget.PixelBytes(5, 2, 1, 3) == 13, "odd Alpha8 mip dimensions clamp at one");
+        Expect(SkinTextureBudget.PixelBytes(1, 8, 4, 2) == 48, "partial mip chains count only present levels");
+        long peak = SkinTextureBudget.PeakBytes(8192, 8192, 8 * mib);
+        Expect(peak == 520 * mib, "PNG buffer, decoded pixels and upload overlap");
+        Expect(SkinTextureBudget.PeakBytes(4, 2, 5, 33, true) == 5 + 2 * 44 + 3 * 33,
+            "readable theme includes the original RGB24 mip chain, raw backup and readable RGBA replacement");
+        Expect(budget.Plan(1, 504 * mib, peak, 0) == SkinDecodeAdmission.Ready, "exact estimated peak fits");
+        Expect(budget.Plan(1, 504 * mib + 1, peak, 0) == SkinDecodeAdmission.Decline,
+            "bound textures and backups are never reclaimed to fit another byte");
+        Expect(budget.Plan(1, 600 * mib, peak, 95 * mib) == SkinDecodeAdmission.Decline,
+            "insufficient idle space leaves the idle cache intact");
+        Expect(budget.Plan(1, 600 * mib, peak, 96 * mib) == SkinDecodeAdmission.Trim,
+            "enough idle space requests eviction before decoding");
+        budget.Released(1, 64 * mib);
+        budget.Released(1, 32 * mib);
+        Expect(budget.Releasing(1) == 96 * mib && budget.Plan(1, 504 * mib, peak, 0) == SkinDecodeAdmission.Wait,
+            "scheduled destruction cannot fund a decode in the same frame");
+        Expect(budget.Releasing(2) == 0 && budget.Plan(2, 504 * mib, peak, 0) == SkinDecodeAdmission.Ready,
+            "decode can resume on the next frame");
+        budget.Started(2);
+        Expect(budget.Plan(2, 0, 1, 0) == SkinDecodeAdmission.Wait && budget.Plan(3, 0, 1, 0) == SkinDecodeAdmission.Ready,
+            "local, remote and theme requests share one frame slot");
+        Expect(budget.Plan(3, 0, SkinTextureBudget.PeakBytes(8192, 8192, 1, rgba), 0) == SkinDecodeAdmission.Decline,
+            "a single oversized readable theme is declined before making a raw backup");
+
+        object previous = new(), remote = new(), pending = new(), hud = new(), unused = new();
+        var cache = new Dictionary<string, Dictionary<string, SkinAtlas<object>>>
+        {
+            ["old"] = new() { ["body"] = new(previous, 64, 1), ["cape"] = new(unused, 48, 5) },
+            ["new"] = new() { ["body"] = new(pending, 64, 4), ["hud"] = new(hud, 32, 3), ["remote"] = new(remote, 64, 2) }
+        };
+        var pinned = new HashSet<object> { previous, remote, pending };
+        var idle = SkinAtlas<object>.Idle(cache, pinned, out long idleBytes);
+        Expect(idleBytes == 80 && idle.Count == 2 && idle[0].Key == "hud" && idle[1].Key == "cape",
+            "LRU spans packs and excludes old sprite copies, remote bindings and pending atlases");
+        cache["new"]["hud"].LastUse = 6;
+        pinned.Remove(previous);
+        idle = SkinAtlas<object>.Idle(cache, pinned, out idleBytes);
+        Expect(idleBytes == 144 && idle[0].Atlas.Texture == previous && idle[1].Atlas.Texture == unused,
+            "a completed hot swap frees the prior binding and a cache hit refreshes recency");
+        pinned.UnionWith(new[] { previous, unused, hud });
+        Expect(SkinAtlas<object>.Idle(cache, pinned, out idleBytes).Count == 0 && idleBytes == 0,
+            "a fully pinned cache has no eviction candidates");
+
+        byte[] payload = new byte[8193];
+        new Random(17).NextBytes(payload);
+        using var zipData = new System.IO.MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(zipData, System.IO.Compression.ZipArchiveMode.Create, true))
+        using (var output = zip.CreateEntry("Knight/atlas0.png").Open()) output.Write(payload);
+        zipData.Position = 0;
+        using var source = new System.IO.Compression.ZipArchive(zipData);
+        using var input = source.Entries[0].Open();
+        Expect(SkinPackMetadata.ReadPngBuffer(input, source.Entries[0].Length, payload.Length)?.SequenceEqual(payload) == true,
+            "bounded single-buffer read preserves every byte of the ZIP entry");
+        using var changed = new System.IO.MemoryStream(payload);
+        Expect(SkinPackMetadata.ReadPngBuffer(changed, payload.Length, payload.Length - 1) == null && changed.Position == 0,
+            "a larger file is rejected before reading the payload");
+        Expect(SkinPackMetadata.ReadPngBuffer(changed, payload.Length - 1, payload.Length) == null,
+            "reject unexpected trailing bytes");
+        changed.Position = 0;
+        Expect(SkinPackMetadata.ReadPngBuffer(changed, payload.Length + 1, payload.Length + 1) == null,
+            "a truncated file cannot produce a padded image");
+    }),
+    ("PresentationCapture", Expect =>
+    {
+        // Use distinct references with equal values to model pooled components.
+        string first = new string('a', 2), second = new string('b', 2), replacement = new string('a', 2);
+        var components = new List<object> { first, new object(), second, null! };
+        var initial = PresentationComponents.Refresh(components, Array.Empty<string>());
+        Expect(initial.Length == 2 && ReferenceEquals(initial[0], first) && ReferenceEquals(initial[1], second),
+            "first binding preserves typed indices among unrelated components and missing scripts");
+        components[1] = new object();
+        Expect(ReferenceEquals(initial, PresentationComponents.Refresh(components, initial)),
+            "an unrelated change reuses the same typed bindings");
+        components[0] = replacement;
+        var replaced = PresentationComponents.Refresh(components, initial);
+        Expect(!ReferenceEquals(initial, replaced) && ReferenceEquals(replaced[0], replacement),
+            "a new instance with the same value must replace the old binding");
+        components.Reverse();
+        var reordered = PresentationComponents.Refresh(components, replaced);
+        Expect(ReferenceEquals(reordered[0], second) && ReferenceEquals(reordered[1], replacement),
+            "same-count reordering updates the wire indices");
+        components.Add(first);
+        var extended = PresentationComponents.Refresh(components, reordered);
+        Expect(extended.Length == 3 && ReferenceEquals(extended[2], first), "new component is appended in wire order");
+        components.RemoveAt(components.Count - 1);
+        var reduced = PresentationComponents.Refresh(components, extended);
+        Expect(reduced.Length == 2 && ReferenceEquals(reduced[1], replacement), "removing a suffix releases old references");
+        components.Clear();
+        Expect(ReferenceEquals(PresentationComponents.Refresh(components, reduced), Array.Empty<string>()),
+            "an emptied node retains no stale component references");
+        components.Add(first);
+        components.Add(second);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1024; i++) initial = PresentationComponents.Refresh(components, initial);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Expect(allocated == 0, $"stable managed component selection allocated {allocated} bytes over 1024 checks");
+
+        int limit = PresentationCodec.MaximumBytes;
+        string ascii = new string('a', limit);
+        string mixed = new string('\u4e1d', limit / 3) + "a";
+        string supplementary = string.Concat(Enumerable.Repeat("\U0001F9F5", limit / 4));
+        Expect(ReferenceEquals(ascii, PresentationCodec.BoundNativeCheckpoint(ascii)), "exact ASCII byte limit is accepted");
+        Expect(ReferenceEquals(mixed, PresentationCodec.BoundNativeCheckpoint(mixed)) &&
+            PresentationCodec.Expand(PresentationCodec.Compress(mixed)) == mixed, "exact three-byte UTF-8 limit survives the codec");
+        Expect(ReferenceEquals(supplementary, PresentationCodec.BoundNativeCheckpoint(supplementary)),
+            "supplementary characters at the byte limit are accepted intact");
+        Expect(PresentationCodec.BoundNativeCheckpoint("") == "", "an absent checkpoint stays absent");
+
+        // Keep the original encoding path as a byte-for-byte and managed allocation reference.
+        static byte[] ReferenceDeflate(string text)
+        {
+            byte[] input = System.Text.Encoding.UTF8.GetBytes(text);
+            using var stream = new System.IO.MemoryStream();
+            using (var zip = new System.IO.Compression.DeflateStream(stream, System.IO.Compression.CompressionLevel.Fastest, true))
+                zip.Write(input, 0, input.Length);
+            return stream.ToArray();
+        }
+        var random = new Random(65);
+        string varied = new string(Enumerable.Range(0, limit).Select(_ => (char)random.Next(32, 127)).ToArray());
+        byte[] retained = PresentationCodec.Compress(varied);
+        foreach (string sample in new[] { supplementary, mixed, ascii, "[{}]", "\u4e1d" })
+            Expect(PresentationCodec.Compress(sample).AsSpan().SequenceEqual(ReferenceDeflate(sample)),
+                $"unchanged deflate bytes, including an exact write after pool reuse ({sample.Length} characters)");
+        Expect(retained.AsSpan().SequenceEqual(ReferenceDeflate(varied)) && PresentationCodec.Expand(retained) == varied,
+            "later compression cannot overwrite retained wire data");
+        Expect(PresentationCodec.Compress("").Length == 0, "empty presentation has no deflate header");
+        bool refused = false;
+        try { PresentationCodec.Compress(mixed + "x"); } catch (ArgumentException) { refused = true; }
+        Expect(refused, "reject a single extra UTF-8 byte before compression");
+        bool malformed = false;
+        try { PresentationCodec.Compress("\ud800"); } catch (System.Text.EncoderFallbackException) { malformed = true; }
+        Expect(malformed, "unpaired surrogate cannot be silently replaced");
+        const int encodes = 16;
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < encodes; i++) ReferenceDeflate(mixed);
+        long originalBytes = GC.GetAllocatedBytesForCurrentThread() - start;
+        start = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < encodes; i++) PresentationCodec.Compress(mixed);
+        long pooledBytes = GC.GetAllocatedBytesForCurrentThread() - start;
+        if (!jsonMode && filter == "PresentationCapture")
+            Console.WriteLine($"{encodes} warm encodes, {limit} UTF-8 bytes each, allocated {originalBytes} reference / {pooledBytes} pooled bytes.");
+        Expect(originalBytes - pooledBytes >= (long)encodes * limit / 2,
+            $"warm encoding should save at least half the input size per call ({originalBytes} vs {pooledBytes} bytes)");
+        string overflow = PresentationCodec.BoundNativeCheckpoint(mixed + "x");
+        Expect(overflow == PresentationCodec.BoundNativeCheckpoint(ascii + "x") &&
+            overflow == PresentationCodec.BoundNativeCheckpoint(supplementary + "x"),
+            "one byte over the limit produces the same explicit failure regardless of character count");
+        using var marker = JsonDocument.Parse(PresentationCodec.Expand(PresentationCodec.Compress(overflow)));
+        Expect(marker.RootElement.GetArrayLength() == 1 &&
+            marker.RootElement[0].GetProperty("unavailable").GetString()!.Contains("UTF-8"),
+            "an oversized checkpoint round-trips as an unavailable marker that blocks promotion");
+#if WITH_SSMP
+
+        // Synthetic protocol-65 hierarchy. Keep Json.NET's original parser as the reference.
+        const string rootNode = """{"p":"","active":true,"rootScale":[-1,1,1],"rootWorldScale":[1,1,1],"drillerAngle":359.9,"contact":[1],"colliders":[[3,0.1,0.2,1,2]],"damageAmounts":[2],"layer":8,"simulated":true}""";
+        const string childNode = """{"p":"Beam[0]","parent":"","active":true,"position":[1,2,3],"rotation":[0,0,30],"scale":[1,1,1],"authoredFade":0.125,"render":[{"enabled":true,"color":[1,0.5,1,0.25]}],"animations":[{"clip":"Fire","time":0.75,"serial":3,"playing":true}],"particles":[{"playing":true,"emitting":true,"seed":4294967295}]}""";
+        string hierarchy = "[" + rootNode + "," + string.Join(",", Enumerable.Range(0, 16)
+            .Select(i => childNode.Replace("Beam[0]", $"Beam[{i}]"))) + "]";
+        var expected = NodeArray.Parse(hierarchy);
+        var decoded = PresentationCodec.DecodeNodes(hierarchy);
+        Expect(decoded != null && Newtonsoft.Json.Linq.JToken.DeepEquals(expected, decoded),
+            "snapshot fields, numeric types, contact and visual hierarchy match the original parser");
+        Expect(decoded != null && !((Newtonsoft.Json.IJsonLineInfo)decoded[0]).HasLineInfo(),
+            "presentation nodes carry no unused line annotations");
+        foreach (string sample in new[] { "[]", "[null,42,{\"gone\":true}]", "[{\"active\":true,\"active\":false}]",
+            "[{\"p\":\"\\u4e1d\\n\\\"\",\"futureField\":[1,2,3]}] /* tail */", "[{\"p\":\"" + new string('z', 5000) + "\"}]" })
+            Expect(Newtonsoft.Json.Linq.JToken.DeepEquals(NodeArray.Parse(sample), PresentationCodec.DecodeNodes(sample)),
+                $"compatible empty, mixed, duplicate, escaped, unknown and long tokens ({sample.Length} characters)");
+        foreach (string invalid in new[] { "", "{}", "[{\"p\":", "[] []", "[] garbage", "[{}]".PadRight(limit + 1) })
+            Expect(PresentationCodec.DecodeNodes(invalid) == null, $"reject invalid hierarchy ({invalid.Length} characters)");
+        string full = "[" + string.Join(",", Enumerable.Repeat("{}", 256)) + "]";
+        Expect(PresentationCodec.DecodeNodes(full.PadRight(limit))?.Count == 256 &&
+            PresentationCodec.DecodeNodes(full[..^1] + ",{}]") == null, "keep exact character and node limits");
+        Expect(Newtonsoft.Json.Linq.JToken.DeepEquals(expected, decoded), "reader reuse cannot mutate earlier snapshots");
+
+        const int decodes = 32;
+        long decodeStart = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < decodes; i++) NodeArray.Parse(hierarchy);
+        long referenceBytes = GC.GetAllocatedBytesForCurrentThread() - decodeStart;
+        decodeStart = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < decodes; i++) PresentationCodec.DecodeNodes(hierarchy);
+        long decodedBytes = GC.GetAllocatedBytesForCurrentThread() - decodeStart;
+        if (!jsonMode && filter == "PresentationCapture")
+            Console.WriteLine($"{decodes} warm decodes, {expected.Count} nodes, {hierarchy.Length} characters each, allocated {referenceBytes} reference / {decodedBytes} optimized bytes.");
+        Expect(decodedBytes < referenceBytes, $"warm decoding reduces managed allocations ({referenceBytes} vs {decodedBytes} bytes)");
+#endif
+    }),
     ("CombatFraming", Expect =>
     {
         var data = new byte[6000]; new Random(29).NextBytes(data);
-        var stream = Guid.NewGuid();
+        var stream = Guid.Parse("00112233-4455-6677-8899-aabbccddeeff");
         var parts = DatagramFragments.Split(data, stream, 1, 1200);
         Expect(parts.Length > 1 && parts.All(part => part.Length <= 1200), "bounded datagram fragments");
+        Expect(parts[0].AsSpan(0, 32).SequenceEqual(Convert.FromHexString(
+            "3246435333221100554477668899AABBCCDDEEFF010000000000060070170000")),
+            "SCF2 preserves the 32-byte wire header including mixed-endian GUID bytes");
+#if WITH_SSMP
+        var packetType = SsmpFragmentPackets.PacketType;
+        Expect(packetType.Module.ModuleVersionId == SsmpRuntimeIdentity.ModuleMvid, "verified SSMP 0.3.1 runtime");
+        var fromBytes = packetType.GetConstructor(new[] { typeof(byte[]) })!;
+        var toArray = packetType.GetMethod("ToArray")!;
+        byte[] TransportBytes(object packet) => (byte[])toArray.Invoke(packet, null)!;
+        var sent = new List<(SSMP.Networking.Packet.IPacket Packet, bool Reliable)>();
+        Action<SSMP.Networking.Packet.IPacket, bool> capture = (packet, reliable) => sent.Add((packet, reliable));
+        var sendPacket = capture.GetType().GetMethod("Invoke")!;
+        SsmpFragmentPackets.Send(capture, sendPacket, parts, true);
+        SsmpFragmentPackets.Send(capture, sendPacket, parts, false);
+        Expect(sent.Count == 2 * parts.Length, "both reliability modes send all fragments");
+        for (int i = 0; i < sent.Count; i++)
+        {
+            var part = parts[i % parts.Length];
+            var wire = TransportBytes(sent[i].Packet);
+            Expect(sent[i].Reliable == (i < parts.Length) && wire.AsSpan().SequenceEqual(part) &&
+                wire.AsSpan().SequenceEqual(TransportBytes(fromBytes.Invoke(new object[] { part }))),
+                $"SSMP fragment {i} preserves original bytes, length, order and reliability");
+            wire[0] ^= 1;
+            Expect(wire[0] != part[0] && sent[i].Packet.ReadBytes(part.Length).AsSpan().SequenceEqual(part),
+                $"SSMP transport and retained fragment {i} own independent bytes and read cursors");
+        }
+
+        // Compare the two packet constructors with the same reflective dispatch and
+        // real SSMP ToArray used by SendPacket. Excludes Split and the socket itself.
+        int bytesSent = 0;
+        Action<SSMP.Networking.Packet.IPacket, bool> sink = (packet, _) => bytesSent += TransportBytes(packet).Length;
+        void SendWritable()
+        {
+            var ctorArgs = new object[1];
+            object[] argsForSend = { null!, true };
+            foreach (var part in parts)
+            {
+                ctorArgs[0] = part;
+                argsForSend[0] = fromBytes.Invoke(ctorArgs);
+                sendPacket.Invoke(sink, argsForSend);
+            }
+        }
+        for (int i = 0; i < 16; i++) { SendWritable(); SsmpFragmentPackets.Send(sink, sendPacket, parts, true); }
+        const int sends = 128;
+        bytesSent = 0;
+        long startBytes = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < sends; i++) SendWritable();
+        long writableBytes = GC.GetAllocatedBytesForCurrentThread() - startBytes;
+        int referenceSent = bytesSent;
+        bytesSent = 0;
+        startBytes = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < sends; i++) SsmpFragmentPackets.Send(sink, sendPacket, parts, true);
+        long readOnlyBytes = GC.GetAllocatedBytesForCurrentThread() - startBytes;
+        Expect(bytesSent == referenceSent && bytesSent == sends * parts.Sum(part => part.Length), "both paths deliver every byte");
+        Expect(readOnlyBytes < writableBytes, $"SSMP fragment wrapping allocation decreases ({writableBytes} vs {readOnlyBytes})");
+        if (!jsonMode && filter == "CombatFraming")
+            Console.WriteLine($"{sends} x {parts.Length} SSMP fragments, {bytesSent} transport bytes, allocated {writableBytes} writable / {readOnlyBytes} read-only bytes.");
+#endif
         var receiver = new DatagramFragments.Receiver();
         byte[]? complete = null;
         foreach (var part in parts.Reverse()) complete = receiver.Accept(part, part.Length, 0) ?? complete;
@@ -585,6 +1227,7 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         var missing = DatagramFragments.Split(data, stream, 2, 1200);
         foreach (var part in missing.Skip(1)) Expect(receiver.Accept(part, part.Length, .2) == null, "missing fragment cannot become a packet");
         var next = DatagramFragments.Split(data, stream, 3, 1200);
+        complete = null;
         foreach (var part in next) complete = receiver.Accept(part, part.Length, .3) ?? complete;
         Expect(complete != null && complete.SequenceEqual(data), "lost frame does not corrupt next heartbeat");
         receiver.Accept(next[0], next[0].Length, 3);
@@ -595,8 +1238,64 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         receiver.Accept(conflict[0], conflict[0].Length, 3);
         var changed = (byte[])conflict[0].Clone(); changed[^1] ^= 1;
         receiver.Accept(changed, changed.Length, 3);
-        Expect(conflict.Skip(1).All(part => receiver.Accept(part, part.Length, 3) == null), "conflicting duplicate poisons only its frame");
+        Expect(conflict.All(part => receiver.Accept(part, part.Length, 3) == null), "conflicting duplicate poisons only its frame");
         Expect(!DatagramFragments.IsFragment(new byte[4], 4), "native small packet remains native");
+
+        // Reuse a single socket buffer and vary the stride after two normal pieces.
+        // Each earlier slice must still be comparable and recoverable after fallback.
+        var mixed = DatagramFragments.Split(data, stream, 5, 1200);
+        int width = 1200 - DatagramFragments.HeaderSize;
+        Array.Resize(ref mixed[2], 1180); Array.Resize(ref mixed[3], 1220);
+        Buffer.BlockCopy(data, 3 * width - 20, mixed[3], DatagramFragments.HeaderSize, width + 20);
+        var socketBuffer = new byte[1400];
+        complete = null;
+        foreach (int index in new[] { 0, 1, 2, 0, 4, 3, 5 })
+        {
+            mixed[index].CopyTo(socketBuffer, 0);
+            complete = receiver.Accept(socketBuffer, mixed[index].Length, 3.1) ?? complete;
+            Array.Fill(socketBuffer, (byte)0xcc);
+        }
+        Expect(complete != null && complete.SequenceEqual(data), "uneven fragments survive duplicate, reordering and socket reuse");
+
+        var maximum = new byte[DatagramFragments.MaximumFrame]; new Random(19).NextBytes(maximum);
+        var many = DatagramFragments.Split(maximum, stream, 6, 732);
+        complete = null;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = many.Length - 1; i >= 0; i--) complete = receiver.Accept(many[i], many[i].Length, 3.2) ?? complete;
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Expect(many.Length == 94 && complete != null && complete.SequenceEqual(maximum), "maximum frame reconstructs tail first at minimum MTU");
+        Expect(allocated < maximum.Length + 16384, $"maximum frame uses one output and bounded metadata (observed {allocated} bytes)");
+        before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1024; i++) receiver.Accept(many[0], many[0].Length, 3.3);
+        allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Expect(allocated == 0, $"warm duplicate checks allocate zero bytes (observed {allocated})");
+
+        var pendingLimit = new DatagramFragments.Receiver();
+        var small = new byte[1201];
+        for (uint id = 1; id <= 32; id++)
+        {
+            var opening = DatagramFragments.Split(small, stream, id, 1200)[0];
+            pendingLimit.Accept(opening, opening.Length, 0);
+        }
+        var extra = DatagramFragments.Split(small, stream, 33, 1200);
+        var repeat = DatagramFragments.Split(small, stream, 1, 1200)[0];
+        pendingLimit.Accept(repeat, repeat.Length, 2);
+        pendingLimit.Accept(extra[0], extra[0].Length, 2);
+        Expect(pendingLimit.Pending == 32 && pendingLimit.Accept(extra[1], extra[1].Length, 2) == null,
+            "32 pending frames stay live at the exact deadline and prevent a 33rd admission");
+        pendingLimit.Accept(extra[0], extra[0].Length, 2.01);
+        Expect(pendingLimit.Pending == 1 && pendingLimit.Accept(extra[1], extra[1].Length, 2.01) != null,
+            "pending expiry frees admission and duplicates never renew creation time");
+
+        var history = new DatagramFragments.Receiver();
+        int delivered = 0;
+        for (uint id = 1; id <= 513; id++)
+            foreach (var piece in DatagramFragments.Split(small, stream, id, 1200))
+                if (history.Accept(piece, piece.Length, 0) != null) delivered++;
+        history.Accept(repeat, repeat.Length, 2);
+        Expect(delivered == 512 && history.Pending == 0, "completed history gates admission through the exact two-second deadline");
+        history.Accept(repeat, repeat.Length, 2.01);
+        Expect(history.Pending == 1, "expired history permits the same sequence again");
         string json = new string('x', 10000) + "\\u4e1d";
         string encoded = PresentationCodec.Encode(json);
         Expect(encoded.Length < json.Length && PresentationCodec.Decode(encoded) == json, "bounded presentation round trip");
@@ -660,6 +1359,75 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
     }),
     ("WorldCombat", Expect =>
     {
+        var sampling = new WorldSampleSet<WorldSampleSlot>();
+        var firstSlot = new WorldSampleSlot();
+        var secondSlot = new WorldSampleSlot();
+        var thirdSlot = new WorldSampleSlot();
+        sampling.Track(firstSlot); sampling.Track(secondSlot); sampling.Track(thirdSlot);
+        sampling.Track(firstSlot);
+        Expect(sampling.ActiveCount == 3 && sampling.Next() == firstSlot, "repeated activation adds no duplicate sample");
+        sampling.Track(firstSlot, dormant: true);
+        Expect(sampling.ActiveCount == 2 && sampling.ParkedCount == 1 && sampling.Next() == thirdSlot && sampling.Next() == secondSlot,
+            "parking the current checkout leaves both remaining samples reachable this sweep");
+        sampling.Remove(thirdSlot); sampling.Remove(thirdSlot);
+        Expect(sampling.Next() == secondSlot && sampling.Next(dormant: true) == firstSlot, "detached identities leave both rotations");
+        sampling.Track(firstSlot);
+        Expect(sampling.ActiveCount == 2 && sampling.ParkedCount == 0 && sampling.Next() == firstSlot,
+            "native reactivation rejoins the active rotation once");
+        for (int i = 0; i < 4096; i++)
+        {
+            var transient = new WorldSampleSlot();
+            sampling.Track(transient); sampling.Track(transient, dormant: true); sampling.Remove(transient);
+        }
+        Expect(sampling.ActiveCount == 2 && sampling.ParkedCount == 0 && sampling.Next() == secondSlot && sampling.Next() == firstSlot,
+            "4096 released checkouts add no work to the active or wake rotation");
+        long allocationStart = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 10000; i++)
+        {
+            var slot = sampling.Next(); sampling.Track(slot, dormant: true); sampling.Track(sampling.Next(dormant: true));
+        }
+        long sampleAllocations = GC.GetAllocatedBytesForCurrentThread() - allocationStart;
+        Expect(sampleAllocations == 0, $"warm sampling rotations allocate zero bytes (observed {sampleAllocations})");
+        sampling.Track(firstSlot, dormant: true); sampling.Clear(); sampling.Track(firstSlot);
+        Expect(sampling.ActiveCount == 1 && sampling.ParkedCount == 0 && sampling.Next() == firstSlot && secondSlot.SampleIndex == -1,
+            "scope reset clears active and parked membership and cursors");
+#if WITH_SSMP
+        var previous = new CombatPacket { Kind = CombatKind.WorldSnapshot, Entity = 9, Lifecycle = 1, Revision = 1,
+            Life = EnemyLife.Alive, Spawned = true, Presentation = "beam", NativeState = "restore", ProjectileVisual = (500, 240) };
+        var update = new CombatPacket { Kind = CombatKind.WorldPublish, Entity = 9, Lifecycle = 1, Revision = 2, Life = EnemyLife.Alive,
+            Spawned = true, X = 12, Y = 34, Facing = -1 };
+        var retained = new CombatPacket { Entity = 9, Lifecycle = 1, Life = EnemyLife.Alive };
+        WorldFrameRetention.Capture(retained, update, previous);
+        Expect(retained.Presentation == "beam" && retained.NativeState == "restore" && retained.X == 12,
+            "an HP-only live update keeps recovery and presentation for its incarnation");
+        var nextLife = new CombatPacket { Entity = 9, Lifecycle = 2, Life = EnemyLife.Alive };
+        var newCheckout = update.Copy(); newCheckout.Lifecycle++;
+        WorldFrameRetention.Capture(nextLife, newCheckout, previous);
+        Expect(!nextLife.HasPresentation && !nextLife.HasNativeState, "a reused slot cannot inherit its previous checkout's payloads");
+        var references = new WorldReferenceLifetimes();
+        foreach (var terminalLife in new[] { EnemyLife.Retired, EnemyLife.Dead })
+        {
+            var terminal = new CombatPacket { Kind = CombatKind.WorldSnapshot, Entity = 9, Lifecycle = 1, Revision = 2,
+                Life = terminalLife, Spawned = true };
+            var stop = update.Copy(); stop.Life = terminalLife; stop.ProjectileVisual = (30, 25);
+            if (terminalLife == EnemyLife.Dead) { stop.NativeState = "stale"; stop.Presentation = "stale"; }
+            WorldFrameRetention.Capture(terminal, stop, previous);
+            Expect(terminal.X == 12 && terminal.Y == 34 && terminal.Facing == -1 && terminal.NativeBytes == 0 &&
+                terminal.PresentationBytes == 0 && terminal.ProjectileVisual == null && previous.HasPresentation && previous.HasNativeState,
+                "terminal baseline keeps the corpse origin without retaining or mutating visual and recovery data");
+            Expect(WorldFrameRetention.EvidenceOnly(terminal, false, false, false) &&
+                !WorldFrameRetention.EvidenceOnly(terminal, true, false, false) && !WorldFrameRetention.EvidenceOnly(terminal, false, true, false) &&
+                !WorldFrameRetention.EvidenceOnly(terminal, false, false, true), "bound actors, queued snapshots and effects still require application");
+            references.Clear();
+            Expect(references.Observe(2, terminal.Entity, terminal.Lifecycle, terminal.Revision, terminal.Life) &&
+                references.IsExpired("$entity:501:7:9:1", 501, 7) && !references.Observe(3, 9, 1, 3, EnemyLife.Alive) &&
+                references.Observe(3, 9, 2, 1, EnemyLife.Alive) && !references.IsExpired("$entity:501:7:9:2", 501, 7),
+                "identity evidence survives authority handoff while the new lifecycle remains mandatory");
+            terminal.Spawned = false;
+            Expect(!WorldFrameRetention.EvidenceOnly(terminal, false, false, false) && !WorldFrameRetention.EvidenceOnly(previous, false, false, false),
+                "authored terminal objects and live dynamic objects remain on the normal binding path");
+        }
+#endif
         var ledger = new WorldCombatLedger();
         var host = new SceneParticipant(1, 10, 1);
         var guest = new SceneParticipant(2, 20, 2);
@@ -877,6 +1645,67 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         var nextVisit = new CombatReplicaTimeline();
         Expect(nextVisit.Begin(6) && nextVisit.Advance(living) && !nextVisit.AcceptsLiveTraffic(5) && nextVisit.AcceptsLiveTraffic(6),
             "fresh encounter accepts only its own epoch");
+    }),
+    ("ProgressRetry", Expect =>
+    {
+        var shared = new ProgressLedger();
+        var offers = new ProgressOfferRetry();
+        const ProgressId movement = ProgressId.DriftersCloak;
+        const ProgressId claim = ProgressId.Journal;
+        Expect(offers.IsDue(shared, movement, 0), "a new native movement receipt is immediately eligible");
+        offers.Offered(movement, 0);
+        Expect(!offers.IsDue(shared, movement, 0) && !offers.IsDue(shared, movement, 0.99f),
+            "the same sample's receipt scan and a subsequent commit cannot double-send movement");
+        Expect(offers.IsDue(shared, claim, 0), "one pending offer does not delay another fact");
+        Expect(offers.IsDue(shared, movement, 1), "the first retry is available after one second");
+        offers.Offered(movement, 1);
+        Expect(!offers.IsDue(shared, movement, 2) && offers.IsDue(shared, movement, 3),
+            "a new scene scan observes the same two-second delay");
+        Expect(offers.IsDue(shared, movement, 4), "checking eligibility without an offer consumes no attempt");
+        Expect(shared.Merge(movement), "the server can still confirm a pending movement fact");
+        offers.Acknowledge(movement);
+        Expect(!offers.IsDue(shared, movement, 300), "a confirmed claim stays silent");
+        Expect(ProgressCatalog.AllIds().Where(ProgressCatalog.AllowsUntrustedGuestProgress).ToHashSet()
+            .SetEquals(new[] { movement, ProgressId.QuestBrollyGet }), "only the two Brolly facts bypass guest opt-in");
+
+        const ProgressId pending = ProgressId.DeepDocksCraftmetal;
+        var times = new List<int>();
+        var other = new List<int>();
+        for (int second = 0; second < 120; second++)
+        {
+            if (offers.IsDue(shared, claim, second))
+            {
+                times.Add(second);
+                offers.Offered(claim, second);
+            }
+            if (offers.IsDue(shared, pending, second))
+            {
+                other.Add(second);
+                offers.Offered(pending, second);
+            }
+        }
+        Expect(times.SequenceEqual(new[] { 0, 1, 3, 7, 16, 32, 62, 92 }),
+            "120 one-second scans of an unconfirmed Journal yield eight offers including the initial one");
+        Expect(other.SequenceEqual(new[] { 0, 1, 3, 7, 15, 31, 61, 91 }),
+            "later retries for simultaneous facts are staggered without increasing the 30-second cap");
+        Expect(!shared.Contains(claim) && !offers.IsDue(shared, claim, 121) && offers.IsDue(shared, claim, 122),
+            "silence never settles a claim and a changed host policy gets another opportunity");
+        offers.Offered(pending, 121);
+        offers.Offered(claim, 122);
+        Expect(shared.Merge(claim), "the host can accept the next retry");
+        offers.Acknowledge(claim);
+        Expect(!offers.IsDue(shared, claim, 125), "confirmation stops even a capped retry");
+        var newSave = new ProgressOfferRetry();
+        Expect(newSave.IsDue(shared, pending, 125) && !newSave.IsDue(shared, claim, 125),
+            "a new save has fresh timers and still honors the room ledger");
+        shared.Clear();
+        Expect(offers.IsDue(shared, claim, 125) && !offers.IsDue(shared, pending, 125),
+            "acknowledgement removes only its own timer");
+        offers.Offered(pending, 1000);
+        Expect(!offers.IsDue(shared, pending, 1000) && offers.IsDue(shared, pending, 1030),
+            "resuming after a long pause schedules from the latest offer without a catch-up burst");
+        offers.Clear();
+        Expect(offers.IsDue(shared, pending, 1001), "connection reset immediately reopens pending claims");
     }),
     ("ProgressLedger", Expect =>
     {

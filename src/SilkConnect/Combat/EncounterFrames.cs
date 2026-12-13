@@ -27,5 +27,6 @@ internal sealed class EncounterFrames<T>
         frames[entity] = new Frame(entity, epoch, revision, data);
         return true;
     }
+    internal bool TryGet(ulong entity, out Frame frame) => frames.TryGetValue(entity, out frame);
     internal IEnumerable<Frame> Snapshot() => frames.Values.OrderBy(frame => frame.Entity);
 }

@@ -40,7 +40,7 @@ internal static class BossOutcomeSync
         "Slab_10b", "Slab_16b", "Tut_03", "Weave_03", "Memory_Ant_Queen", "Memory_Coral_Tower",
         "Organ_01", "Room_CrowCourt_02", "Dust_Chef", "Bone_Steel_Servant", "Crawl_10",
         "Abyss_Cocoon", "Cradle_03", "Hang_07", "Hang_17b", "Bone_East_12", "Bone_East_18b",
-        "Song_Tower_01", "Belltown_08", "Crawl_04"
+        "Song_Tower_01", "Belltown_08", "Crawl_04", CombatCatalog.BlueAngelScene
     };
 
     // Pure-flag Boss defeat PlayerData bools (verified in completion_mechanisms.csv).
@@ -55,6 +55,7 @@ internal static class BossOutcomeSync
         "defeatedBoneFlyerGiantGolemScene",
         "defeatedCogworkDancers",
         "defeatedVampireGnatBoss",
+        CombatCatalog.BlueAngelDefeated,
         "defeatedBoneFlyerGiant",
         "defeatedWhiteCloverstag",
         "defeatedCoralDrillers",
@@ -92,7 +93,12 @@ internal static class BossOutcomeSync
     private static readonly FieldInfo? EdeCorpseRecyclableField = AccessTools.Field(typeof(EnemyDeathEffects), "isCorpseRecyclable");
 
     private static GameObject? localBellCorpse, localMoorwingCorpse, localGiantConchflyCorpse;
+    private static GameObject? localBlueAngelCorpse;
     private static bool giantConchflyMourningPending;
+
+    // Visitors who fought the boss get their own authored pickup on the corpse.
+    // Keep the ledger fact pending until they collect it or leave the room.
+    internal static bool BlueAngelLocalRewardPending => localBlueAngelCorpse != null && localBlueAngelCorpse.activeInHierarchy;
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameObject, object> localAftermath = new();
     private static readonly object LocalMarker = new();
 
@@ -167,6 +173,7 @@ internal static class BossOutcomeSync
         NativeDeathPresentation.ResetLocalFinalHits();
         localBellCorpse = localMoorwingCorpse = localGiantConchflyCorpse = null;
         giantConchflyMourningPending = false;
+        localBlueAngelCorpse = null;
     }
 
     internal static void CacheLocalCorpseSource(string scene, string objectPath, GameObject actor)
@@ -189,7 +196,12 @@ internal static class BossOutcomeSync
         string actorPath = CombatSceneObjects.PathOf(health.transform);
         if (BossOutcomeRules.GetCorpsePresentation(basePacket.Scene, actorPath) is { } presentation)
         {
-            if (corpse != null) MarkLocalAftermath(corpse);
+            if (corpse != null)
+            {
+                MarkLocalAftermath(corpse);
+                if (actorPath == CombatCatalog.BlueAngelPath && basePacket.Scene == CombatCatalog.BlueAngelScene)
+                    localBlueAngelCorpse = corpse;
+            }
             var spawnPoint = EdeCorpseSpawnPointField?.GetValue(effects) is Vector3 offset ? offset : Vector3.zero;
             var origin = health.transform.TransformPoint(spawnPoint);
             bool useNativeCorpsePose = corpse != null && presentation.UseNativePose;
@@ -250,6 +262,7 @@ internal static class BossOutcomeSync
         if (replaying || !value || string.IsNullOrEmpty(boolName) || !SyncableDefeatFlags.Contains(boolName)) return;
         if (!WorldCombat.TryBossOutcomeContext(null, out var packet)) return;
         if (packet.Scene == CombatCatalog.MotherScene || packet.Scene == "Bone_East_12") return;
+        if (boolName == CombatCatalog.BlueAngelDefeated && packet.Scene != CombatCatalog.BlueAngelScene) return;
         Publish(packet, AwardDefeatFlag, boolName, false);
     }
 
@@ -271,6 +284,8 @@ internal static class BossOutcomeSync
         }
         if (!WorldCombat.TryBossOutcomeContext(null, out var packet)) return;
         if (!IsBossScene(packet.Scene)) return;
+        // Corpse Blue Angel broadcasts this locally on each participating peer.
+        if (packet.Scene == CombatCatalog.BlueAngelScene && eventName == "BOSS DEFEATED") return;
         if (!BossOutcomeRules.ShouldRelayAftermathEvent(packet.Scene, eventName)) return;
         Publish(packet, AwardAftermathEvent, eventName, false);
     }
@@ -323,11 +338,20 @@ internal static class BossOutcomeSync
                     }
                     break;
                 case AwardDefeatFlag:
-                    if (!SyncableDefeatFlags.Contains(packet.Prefab) || PlayerData.instance == null) return;
+                    if (!SyncableDefeatFlags.Contains(packet.Prefab) || PlayerData.instance == null ||
+                        (packet.Prefab == CombatCatalog.BlueAngelDefeated && packet.Scene != CombatCatalog.BlueAngelScene)) return;
+                    if (packet.Prefab == CombatCatalog.BlueAngelDefeated && BlueAngelLocalRewardPending) break;
                     if (!PlayerData.instance.GetBool(packet.Prefab))
                     {
                         PlayerData.instance.SetBool(packet.Prefab, true);
                         log?.Invoke($"[boss-outcome] applied defeat-flag flag={packet.Prefab} scene={packet.Scene}");
+                    }
+                    if (packet.Prefab == CombatCatalog.BlueAngelDefeated)
+                    {
+                        // Death:Achievement has already run on the authority. Use the native
+                        // return branch locally so each visitor can see an unclaimed reward.
+                        SetBlueAngelReturnState();
+                        break;
                     }
                     if (packet.Scene != BossOutcomeRules.GiantConchflyScene || packet.Prefab != BossOutcomeRules.GiantConchflyFlag)
                         ReleaseStandardBattleGates();
@@ -399,6 +423,9 @@ internal static class BossOutcomeSync
     private static bool SpawnLocalAftermathCorpse(WorldAuxPacket packet)
     {
         if (BossOutcomeRules.GetCorpsePresentation(packet.Scene, packet.Prefab) is not { } presentation) return true;
+        bool blueAngel = packet.Scene == CombatCatalog.BlueAngelScene && packet.Prefab == CombatCatalog.BlueAngelPath;
+        if (blueAngel && (BlueAngelLocalRewardPending || PlayerData.instance?.GetBool(CombatCatalog.BlueAngelDefeated) == true ||
+            FindSceneFsm(CombatCatalog.BlueAngelRoot, "Intro Sequence")?.ActiveStateName != "Boss Entry")) return true;
         bool bellBeast = packet.Prefab == BossOutcomeRules.BellBeastPath;
         if (bellBeast && PlayerData.instance?.GetBool("defeatedBellBeast") == true) return true;
         var openingEffects = presentation.PlayOpeningEffects ? FindSceneTransform(packet.Prefab)?.GetComponent<EnemyDeathEffects>() : null;
@@ -428,6 +455,7 @@ internal static class BossOutcomeSync
             : UnityEngine.Object.Instantiate(corpsePrefab, spawnPos, Quaternion.identity);
         if (corpse == null) return false;
         MarkLocalAftermath(corpse);
+        if (blueAngel) localBlueAngelCorpse = corpse;
         if (packet.Prefab == BossOutcomeRules.BellBeastPath) localBellCorpse = corpse;
         if (packet.Prefab == BossOutcomeRules.MoorwingPath) localMoorwingCorpse = corpse;
         if (BossOutcomeRules.IsGiantConchfly(packet.Scene, packet.Prefab)) localGiantConchflyCorpse = corpse;
@@ -547,6 +575,20 @@ internal static class BossOutcomeSync
             superjump.SetState("Start Pause");
             log?.Invoke("[boss-outcome] started local Abyss_Cocoon Superjump Sequence via Start Pause");
         }
+    }
+
+    private static void SetBlueAngelReturnState()
+    {
+        SetBlueAngelDefeatedState(CombatCatalog.BlueAngelRoot, "Intro Sequence");
+        SetBlueAngelDefeatedState(CombatCatalog.BlueAngelWater, "Control");
+        HideSceneActor(CombatCatalog.BlueAngelPath);
+        HideSceneActor(CombatCatalog.BlueAngelBubblePath);
+    }
+
+    private static void SetBlueAngelDefeatedState(string path, string fsmName)
+    {
+        if (FindSceneFsm(path, fsmName) is { isActiveAndEnabled: true } fsm && fsm.ActiveStateName != "Defeated")
+            fsm.SetState("Defeated");
     }
 
     private static void HideSceneActor(string path)

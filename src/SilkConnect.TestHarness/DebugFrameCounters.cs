@@ -6,6 +6,8 @@ using Newtonsoft.Json.Linq;
 using Unity.Profiling;
 using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
+using UnityEngine.Profiling;
+using UnityEngine.Scripting;
 
 namespace SilkConnect;
 
@@ -15,7 +17,9 @@ internal sealed class DebugFrameCounters : IDisposable
     internal const int Capacity = 16384;
     private readonly (int Frame, long Ticks, float Delta, long Allocated, int Gen0, int Gen1, int Gen2)[] samples =
         new (int, long, float, long, int, int, int)[Capacity];
-    private readonly bool[] operable = new bool[Capacity];
+    private readonly (long Used, long Heap, double ThresholdMiB, GarbageCollector.Mode Mode, bool? Transition, bool Operable)[] gcSamples =
+        new (long, long, double, GarbageCollector.Mode, bool?, bool)[Capacity];
+    private readonly bool incrementalAtStart = GarbageCollector.isIncremental;
     private readonly Counter[] counters =
     {
         new("CPU Main Thread Frame Time"), new("CPU Render Thread Frame Time"),
@@ -28,18 +32,24 @@ internal sealed class DebugFrameCounters : IDisposable
 
     internal DebugFrameCounters()
     {
-        // Some embedded Mono builds omit this API. Keep the remaining counters usable.
-        try { tracksAllocation = ReadAllocatedBytes() >= 0; }
-        catch (MissingMethodException) { }
-        catch (NotSupportedException) { }
-
+        // Embedded Mono may expose the API but always return zero. Verify a real
+        // increase across the recorder setup allocations before sampling each frame.
+        long before = TryReadAllocationCounter();
         var handles = new List<ProfilerRecorderHandle>();
         ProfilerRecorderHandle.GetAvailable(handles);
+        tracksAllocation = before >= 0 && TryReadAllocationCounter() > before;
         try
         {
             foreach (var counter in counters) counter.Open(handles);
         }
         catch { Dispose(); throw; }
+    }
+
+    private static long TryReadAllocationCounter()
+    {
+        try { return ReadAllocatedBytes(); }
+        catch (MissingMethodException) { return -1; }
+        catch (NotSupportedException) { return -1; }
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -53,9 +63,14 @@ internal sealed class DebugFrameCounters : IDisposable
             GC.MaxGeneration >= 2 ? GC.CollectionCount(2) : -1);
         var manager = GameManager.instance;
         var hero = HeroController.instance;
-        operable[count] = manager != null && manager.GameState == GlobalEnums.GameState.PLAYING &&
-            !manager.IsInSceneTransition && !manager.isPaused && hero != null && !hero.cState.dead &&
+        bool? transition = manager != null ? manager.IsInSceneTransition : (bool?)null;
+        bool operable = manager != null && manager.GameState == GlobalEnums.GameState.PLAYING &&
+            transition == false && !manager.isPaused && hero != null && !hero.cState.dead &&
             !hero.controlReqlinquished && hero.CanInput();
+        // Same units and heap source as GCManager.Update. These readings belong to this
+        // LateUpdate, while ProfilerRecorder.LastValue describes the completed frame.
+        gcSamples[count] = (Profiler.GetMonoUsedSizeLong(), Profiler.GetMonoHeapSizeLong(),
+            GCManager.HeapUsageThreshold, GarbageCollector.GCMode, transition, operable);
         foreach (var counter in counters) counter.Capture(count);
         count++;
     }
@@ -70,17 +85,29 @@ internal sealed class DebugFrameCounters : IDisposable
             if (counter.Values != null) columns.Add(counter.Name);
             metadata.Add(new JObject { ["name"] = counter.Name, ["status"] = counter.Status, ["unit"] = counter.Unit });
         }
+        columns.Add("monoUsedBytes");
+        columns.Add("monoHeapBytes");
+        columns.Add("gcThresholdMiB");
+        columns.Add("gcMode");
+        columns.Add("sceneTransition");
         var rows = new JArray();
         for (int i = 0; i < count; i++)
         {
             var sample = samples[i];
-            var row = new JArray(sample.Frame, sample.Ticks, sample.Delta, sample.Allocated, sample.Gen0, sample.Gen1, sample.Gen2, operable[i]);
+            var gc = gcSamples[i];
+            var row = new JArray(sample.Frame, sample.Ticks, sample.Delta, sample.Allocated, sample.Gen0, sample.Gen1, sample.Gen2, gc.Operable);
             foreach (var counter in counters)
                 if (counter.Values is { } values) row.Add(values[i] < 0 ? JValue.CreateNull() : new JValue(values[i]));
+            row.Add(gc.Used > 0 ? new JValue(gc.Used) : JValue.CreateNull());
+            row.Add(gc.Heap > 0 ? new JValue(gc.Heap) : JValue.CreateNull());
+            row.Add(gc.ThresholdMiB > 0 ? new JValue(gc.ThresholdMiB) : JValue.CreateNull());
+            row.Add(gc.Mode.ToString());
+            row.Add(gc.Transition.HasValue ? new JValue(gc.Transition.Value) : JValue.CreateNull());
             rows.Add(row);
         }
         return new JObject { ["stopwatchFrequency"] = Stopwatch.Frequency, ["gcMaxGeneration"] = GC.MaxGeneration,
-            ["hasMainThreadAllocationCounter"] = tracksAllocation, ["engineFrameOffset"] = -1,
+            ["hasMainThreadAllocationCounter"] = tracksAllocation, ["gcIncrementalAtStart"] = incrementalAtStart,
+            ["engineFrameOffset"] = -1,
             ["engineSampleScope"] = "ProfilerRecorder.LastValue read in LateUpdate, labeled for the previous completed Unity frame",
             ["columns"] = columns, ["engine"] = metadata, ["rows"] = rows };
     }

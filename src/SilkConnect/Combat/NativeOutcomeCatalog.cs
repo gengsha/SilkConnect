@@ -33,8 +33,16 @@ internal static class NativeOutcomeCatalog
     };
 
     internal static NativeOutcomeDefinition? ById(byte id) => Array.Find(Definitions, item => item.Id == id);
-    internal static NativeOutcomeDefinition? ForSource(string scene, string path, string fsm, string state) =>
-        Array.Find(Definitions, item => item.SourceScene == scene && item.SourcePath == path &&
-            item.SourceFsm == fsm && item.SourceState == state);
+    internal static NativeOutcomeDefinition? ForSource(PlayMakerFSM owner, string state)
+    {
+        string? path = null;
+        foreach (var item in Definitions)
+        {
+            if (item.SourceState != state || item.SourceFsm != owner.FsmName || item.SourceScene != owner.gameObject.scene.name) continue;
+            path ??= CombatSceneObjects.PathOf(owner.transform);
+            if (item.SourcePath == path) return item;
+        }
+        return null;
+    }
 }
 #endif

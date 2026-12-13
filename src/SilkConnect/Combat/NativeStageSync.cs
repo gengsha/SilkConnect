@@ -29,7 +29,9 @@ internal static class NativeStageSync
     internal const string StartGears = "StartAnimation", StopGears = "StopAtCurrentPoint";
 
     private static readonly Dictionary<string, (WorldAuxPacket Packet, Transform Target)> applied = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, (ulong Epoch, ulong Attempt, bool State)> sent = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (ulong Epoch, ulong Attempt, bool State, int Phase)> sent = new(StringComparer.Ordinal);
+
+    private static PlayMakerFSM? blueAngelStarted;
 
     internal static bool IsBinding(string scene, ushort scope, string path, bool state) => (scene, scope, path) switch
     {
@@ -37,6 +39,7 @@ internal static class NativeStageSync
         (TrapdoorScene, 0, Trapdoor) => state,
         (TrobbioScene, 0, LeftSpotlight or RightSpotlight) => true,
         (BellEaterScene, 0, BellEaterController) => true,
+        (CombatCatalog.BlueAngelScene, 0, CombatCatalog.BlueAngelPath or CombatCatalog.BlueAngelWater) => state,
         (SilkMotherIntro.Scene, 0, SilkMotherIntro.ChallengePath or SilkMotherIntro.TitlePath) => state,
         _ => false
     };
@@ -44,6 +47,11 @@ internal static class NativeStageSync
     internal static void ObserveStateEntry(Fsm machine, FsmState state)
     {
         if (machine.Owner is not PlayMakerFSM owner) return;
+        if (owner.gameObject.scene.name == CombatCatalog.BlueAngelScene)
+        {
+            ObserveBlueAngelStage(owner, state.Name);
+            return;
+        }
         if (state.Name is "To P2 Pause" or "Death Pause")
         {
             if (owner.name == "Centipede Control" && owner.FsmName == "Control" &&
@@ -66,16 +74,66 @@ internal static class NativeStageSync
         Publish(TrapdoorScene, 0, Trapdoor, true);
     }
 
-    internal static void Publish(string scene, ushort scope, string path, bool state)
+    private static void ObserveBlueAngelStage(PlayMakerFSM owner, string state)
+    {
+        string path = CombatSceneObjects.PathOf(owner.transform);
+        if (path == CombatCatalog.BlueAngelRoot && owner.FsmName == "Intro Sequence" && state == "Boss Entry")
+        {
+            // A replica may finish its own native intro after receiving the host's start cue.
+            BossCueSync.EnterBlueAngelLocalIntro(owner);
+            if (applied.TryGetValue(CombatCatalog.BlueAngelPath, out var start) && start.Target != null &&
+                start.Target.parent == owner.transform)
+                FinishBlueAngelIntro(owner);
+            return;
+        }
+        if (owner.FsmName != "Control") return;
+        if (path == CombatCatalog.BlueAngelWater && state == "Stop Control")
+        {
+            Publish(CombatCatalog.BlueAngelScene, 0, path, true);
+            return;
+        }
+        if (path != CombatCatalog.BlueAngelPath) return;
+        int phase = state switch { "Set P2" => 2, "P3 Roar" => 3, "Set P4" => 4, "TK Final" => 5, _ => 0 };
+        if (state == "Start Idle" && blueAngelStarted != owner &&
+            WorldCombat.TryNativeStageContext(CombatCatalog.BlueAngelScene, 0, out _))
+        {
+            blueAngelStarted = owner;
+            phase = 1;
+            if (BlueAngelIntro(owner.transform) is { ActiveStateName: "Boss Entry" } intro)
+                FinishBlueAngelIntro(intro);
+        }
+        if (phase != 0) Publish(CombatCatalog.BlueAngelScene, 0, path, true, phase);
+    }
+
+    private static PlayMakerFSM? BlueAngelIntro(Transform actor) =>
+        Array.Find(actor.parent.GetComponents<PlayMakerFSM>(), fsm => fsm.FsmName == "Intro Sequence");
+
+    private static void FinishBlueAngelIntro(PlayMakerFSM intro)
+    {
+        if (PlayerData.instance?.GetBool(CombatCatalog.BlueAngelDefeated) == true) return;
+        intro.FsmVariables.GetFsmGameObject("CamLock Intro Roar").Value?.SetActive(false);
+        if (HeroController.UnsafeInstance is not { } hero || hero.cState.dead || !hero.controlReqlinquished ||
+            hero.GetComponent<tk2dSpriteAnimator>()?.CurrentClip?.name is not ("Roar Lock" or "Surface Idle")) return;
+
+        // Battle Start exits the actor's roar. The replica skips that state, and
+        // the intro capture can also outlast ROAR EXIT when the hero is in water.
+        hero.RegainControl();
+        hero.GetComponent<HeroAnimationController>()?.StartControlToIdle();
+    }
+
+    internal static void Publish(string scene, ushort scope, string path, bool state, int phase = 0)
     {
         if (!IsBinding(scene, scope, path, state) || !WorldCombat.TryNativeStageContext(scene, scope, out var packet)) return;
-        var revision = (packet.Epoch, packet.Attempt, state);
+        var revision = (packet.Epoch, packet.Attempt, state, phase);
         if (sent.TryGetValue(path, out var previous) && previous == revision) return;
         sent[path] = revision;
         if (scope == CogScope)
             BossCueSync.SendCogGear(packet, path == LeftGear ? LeftGearsName : RightGearsName, state);
         else
+        {
+            packet.X = phase;
             BossStageSync.SendNativeStage(packet, path, state);
+        }
     }
 
     // Keep the existing Cog gear cue on the wire for protocol-63 peers. Convert
@@ -127,6 +185,30 @@ internal static class NativeStageSync
             else return;
             controller.SetState(signal);
         }
+        else if (packet.Scene == CombatCatalog.BlueAngelScene)
+        {
+            if (PlayerData.instance?.GetBool(CombatCatalog.BlueAngelDefeated) == true ||
+                Array.Find(target.GetComponents<PlayMakerFSM>(), fsm => fsm.FsmName == "Control") is not { } controller) return;
+            if (packet.Prefab == CombatCatalog.BlueAngelWater)
+            {
+                if (!controller.isActiveAndEnabled) return;
+                signal = "Stop Control";
+                if (controller.ActiveStateName != signal) controller.SetState(signal);
+            }
+            else
+            {
+                if (packet.X is not (1f or 2f or 3f or 4f or 5f)) return;
+                int phase = (int)packet.X;
+                if (!applied.ContainsKey(packet.Prefab) && BlueAngelIntro(target) is { ActiveStateName: "Boss Entry" } intro)
+                    FinishBlueAngelIntro(intro);
+                controller.FsmVariables.GetFsmBool("P2").Value = phase >= 2;
+                controller.FsmVariables.GetFsmBool("P3").Value = phase >= 3;
+                controller.FsmVariables.GetFsmBool("P4").Value = phase >= 4;
+                controller.FsmVariables.GetFsmBool("Removed All Platforms").Value = phase == 5;
+                // Live platform decisions are forwarded individually by BossCueSync.
+                signal = $"Phase {phase}";
+            }
+        }
         else if (packet.Scene == SilkMotherIntro.Scene)
         {
             SilkMotherIntro.Receive(packet.Prefab, target);
@@ -147,6 +229,7 @@ internal static class NativeStageSync
     {
         ResetScope(CogScope);
         SilkMotherIntro.Reset();
+        blueAngelStarted = null;
         applied.Clear();
         sent.Clear();
     }

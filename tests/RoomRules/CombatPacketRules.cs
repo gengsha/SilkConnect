@@ -39,6 +39,7 @@ namespace SilkConnect.Tests
         {
             foreach (CombatKind kind in Enum.GetValues(typeof(CombatKind)))
             {
+                if (kind == CombatKind.WorldPoseBatch) continue; // The batch has its own round-trip assertions below.
                 var source = Source(kind);
                 var wire = Packet(); source.WriteData(wire); wire.Write(0x1234abcdu);
                 var reader = Packet(Bytes(wire)); var restored = new CombatPacket(); restored.ReadData(reader);
@@ -91,7 +92,7 @@ namespace SilkConnect.Tests
             var small = new LengthCountingPacket(); compact.WriteData(small);
             var full = new LengthCountingPacket(); original.WriteData(full);
             expect(small.Length < full.Length - 80, "compact world frame removes at least 80 bytes for representative paths");
-            expect(small.Length == 116 && full.Length == 232, $"scoped pose with presentation is 116 bytes and the reliable snapshot remains 232 bytes (observed {small.Length} versus {full.Length})");
+            expect(small.Length == 116 && full.Length == 233, $"scoped pose with presentation is 116 bytes and the reliable snapshot is 233 bytes (observed {small.Length} versus {full.Length})");
             var frame = Packet(); compact.WriteData(frame);
             expect(Bytes(frame).Length == small.Length, "length counter matches real SSMP wire bytes");
             var wirePose = new CombatPacket(); wirePose.ReadData(Packet(Bytes(frame)));
@@ -109,6 +110,38 @@ namespace SilkConnect.Tests
             bool unknownPoseFlag = false;
             try { new CombatPacket().ReadData(Packet(plainBytes)); } catch (System.IO.InvalidDataException) { unknownPoseFlag = true; }
             expect(unknownPoseFlag, "unrecognized compact world pose flags are rejected");
+            var poses = new WorldPoseSample[CombatPacket.MaxWorldPoses];
+            for (int i = 0; i < poses.Length; i++) poses[i] = new WorldPoseSample((ulong)(123 + i), 2, 42,
+                (i * 3, 17, 6, -9, i % 2 == 0 ? 1 : -1), i % 2 == 0 ? ((ushort)3599, (byte)173) : null);
+            var batch = Source(CombatKind.WorldPoseBatch); batch.WorldPoses = poses;
+            var batchWire = Packet(); batch.WriteData(batchWire); batchWire.Write(123u);
+            var batchBytes = Bytes(batchWire);
+            var batchReader = Packet(batchBytes); var readBatch = new CombatPacket(); readBatch.ReadData(batchReader);
+            expect(batchBytes.Length == 872 && batchReader.ReadUInt() == 123u && !batch.RequiresChunk && !batch.IsReliable,
+                "maximum mixed world pose batch uses a single bounded unreliable message");
+            var decodedPoses = readBatch.WorldPoses;
+            expect(decodedPoses.Length == poses.Length, "batched pose count round-trips");
+            for (int i = 0; i < decodedPoses.Length; i++)
+            {
+                var pose = readBatch.ExpandWorldPose(i); var expected = poses[i];
+                expect(pose.Kind == CombatKind.WorldPose && pose.Session == batch.Session && pose.Visit == batch.Visit &&
+                    pose.EncounterId == batch.EncounterId && pose.Attempt == batch.Attempt && pose.Epoch == batch.Epoch &&
+                    pose.Entity == expected.Entity && pose.Lifecycle == expected.Lifecycle && pose.Revision == expected.Revision &&
+                    pose.Facing == expected.Facing && pose.X == expected.X && pose.Y == expected.Y &&
+                    pose.VelocityX == expected.VelocityX && pose.VelocityY == expected.VelocityY &&
+                    pose.ProjectileVisual == expected.ProjectileVisual, "batch unpacks the complete independent pose state");
+                expect(RoomReceivePolicy.TryState(1, pose, out _, out var poseRevision, out _) && poseRevision == expected.Revision,
+                    "unpacked pose is eligible for latest-per-entity receive coalescing");
+            }
+            batchBytes[39] = (byte)(CombatPacket.MaxWorldPoses + 1);
+            bool oversizedBatch = false;
+            try { readBatch.ReadData(Packet(batchBytes)); } catch (System.IO.InvalidDataException) { oversizedBatch = true; }
+            expect(oversizedBatch, "batch count is validated before allocating pose entries");
+            var dartSnapshot = Source(CombatKind.WorldSnapshot); dartSnapshot.ProjectileVisual = ((ushort)1201, (byte)51);
+            var dartWire = Packet(); dartSnapshot.WriteData(dartWire);
+            readBatch.ReadData(Packet(Bytes(dartWire)));
+            expect(readBatch.WorldPoses.IsEmpty && readBatch.ProjectileVisual == dartSnapshot.ProjectileVisual &&
+                readBatch.Presentation == dartSnapshot.Presentation, "reliable snapshot keeps the latest compact state plus the hierarchy keyframe");
             var bad = Packet(); bad.Write((byte)CombatKind.PlayerPresentation); bad.Write("session"); bad.Write(1);
             bad.Write((ushort)1); bad.Write(1UL); bad.Write(1); bad.Write(1u); bad.Write(PresentationCodec.MaximumCompressedBytes + 1);
             bool refused = false;
@@ -122,6 +155,138 @@ namespace SilkConnect.Tests
                 expect(!reused.HasNativeState && reused.HitData.Length == 0 && !reused.Spawned && reused.Direction == 0 &&
                     !reused.InvalidEncounter && !reused.Entered && reused.Encounter == null, kind + " clears stale reliable payloads and metadata on reused parser");
             }
+        }
+        internal static void WorldPoseBatchReceive(Action<bool, string> expect)
+        {
+            var queue = new RoomReceiveQueue<RoomMessage>();
+            var budget = new RoomReceivePolicy.ReliableBudget();
+            var spawn = Source(CombatKind.WorldSnapshot);
+            spawn.Lifecycle = spawn.Revision = 1;
+            long lifetime = System.Diagnostics.Stopwatch.Frequency / 4;
+            CombatPacket Batch(uint life, uint revision, bool second = false)
+            {
+                var batch = new CombatPacket { Kind = CombatKind.WorldPoseBatch, Session = spawn.Session, Visit = spawn.Visit,
+                    Epoch = spawn.Epoch, EncounterId = spawn.EncounterId, Attempt = spawn.Attempt };
+                var pose = new WorldPoseSample(spawn.Entity, life, revision, (1, 2, 3, 4, -1), ((ushort)2912, (byte)175));
+                batch.WorldPoses = second ? new[] { pose, new WorldPoseSample(spawn.Entity + 1, 1, 1,
+                    (5, 6, 7, 8, 1), null) } : new[] { pose };
+                var wire = Packet(); batch.WriteData(wire);
+                var decoded = new CombatPacket(); decoded.ReadData(Packet(Bytes(wire)));
+                return decoded;
+            }
+            void Enqueue(CombatPacket packet, long now) => RoomReceivePolicy.Enqueue(queue, queue.Generation,
+                packet.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, packet, spawn.Session, now);
+
+            var first = Batch(1, 2, second: true);
+            expect(!System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<WorldPoseSample>(),
+                "batch samples carry only value fields and share the envelope route");
+            var expectedWire = Packet();
+            expectedWire.Write((byte)42); expectedWire.Write(0x0123456789abcdefUL); expectedWire.Write(0x0123456789abcdefUL);
+            expectedWire.Write(23); expectedWire.Write(901UL); expectedWire.Write((ushort)500); expectedWire.Write(41UL);
+            expectedWire.Write((byte)2);
+            expectedWire.Write((byte)3); expectedWire.Write(12345UL); expectedWire.Write(1u); expectedWire.Write(2u);
+            expectedWire.Write(1f); expectedWire.Write(2f); expectedWire.Write(3f); expectedWire.Write(4f);
+            expectedWire.Write((ushort)2912); expectedWire.Write((byte)175);
+            expectedWire.Write((byte)0); expectedWire.Write(12346UL); expectedWire.Write(1u); expectedWire.Write(1u);
+            expectedWire.Write(5f); expectedWire.Write(6f); expectedWire.Write(7f); expectedWire.Write(8f);
+            var encoded = Packet(); first.WriteData(encoded);
+            expect(Bytes(encoded).AsSpan().SequenceEqual(Bytes(expectedWire)),
+                "protocol 65 mixed batch matches the original SSMP byte layout including angle and alpha");
+            foreach (var (offset, value) in new[] { (39, 0), (39, 25), (40, 4), (74, 255) })
+            {
+                var invalid = Bytes(expectedWire).AsSpan().ToArray(); invalid[offset] = (byte)value;
+                if (offset == 74) invalid[73] = 255;
+                bool rejected = false;
+                try { new CombatPacket().ReadData(Packet(invalid)); } catch (System.IO.InvalidDataException) { rejected = true; }
+                expect(rejected, $"reject invalid batch size, flags or angle at {offset} = {value}");
+            }
+            var builder = new WorldPoseBatchBuilder(27, spawn.Visit, spawn.Epoch, spawn.EncounterId, spawn.Attempt);
+            CombatPacket? full = null;
+            for (int i = 0; i < 24; i++) full = builder.Add(first.WorldPoses.Span[0]);
+            var pendingTail = builder.Add(first.WorldPoses.Span[1]);
+            var tail = builder.Flush();
+            expect(full != null && full.WorldPoses.Length == 24 && !full.RequiresChunk && !full.IsReliable &&
+                full.WorldPoses.Span[0].Entity == spawn.Entity && full.WorldPoses.Span[23].ProjectileVisual == (2912, 175) &&
+                pendingTail == null && tail != null && tail.WorldPoses.Length == 1 && tail.WorldPoses.Span[0].Entity == spawn.Entity + 1 &&
+                tail.Visit == spawn.Visit && tail.Epoch == spawn.Epoch && tail.EncounterId == spawn.EncounterId &&
+                tail.Attempt == spawn.Attempt && builder.Flush() == null,
+                "full batch stays immutable across a filtered tail and no empty envelope is produced");
+            var scratch = first.ExpandWorldPose(0);
+            expect(ReferenceEquals(first.ExpandWorldPose(1, scratch), scratch) && scratch.ProjectileVisual == null &&
+                scratch.Entity == spawn.Entity + 1 && scratch.X == 5 && scratch.VelocityY == 8 && scratch.Facing == 1,
+                "relay scratch replaces every motion field and clears a previous projectile visual");
+            RoomReceivePolicy.Enqueue(queue, queue.Generation, RoomMessage.Combat, first, spawn.Session, 1);
+            RoomReceivePolicy.Enqueue(queue, queue.Generation, RoomMessage.CombatPose, first, "old session", 1);
+            expect(queue.Count == 0 && !RoomReceivePolicy.TryState(RoomMessage.CombatPose, first, out _, out _, out _),
+                "wrong channel/session and the envelope itself cannot introduce pose state");
+
+            for (int i = 0; i < RoomReceivePolicy.ReliableBudget.NonAuxLimit; i++)
+                queue.Enqueue(queue.Generation, RoomMessage.Member, i, 1);
+            Enqueue(spawn, 2);
+            Enqueue(first, 3);
+            expect(queue.ReliableCount == 5 && queue.StateCount == 2, "batch adds one state per actor behind the queued spawn");
+            for (int i = 0; i < 4; i++)
+                expect(budget.TryTake(queue, i, 32, 4, 100, out var item) && !item.IsState && (int)item.Packet == i,
+                    "the first frame drains its reliable prefix in FIFO order");
+            expect(!budget.TryTake(queue, 4, 32, 4, 100, out _) && queue.StateCount == 2,
+                "no first pose crosses an undelivered spawn when regular work is capped");
+            var latest = Batch(1, 3);
+            Enqueue(latest, 5);
+            latest.ReadData(Packet(Bytes(expectedWire)));
+            Enqueue(Batch(1, 2), 6);
+            expect(queue.Coalesced == 1 && queue.Skipped == 1 && queue.StateCount == 2,
+                "only a newer revision replaces its actor while fenced");
+            budget = default;
+            expect(budget.TryTake(queue, 0, 32, 7, 100, out var snapshot) && snapshot.Packet == spawn,
+                "spawn reaches the handler before the first pose");
+            expect(budget.TryTake(queue, 1, 32, 7, 100, out var updated) && updated.IsState &&
+                updated.Packet is CombatPacket { Kind: CombatKind.WorldPose, Revision: 3 } newest && newest.Entity == spawn.Entity &&
+                newest.Session == spawn.Session && newest.Visit == spawn.Visit && newest.Epoch == spawn.Epoch &&
+                newest.EncounterId == spawn.EncounterId && newest.Attempt == spawn.Attempt && newest.ProjectileVisual == (2912, 175) &&
+                updated.FirstEnqueuedAt == 3 && updated.EnqueuedAt == 5 && updated.ExpiresAt == 5 + lifetime,
+                "newest decoded angle/alpha and both arrival times survive the fence");
+            expect(!budget.TryTake(queue, 2, 2, 7, 100, out _) && queue.StateCount == 1,
+                "each batch entry costs a separate drain slot");
+            expect(budget.TryTake(queue, 0, 32, 3 + lifetime, 4 + lifetime, out var expired) &&
+                expired.Packet is CombatPacket { Kind: CombatKind.WorldPoseBatch } held && expired.BatchIndex == 1 &&
+                held.WorldPoses.Span[1].Entity == spawn.Entity + 1 && expired.ExpiresAt == 3 + lifetime && queue.Skipped == 2,
+                "the untouched actor expires at its original motion deadline");
+
+            int oldGeneration = queue.Generation;
+            queue.Reset(); budget = default;
+            RoomReceivePolicy.Enqueue(queue, oldGeneration, RoomMessage.CombatPose, first, spawn.Session, 8);
+            expect(queue.Count == 0, "a delayed batch from before reset cannot refill the queue");
+            var retire = spawn.Copy(); retire.Revision = 2; retire.Life = EnemyLife.Retired;
+            var reuse = spawn.Copy(); reuse.Lifecycle = 2;
+            Enqueue(retire, 9); Enqueue(reuse, 10);
+            Enqueue(Batch(2, 1), 11); Enqueue(Batch(1, 999), 12);
+            expect(queue.ReliableCount == 2 && queue.StateCount == 2, "late traffic cannot coalesce across a reused ID");
+            var owner = new SceneParticipant(1, 1, spawn.Visit);
+            var ledger = new WorldCombatLedger(spawn.EncounterId);
+            ledger.FollowEncounter(owner, spawn.Epoch, spawn.Attempt, true);
+            expect(ledger.Publish(owner, spawn.Epoch, spawn.WorldState), "initialize the original checkout");
+            foreach (var expected in new[] { retire, reuse })
+                expect(budget.TryTake(queue, 0, 32, 13, 100, out var entry) && entry.Packet == expected &&
+                    ledger.Publish(owner, expected.Epoch, expected.WorldState), "retirement and reuse are delivered in order");
+            expect(budget.TryTake(queue, 2, 32, 13, 100, out var live) && live.Packet is CombatPacket { Lifecycle: 2 } current &&
+                ledger.AcceptPose(owner, current.Epoch, current.Entity, current.Lifecycle, current.Revision),
+                "the new checkout accepts its first pose");
+            expect(budget.TryTake(queue, 3, 32, 13, 100, out var late) && late.Packet is CombatPacket { Lifecycle: 1 } old &&
+                !ledger.AcceptPose(owner, old.Epoch, old.Entity, old.Lifecycle, old.Revision) &&
+                ledger.IsCurrentPose(spawn.Entity, 2, 1) && queue.Count == 0,
+                "a high-revision pose from the retired checkout cannot replace the live one");
+
+            queue.Reset(); budget = default;
+            var ordinary = first.ExpandWorldPose(0); ordinary.Revision = 1;
+            Enqueue(ordinary, 15); Enqueue(first, 16);
+            var otherAttempt = Batch(1, 1); otherAttempt.Attempt++;
+            var otherEpoch = Batch(1, 1); otherEpoch.Epoch++;
+            Enqueue(otherAttempt, 17); Enqueue(otherEpoch, 18);
+            expect(queue.Coalesced == 1 && queue.StateCount == 4 &&
+                budget.TryTake(queue, 0, 32, 19, 100, out var merged) && merged.FirstEnqueuedAt == 15 &&
+                merged.Packet is CombatPacket { Kind: CombatKind.WorldPose, Revision: 2 } mergedPose &&
+                mergedPose.Entity == ordinary.Entity && mergedPose.Attempt == ordinary.Attempt && mergedPose.Epoch == ordinary.Epoch,
+                "single and batched poses share a stream only within the same epoch, attempt and lifecycle");
         }
         internal static void Timing(Action<bool, string> expect)
         {

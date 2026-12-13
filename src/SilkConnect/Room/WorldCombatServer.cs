@@ -9,6 +9,9 @@ internal sealed partial class RoomServer
 {
     private ulong worldEpoch;
     private long nextWorldDeadlineCheck;
+    private long nextWorldPoseFlush;
+    private readonly Dictionary<(string Scene, SceneParticipant Owner, WorldCombatLedger Ledger, ulong Epoch, ulong Attempt),
+        Dictionary<ulong, WorldPoseSample>> pendingWorldPoses = new();
     private readonly Dictionary<string, WorldCombatLedger> worlds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (ulong Epoch, long Deadline)> worldReadyDeadlines = new(StringComparer.Ordinal);
     private readonly Dictionary<ushort, WorldCombatLedger> encounterWorlds = new();
@@ -88,16 +91,26 @@ internal sealed partial class RoomServer
         // Reliable collection order is the snapshot barrier. A successor cannot
         // become ready before receiving every retained incarnation.
         bool authority = ledger.Authority is { } owner && owner.Equals(Participant(id, entry));
+        int live = 0, terminal = 0, sent = 0;
+        long retainedBytes = 0, sentBytes = 0;
         foreach (var state in ledger.Snapshot())
         {
             var packet = WorldPacket(state);
             if (worldFrames.TryGetValue((entry.Visit.Scene, ledger.ScopeId, state.Id), out var pose)) CopyWorldPose(packet, pose);
+            if (state.Life == EnemyLife.Alive) live++; else terminal++;
+            retainedBytes += packet.NativeBytes + packet.PresentationBytes;
             // Encounter replicas consume pose and contact state. The authority
             // receives the retained native state before the readiness barrier.
             if (ledger.ScopeId != 0 && !authority) packet.ClearNative();
-            SendWorld(id, entry, ledger, packet);
+            if (SendOwnedWorld(id, entry, ledger, packet))
+            {
+                sent++;
+                sentBytes += packet.NativeBytes + packet.PresentationBytes;
+            }
         }
-        SendWorld(id, entry, ledger, new CombatPacket { Kind = CombatKind.WorldBaseline, Authority = authority });
+        SendOwnedWorld(id, entry, ledger, new CombatPacket { Kind = CombatKind.WorldBaseline, Authority = authority });
+        if (TestRuntime.IsRoomTest)
+            log($"[world-baseline] peer={id} scene={entry.Visit.Scene} scope={ledger.ScopeId} attempt={ledger.Attempt} epoch={ledger.Epoch} live={live} terminal={terminal} snapshots={sent} retainedPayloadBytes={retainedBytes} sentPayloadBytes={sentBytes}");
     }
     private static CombatPacket WorldPacket(WorldEntityState item) => new()
     {
@@ -108,26 +121,62 @@ internal sealed partial class RoomServer
     {
         destination.X = source.X; destination.Y = source.Y; destination.VelocityX = source.VelocityX;
         destination.VelocityY = source.VelocityY; destination.Facing = source.Facing; destination.CopyPresentationFrom(source); destination.CopyNativeFrom(source);
+        destination.ProjectileVisual = source.ProjectileVisual;
     }
     private void SendWorld(ushort id, Entry entry, WorldCombatLedger ledger, CombatPacket packet)
     {
         if (Api?.NetServer.IsStarted != true) return;
         // Never mutate a cached packet after enqueueing it for another recipient.
         var copy = WorldPacket(packet.WorldState);
-        copy.Kind = packet.Kind; copy.PresentationPublisher = packet.PresentationPublisher; copy.Session = entry.Session; copy.Visit = entry.Visit.Visit; copy.Epoch = ledger.Epoch;
-        copy.EncounterId = ledger.ScopeId; copy.Attempt = ledger.Attempt;
+        copy.Kind = packet.Kind; copy.PresentationPublisher = packet.PresentationPublisher;
         copy.Authority = packet.Authority; copy.RecoveryOnly = packet.RecoveryOnly; copy.Attacker = packet.Attacker; copy.AttackerConnection = packet.AttackerConnection;
         copy.AttackerVisit = packet.AttackerVisit; copy.AttackSequence = packet.AttackSequence; copy.Damage = packet.Damage;
         copy.Direction = packet.Direction; copy.SilkAllowed = packet.SilkAllowed; copy.NailAllowed = packet.NailAllowed; copy.ReaperAllowed = packet.ReaperAllowed; copy.CopyAttack(packet); CopyWorldPose(copy, packet);
+        copy.WorldPoses = packet.WorldPoses;
+        SendOwnedWorld(id, entry, ledger, copy);
+    }
+    // A baseline constructs one fresh snapshot per recipient. Transfer it directly
+    // to SSMP without rebuilding its WorldEntityState and a second packet.
+    private bool SendOwnedWorld(ushort id, Entry entry, WorldCombatLedger ledger, CombatPacket copy)
+    {
+        if (Api?.NetServer.IsStarted != true) return false;
+        copy.Session = entry.Session; copy.Visit = entry.Visit.Visit; copy.Epoch = ledger.Epoch;
+        copy.EncounterId = ledger.ScopeId; copy.Attempt = ledger.Attempt;
         var sender = Api!.NetServer.GetNetworkSender<RoomMessage>(this);
         if (copy.RequiresChunk) sender.SendChunkData(copy.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, copy, id);
         else sender.SendCollectionData(copy.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, copy, id);
+        return true;
     }
     private void RelayWorld(ushort sender, Entry entry, WorldCombatLedger ledger, CombatPacket packet)
     {
         foreach (var recipient in entries)
             if (recipient.Key != sender && recipient.Value.Visit.Scene == entry.Visit.Scene)
                 SendWorld(recipient.Key, recipient.Value, ledger, packet);
+    }
+
+    private void FlushWorldPoseBatches()
+    {
+        if (pendingWorldPoses.Count == 0) return;
+        long now = Stopwatch.GetTimestamp();
+        if (now < nextWorldPoseFlush) return;
+        nextWorldPoseFlush = now + Stopwatch.Frequency / CombatPacket.WorldPoseBatchesPerSecond;
+        foreach (var pair in pendingWorldPoses)
+        {
+            var (scene, owner, ledger, epoch, attempt) = pair.Key;
+            if (epoch != ledger.Epoch || attempt != ledger.Attempt ||
+                !entries.TryGetValue(owner.Player, out var entry) || entry.Visit.Scene != scene ||
+                !Participant(owner.Player, entry).Equals(owner) || !ledger.Ready || !ledger.Owns(owner, epoch)) continue;
+            if (ledger.ScopeId != 0 && (!encounters.TryGetValue(ledger.ScopeId, out var encounter) ||
+                encounter.Epoch != ledger.Epoch || encounter.Snapshot?.Attempt != ledger.Attempt || !encounter.Ready)) continue;
+            var batches = new WorldPoseBatchBuilder(pair.Value.Count, entry.Visit.Visit, epoch, ledger.ScopeId, attempt);
+            foreach (var sample in pair.Value.Values)
+            {
+                if (!ledger.IsCurrentPose(sample.Entity, sample.Lifecycle, sample.Revision)) continue;
+                if (batches.Add(sample) is { } full) RelayWorld(owner.Player, entry, ledger, full);
+            }
+            if (batches.Flush() is { } tail) RelayWorld(owner.Player, entry, ledger, tail);
+        }
+        pendingWorldPoses.Clear();
     }
 
     private void ReceiveWorld(ushort id, Entry entry, CombatPacket packet)
@@ -175,14 +224,25 @@ internal sealed partial class RoomServer
                         if (credited) UpdateRanking(recipient.Key, recipient.Value, encounter!.Definition.Id, changed: true);
                     }
                 break;
-            case CombatKind.WorldPose when ledger.Ready && ledger.Owns(member, packet.Epoch) && ledger.IsLive(packet.Entity, packet.Lifecycle):
-                if (!ValidWorldPose(packet) || !packet.ValidPayloads || packet.HasNativeState ||
-                    !ledger.AcceptPose(member, packet.Epoch, packet.Entity, packet.Lifecycle, packet.Revision)) break;
-                if (!ledger.TryGet(packet.Entity, out var poseState)) break;
-                RetainWorldFrame(entry.Visit.Scene, packet, poseState);
-                foreach (var recipient in entries)
-                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene) SendWorld(recipient.Key, recipient.Value, ledger, packet);
+            case CombatKind.WorldPose when RetainWorldPose(entry.Visit.Scene, ledger, member, packet):
+                RelayWorld(id, entry, ledger, packet);
                 break;
+            case CombatKind.WorldPoseBatch when ledger.Ready && ledger.Owns(member, packet.Epoch) &&
+                packet.Attempt == ledger.Attempt && packet.WorldPoses.Length is >= 1 and <= CombatPacket.MaxWorldPoses:
+            {
+                var route = (entry.Visit.Scene, member, ledger, packet.Epoch, packet.Attempt);
+                pendingWorldPoses.TryGetValue(route, out var queued);
+                // RetainWorldPose copies fields into the baseline. Only value samples escape this loop.
+                var scratch = new CombatPacket();
+                for (int i = 0; i < packet.WorldPoses.Length; i++)
+                {
+                    var pose = packet.ExpandWorldPose(i, scratch);
+                    if (!RetainWorldPose(entry.Visit.Scene, ledger, member, pose)) continue;
+                    if (queued == null) pendingWorldPoses.Add(route, queued = new Dictionary<ulong, WorldPoseSample>(packet.WorldPoses.Length));
+                    queued[pose.Entity] = packet.WorldPoses.Span[i];
+                }
+                break;
+            }
             case CombatKind.WorldVisual when ledger.Ready && ledger.Owns(member, packet.Epoch) && ledger.IsLive(packet.Entity, packet.Lifecycle):
                 var visualKey = (entry.Visit.Scene, packet.EncounterId, packet.Entity);
                 if (!ValidWorldPose(packet) || !packet.ValidPayloads || !packet.HasPresentation || packet.HasNativeState || packet.Revision == 0 ||
@@ -198,6 +258,8 @@ internal sealed partial class RoomServer
                         visualFrame.X = packet.X; visualFrame.Y = packet.Y;
                         visualFrame.VelocityX = packet.VelocityX; visualFrame.VelocityY = packet.VelocityY;
                         visualFrame.Facing = packet.Facing;
+                        // A newer full keyframe contains its own angle and alpha.
+                        visualFrame.ProjectileVisual = null;
                     }
                     visualFrame.CopyPresentationFrom(packet);
                 }
@@ -241,6 +303,15 @@ internal sealed partial class RoomServer
                 break;
         }
     }
+    private bool RetainWorldPose(string scene, WorldCombatLedger ledger, SceneParticipant member, CombatPacket pose)
+    {
+        if (!ledger.Ready || !ValidWorldPose(pose) || !pose.ValidPayloads || pose.HasNativeState ||
+            !ledger.TryGet(pose.Entity, out var state) ||
+            pose.ProjectileVisual.HasValue && (!state.Spawned || !CombatCatalog.IsBlueAngelHeatseeker(scene, state.Prefab)) ||
+            !ledger.AcceptPose(member, pose.Epoch, pose.Entity, pose.Lifecycle, pose.Revision)) return false;
+        RetainWorldFrame(scene, pose, state);
+        return true;
+    }
     private static bool ValidWorldPose(CombatPacket packet) => IsFinite(packet.X) && IsFinite(packet.Y) &&
         IsFinite(packet.VelocityX) && IsFinite(packet.VelocityY) && Math.Abs(packet.X) < 65536 && Math.Abs(packet.Y) < 65536 &&
         Math.Abs(packet.VelocityX) < 10000 && Math.Abs(packet.VelocityY) < 10000 && Math.Abs(packet.Facing) == 1;
@@ -257,21 +328,17 @@ internal sealed partial class RoomServer
             cached.X = packet.X; cached.Y = packet.Y;
             cached.VelocityX = packet.VelocityX; cached.VelocityY = packet.VelocityY;
             cached.Facing = packet.Facing;
+            if (packet.ProjectileVisual.HasValue) cached.ProjectileVisual = packet.ProjectileVisual;
             if (packet.HasPresentation) cached.CopyPresentationFrom(packet);
             return;
         }
         var retained = WorldPacket(state);
-        CopyWorldPose(retained, packet);
-        if (worldFrames.TryGetValue(key, out var prior) && prior.Lifecycle == packet.Lifecycle)
+        worldFrames.TryGetValue(key, out var prior);
+        WorldFrameRetention.Capture(retained, packet, prior);
+        if (prior == null || prior.Lifecycle != packet.Lifecycle || state.Life != EnemyLife.Alive)
         {
-            if (!retained.HasPresentation) retained.CopyPresentationFrom(prior);
-            if (!retained.HasNativeState && state.Life == EnemyLife.Alive) retained.CopyNativeFrom(prior);
-        }
-        else worldCheckpoints.Remove(key);
-        if (state.Life != EnemyLife.Alive)
-        {
-            retained.ClearNative();
             worldCheckpoints.Remove(key);
+            worldVisuals.Remove(key);
         }
         worldFrames[key] = retained;
     }

@@ -1,6 +1,7 @@
 #if WITH_SSMP
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
@@ -41,8 +42,11 @@ internal sealed class WorldAuxRuntime
     private readonly Dictionary<(ulong Source, uint Life, ulong Epoch), uint> sourceSequences = new();
     private readonly WorldAuxOrder order = new();
     private readonly Dictionary<string, (GameObject? Prefab, bool Ambiguous)> prefabIndex = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, GameObject> visualTemplates = new(StringComparer.Ordinal);
+    // Two owners can reference distinct local assets with the same name.
+    private readonly Dictionary<(GameObject Owner, string Name), GameObject> authoredVisuals = new();
+    private readonly Dictionary<GameObject, GameObject> visualTemplates = new();
     private GameObject? templateHolder;
+    private List<Component>? templateComponents;
     private float nextPrefabScan;
     private bool prefabIndexBuilt, nativeCollectablesDirty = true;
     private SceneData? save;
@@ -59,7 +63,7 @@ internal sealed class WorldAuxRuntime
         internal WorldAuxPacket Packet;
         internal GameObject? Object;
         internal CollectableItemPickup? Pickup;
-        internal bool Replica, Collected, NativeCollect;
+        internal bool Replica, Collected, NativeCollect, CheckInitialVisual;
         internal float Repair;
         internal Entity(WorldAuxPacket packet, GameObject? obj, bool replica) => (Packet, Object, Replica) = (packet, obj, replica);
     }
@@ -95,7 +99,7 @@ internal sealed class WorldAuxRuntime
         if (__0 != null)
         {
             if (__0.Name is "Disable As Opens?" or "Spotlight Scan" or "Appear Antic" or "Quick Entrance 2" or "Quick Entrance 3" or
-                "To P2 Pause" or "Death Pause")
+                "To P2 Pause" or "Death Pause" or "Boss Entry" or "Start Idle" or "Set P2" or "P3 Roar" or "Set P4" or "Stop Control" or "TK Final")
                 NativeStageSync.ObserveStateEntry(__instance, __0);
             else if (__0.Name == "Drop") BossCueSync.ObserveBellEaterDrop(__instance);
             else if (CogDancerStage.IsPendulumState(__0.Name)) CogDancerStage.ObservePendulumState(__instance, __0);
@@ -105,14 +109,14 @@ internal sealed class WorldAuxRuntime
                 SilkMotherPresentation.ObserveStateEntry(__instance, __0.Name);
         }
         if (__instance.Owner is PlayMakerFSM owner && __0 != null && active is { } self &&
-            NativeOutcomeCatalog.ForSource(owner.gameObject.scene.name, CombatSceneObjects.PathOf(owner.transform), owner.FsmName, __0.Name) is { } outcome)
+            NativeOutcomeCatalog.ForSource(owner, __0.Name) is { } outcome)
         {
             if (WorldCombat.TryAuxiliaryContext(owner.gameObject, out var packet))
             {
                 self.bellDeathSource = packet;
-                self.log($"[world-outcome] observed id={outcome.Id} scene={owner.gameObject.scene.name} path={CombatSceneObjects.PathOf(owner.transform)} state={__0.Name}");
+                self.log($"[world-outcome] observed id={outcome.Id} scene={outcome.SourceScene} path={outcome.SourcePath} state={__0.Name}");
             }
-            else self.log($"[world-outcome] observed-without-context id={outcome.Id} scene={owner.gameObject.scene.name} path={CombatSceneObjects.PathOf(owner.transform)} state={__0.Name}");
+            else self.log($"[world-outcome] observed-without-context id={outcome.Id} scene={outcome.SourceScene} path={outcome.SourcePath} state={__0.Name}");
         }
         if (__instance.Owner is PlayMakerFSM corpse && corpse.FsmName == "Death" && __0?.Name == "End" &&
             corpse.gameObject.name is "Bone Beast Corpse" or "Bone Beast Corpse(Clone)" &&
@@ -204,12 +208,14 @@ internal sealed class WorldAuxRuntime
         // The pool can check this slot out again before the next inactive-state sample.
         self.Retire(entity);
     }
-    private static bool IsTransientVisual(WorldAuxPacket packet) => packet.Item.Length == 0 && packet.Persistence.Length == 0;
+    private static bool IsTransientVisual(WorldAuxPacket packet) => !packet.IsDrop;
     private void Retire(Entity entity)
     {
-        var packet = entity.Packet;
+        var packet = entity.Packet.Copy();
         packet.Kind = WorldAuxKind.Retire;
         packet.Sequence++;
+        packet.ClearVisual();
+        entity.Packet = packet;
         Send(packet);
         entity.Collected = true;
         if (!IsTransientVisual(packet)) return;
@@ -244,19 +250,36 @@ internal sealed class WorldAuxRuntime
         packet.Id = StableId(packet, packet.Sequence);
         var entity = new Entity(packet, obj, false) { Pickup = pickup, NativeCollect = pickup == null && packet.Persistence.Length != 0 };
         Capture(entity, force: true);
-        if (packet.Visual.Length == 0 && pickup == null) return;
+        if (!packet.HasVisual && pickup == null) return;
+        if (IsTransientVisual(packet))
+        {
+            // The reliable initial Spawn already includes a full snapshot. Check again
+            // after native initialization, but only repair early if something changed.
+            entity.CheckInitialVisual = true;
+            entity.Repair = Time.unscaledTime + 1f;
+        }
         entities.Add(packet.Id, entity); objects.Add(obj, entity);
         Send(packet);
         log($"[world-drop] spawn id={packet.Id} source={packet.Source} item={packet.Item} scope={packet.Scope} epoch={packet.Epoch}");
     }
-    private void Capture(Entity entity, bool force)
+    private bool Capture(Entity entity, bool force)
     {
-        var obj = entity.Object; if (obj == null) return;
+        var obj = entity.Object; if (obj == null) return false;
         var p = entity.Packet; var t = obj.transform; var pos = t.position;
         p.X = pos.x; p.Y = pos.y; p.Z = pos.z; p.Angle = t.eulerAngles.z;
         p.ScaleX = t.lossyScale.x; p.ScaleY = t.lossyScale.y;
-        string visual = ReplicaPresentation.For(t).Capture(force);
-        if (visual.Length != 0 && System.Text.Encoding.UTF8.GetByteCount(visual) <= 24000) p.Visual = visual;
+        var presentation = ReplicaPresentation.For(t);
+        // Forced actor checkpoints intentionally leave the incremental signature alone.
+        // A visual checkout needs a fresh signature even when the pool reuses its object.
+        if (force && IsTransientVisual(p))
+        {
+            presentation.RequestKeyframe();
+            force = false;
+        }
+        string visual = presentation.Capture(force);
+        if (visual.Length == 0 || System.Text.Encoding.UTF8.GetByteCount(visual) > 24000) return false;
+        p.Visual = visual;
+        return true;
     }
     private void Send(WorldAuxPacket packet) => room.SendAuxiliary(packet);
     private void Claim(Entity entity)
@@ -324,12 +347,23 @@ internal sealed class WorldAuxRuntime
             {
                 Retire(entity); continue;
             }
-            var oldX = p.X; var oldY = p.Y;
-            Capture(entity, force: Time.unscaledTime >= entity.Repair);
-            // Reliable repairs carry the latest pose and complete visual start/stop state.
+            var oldX = p.X; var oldY = p.Y; var oldZ = p.Z; var oldAngle = p.Angle;
             bool repair = Time.unscaledTime >= entity.Repair;
-            if (repair || Math.Abs(oldX - p.X) > .01f || Math.Abs(oldY - p.Y) > .01f)
-            { p.Kind = repair ? WorldAuxKind.Spawn : WorldAuxKind.Frame; p.Sequence++; Send(p); if (repair) entity.Repair = Time.unscaledTime + 1f; }
+            bool changed = Capture(entity, force: repair);
+            bool moved = Math.Abs(oldX - p.X) > .01f || Math.Abs(oldY - p.Y) > .01f;
+            if (entity.CheckInitialVisual)
+            {
+                entity.CheckInitialVisual = false;
+                repair |= changed || moved || oldZ != p.Z || oldAngle != p.Angle;
+            }
+            // Reliable repairs carry the latest pose and complete visual start/stop state.
+            if (repair || moved)
+            {
+                p.Kind = repair ? WorldAuxKind.Spawn : WorldAuxKind.Frame;
+                p.Sequence++;
+                Send(p);
+                if (repair) entity.Repair = Time.unscaledTime + 1f;
+            }
         }
         BossCueSync.Tick();
         SilkMotherIntro.Tick();
@@ -379,19 +413,36 @@ internal sealed class WorldAuxRuntime
         }
         if (packet.Kind == WorldAuxKind.Grant)
         {
+            order.CommitGrant(packet.Id);
+            packet.ClearVisual();
             grants[packet.Id] = packet;
-            if (packet.Item.Length != 0 && entities.TryGetValue(packet.Id, out var collected))
+            if (entities.TryGetValue(packet.Id, out var collected))
             {
-                collected.Collected = true;
-                if (!collected.NativeCollect && collected.Object != null) collected.Object.SetActive(false);
+                collected.Packet.ClearVisual();
+                if (packet.Item.Length != 0)
+                {
+                    collected.Collected = true;
+                    if (!collected.NativeCollect && collected.Object != null) collected.Object.SetActive(false);
+                }
             }
             return;
         }
         if (packet.Scene != SceneManager.GetActiveScene().name || !WorldCombat.AuxiliaryEpochValid(packet)) return;
         if (!order.Accept(packet.Id, packet.Epoch, packet.Sequence, packet.Kind == WorldAuxKind.Retire)) return;
+        if (packet.Kind == WorldAuxKind.Retire) packet.ClearVisual();
+        bool positionOnly = false;
         if (entities.TryGetValue(packet.Id, out var entity))
         {
             if (!entity.Replica || entity.Collected) return;
+            // A motion frame may repeat the last compressed snapshot verbatim. Keep
+            // local particle/animation clocks advancing until a change or reliable repair.
+            var prior = entity.Packet;
+            positionOnly = packet.Kind == WorldAuxKind.Frame && !entity.NativeCollect &&
+                IsTransientVisual(packet) && IsTransientVisual(prior) && entity.Object != null && entity.Object.activeInHierarchy &&
+                prior.Epoch == packet.Epoch && prior.Source == packet.Source && prior.SourceLife == packet.SourceLife &&
+                prior.Scope == packet.Scope && prior.Attempt == packet.Attempt && prior.Prefab == packet.Prefab &&
+                prior.Angle == packet.Angle && prior.ScaleX == packet.ScaleX && prior.ScaleY == packet.ScaleY &&
+                packet.SameVisual(prior);
             entity.Packet = packet;
         }
         else
@@ -399,10 +450,7 @@ internal sealed class WorldAuxRuntime
             if (entities.Count >= 256 || packet.Kind != WorldAuxKind.Spawn) return;
             if (packet.Item.Length == 0 && packet.Persistence.Length != 0 && packet.Prefab.StartsWith("path:", StringComparison.Ordinal))
             {
-                string path = packet.Prefab.Substring(5);
-                var parts = path.Split('/');
-                var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 && TransformPath.PathOf(item.transform) == parts[0]);
-                var target = root == null ? null : TransformPath.Find(root.transform, path);
+                var target = TransformPath.FindInScene(SceneManager.GetActiveScene(), packet.Prefab.AsSpan(5));
                 if (target == null) return;
                 entity = new Entity(packet, target.gameObject, true) { NativeCollect = true };
                 if (target.parent != null)
@@ -426,12 +474,23 @@ internal sealed class WorldAuxRuntime
             if (IsTransientVisual(packet))
             {
                 if (entity.Object != null) Object.Destroy(entity.Object);
-                entities.Remove(packet.Id); // WorldAuxOrder retains the terminal sequence.
+                entities.Remove(packet.Id); // WorldAuxOrder retains the terminal ID.
             }
             return;
         }
         if (entity.Object == null) CreateReplica(entity);
-        ApplyVisual(entity);
+        else if (positionOnly)
+        {
+            using var motion = CombatTiming.MeasureWindow("WorldAux.PositionOnly");
+            entity.Object.transform.position = new Vector3(packet.X, packet.Y, packet.Z);
+        }
+        else
+        {
+            // Reliable Spawn also repairs an existing replica.
+            using var update = CombatTiming.MeasureWindow(packet.Kind == WorldAuxKind.Spawn ?
+                "WorldAux.ApplyExistingSpawn" : "WorldAux.ApplyUpdate");
+            ApplyVisual(entity);
+        }
     }
 
     private void ReceiveAudioCue(WorldAuxPacket packet)
@@ -464,40 +523,80 @@ internal sealed class WorldAuxRuntime
         }
     }
 
-    private GameObject? FindUnambiguousPrefab(string name)
+    private GameObject? FindAuthoredVisual(WorldAuxPacket packet)
     {
-        if (prefabIndex.TryGetValue(name, out var entry))
+        // Resolve only an asset explicitly referenced by the current local source.
+        // Never run its actions, instantiate scene objects or choose between namesakes.
+        var owner = WorldCombat.ResolveCueActor(packet);
+        if (owner == null) return null;
+        var key = (owner, packet.Prefab);
+        if (authoredVisuals.TryGetValue(key, out var cached) && cached != null) return cached;
+        GameObject? match = null;
+        foreach (var machine in owner.GetComponents<PlayMakerFSM>())
+        foreach (var state in machine.FsmStates)
+        foreach (var action in state.Actions)
         {
-            if (entry.Ambiguous) return null;
-            if (entry.Prefab != null) return entry.Prefab;
-            if (prefabIndexBuilt && Time.unscaledTime < nextPrefabScan) return null;
-        }
-        if (!prefabIndexBuilt || Time.unscaledTime >= nextPrefabScan)
-        {
-            prefabIndexBuilt = true;
-            nextPrefabScan = Time.unscaledTime + 5f;
-            prefabIndex.Clear();
-            foreach (var candidate in Resources.FindObjectsOfTypeAll<GameObject>())
+            var prefab = action switch
             {
-                if (candidate == null || candidate.scene.IsValid()) continue;
-                string key = candidate.name;
-                if (!prefabIndex.TryGetValue(key, out var existing))
-                    prefabIndex[key] = (candidate, false);
-                else if (existing.Prefab != candidate)
-                    prefabIndex[key] = (null, true);
-            }
+                SpawnObjectFromGlobalPool spawn => spawn.gameObject?.Value,
+                FlingObjectsFromGlobalPoolTime timed => timed.gameObject?.Value,
+                FlingObjectsFromGlobalPool fling => fling.gameObject?.Value,
+                CreateObject create => create.gameObject?.Value,
+                _ => null
+            };
+            if (prefab == null || prefab.scene.IsValid() || prefab.name != packet.Prefab) continue;
+            if (match != null && match != prefab) return null;
+            match = prefab;
         }
-        if (!prefabIndex.TryGetValue(name, out entry))
+        if (match != null && authoredVisuals.Count < 64) authoredVisuals[key] = match;
+        return match;
+    }
+
+    private GameObject? FindUnambiguousPrefab(WorldAuxPacket packet)
+    {
+        string name = packet.Prefab;
+        long started = CombatTiming.IsWindowOpen ? Stopwatch.GetTimestamp() : 0;
+        // Preserve the miss breakdown in the window even after the event ring wraps.
+        GameObject? Miss(string reason)
         {
-            prefabIndex[name] = (null, false);
+            if (started != 0) CombatTiming.RecordCosmeticItem(reason, Stopwatch.GetTimestamp() - started);
             return null;
         }
-        return entry.Ambiguous ? null : entry.Prefab;
+
+        if (prefabIndex.TryGetValue(name, out var entry))
+        {
+            if (entry.Ambiguous) return Miss("WorldAux.Prefab.Ambiguous");
+            if (entry.Prefab != null) return entry.Prefab;
+        }
+        // The cooldown covers the entire index, including absent and unloaded prefabs.
+        // Keep only names actually seen in Resources, never a negative entry per request.
+        if (prefabIndexBuilt && Time.unscaledTime < nextPrefabScan) return Miss("WorldAux.Prefab.Cooldown");
+        if (IsTransientVisual(packet) && FindAuthoredVisual(packet) is { } authored)
+        {
+            if (started != 0) CombatTiming.RecordCosmeticItem("WorldAux.Prefab.Authored", Stopwatch.GetTimestamp() - started);
+            return authored;
+        }
+        using var scan = CombatTiming.MeasureWindow(prefabIndexBuilt ? "WorldAux.Prefab.Rescan" : "WorldAux.Prefab.FirstScan");
+        prefabIndexBuilt = true;
+        nextPrefabScan = Time.unscaledTime + 5f;
+        prefabIndex.Clear();
+        foreach (var candidate in Resources.FindObjectsOfTypeAll<GameObject>())
+        {
+            if (candidate == null || candidate.scene.IsValid()) continue;
+            string key = candidate.name;
+            if (!prefabIndex.TryGetValue(key, out var existing))
+                prefabIndex[key] = (candidate, false);
+            else if (!existing.Ambiguous && existing.Prefab != candidate)
+                prefabIndex[key] = (null, true);
+        }
+        if (!prefabIndex.TryGetValue(name, out entry)) return Miss("WorldAux.Prefab.Absent");
+        return entry.Ambiguous ? Miss("WorldAux.Prefab.Ambiguous") : entry.Prefab;
     }
 
     private GameObject? GetOrBuildVisualTemplate(string prefabKey, GameObject sourcePrefab)
     {
-        if (visualTemplates.TryGetValue(prefabKey, out var cached) && cached != null) return cached;
+        if (visualTemplates.TryGetValue(sourcePrefab, out var cached) && cached != null) return cached;
+        using var build = CombatTiming.MeasureWindow("WorldAux.Template.Build");
         if (templateHolder == null)
         {
             templateHolder = new GameObject("SilkConnect visual templates") { hideFlags = HideFlags.HideAndDontSave };
@@ -505,23 +604,37 @@ internal sealed class WorldAuxRuntime
         }
         var template = Object.Instantiate(sourcePrefab, templateHolder.transform);
         template.SetActive(false);
-        foreach (var component in template.GetComponentsInChildren<Component>(true))
+        // DestroyImmediate can run callbacks. A nested build must get its own snapshot.
+        var components = templateComponents ?? new List<Component>(16);
+        templateComponents = null;
+        try
         {
-            if (component == null || component is Transform || component is Renderer || component is MeshFilter ||
-                component is ParticleSystem || component is tk2dBaseSprite) continue;
-            // Animator events, physics, damage, PlayMaker and every gameplay
-            // behaviour are stripped once on the cached template while inactive.
-            if (component is Animator animator) { animator.fireEvents = false; animator.applyRootMotion = false; continue; }
-            Object.DestroyImmediate(component);
+            template.GetComponentsInChildren(true, components);
+            foreach (var component in components)
+            {
+                if (component == null || component is Transform || component is Renderer || component is MeshFilter ||
+                    component is ParticleSystem || component is tk2dBaseSprite) continue;
+                // Animator events, physics, damage, PlayMaker and every gameplay
+                // behaviour are stripped once on the cached template while inactive.
+                if (component is Animator animator) { animator.fireEvents = false; animator.applyRootMotion = false; continue; }
+                Object.DestroyImmediate(component);
+            }
+        }
+        finally
+        {
+            components.Clear();
+            templateComponents = components;
         }
         template.name = prefabKey + " [template]";
-        visualTemplates[prefabKey] = template;
+        visualTemplates[sourcePrefab] = template;
         return template;
     }
 
     private void ClearVisualTemplates()
     {
+        authoredVisuals.Clear();
         visualTemplates.Clear();
+        templateComponents = null;
         if (templateHolder != null) { Object.Destroy(templateHolder); templateHolder = null; }
     }
 
@@ -529,29 +642,34 @@ internal sealed class WorldAuxRuntime
     {
         var p = entity.Packet;
         GameObject? sourcePrefab;
-        if (p.Prefab.StartsWith("path:", StringComparison.Ordinal))
+        bool path = p.Prefab.StartsWith("path:", StringComparison.Ordinal);
+        using (CombatTiming.MeasureWindow(path ? "WorldAux.ResolvePath" : "WorldAux.ResolvePrefab"))
         {
-            string path = p.Prefab.Substring(5);
-            var parts = path.Split('/');
-            var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 && TransformPath.PathOf(item.transform) == parts[0]);
-            var authored = root == null ? null : TransformPath.Find(root.transform, path);
-            if (authored == null) return;
-            sourcePrefab = authored.gameObject;
+            if (path)
+            {
+                var authored = TransformPath.FindInScene(SceneManager.GetActiveScene(), p.Prefab.AsSpan(5));
+                if (authored == null) return;
+                sourcePrefab = authored.gameObject;
+            }
+            else sourcePrefab = FindUnambiguousPrefab(p);
         }
-        else sourcePrefab = FindUnambiguousPrefab(p.Prefab);
         if (sourcePrefab == null) return;
+        bool previousRestoring = restoring;
         restoring = true;
         try
         {
             var template = GetOrBuildVisualTemplate(p.Prefab, sourcePrefab);
             if (template == null) return;
-            var copy = Object.Instantiate(template);
-            copy.SetActive(false);
-            copy.name = p.Prefab + " [visual]";
-            entity.Object = copy;
-            ApplyVisual(entity);
+            using (CombatTiming.MeasureWindow("WorldAux.Instantiate"))
+            {
+                var copy = Object.Instantiate(template);
+                copy.SetActive(false);
+                copy.name = p.Prefab + " [visual]";
+                entity.Object = copy;
+            }
+            using (CombatTiming.MeasureWindow("WorldAux.ApplyFirst")) ApplyVisual(entity);
         }
-        finally { restoring = false; }
+        finally { restoring = previousRestoring; }
     }
     private static void ApplyVisual(Entity entity)
     {
@@ -561,7 +679,9 @@ internal sealed class WorldAuxRuntime
         obj.transform.localScale = new Vector3(p.ScaleX, p.ScaleY, 1);
         // ReplicaPresentation's actor contact state is deliberately absent here.
         obj.SetActive(true);
-        if (p.Visual.Length != 0) ReplicaPresentation.For(obj.transform).Apply(p.Visual, snapshot: true);
+        if (!p.HasVisual) return;
+        string visual = p.Visual;
+        if (visual.Length != 0) ReplicaPresentation.For(obj.transform).Apply(visual, snapshot: true);
     }
 private void PublishOutcomes()
     {
@@ -598,10 +718,7 @@ private void PublishOutcomes()
             { appliedOutcomes.Add(pair.Key); receivedOutcomes.Remove(pair.Key); continue; }
             var targetScene = SceneManager.GetSceneByName(outcome.TargetScene);
             if (!targetScene.IsValid() || !targetScene.isLoaded) continue;
-            string[] parts = outcome.TargetPath.Split('/');
-            var root = targetScene.GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 &&
-                TransformPath.PathOf(item.transform) == parts[0]);
-            var target = root == null ? null : TransformPath.Find(root.transform, outcome.TargetPath);
+            var target = TransformPath.FindInScene(targetScene, outcome.TargetPath.AsSpan());
             var machine = target == null ? null : target.GetComponents<PlayMakerFSM>().SingleOrDefault(item => item.FsmName == outcome.TargetFsm);
             if (machine == null || machine.ActiveStateName == "Init") continue;
             if (machine.ActiveStateName == "Idle") machine.SendEvent(outcome.TargetEvent);
@@ -666,14 +783,8 @@ private void ApplyNativeCollects()
             if (!PlayerData.instance.GetBool(fact.Persistence))
             {
                 GameObject? target = entities.TryGetValue(fact.Id, out var tracked) && tracked.NativeCollect ? tracked.Object : null;
-                if (target == null)
-                {
-                    string path = fact.Prefab.StartsWith("path:", StringComparison.Ordinal) ? fact.Prefab.Substring(5) : "";
-                    var parts = path.Split('/');
-                    var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(item => parts.Length != 0 &&
-                        TransformPath.PathOf(item.transform) == parts[0]);
-                    target = root == null ? null : TransformPath.Find(root.transform, path)?.gameObject;
-                }
+                if (target == null && fact.Prefab.StartsWith("path:", StringComparison.Ordinal))
+                    target = TransformPath.FindInScene(SceneManager.GetActiveScene(), fact.Prefab.AsSpan(5))?.gameObject;
                 var machine = target == null ? null : target.GetComponents<PlayMakerFSM>().SingleOrDefault(candidate =>
                     candidate.FsmVariables.FindFsmString("PD Bool")?.Value == fact.Persistence);
                 if (machine == null || !machine.FsmStates.Any(state => state.Transitions.Any(t => t.EventName == "COLLECT"))) continue;

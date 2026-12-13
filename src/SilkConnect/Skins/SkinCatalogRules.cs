@@ -100,23 +100,35 @@ public sealed class SkinPackMetadata
             {
                 string fullPath = Path.Combine(SourcePath, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(fullPath)) return null;
-                var info = new FileInfo(fullPath);
-                if (info.Length <= 0 || info.Length > maxBytes) return null;
-                return File.ReadAllBytes(fullPath);
+                using var file = File.OpenRead(fullPath);
+                return ReadPngBuffer(file, file.Length, maxBytes);
             }
 
             using var archive = ZipFile.OpenRead(SourcePath);
             var zipEntry = archive.GetEntry(entry.RelativePath);
             if (zipEntry == null || zipEntry.Length <= 0 || zipEntry.Length > maxBytes) return null;
             using var stream = zipEntry.Open();
-            using var ms = new MemoryStream((int)zipEntry.Length);
-            stream.CopyTo(ms);
-            return ms.ToArray();
+            return ReadPngBuffer(stream, zipEntry.Length, maxBytes);
         }
         catch
         {
             return null;
         }
+    }
+
+    internal static byte[]? ReadPngBuffer(Stream stream, long length, int maxBytes)
+    {
+        if (length <= 0 || length > maxBytes) return null;
+        // Keep just one PNG buffer live for the decoder.
+        var bytes = new byte[(int)length];
+        int offset = 0;
+        while (offset < bytes.Length)
+        {
+            int read = stream.Read(bytes, offset, bytes.Length - offset);
+            if (read == 0) return null;
+            offset += read;
+        }
+        return stream.ReadByte() == -1 ? bytes : null;
     }
 }
 

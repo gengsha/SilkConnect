@@ -63,11 +63,13 @@ public sealed class ProbePlugin : BaseUnityPlugin
         if (Config.Bind("Performance", "DeferNativeAutomaticGc", true,
                 "Move the reviewed Silksong automatic collection to an opaque native scene transition when possible.").Value)
         {
-            double headroomMiB = Config.Bind("Performance", "NativeGcEmergencyHeadroomMiB", 2048d,
-                "Fallback ceiling above the native threshold; used only if no safe transition arrives.").Value;
-            double fallbackAfterSeconds = Config.Bind("Performance", "NativeGcFallbackAfterSeconds", 600d,
-                "Maximum wait before the native safety fallback if no safe transition arrives.").Value;
-            deferredGc = DeferredNativeGc.Install(this, message => Logger.LogInfo(message), headroomMiB, fallbackAfterSeconds);
+            double headroomMiB = Config.Bind("Performance", "NativeGcEmergencyHeadroomMiB", NativeGcSchedule.MaxExtraMiB,
+                "Base headroom capped at 512 MiB, half the native threshold and 1536 MiB total used. Values below 512 disable adaptive increases.").Value;
+            bool adaptive = Config.Bind("Performance", "AdaptiveNativeGcHeadroom", true,
+                "On Windows, allow up to 512 MiB more on a pending automatic GC when physical and commit headroom permit. Disable for the fixed base limit.").Value;
+            double fallbackAfterSeconds = Config.Bind("Performance", "NativeGcFallbackAfterSeconds", NativeGcSchedule.MaxWaitSeconds,
+                "Maximum wait for an opaque transition in seconds. Older settings above 60 are capped at 60.").Value;
+            deferredGc = DeferredNativeGc.Install(this, message => Logger.LogInfo(message), headroomMiB, fallbackAfterSeconds, adaptive);
         }
         silent = (TestRuntime.IsDebugWarp || TestRuntime.IsRoomTest) && TestRuntime.IsSilent;
         roomTestAudio = TestRuntime.IsRoomTest && TestRuntime.HasArgument("--silkconnect-room-test-audio");

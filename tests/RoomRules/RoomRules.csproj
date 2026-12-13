@@ -6,7 +6,12 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/SilkConnect/NativeGcSchedule.cs" Link="NativeGcSchedule.cs" />
+    <Compile Include="../../src/SilkConnect/IndexedPath.cs" Link="IndexedPath.cs" />
+    <Compile Include="../../src/SilkConnect/Skins/SkinTextureBudget.cs" Link="SkinTextureBudget.cs" />
+    <Compile Include="../../src/SilkConnect/Skins/SkinCatalogRules.cs" Link="SkinCatalogRules.cs" />
     <Compile Include="../../src/SilkConnect/Combat/PresentationCadence.cs" Link="PresentationCadence.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/PresentationComponents.cs" Link="PresentationComponents.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldPoseCadence.cs" Link="WorldPoseCadence.cs" />
     <Compile Include="../../src/SilkConnect/Combat/BoneRecoveryState.cs" Link="BoneRecoveryState.cs" />
     <Compile Include="../../src/SilkConnect/Combat/BoneVisualState.cs" Link="BoneVisualState.cs" />
@@ -18,6 +23,7 @@
     <Compile Include="../../src/SilkConnect/Combat/PresentationCodec.cs" Link="PresentationCodec.cs" />
     <Compile Include="../../src/SilkConnect/Combat/HitReceipts.cs" Link="HitReceipts.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldCombatLedger.cs" Link="WorldCombatLedger.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/WorldSampleSet.cs" Link="WorldSampleSet.cs" />
     <Compile Include="../../src/SilkConnect/Combat/PositionHistory.cs" Link="PositionHistory.cs" />
     <Compile Include="../../src/SilkConnect/Room/MemberVisit.cs" Link="MemberVisit.cs" />
     <Compile Include="../../src/SilkConnect/Room/PacketInbox.cs" Link="PacketInbox.cs" />
@@ -51,7 +57,12 @@
     <Reference Include="SSMP" HintPath="$(SsmpPath)/SSMP.dll" />
     <Reference Include="Newtonsoft.Json" HintPath="$(SilksongPath)/Hollow Knight Silksong_Data/Managed/Newtonsoft.Json.dll" />
     <Compile Include="../../src/SilkConnect/PerformanceTrace.cs" Link="PerformanceTrace.cs" />
+    <Compile Include="../../src/SilkConnect/Room/SsmpUpdateOverflow.cs" Link="SsmpUpdateOverflow.cs" />
+    <Compile Include="../../src/SilkConnect/Room/SsmpFragmentPackets.cs" Link="SsmpFragmentPackets.cs" />
+    <Compile Include="../../src/SilkConnect/Room/SsmpRuntimeIdentity.cs" Link="SsmpRuntimeIdentity.cs" />
     <Compile Include="../../src/SilkConnect/Room/RoomReceivePolicy.cs" Link="RoomReceivePolicy.cs" />
+    <Compile Include="../../src/SilkConnect/Room/WorldAuxLedger.cs" Link="WorldAuxLedger.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/CombatCatalog.cs" Link="CombatCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Combat/CombatPacket.cs" Link="CombatPacket.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldAuxPacket.cs" Link="WorldAuxPacket.cs" />
     <Compile Include="../../src/SilkConnect/Room/PresencePacket.cs" Link="PresencePacket.cs" />

@@ -2,7 +2,9 @@
 param(
     [string]$HostProfile = 'p22-song04-a',
     [string]$GuestProfile = 'p22-song04-b',
-    [ValidateRange(1024,65535)][int]$Port = 28338
+    [ValidateRange(1024,65535)][int]$Port = 28338,
+    [switch]$UsePrebuilt,
+    [switch]$CapturePerformance
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
@@ -186,10 +188,23 @@ function Read-Aftermath([int]$side) {
     [ordered]@{ finished = $finished; sceneState = $sceneState; walls = $walls; battleEndFloor = $floor.active; floorColliders = $afterColliders; arena = $arena }
 }
 
+$captures = [Collections.Generic.List[object]]::new()
 try {
-    $roomCase = Initialize-RoomTestCase $profiles $fixtures $Port 'native-fourth-chorus' $fixture $false $started -SequentialJoin $true
+    $roomCase = Initialize-RoomTestCase $profiles $fixtures $Port 'native-fourth-chorus' $fixture $false $started -SequentialJoin $true -SkipBuild $UsePrebuilt.IsPresent
     Enter-Fight 0
     Enter-Fight 1
+    if ($CapturePerformance) {
+        # Start the joint window before the native music fade and keep the death sequence.
+        foreach ($spec in @(
+            @{ method = 'debug.motion'; options = @{ seconds = 120; frameCounters = $true }; file = 'fight-frames.json' },
+            @{ method = 'debug.roomEventTrace'; options = @{}; file = 'fight-room-events.json' })) {
+            foreach ($index in 0, 1) {
+                $reply = Call-Side $index $spec.method $spec.options
+                if (!$reply.started) { throw "Side $index failed to start $($spec.method)." }
+                $captures.Add(@{ side = $index; method = $spec.method; file = $spec.file })
+            }
+        }
+    }
     Confirm-GuestFightMusic
     Trigger-PlatformBreakSound
     $null = Call-Side 0 'legacy' @{ target = '@combat'; slot = 1 }
@@ -244,5 +259,13 @@ try {
     }
     Confirm-Presentation
 } finally {
-    Stop-RoomTestClients $started
+    try {
+        foreach ($capture in $captures) {
+            try {
+                $reply = Call-Side $capture.side $capture.method @{ stop = $true } 35
+                $path = Join-Path $roomCase.CaseDirs[$capture.side] $capture.file
+                Copy-Item -LiteralPath $reply.path -Destination $path -ErrorAction Stop
+            } catch { Write-Warning "Failed to save $($capture.file) for side $($capture.side). $($_.Exception.Message)" }
+        }
+    } finally { Stop-RoomTestClients $started }
 }
