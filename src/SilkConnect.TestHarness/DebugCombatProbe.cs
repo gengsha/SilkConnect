@@ -523,8 +523,10 @@ internal sealed class DebugCombatProbe : IDisposable
         var scene = SceneManager.GetActiveScene();
         if (!TestRuntime.IsRoomTest || scene.name != "Bone_East_08" ||
             hero.sceneEntryGate == null || hero.sceneEntryGate.name != "right1" || !hero.CanInput() ||
-            PlayerData.instance.defeatedSongGolem || stage is not ("music" or "fight"))
-            throw new InvalidOperationException("Fourth Chorus placement requires a fresh isolated Bone_East_08 test from right1.");
+            stage is not ("music" or "fight" or "exit") || PlayerData.instance.defeatedSongGolem != (stage == "exit"))
+            throw new InvalidOperationException("Fourth Chorus placement requires an isolated Bone_East_08 visit from right1 with the matching defeat state.");
+
+        if (stage == "exit") return StageFourthChorusExit(hero);
 
         var roots = scene.GetRootGameObjects();
         var boss = roots.Single(root => root.name == "Boss Scene").transform;
@@ -564,6 +566,28 @@ internal sealed class DebugCombatProbe : IDisposable
             ["stage"] = stage, ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
             ["floor"] = PathOf(floor.collider.transform), ["floorY"] = floor.point.y,
             ["fightRangeEastX"] = rangeEastX, ["fightRangeActive"] = range.isActiveAndEnabled
+        };
+    }
+
+    private static JObject StageFourthChorusExit(HeroController hero)
+    {
+        // Stage below the east gate on the native ledge. The route still has to walk into right1.
+        const float x = 148.7f;
+        var floor = Physics2D.Raycast(new Vector2(x, 20.5f), Vector2.down, 3f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - 18f) > 0.25f)
+            throw new InvalidOperationException("Fourth Chorus exit placement could not find the native eastern ledge.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        return new JObject
+        {
+            ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
+            ["floor"] = PathOf(floor.collider.transform), ["floorY"] = floor.point.y
         };
     }
 

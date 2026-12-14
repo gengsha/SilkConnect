@@ -50,6 +50,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         internal Collider2D[] ContactColliders = Array.Empty<Collider2D>();
         internal Collider2D[] Colliders = Array.Empty<Collider2D>();
         internal Rigidbody2D? ContactBody;
+        internal HealthManager? Health;
         internal Component? AuthoredFade;
         internal string? BoundPath;
         internal bool Present, Retained, ActivationOnly, LocalWarning;
@@ -79,7 +80,6 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private SpriteRenderer? bellRenderer;
     private Sprite?[]? bellSprites;
     private CircleCollider2D? bellCollider;
-    private HealthManager? rootHealth;
     private bool restoreBellRenderer, initialBellRenderer;
     private readonly Dictionary<ParticleSystem, (ParticleSystemCullingMode Culling, bool AutoSeed)> terrainAnticParticles = new();
     private readonly Dictionary<DamageHero, bool> suppressedDamage = new();
@@ -286,7 +286,8 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     {
         using var measurement = CombatTiming.MeasureWindow("ReplicaPresentation.Build");
         DiscoverBell();
-        rootHealth = GetComponent<HealthManager>();
+        // The Song Golem is driven by an ancestor of the actual hurtbox.
+        var actorHealth = GetComponent<HealthManager>() ?? WorldCombat.ActorHealthForRoot(transform);
         rootPose = registeredRootPose | AuthoredRootPose();
         // Stagger maps for objects initially published on the same frame.
         nextRebuild = Time.unscaledTime + 1.25f + (GetInstanceID() & 15) * .024f;
@@ -316,7 +317,8 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             fields.LocalWarning = fields.Particles.Length != 0 && SimulateWarningLocally(child);
             fields.ActivationOnly = child.name == "Antic Bell Shaker" &&
                 child.gameObject.scene.name == "Bone_05_boss";
-            if (fields.ContactDamage.Length != 0 || child == root && (bellCollider != null || rootHealth != null))
+            fields.Health = actorHealth != null && actorHealth.transform == child ? actorHealth : null;
+            if (fields.ContactDamage.Length != 0 || fields.Health != null || child == root && bellCollider != null)
             {
                 fields.ContactColliders = fields.Colliders;
                 fields.ContactBody = child.GetComponent<Rigidbody2D>();
@@ -331,7 +333,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         foreach (var child in candidates)
         {
             var fields = visualFields[child];
-            if (child != root && !fields.Visible && !fields.ActivationOnly && fields.AuthoredFade == null) continue;
+            if (child != root && !fields.Visible && !fields.ActivationOnly && fields.AuthoredFade == null && fields.Health == null) continue;
             for (var parent = child; parent != null && visualFields.TryGetValue(parent, out var ancestor); parent = parent.parent)
             {
                 if (ancestor.Retained) break;
@@ -443,13 +445,13 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             WriteVector(writer, "rootWorldScale", root.lossyScale);
             if ((rootPose & ReplicaRootPose.Depth) != 0) WriteField(writer, "rootDepth", root.position.z);
             if ((rootPose & ReplicaRootPose.AngleAndFacing) != 0) WriteField(writer, RootAngleField, root.eulerAngles.z);
-            if (rootHealth != null)
-            {
-                WriteField(writer, "inv", rootHealth.IsInvincible);
-                WriteField(writer, "invDir", rootHealth.InvincibleFromDirection);
-            }
         }
-        else
+        if (fields.Health is { } health && health != null)
+        {
+            WriteField(writer, "inv", health.IsInvincible);
+            WriteField(writer, "invDir", health.InvincibleFromDirection);
+        }
+        if (target != root)
         {
             WriteVector(writer, "position", target.localPosition);
             WriteVector(writer, "rotation", target.localEulerAngles);
@@ -588,10 +590,10 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                 Add(target.lossyScale.GetHashCode());
                 if ((rootPose & ReplicaRootPose.Depth) != 0) Add(target.position.z.GetHashCode());
                 if (!compactProjectile && (rootPose & ReplicaRootPose.AngleAndFacing) != 0) Add(target.eulerAngles.z.GetHashCode());
-                if (rootHealth != null) { Add(rootHealth.IsInvincible ? 1 : 0); Add(rootHealth.InvincibleFromDirection); }
             }
-            else { Add(target.localPosition.GetHashCode()); Add(target.localRotation.GetHashCode()); Add(target.localScale.GetHashCode()); Add(target.parent == null ? 0 : target.parent.GetInstanceID()); }
+            if (target != transform) { Add(target.localPosition.GetHashCode()); Add(target.localRotation.GetHashCode()); Add(target.localScale.GetHashCode()); Add(target.parent == null ? 0 : target.parent.GetInstanceID()); }
             if (!visualFields.TryGetValue(target, out var fields)) continue;
+            if (fields.Health is { } health && health != null) { Add(health.IsInvincible ? 1 : 0); Add(health.InvincibleFromDirection); }
             // The projectile batch carries these clocks. Keep full values in
             // snapshots and repair frames without triggering a hierarchy resend for every turn/fade.
             if ((!compactProjectile || fields.AuthoredFade != projectileFade) && ReadAuthoredFade(fields) is float alpha)
@@ -642,15 +644,17 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                 string path = node.Value<string>("p") ?? "";
                 if (!bindings.TryGetValue(path, out var target) || target == null) continue;
                 if (node.Value<bool>("gone")) { if (path.Length != 0) target.gameObject.SetActive(false); continue; }
+                visualFields.TryGetValue(target, out var fields);
+                var health = fields?.Health;
+                if (health != null)
+                {
+                    if (node["inv"] is JValue { Type: JTokenType.Boolean } inv && health.IsInvincible != inv.Value<bool>())
+                        health.IsInvincible = inv.Value<bool>();
+                    if (node["invDir"] is JValue { Type: JTokenType.Integer } invDir && health.InvincibleFromDirection != invDir.Value<int>())
+                        health.InvincibleFromDirection = invDir.Value<int>();
+                }
                 if (target == transform)
                 {
-                    if (rootHealth != null)
-                    {
-                        if (node["inv"] is JValue { Type: JTokenType.Boolean } inv && rootHealth.IsInvincible != inv.Value<bool>())
-                            rootHealth.IsInvincible = inv.Value<bool>();
-                        if (node["invDir"] is JValue { Type: JTokenType.Integer } invDir && rootHealth.InvincibleFromDirection != invDir.Value<int>())
-                            rootHealth.InvincibleFromDirection = invDir.Value<int>();
-                    }
                     if ((rootPose & ReplicaRootPose.Depth) != 0 && node.Value<float?>("rootDepth") is float depth && Mathf.Abs(depth) < 1000f)
                         ReplicaMotion.For(target).SetVisualDepth(depth);
                     float? angle = (rootPose & ReplicaRootPose.AngleAndFacing) != 0 ? node.Value<float?>(RootAngleField) : null;
@@ -688,7 +692,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     bool active = node.Value<bool>("active");
                     if (target.gameObject.activeSelf != active) target.gameObject.SetActive(active);
                 }
-                if (!visualFields.TryGetValue(target, out var fields)) continue;
+                if (fields == null) continue;
                 if (fields.AuthoredFade != null && node.Value<float?>("authoredFade") is float alpha &&
                     alpha >= 0f && alpha <= 1f && ReadAuthoredFade(fields) != alpha)
                     NestedFadeAlpha?.SetValue(fields.AuthoredFade, alpha);

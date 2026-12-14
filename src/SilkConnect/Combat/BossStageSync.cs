@@ -30,6 +30,16 @@ internal static class BossStageSync
     internal const byte StageParticleChildrenEmission = 10;
     internal const byte StageFadeGroup = 11;
 
+    private const string SongGolemLavaPlatforms = "Boss Scene[0]/Lava Plats[0]/";
+    private const string SongGolemFloorBreak = "Break";
+    private const string SongGolemFloorReformAntic = "Reform Antic";
+    private const float MaxSongGolemFloorWait = 10f;
+    private static readonly AccessTools.FieldRef<Wait, float> WaitTimer =
+        AccessTools.FieldRefAccess<Wait, float>("timer");
+    private static readonly AccessTools.FieldRef<Wait, float> WaitStart =
+        AccessTools.FieldRefAccess<Wait, float>("startTime");
+    private static readonly List<(PlayMakerFSM Floor, string Path)> timedSongGolemFloors = new();
+    private static float nextTimedFloorSample;
     private const string BlueAngelSplash = CombatCatalog.BlueAngelPath + "/Splash Particles[0]";
     private const string BlueAngelBattleGrade = CombatCatalog.BlueAngelRoot + "/GradeMarker Battle[0]";
 
@@ -126,6 +136,8 @@ internal static class BossStageSync
     internal static void Reset()
     {
         NativeStageSync.Reset();
+        timedSongGolemFloors.Clear();
+        nextTimedFloorSample = 0f;
         lastSent.Clear();
         lastPulseSent.Clear();
         resolvedTargets.Clear();
@@ -179,7 +191,10 @@ internal static class BossStageSync
         if (replaying || __instance == null) return;
         var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
         if (target != null && target.GetComponent<Collider2D>() is { } col)
-            ObserveState(__instance.Owner, target, StageCollider, col.enabled, includePose: false);
+            ObserveState(__instance.Owner, target, StageCollider, col.enabled, includePose: false,
+                brokenFloor: !col.enabled && target == __instance.Owner && target.scene.name == SongGolemRocks.Scene &&
+                    __instance.State.Name == SongGolemFloorBreak && __instance.Fsm?.Owner is PlayMakerFSM floor &&
+                    floor.FsmName == "Control" ? floor : null);
     }
 
     private static void AfterSetColliderExit(SetCollider __instance)
@@ -390,7 +405,8 @@ internal static class BossStageSync
             EncounterCatalog.IsHulkParticle(scene, EncounterCatalog.ArmadaBId, path);
     }
 
-    private static void ObserveState(GameObject? source, GameObject target, byte subtype, bool enabled, bool includePose)
+    private static void ObserveState(GameObject? source, GameObject target, byte subtype, bool enabled, bool includePose,
+        PlayMakerFSM? brokenFloor = null)
     {
         if (sendPacket == null || target == null || !target.scene.IsValid()) return;
         if (subtype is StageParticleEmission or StageParticleChildrenEmission &&
@@ -409,16 +425,23 @@ internal static class BossStageSync
 
         var pos = target.transform.position;
         string stateKey = subtype + "|" + path;
-        if (lastSent.TryGetValue(stateKey, out var prior) && prior.State == enabled &&
+        float nativeBreak = 0f;
+        if (brokenFloor != null && IsSongGolemFloor(packet.Scene, packet.Scope, path))
+        {
+            nativeBreak = 1f;
+            TrackSongGolemFloor(brokenFloor, path);
+        }
+        if (lastSent.TryGetValue(stateKey, out var prior) && prior.State == enabled && prior.Extra == nativeBreak &&
             (!includePose || (Math.Abs(prior.X - pos.x) < .05f && Math.Abs(prior.Y - pos.y) < .05f)))
             return;
 
         if (lastSent.Count >= 256 && !lastSent.ContainsKey(stateKey)) return;
-        lastSent[stateKey] = (enabled, pos.x, pos.y, 0f);
+        lastSent[stateKey] = (enabled, pos.x, pos.y, nativeBreak);
 
         packet.Kind = WorldAuxKind.StageState;
         packet.Outcome = subtype;
         packet.Prefab = path;
+        if (nativeBreak != 0f) packet.Item = SongGolemFloorBreak;
         packet.PersistentDrop = enabled;
         packet.SemiPersistent = includePose;
         if (includePose)
@@ -456,9 +479,76 @@ internal static class BossStageSync
         return meta;
     }
 
+    private static bool IsSongGolemFloor(string scene, ushort scope, string path)
+    {
+        const string floorPrefix = SongGolemLavaPlatforms + "Song Golem Floor";
+        return scene == SongGolemRocks.Scene && scope == 0 && path.StartsWith(floorPrefix, StringComparison.Ordinal) &&
+            path.AsSpan(floorPrefix.Length).IndexOf('/') < 0;
+    }
+
+    internal static bool IsTimedSongGolemFloor(WorldAuxPacket packet) =>
+        packet.Kind == WorldAuxKind.StageState && packet.Outcome == StageCollider && packet.SemiPersistent &&
+        !packet.PersistentDrop && packet.Item is SongGolemFloorBreak or SongGolemFloorReformAntic &&
+        packet.X is >= 0f and <= MaxSongGolemFloorWait && IsSongGolemFloor(packet.Scene, packet.Scope, packet.Prefab);
+
+    private static Wait? ActiveSongGolemFloorWait(PlayMakerFSM floor) =>
+        floor.Fsm.ActiveState is { Name: SongGolemFloorBreak or SongGolemFloorReformAntic } state
+            ? Array.Find(state.Actions, action => action is Wait) as Wait : null;
+
+    private static void TrackSongGolemFloor(PlayMakerFSM floor, string path)
+    {
+        if (!timedSongGolemFloors.Contains((floor, path))) timedSongGolemFloors.Add((floor, path));
+    }
+
+    internal static void SampleSongGolemFloors()
+    {
+        if (timedSongGolemFloors.Count == 0 || sendPacket == null || Time.unscaledTime < nextTimedFloorSample ||
+            !WorldCombat.TryNativeStageContext(SongGolemRocks.Scene, 0, out var context)) return;
+        nextTimedFloorSample = Time.unscaledTime + .2f;
+        for (int i = timedSongGolemFloors.Count - 1; i >= 0; i--)
+        {
+            var (floor, path) = timedSongGolemFloors[i];
+            if (floor == null || !floor.isActiveAndEnabled || ActiveSongGolemFloorWait(floor) is not { } wait)
+            {
+                timedSongGolemFloors.RemoveAt(i);
+                continue;
+            }
+            float elapsed = wait.realTime ? FsmTime.RealtimeSinceStartup - WaitStart(wait) : WaitTimer(wait);
+            var packet = context.Copy();
+            packet.Kind = WorldAuxKind.StageState;
+            packet.Outcome = StageCollider;
+            packet.Prefab = path;
+            packet.Item = floor.ActiveStateName;
+            packet.SemiPersistent = true;
+            packet.X = Mathf.Clamp(wait.time.Value - elapsed, 0f, MaxSongGolemFloorWait);
+            packet.Sequence = checked(++sequence);
+            packet.Id = Guid.NewGuid().ToString("N");
+            sendPacket(packet);
+        }
+    }
+
+    private static void RestoreSongGolemFloorTimer(PlayMakerFSM floor, WorldAuxPacket packet)
+    {
+        if (floor.ActiveStateName == "Invincible") return;
+        // Reform Antic assumes Break already disabled the collider.
+        if (packet.Item == SongGolemFloorReformAntic && floor.GetComponent<Collider2D>() is { } collider)
+            collider.enabled = false;
+        if (floor.ActiveStateName != packet.Item) floor.SetState(packet.Item);
+        if (ActiveSongGolemFloorWait(floor) is not { } wait) return;
+        float duration = wait.time.Value;
+        float elapsed = Mathf.Max(0f, duration - packet.X);
+        WaitTimer(wait) = elapsed;
+        if (wait.realTime) WaitStart(wait) = FsmTime.RealtimeSinceStartup - elapsed;
+        TrackSongGolemFloor(floor, packet.Prefab);
+        if (TestRuntime.IsRoomTest)
+            log?.Invoke(FormattableString.Invariant($"[song-golem-floor] restored state={packet.Item} remaining={packet.X:F3} duration={duration:F3} path={packet.Prefab}"));
+    }
+
     private static bool IsLocalPresentation(string scene, string path) =>
         SilkMotherIntro.OwnsPresentation(scene, path) || SilkMotherWeb.OwnsPresentation(scene, path) ||
         SilkMotherPresentation.OwnsRubble(scene, path) || CarmelitaPresentation.OwnsChallenge(scene, path) ||
+        // The safety platform follows this player's lava death and recovery.
+        (scene == SongGolemRocks.Scene && path == SongGolemLavaPlatforms + "Hazard Saver[0]") ||
         // Bind hides this actor before the same-scene reload. Replaying that state strands the return animation.
         (scene == EncounterCatalog.FortHulkScene && path == "Crest Get Shrine[0]/Crest Get Hornet[0]") ||
         // Bell Eater plays the authored wall, camera, and rescue sequences on each client.
@@ -617,6 +707,20 @@ internal static class BossStageSync
                     }
                     break;
                 case StageCollider:
+                    bool timedFloor = IsTimedSongGolemFloor(packet);
+                    if ((timedFloor || !packet.PersistentDrop && packet.Item == SongGolemFloorBreak &&
+                        IsSongGolemFloor(packet.Scene, packet.Scope, packet.Prefab)) &&
+                        Array.Find(target.GetComponents<PlayMakerFSM>(), fsm => fsm.FsmName == "Control") is { } floor)
+                    {
+                        // Break handles the local LAVA DEATH END event and reforms beneath the player.
+                        if (timedFloor) RestoreSongGolemFloorTimer(floor, packet);
+                        else if (floor.ActiveStateName is not (SongGolemFloorBreak or "Invincible"))
+                        {
+                            floor.SetState(SongGolemFloorBreak);
+                            TrackSongGolemFloor(floor, packet.Prefab);
+                        }
+                        break;
+                    }
                     if (target.GetComponent<Collider2D>() is { } col && col.enabled != packet.PersistentDrop)
                         col.enabled = packet.PersistentDrop;
                     if (!packet.PersistentDrop &&

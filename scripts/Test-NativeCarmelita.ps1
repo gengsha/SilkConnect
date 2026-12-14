@@ -3,7 +3,8 @@ param(
     [string]$HostProfile = 'native-bell-a',
     [string]$GuestProfile = 'native-bell-b',
     [int]$Port = 28560,
-    [switch]$UsePrebuilt
+    [switch]$UsePrebuilt,
+    [switch]$ChallengeRecoveryOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,6 +68,59 @@ function Test-SpikeVisible($spike) {
 
 function Fsm-State($actor, [string]$fsmName) {
     ($actor.fsms | Where-Object name -ceq $fsmName | Select-Object -First 1).state
+}
+
+function Verify-ChallengeRecovery {
+    $query = $arenaQuery.Clone()
+    $query.includeRenderers = $false
+    $query.playerDataFields = @('defeatedAntQueen', 'disablePause')
+
+    # Give the host a lead within the authored opening, then leave both players without input.
+    foreach ($side in 0, 1) {
+        $challenge = Invoke-RoomRpc $case.Runs[$side].Data 'input.route' @{ scene = $arena; steps = @(
+            @{ ms = 220; keys = @('Up') }, @{ ms = 100; keys = @() }
+        ) } 8
+        Save-Evidence $side 'challenge-input' $challenge.data
+    }
+
+    $guestLocked = $false
+    $deadline = [DateTime]::UtcNow.AddSeconds(18)
+    do {
+        $pair = @(Invoke-Pair 'scene.query' $query)
+        $guest = $pair[1]
+        if (!$guestLocked -and $guest.hero.controlRelinquished -and !$guest.hero.canInput -and
+            $guest.hero.animation.clip -cin @('Taunt Back', 'Taunt Straight Back')) {
+            $guestLocked = $true
+            Save-Evidence 1 'guest-locked-in-challenge' $guest
+        }
+        $ready = @(foreach ($view in $pair) {
+            $battle = ($view.objects | Where-Object name -ceq 'Battle Scene' | Select-Object -First 1).battleScene
+            $enemy = $view.objects | Where-Object { $_.path.Contains('/Wave 1[0]/') -and $_.active -and $_.health.hp -gt 0 } |
+                Select-Object -First 1
+            $view.scene -ceq $arena -and $battle.started -and $battle.currentWave -eq 0 -and $null -ne $enemy -and
+                $view.hero.canInput -and $view.hero.canAttack -and !$view.hero.controlRelinquished -and !$view.playerData.disablePause
+        })
+        if ($ready.Count -eq 2 -and $ready[0] -and $ready[1]) { break }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    foreach ($side in 0, 1) { Save-Evidence $side 'wave-one-challenge-check' $pair[$side] }
+    if (!$guestLocked) { throw 'The guest never showed the native challenge control lock.' }
+    if ($ready.Count -ne 2 -or !$ready[0] -or !$ready[1]) { throw 'Both players must regain control in the first wave.' }
+
+    $log = $case.Runs[1].Data.liveBepInExLog
+    $restored = Select-String -LiteralPath $log -SimpleMatch '[carmelita] guest challenge control restored' |
+        Where-Object LineNumber -GT $case.LogOffsets[$log] | Select-Object -First 1
+    if (!$restored) { throw 'The guest recovered without observing the shared battle control release.' }
+    Save-Evidence 1 'guest-shared-battle-control-release' $restored.Line
+
+    $move = Invoke-RoomRpc $case.Runs[1].Data 'input.route' @{ scene = $arena; steps = @(
+        @{ ms = 275; keys = @('Right') }, @{ ms = 300; keys = @() }
+    ) } 8
+    Save-Evidence 1 'guest-after-challenge-move' $move.data
+    if ($move.data.phase -ne 'finished' -or ($move.data.x - $move.data.trace[0].x) -le 1) {
+        throw 'Guest did not move in response to normal input after the challenge.'
+    }
+    Write-Host "Carmelita shared battle released the guest's native challenge lock. Both clients can play wave one. $($case.CaseDirs -join ', ')"
 }
 
 function Test-CarmelitaEnding($view, $corpse) {
@@ -136,6 +190,8 @@ try {
             throw "Client $side did not have the native entry singing source active before the challenge. Evidence $($case.CaseDirs[$side])"
         }
     }
+    if ($ChallengeRecoveryOnly) { Verify-ChallengeRecovery; return }
+
     $challenge = @(Invoke-Pair 'input.route' @{ scene = $arena; steps = @(
         @{ ms = 220; keys = @('Up') }, @{ ms = 600; keys = @() }
     ) })

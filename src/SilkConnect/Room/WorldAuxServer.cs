@@ -131,6 +131,8 @@ internal sealed partial class RoomServer
                     acceptedStage.Scene = entry.Visit.Scene;
                     stageStates.Store(entry.Visit.Scene, packet.Prefab, packet.Outcome, acceptedStage);
                 }
+                // Timed samples refresh the join snapshot while live peers advance their own floor FSMs.
+                if (BossStageSync.IsTimedSongGolemFloor(packet)) return;
                 foreach (var recipient in entries)
                     if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
                         SendAuxiliary(recipient.Key, recipient.Value, packet);

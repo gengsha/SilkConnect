@@ -317,6 +317,7 @@ internal sealed class WorldAuxRuntime
         }
         if (Time.unscaledTime < nextTick) return;
         nextTick = Time.unscaledTime + .1f;
+        BossStageSync.SampleSongGolemFloors();
         ReplayPendingAudioCues();
         ScanNativeCollectables(runtime);
         int count = pickups.Count;

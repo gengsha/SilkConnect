@@ -616,8 +616,10 @@ internal sealed class WorldCombat
     }
     internal bool OwnsAuthority(HealthManager health) => Owner(health.transform) is { } actor && actor.Owner.owns && actor.Owner.ready;
     internal bool Contains(HealthManager health) => Owner(health.transform)?.Health == health;
+    internal static HealthManager? ActorHealthForRoot(Transform root) =>
+        active?.Owner(root) is { } actor && actor.Object == root.gameObject ? actor.Health : null;
     internal static bool IsActorHealthForRoot(Transform root, HealthManager health) =>
-        health != null && active?.Owner(root) is { } actor && actor.Object == root.gameObject && actor.Health == health;
+        health != null && ActorHealthForRoot(root) == health;
 
     private static readonly ProjectileBinding[] projectileBindings =
     {
