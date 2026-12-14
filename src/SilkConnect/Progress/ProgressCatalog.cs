@@ -365,7 +365,7 @@ internal enum ProgressId : ushort
     SlabKeyB = 581,
     SlabKeyC = 582,
 
-    // Story Gates: Three Melodies (eligibility receipts only; native grant and lift unlock stay local)
+    // Three independent Melody ownership flags. The lift has its own native progression.
     MelodyArchitect = 583,
     MelodyConductor = 584,
     MelodyLibrarian = 585,
@@ -596,10 +596,12 @@ internal readonly struct UnlockSource
     internal string? Flag { get; }
     internal bool EnablesSilkSpecial { get; }
     internal string? AlternateScene { get; }
+    internal bool UsesWeaverAbilityShrine { get; }
 
     internal UnlockSource(ProgressId id, string asset, string scene, string? flag = null, bool enablesSilkSpecial = false,
-        string? alternateScene = null) =>
-        (Id, Asset, Scene, Flag, EnablesSilkSpecial, AlternateScene) = (id, asset, scene, flag, enablesSilkSpecial, alternateScene);
+        string? alternateScene = null, bool usesWeaverAbilityShrine = false) =>
+        (Id, Asset, Scene, Flag, EnablesSilkSpecial, AlternateScene, UsesWeaverAbilityShrine) =
+        (id, asset, scene, flag, enablesSilkSpecial, alternateScene, usesWeaverAbilityShrine);
 }
 
 internal readonly struct MovementSource
@@ -612,13 +614,15 @@ internal readonly struct MovementSource
     internal string? RemoteReceipt { get; }
     internal bool GuardsTimePasses { get; }
     internal bool AllowNativeScene { get; }
+    internal bool UsesWeaverAbilityShrine { get; }
 
     internal string RemoteOnlyKey => $"RemoteAbility/{Id}";
 
     internal MovementSource(ProgressId id, string scene, string flag, string nameKey, string icon,
-        string? remoteReceipt = null, bool guardsTimePasses = false, bool allowNativeScene = false) =>
-        (Id, Scene, Flag, NameKey, Icon, RemoteReceipt, GuardsTimePasses, AllowNativeScene) =
-        (id, scene, flag, nameKey, icon, remoteReceipt, guardsTimePasses, allowNativeScene);
+        string? remoteReceipt = null, bool guardsTimePasses = false, bool allowNativeScene = false,
+        bool usesWeaverAbilityShrine = false) =>
+        (Id, Scene, Flag, NameKey, Icon, RemoteReceipt, GuardsTimePasses, AllowNativeScene, UsesWeaverAbilityShrine) =
+        (id, scene, flag, nameKey, icon, remoteReceipt, guardsTimePasses, allowNativeScene, usesWeaverAbilityShrine);
 }
 
 internal readonly struct GatedAbilitySource
@@ -985,9 +989,12 @@ internal static class ProgressCatalog
     {
         new(ProgressId.CrestSeafarer, "Seafarer", "Bay_02", alternateScene: "Bay_Fort_08"),
         new(ProgressId.CrestSeafarerUpgrade, "Seafarer_v2", "Bay_01_boss", alternateScene: "Bay_Treasure_Island"),
-        new(ProgressId.Silkspear, "Silk Spear", "Mosstown_02", "hasNeedleThrow", enablesSilkSpecial: true),
-        new(ProgressId.ThreadStorm, "Thread Sphere", "Greymoor_22", "hasThreadSphere", enablesSilkSpecial: true),
-        new(ProgressId.Sharpdart, "Silk Charge", "Crawl_05", "hasSilkCharge", enablesSilkSpecial: true),
+        new(ProgressId.Silkspear, "Silk Spear", "Mosstown_02", "hasNeedleThrow",
+            enablesSilkSpecial: true, usesWeaverAbilityShrine: true),
+        new(ProgressId.ThreadStorm, "Thread Sphere", "Greymoor_22", "hasThreadSphere",
+            enablesSilkSpecial: true, usesWeaverAbilityShrine: true),
+        new(ProgressId.Sharpdart, "Silk Charge", "Crawl_05", "hasSilkCharge",
+            enablesSilkSpecial: true, usesWeaverAbilityShrine: true),
         new(ProgressId.CrossStitch, "Parry", "Organ_01", "hasParry"),
         new(ProgressId.RuneRage, "Silk Bomb", "Slab_10b", "hasSilkBomb"),
         new(ProgressId.PaleNails, "Silk Boss Needle", "Cradle_03_Destroyed", "hasSilkBossNeedle"),
@@ -1005,8 +1012,10 @@ internal static class ProgressCatalog
     // until the local save reaches the native milestone.
     internal static readonly MovementSource[] MovementAbilities =
     {
-        new(ProgressId.SwiftStep, "Bone_East_05", "hasDash", "INV_NAME_SKILL_SPRINT", "Inv_0029_spell_core_outer_icons_0000_1_sprint"),
-        new(ProgressId.ClingGrip, "Shellwood_10", "hasWalljump", "INV_NAME_WALLJUMP", "Inv_0029_spell_core_outer_icons_0000_1_wall_jump"),
+        new(ProgressId.SwiftStep, "Bone_East_05", "hasDash", "INV_NAME_SKILL_SPRINT", "Inv_0029_spell_core_outer_icons_0000_1_sprint",
+            usesWeaverAbilityShrine: true),
+        new(ProgressId.ClingGrip, "Shellwood_10", "hasWalljump", "INV_NAME_WALLJUMP", "Inv_0029_spell_core_outer_icons_0000_1_wall_jump",
+            usesWeaverAbilityShrine: true),
         new(ProgressId.Clawline, "Under_18", "hasHarpoonDash", "INV_NAME_SKILL_HARPOON", "Inv_0029_spell_core_outer_icons_0000_1_harpoon_dash",
             remoteReceipt: "Under_18/ClawlineEligibility", guardsTimePasses: true),
         new(ProgressId.FaydownCloak, "Peak_08b", "hasDoubleJump", "INV_NAME_DRESS_DJ", "Inv_0015_dash-cloak",
@@ -1024,10 +1033,14 @@ internal static class ProgressCatalog
     {
         new(ProgressId.NeedleStrike, "hasChargeSlash", "Room_Pinstress/NeedleStrikeEligibility"),
         new(ProgressId.ElegyOfTheDeep, "hasNeedolinMemoryPowerup", "Tut_04/ElegyOfTheDeepEligibility"),
-        new(ProgressId.BeastlingCall, "UnlockedFastTravelTeleport", "Bellway_Centipede_Arena/BeastlingCallEligibility"),
-        new(ProgressId.MelodyArchitect, "HasMelodyArchitect", "Under_17/MelodyArchitectEligibility"),
-        new(ProgressId.MelodyConductor, "HasMelodyConductor", "Hang_12/MelodyConductorEligibility"),
-        new(ProgressId.MelodyLibrarian, "HasMelodyLibrarian", "Library_08/MelodyLibrarianEligibility")
+        new(ProgressId.BeastlingCall, "UnlockedFastTravelTeleport", "Bellway_Centipede_Arena/BeastlingCallEligibility")
+    };
+
+    internal static readonly (ProgressId Id, string Flag, string LegacyReceipt)[] Melodies =
+    {
+        (ProgressId.MelodyArchitect, "HasMelodyArchitect", "Under_17/MelodyArchitectEligibility"),
+        (ProgressId.MelodyConductor, "HasMelodyConductor", "Hang_12/MelodyConductorEligibility"),
+        (ProgressId.MelodyLibrarian, "HasMelodyLibrarian", "Library_08/MelodyLibrarianEligibility")
     };
 
     // Three independent Slab keys backed by PlayerDataCollectable assets in fakecollectables.bundle
@@ -1217,6 +1230,7 @@ internal static class ProgressCatalog
             ProgressId.BayReturnWall
         };
         list.AddRange(GatedAbilities.Select(x => x.Id));
+        list.AddRange(Melodies.Select(x => x.Id));
         list.AddRange(Pickups.Select(x => x.Id));
         list.AddRange(ShopCollectables.Select(x => x.Id));
         list.AddRange(Upgrades.Select(x => x.Id));
@@ -1238,10 +1252,15 @@ internal static class ProgressCatalog
     }
 
     internal static ProgressId[] AllIds() => AllRegisteredIds;
-    // Brolly ability ownership and its completion fact are both safe, bounded
-    // room claims even when the host keeps the broader guest-progress opt-in disabled.
-    internal static bool AllowsUntrustedGuestProgress(ProgressId id) =>
-        id is ProgressId.DriftersCloak or ProgressId.QuestBrollyGet;
+
+    // Share action abilities and Melodies by default. Brolly's completion fact accompanies its ability reward.
+    private static readonly HashSet<ProgressId> DefaultGuestProgress = new(
+        Unlocks.Where(source => source.Flag != null).Select(source => source.Id)
+            .Concat(MovementAbilities.Select(source => source.Id))
+            .Concat(Melodies.Select(source => source.Id))
+            .Append(ProgressId.QuestBrollyGet));
+
+    internal static bool AllowsUntrustedGuestProgress(ProgressId id) => DefaultGuestProgress.Contains(id);
 
     internal static bool Contains(ProgressId id) => RegisteredSet.Contains(id);
 }

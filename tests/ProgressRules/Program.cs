@@ -101,10 +101,10 @@ Check("MovementAbilities count is 7 (immediate-sync action abilities)", Progress
 Check("MovementAbilities native flags and icons are unique",
     ProgressCatalog.MovementAbilities.Select(a => a.Flag).Distinct(StringComparer.Ordinal).Count() == 7 &&
     ProgressCatalog.MovementAbilities.All(a => !string.IsNullOrWhiteSpace(a.NameKey) && !string.IsNullOrWhiteSpace(a.Icon)));
-Check("GatedAbilities count is 6 (native story rewards and world-state switches)", ProgressCatalog.GatedAbilities.Length == 6);
+Check("GatedAbilities count is 3 (native story rewards and world-state switches)", ProgressCatalog.GatedAbilities.Length == 3);
 Check("GatedAbilities native flags and receipts are unique",
-    ProgressCatalog.GatedAbilities.Select(a => a.NativeFlag).Distinct(StringComparer.Ordinal).Count() == 6 &&
-    ProgressCatalog.GatedAbilities.Select(a => a.Receipt).Distinct(StringComparer.Ordinal).Count() == 6);
+    ProgressCatalog.GatedAbilities.Select(a => a.NativeFlag).Distinct(StringComparer.Ordinal).Count() == 3 &&
+    ProgressCatalog.GatedAbilities.Select(a => a.Receipt).Distinct(StringComparer.Ordinal).Count() == 3);
 var expectedImmediateRouteB = new (ProgressId Id, string Flag, string Receipt, bool GuardsTimePasses)[]
 {
     (ProgressId.Clawline, "hasHarpoonDash", "Under_18/ClawlineEligibility", true),
@@ -128,10 +128,7 @@ var expectedGatedChapterKeys = new (ProgressId Id, string Flag)[]
 {
     (ProgressId.NeedleStrike, "hasChargeSlash"),
     (ProgressId.ElegyOfTheDeep, "hasNeedolinMemoryPowerup"),
-    (ProgressId.BeastlingCall, "UnlockedFastTravelTeleport"),
-    (ProgressId.MelodyArchitect, "HasMelodyArchitect"),
-    (ProgressId.MelodyConductor, "HasMelodyConductor"),
-    (ProgressId.MelodyLibrarian, "HasMelodyLibrarian")
+    (ProgressId.BeastlingCall, "UnlockedFastTravelTeleport")
 };
 foreach (var (id, flag) in expectedGatedChapterKeys)
 {
@@ -305,16 +302,25 @@ foreach (var q in QuestCatalog.GenericQuests)
 }
 Check("Ledger holds all 74 generic quest IDs", ledger.Claims.Count() == 74);
 
-// 10. Slab Keys (3 independent HasSlabKeyA/B/C sources) & Three Melodies (eligibility-only)
+// 10. Slab Keys (3 independent HasSlabKeyA/B/C sources) & Three Melodies (direct ownership)
 Check("SlabKeys count is 3", ProgressCatalog.SlabKeys.Length == 3);
 Check("SlabKeys map to HasSlabKeyA/B/C and fakecollectables paths",
     ProgressCatalog.SlabKeys.Single(k => k.Id == ProgressId.SlabKeyA) is { Flag: "HasSlabKeyA", Scene: "Slab_14", AssetPath: "Assets/Data Assets/Collectables/Fake Collectables/Slab Key A.asset" } &&
     ProgressCatalog.SlabKeys.Single(k => k.Id == ProgressId.SlabKeyB) is { Flag: "HasSlabKeyB", Scene: "Slab_16", AssetPath: "Assets/Data Assets/Collectables/Fake Collectables/Slab Key B.asset" } &&
     ProgressCatalog.SlabKeys.Single(k => k.Id == ProgressId.SlabKeyC) is { Flag: "HasSlabKeyC", Scene: "Aqueduct_04", AssetPath: "Assets/Data Assets/Collectables/Fake Collectables/Slab Key C.asset" });
-Check("Three Melodies are registered as eligibility-only GatedAbilities",
-    ProgressCatalog.GatedAbilities.Single(a => a.Id == ProgressId.MelodyArchitect).NativeFlag == "HasMelodyArchitect" &&
-    ProgressCatalog.GatedAbilities.Single(a => a.Id == ProgressId.MelodyConductor).NativeFlag == "HasMelodyConductor" &&
-    ProgressCatalog.GatedAbilities.Single(a => a.Id == ProgressId.MelodyLibrarian).NativeFlag == "HasMelodyLibrarian");
+Check("Three Melodies directly share distinct native flags under the existing wire IDs",
+    ProgressCatalog.Melodies.SequenceEqual(new[]
+    {
+        ((ProgressId)583, "HasMelodyArchitect", "Under_17/MelodyArchitectEligibility"),
+        ((ProgressId)584, "HasMelodyConductor", "Hang_12/MelodyConductorEligibility"),
+        ((ProgressId)585, "HasMelodyLibrarian", "Library_08/MelodyLibrarianEligibility")
+    }) && ProgressCatalog.Melodies.All(melody => ProgressCatalog.Contains(melody.Id) &&
+        ProgressCatalog.AllowsUntrustedGuestProgress(melody.Id) &&
+        !StoryGateRules.ForbiddenDirectRemoteFlags.Contains(melody.Flag) &&
+        ProgressCatalog.GatedAbilities.All(gated => gated.Id != melody.Id)));
+Check("The two Melody lift flags remain local",
+    StoryGateRules.ForbiddenDirectRemoteFlags.Contains("UnlockedMelodyLift") &&
+    StoryGateRules.ForbiddenDirectRemoteFlags.Contains("MelodyLiftCanReturn"));
 
 // Global story-gate safety invariant: no direct-grant catalog entry writes any forbidden story-gate flag
 Check("No MovementAbility writes a forbidden story-gate flag",

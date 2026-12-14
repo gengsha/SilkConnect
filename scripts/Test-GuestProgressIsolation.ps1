@@ -46,20 +46,13 @@ function Wait-ProgressLog([int]$side, [string]$pattern) {
 
 try {
     if ($HostProfile -eq $GuestProfile) { throw 'Two isolated profiles are required.' }
-    if ($UsePrebuilt) {
-        foreach ($profile in @($HostProfile, $GuestProfile)) {
-            & (Join-Path $PSScriptRoot 'Start-Debug.ps1') -Profile $profile -RoomTest -DebugMod -Configuration Release `
-                -PrebuiltPluginSha256 (Get-RoomTestPluginHash) -PrebuiltHarnessSha256 (Get-RoomTestHarnessHash) | Out-Host
-            $started.Add($profile)
-        }
-    }
     $case = Initialize-RoomTestCase @($HostProfile, $GuestProfile) $fixtures (Get-FreeUdpPort) 'guest-progress' @{
         cheats = @{ invincible = $true }
-    } $UsePrebuilt.IsPresent $started
+    } $false $started -SkipBuild $UsePrebuilt.IsPresent -HostTrustGuestProgress $false
     $report.manifests = @($case.Runs.File)
     $config = Join-Path $PSScriptRoot "../artifacts/profiles/$HostProfile/game/BepInEx/config/org.silkconnect.room.cfg"
     $trust = @(Select-String -LiteralPath $config -Pattern '^\s*TrustGuestProgress\s*=\s*false\s*$')
-    if ($trust.Count -ne 1) { throw 'The host profile must use the default TrustGuestProgress value (false).' }
+    if ($trust.Count -ne 1) { throw 'The host profile must explicitly use TrustGuestProgress = false.' }
     $report.trustGuestProgress = $false
     foreach ($side in 0, 1) {
         $null = Invoke-Legacy $side $scene $gate

@@ -61,6 +61,8 @@ public readonly struct RescueSettings
     public int RescueLimit { get; }
     public bool BossVictoryRescue { get; }
     public bool SpectateAfterExhaustion { get; }
+    public const bool DefaultEntryProtection = false;
+
     public bool EntryProtection { get; }
 
     public static RescueSettings Default => new(
@@ -68,7 +70,7 @@ public readonly struct RescueSettings
         rescueLimit: 0,
         bossVictoryRescue: true,
         spectateAfterExhaustion: false,
-        entryProtection: true);
+        entryProtection: DefaultEntryProtection);
 
     public RescueSettings(
         bool rescueEnabled,
@@ -113,41 +115,24 @@ public readonly struct RescueSettings
 }
 
 /// <summary>
-/// A single scene visit gets one entry grace window only after native arrival,
-/// control restoration, and sync are ready. Losing input later in combat cannot
-/// reopen the protection window.
+/// A scene visit gets one fixed real-time window from activation, regardless of
+/// when input, camera, or room synchronization is ready.
 /// </summary>
 public sealed class EntryProtectionWindow
 {
-    public const double DefaultDurationSeconds = 1.5;
+    public const double DurationSeconds = 1.5;
 
-    private double readySince = -1;
+    private int? sceneHandle;
+    private double expiresAt;
 
-    public bool Active { get; private set; }
-
-    public void Begin()
+    public bool Update(int activeSceneHandle, double now)
     {
-        Active = true;
-        readySince = -1;
-    }
-
-    public void Clear()
-    {
-        Active = false;
-        readySince = -1;
-    }
-
-    public bool Update(bool ready, double now, double seconds = DefaultDurationSeconds)
-    {
-        if (!Active) return false;
-        if (!ready)
+        if (sceneHandle != activeSceneHandle)
         {
-            readySince = -1;
-            return true;
+            sceneHandle = activeSceneHandle;
+            expiresAt = now + DurationSeconds;
         }
-        if (readySince < 0) readySince = now;
-        if (now - readySince >= seconds) Active = false;
-        return Active;
+        return now < expiresAt;
     }
 }
 

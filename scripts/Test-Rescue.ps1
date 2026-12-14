@@ -203,7 +203,7 @@ try {
 
     if ($hostStart.scene -cne 'Tut_02') { Warp-To $HostProfile 1 $hostStart.scene 'Tut_02' 'right1' }
 
-    # Connect room while Guest is still at start scene so we can test Entry Protection on arrival to Tut_02
+    # Join before the guest arrives in Tut_02 to check immediate enemy damage.
     $null = Invoke-RoomRpc $hostRun.Data 'legacy' @{ target = '@room-host'; argument = [string]$Port } 20
     $null = Invoke-RoomRpcParallel @(
         @{ RunData = $hostRun.Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$Port }; TimeoutSeconds = 20 },
@@ -213,13 +213,13 @@ try {
         @{ RunData = $hostRun.Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 },
         @{ RunData = $guestRun.Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 }
     )
-    [void](Wait-LogLine $HostProfile '\[rescue\] client\.welcome .*enabled=True limit=0 boss=True spectate=False entry=True')
-    [void](Wait-LogLine $GuestProfile '\[rescue\] client\.welcome .*enabled=True limit=0 boss=True spectate=False entry=True')
+    [void](Wait-LogLine $HostProfile '\[rescue\] client\.welcome .*enabled=True limit=0 boss=True spectate=False entry=False')
+    [void](Wait-LogLine $GuestProfile '\[rescue\] client\.welcome .*enabled=True limit=0 boss=True spectate=False entry=False')
 
     # =========================================================================
-    # CASE 1: Default HC rules + 1.5s Entry Protection on scene arrival
+    # CASE 1: Enemy damage applies on arrival with the default room rules
     # =========================================================================
-    Write-Host "`n=== Case 1: Entry Protection (1.5s) on Tut_02 arrival ==="
+    Write-Host "`n=== Case 1: Enemy damage on Tut_02 arrival ==="
     if ($guestStart.scene -ceq 'Tut_02') {
         Warp-To $GuestProfile 2 'Tut_02' 'Tut_01' 'left1'
         $guestCur = 'Tut_01'
@@ -230,18 +230,10 @@ try {
     Warp-To $GuestProfile 2 $guestCur 'Tut_02' 'right1'
     $hpBefore = [int](Query-Scene $GuestProfile @{ playerDataFields = @('health') }).playerData.health
     Send-Chat $GuestProfile '/screscue probe damage 1 1'
-    [void](Wait-LogLine $GuestProfile '\[rescue\] entryProtection\.blocked hazard=ENEMY damage=1')
-    $hpBlocked = [int](Query-Scene $GuestProfile @{ playerDataFields = @('health') }).playerData.health
-    Assert-Eq 'Case1.entryProtectionBlockedEnemyHit' $hpBlocked $hpBefore
-
-    # Wait past 1.5s entry grace -> enemy damage now applies normally
-    Start-Sleep -Milliseconds 2200
-    Mark-LogOffset $GuestProfile
-    Send-Chat $GuestProfile '/screscue probe damage 1 1'
     [void](Wait-LogLine $GuestProfile '\[rescue\] probe\.damage amount=1 hazard=ENEMY')
-    $hpAfterGrace = [int](Query-Scene $GuestProfile @{ playerDataFields = @('health') }).playerData.health
-    Assert-Eq 'Case1.enemyDamageAppliesAfterGrace' $hpAfterGrace ($hpBefore - 1)
-    $report.cases.case1_entryProtectionAndDefaults = 'passed'
+    $hpAfter = [int](Query-Scene $GuestProfile @{ playerDataFields = @('health') }).playerData.health
+    Assert-Eq 'Case1.enemyDamageAppliesOnArrival' $hpAfter ($hpBefore - 1)
+    $report.cases.case1_enemyDamageOnEntry = 'passed'
 
     # =========================================================================
     # CASE 2: Non-lethal SPIKES hazard passthrough + Lethal Down -> Rescue Cocoon

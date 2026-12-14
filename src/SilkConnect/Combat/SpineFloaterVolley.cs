@@ -10,7 +10,7 @@ namespace SilkConnect.Combat;
 
 internal static class SpineFloaterVolley
 {
-    internal const byte Cue = 10;
+    internal const byte Cue = 20;
     internal const string Spine = "Spine Floater Spine";
     internal const string Antic = "ANTIC";
     private static readonly string[] Patterns = { "Cross", "Bishop", "Fan Side", "Fan Top" };

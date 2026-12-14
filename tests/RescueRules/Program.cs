@@ -10,45 +10,42 @@ void Check(string name, bool condition)
     passed++;
 }
 
-// 1. HC v0.3.3 Default Settings & Packing
+// 1. Default settings and packing
 var defaults = RescueSettings.Default;
 Check("Default RescueEnabled = true", defaults.RescueEnabled);
 Check("Default RescueLimit = 0 (unlimited)", defaults.RescueLimit == 0);
 Check("Default BossVictoryRescue = true", defaults.BossVictoryRescue);
 Check("Default SpectateAfterExhaustion = false", !defaults.SpectateAfterExhaustion);
-Check("Default EntryProtection = true", defaults.EntryProtection);
+Check("Entry protection is opt-in", !defaults.EntryProtection);
 Check("Limit presets match HC (0,1,2,3,5,10)",
     RescueSettings.LimitPresets.Length == 6 &&
     RescueSettings.LimitPresets[0] == 0 && RescueSettings.LimitPresets[1] == 1 &&
     RescueSettings.LimitPresets[2] == 2 && RescueSettings.LimitPresets[3] == 3 &&
     RescueSettings.LimitPresets[4] == 5 && RescueSettings.LimitPresets[5] == 10);
 
-var custom = new RescueSettings(true, 3, bossVictoryRescue: false, spectateAfterExhaustion: true, entryProtection: false);
+var custom = new RescueSettings(true, 3, bossVictoryRescue: false, spectateAfterExhaustion: true, entryProtection: true);
 var unpacked = RescueSettings.Unpack(custom.PackFlags(), custom.RescueLimit);
 Check("Settings pack/unpack round-trips custom options",
     unpacked.RescueEnabled && unpacked.RescueLimit == 3 &&
-    !unpacked.BossVictoryRescue && unpacked.SpectateAfterExhaustion && !unpacked.EntryProtection);
+    !unpacked.BossVictoryRescue && unpacked.SpectateAfterExhaustion && unpacked.EntryProtection);
 
 var unpackedDefault = RescueSettings.Unpack(defaults.PackFlags(), defaults.RescueLimit);
 Check("Settings pack/unpack round-trips defaults",
     unpackedDefault.RescueEnabled && unpackedDefault.RescueLimit == 0 &&
-    unpackedDefault.BossVictoryRescue && !unpackedDefault.SpectateAfterExhaustion && unpackedDefault.EntryProtection);
+    unpackedDefault.BossVictoryRescue && !unpackedDefault.SpectateAfterExhaustion && !unpackedDefault.EntryProtection);
 
 Check("Limit normalization clamps negative and >999",
     RescueSettings.NormalizeLimit(-5) == 0 && RescueSettings.NormalizeLimit(2000) == 999);
 
 // 2. EntryProtectionWindow semantics
 var grace = new EntryProtectionWindow();
-Check("EntryProtection starts inactive", !grace.Active);
-grace.Begin();
-Check("EntryProtection stays active while scene is not ready", grace.Update(false, 10.0) && grace.Update(false, 20.0));
-Check("EntryProtection stays active immediately when ready", grace.Update(true, 20.0));
-Check("EntryProtection stays active at +1.49s", grace.Update(true, 21.49));
-Check("EntryProtection expires at +1.50s", !grace.Update(true, 21.50));
-Check("Losing input later in combat cannot reopen expired window", !grace.Update(false, 22.0) && !grace.Update(true, 22.1));
-
-grace.Begin();
-Check("Not ready resets timer before expiry", grace.Update(true, 100.0) && grace.Update(true, 101.0) && grace.Update(false, 101.2) && grace.Update(true, 102.0) && grace.Update(true, 103.4) && !grace.Update(true, 103.5));
+Check("Entry protection starts on scene activation", grace.Update(1, 10.0));
+Check("Entry protection is still active at +1.49s", grace.Update(1, 11.49));
+Check("Entry protection expires at +1.50s", !grace.Update(1, 11.50));
+Check("Checking again or reconnecting in the same scene cannot reopen protection", !grace.Update(1, 20.0));
+Check("The next scene gets its own protection window", grace.Update(2, 100.0));
+Check("A long transition uses up the window even without checks in between", !grace.Update(2, 105.0));
+Check("Returning to the earlier scene starts a new visit", grace.Update(1, 110.0));
 
 // 3. Silksong hazard & Steel Soul interception rules
 Check("Enemy damage blocked by entry protection; spikes/acid/pit are not",

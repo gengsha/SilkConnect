@@ -25,6 +25,8 @@ param(
 $ErrorActionPreference = 'Stop'
 if (($BossRanking -or $TeammateStatus) -and !$RoomTest) { throw 'The cooperation test switches require -RoomTest.' }
 if ($RoomTestAudio -and !$RoomTest) { throw '-RoomTestAudio requires -RoomTest.' }
+$overrideGuestProgress = $PSBoundParameters.ContainsKey('TrustGuestProgress')
+if ($overrideGuestProgress -and !$RoomTest) { throw '-TrustGuestProgress is only allowed for isolated room tests.' }
 # Global test policy: always launch visible normal windows, default-muted in-process (press F7 while focused to toggle audio).
 $Silent = $true
 if ($RoomTest) { $WithSSMP = $true }
@@ -374,13 +376,34 @@ try {
     if ($closedRuns.Count -gt 2) {
         foreach ($oldRun in ($closedRuns | Select-Object -First ($closedRuns.Count - 2))) { [IO.Directory]::Delete($oldRun.FullName, $true) }
     }
+    $roomConfig = Join-Path $game 'BepInEx\config\org.silkconnect.room.cfg'
+    $trustPattern = '(?mi)^[ \t]*TrustGuestProgress[ \t]*=[ \t]*(true|false)[ \t]*(?=\r?$)'
+    $configText = if (Test-Path -LiteralPath $roomConfig -PathType Leaf) { [IO.File]::ReadAllText($roomConfig) } else { '' }
+    if ($overrideGuestProgress) {
+        $value = ([bool]$TrustGuestProgress).ToString().ToLowerInvariant()
+        $setting = "TrustGuestProgress = $value"
+        if ($configText -match $trustPattern) {
+            $configText = [regex]::Replace($configText, $trustPattern, $setting)
+        } elseif ($configText -match '(?m)^\[Cooperation\][ \t]*(?=\r?$)') {
+            $configText = [regex]::Replace($configText, '(?m)^\[Cooperation\][ \t]*(?=\r?$)', "[Cooperation]`r`n$setting")
+        } else {
+            $configText += "`r`n[Cooperation]`r`n$setting`r`n"
+        }
+        [IO.File]::WriteAllText($roomConfig, $configText, [Text.UTF8Encoding]::new($false))
+        $configText = [IO.File]::ReadAllText($roomConfig)
+        if ($configText -notmatch $trustPattern -or $Matches[1] -ne $value) {
+            throw 'Could not verify TrustGuestProgress test configuration.'
+        }
+    }
+    $effectiveGuestProgressTrust = $true
+    if ($configText -match $trustPattern) { $effectiveGuestProgressTrust = [bool]::Parse($Matches[1]) }
     $manifest = [ordered]@{
         profile = $Profile
         runtimeSlot = $RuntimeSlot
         warpEnabled = [bool]$EnableWarp
         roomTest = [bool]$RoomTest
         roomTestAudio = [bool]$RoomTestAudio
-        trustGuestProgress = [bool]$TrustGuestProgress
+        trustGuestProgress = $effectiveGuestProgressTrust
         silent = [bool]$Silent
         streamingAssetsMode = $streamingAssetsMode
         quickWarpSha256 = $quickWarpSha256
@@ -405,25 +428,6 @@ try {
     if ($EnableWarp) {
         $pendingRequest = Join-Path $game 'BepInEx\SilkConnect.warp.request'
         if (Test-Path -LiteralPath $pendingRequest -PathType Leaf) { Remove-Item -LiteralPath $pendingRequest }
-    }
-    if ($TrustGuestProgress) {
-        if (!$RoomTest) { throw '-TrustGuestProgress is only allowed for isolated room tests.' }
-        $roomConfig = Join-Path $game 'BepInEx\config\org.silkconnect.room.cfg'
-        if (!(Test-Path -LiteralPath $roomConfig -PathType Leaf)) {
-            [void](New-Item -ItemType Directory -Path (Split-Path -Parent $roomConfig) -Force)
-            [IO.File]::WriteAllText($roomConfig, "[Cooperation]`r`nTrustGuestProgress = true`r`n", [Text.UTF8Encoding]::new($false))
-        } else {
-            $configText = [IO.File]::ReadAllText($roomConfig)
-            if ($configText -match '(?m)^\s*TrustGuestProgress\s*=') {
-                $configText = [regex]::Replace($configText, '(?m)^\s*TrustGuestProgress\s*=\s*(?:true|false)\s*$', 'TrustGuestProgress = true')
-            } elseif ($configText -match '(?m)^\[Cooperation\]\s*$') {
-                $configText = [regex]::Replace($configText, '(?m)^\[Cooperation\]\s*$', "[Cooperation]`r`nTrustGuestProgress = true")
-            } else { $configText += "`r`n[Cooperation]`r`nTrustGuestProgress = true`r`n" }
-            [IO.File]::WriteAllText($roomConfig, $configText, [Text.UTF8Encoding]::new($false))
-        }
-        if (!(Select-String -LiteralPath $roomConfig -Pattern '^\s*TrustGuestProgress\s*=\s*true\s*$' -Quiet)) {
-            throw 'Could not verify TrustGuestProgress test configuration.'
-        }
     }
     $launchArguments = "-screen-fullscreen 0 -screen-width $ScreenWidth -screen-height $ScreenHeight -logFile `"$unityLog`" --silkconnect-event-log `"$eventLog`""
     if ($EnableWarp) { $launchArguments += ' --silkconnect-debug-warp' }

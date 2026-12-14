@@ -1,7 +1,7 @@
 #if WITH_SSMP
 // Standalone BepInEx plugin entry for SilkConnect.Rescue.
 // Registers its own SSMP ClientAddon/ServerAddon ("SilkConnectRescue") so death/rescue/revive/wipe
-// runs with HC v0.3.3 defaults completely decoupled from SilkConnect.Room & SilkConnect.Combat.
+// runs independently of SilkConnect.Room and SilkConnect.Combat.
 
 using System;
 using System.Globalization;
@@ -42,8 +42,9 @@ public sealed class RescuePlugin : BaseUnityPlugin
             "Automatically revive downed participants beside a living teammate at 1 mask when a Boss dies or a Boss encounter is won.");
         deathSpectate = Config.Bind("Rescue", "DeathSpectate", false,
             "Allow spectating surviving teammates (in Boss fights or same-room exploration) after rescue exhaustion or abandoning rescue; teammate bench rest revives exhaustion-spectating players in place.");
-        entryInvulnerability = Config.Bind("Rescue", "EntryInvulnerability", true,
-            "Grant 1.5s enemy-damage protection after native scene entry, control restoration, and sync complete.");
+        // The legacy key was written as true by default. Require a fresh opt-in on upgrade.
+        entryInvulnerability = Config.Bind("Rescue", "PostEntryInvulnerability", RescueSettings.DefaultEntryProtection,
+            "Opt in to enemy-damage protection for the first 1.5 seconds after the scene activates.");
         abandonKey = Config.Bind("Rescue", "AbandonKey", KeyCode.F6,
             "Key to abandon rescue (or exit death spectating) and return to your personal bench.");
 
@@ -84,7 +85,7 @@ public sealed class RescuePlugin : BaseUnityPlugin
         int limit = rescueLimit?.Value ?? 0;
         bool boss = bossVictoryRescue?.Value ?? true;
         bool spectate = deathSpectate?.Value ?? false;
-        bool entry = entryInvulnerability?.Value ?? true;
+        bool entry = entryInvulnerability?.Value ?? RescueSettings.DefaultEntryProtection;
 
         if (TestRuntime.IsRoomTest)
         {

@@ -172,10 +172,10 @@ public static class SettingsCatalog
             "救援耗尽后死亡观战（房主）",
             "Boss 战或跑图同房有存活队友时，救援次数耗尽或放弃后进入观战；次数耗尽观战中队友坐长椅可直接原地复活，随时可按 F6 或输入 /unwatch 返回。"),
 
-        new("rescue.entryInvul", RescuePluginGuid, "Rescue", "EntryInvulnerability",
+        new("rescue.entryInvul", RescuePluginGuid, "Rescue", "PostEntryInvulnerability",
             SettingCategory.HostRoomRule, SettingKind.Toggle,
             "入场 1.5 秒免伤（房主）",
-            "进入场景并恢复控制后提供 1.5 秒敌人伤害保护，不拦截原生尖刺等地形恢复。"),
+            "默认关闭。开启后，从场景激活开始最多免疫 1.5 秒敌人伤害。"),
 
         new("ux.ssmpSteamEntry", UxPluginGuid, "Experimental", "ShowSsmpSteamLobbyEntry",
             SettingCategory.Experimental, SettingKind.Toggle,

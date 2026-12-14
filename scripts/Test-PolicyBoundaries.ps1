@@ -320,12 +320,13 @@ try {
     }
 
     $routeBIds = @('Clawline', 'FaydownCloak', 'Needolin', 'SilkSoar')
-    $gatedIds = @('DriftersCloak', 'NeedleStrike', 'ElegyOfTheDeep', 'BeastlingCall', 'MelodyArchitect', 'MelodyConductor', 'MelodyLibrarian')
-    foreach ($id in ($routeBIds + $gatedIds)) {
+    $gatedIds = @('DriftersCloak', 'NeedleStrike', 'ElegyOfTheDeep', 'BeastlingCall')
+    $melodyIds = @('MelodyArchitect', 'MelodyConductor', 'MelodyLibrarian')
+    foreach ($id in ($routeBIds + $gatedIds + $melodyIds)) {
         [void](Wait-LogLine $GuestProfile "\[progress\] committed slot=2 ids=(?:[^, ]+,)*$id(?:,|$)")
     }
     $popups = [ordered]@{}
-    foreach ($id in $routeBIds) {
+    foreach ($id in ($routeBIds + $melodyIds)) {
         $line = Wait-LogLine $GuestProfile "\[progress\] popup slot=2 id=$id "
         Assert-True "Case3.popupHasNativeSprite.$id" ($line -notmatch 'sprite=<missing>') $line
         $popups[$id] = $line
@@ -362,7 +363,10 @@ try {
         Assert-Eq "Case3.routeBGranted.$flag" ([bool]$guestCase3.playerData.$flag) $true
     }
     Assert-Eq 'Case3.brollyGranted.hasBrolly' ([bool]$guestCase3.playerData.hasBrolly) $true
-    foreach ($flag in @('hasChargeSlash', 'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport', 'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'UnlockedMelodyLift', 'defeatedBellBeast', 'soulSnareReady', 'blackThreadWorld')) {
+    foreach ($id in $melodyIds) {
+        Assert-Eq "Case3.melodyGranted.$id" ([bool]$guestCase3.playerData."Has$id") $true
+    }
+    foreach ($flag in @('hasChargeSlash', 'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport', 'UnlockedMelodyLift', 'defeatedBellBeast', 'soulSnareReady', 'blackThreadWorld')) {
         Assert-Eq "Case3.chapterFlagUntouched.$flag" ([bool]$guestCase3.playerData.$flag) $false
     }
     foreach ($id in @(
@@ -376,12 +380,12 @@ try {
         'RemoteAbility/FaydownCloak',
         'RemoteAbility/SilkSoar',
         'Tut_04/ElegyOfTheDeepEligibility',
-        'Bellway_Centipede_Arena/BeastlingCallEligibility',
-        'Under_17/MelodyArchitectEligibility',
-        'Hang_12/MelodyConductorEligibility',
-        'Library_08/MelodyLibrarianEligibility'
+        'Bellway_Centipede_Arena/BeastlingCallEligibility'
     )) {
         Assert-Eq "Case3.receipt.SilkConnect:$id" (Get-SceneBool $guestCase3 'SilkConnect' $id) $true
+    }
+    foreach ($id in @('Under_17/MelodyArchitectEligibility', 'Hang_12/MelodyConductorEligibility', 'Library_08/MelodyLibrarianEligibility')) {
+        Assert-Eq "Case3.noLegacyReceipt.SilkConnect:$id" (Get-SceneBool $guestCase3 'SilkConnect' $id) $false
     }
     Assert-Eq 'Case3.needleStrikeHasNoLegacyMarker' (Get-SceneBool $guestCase3 'SilkConnect' 'RemoteAbility/NeedleStrike') $false
     $report.cases.case3_routeBImmediateSyncAndChapterIsolation = 'passed'
@@ -494,7 +498,7 @@ try {
         playerDataFields = @(
             'ToolPouchUpgrades',
             'hasBrolly', 'hasHarpoonDash', 'hasDoubleJump', 'hasChargeSlash', 'hasNeedolin', 'hasSuperJump',
-            'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport', 'HasMelodyArchitect', 'blackThreadWorld'
+            'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport', 'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'blackThreadWorld'
         )
         sceneBools = @(
             @{ scene = 'Shadow_Weavehome'; id = 'Collectable Item Pickup' },
@@ -514,7 +518,8 @@ try {
     Assert-Eq 'Case5.silkSoarRemoteOnlyPersisted' (Get-SceneBool $afterRestart 'SilkConnect' 'RemoteAbility/SilkSoar') $true
     Assert-True 'Case5.curveClawsBothPersisted' ((@($invAfter.tools) -contains 'Curve Claws') -and (@($invAfter.tools) -contains 'Curve Claws Upgraded')) 'both persisted'
     Assert-Eq 'Case5.abilityPolicyPersisted' ([bool]$afterRestart.playerData.hasBrolly -and [bool]$afterRestart.playerData.hasHarpoonDash -and [bool]$afterRestart.playerData.hasDoubleJump -and ![bool]$afterRestart.playerData.hasChargeSlash -and [bool]$afterRestart.playerData.hasNeedolin -and [bool]$afterRestart.playerData.hasSuperJump) $true
-    Assert-Eq 'Case5.chapterKeysStillFalseAfterRestart' (![bool]$afterRestart.playerData.hasNeedolinMemoryPowerup -and ![bool]$afterRestart.playerData.UnlockedFastTravelTeleport -and ![bool]$afterRestart.playerData.HasMelodyArchitect -and ![bool]$afterRestart.playerData.blackThreadWorld) $true
+    Assert-Eq 'Case5.chapterKeysStillFalseAfterRestart' (![bool]$afterRestart.playerData.hasNeedolinMemoryPowerup -and ![bool]$afterRestart.playerData.UnlockedFastTravelTeleport -and ![bool]$afterRestart.playerData.blackThreadWorld) $true
+    Assert-Eq 'Case5.melodiesPersisted' ([bool]$afterRestart.playerData.HasMelodyArchitect -and [bool]$afterRestart.playerData.HasMelodyConductor -and [bool]$afterRestart.playerData.HasMelodyLibrarian) $true
     Assert-Eq 'Case5.zeroDuplicatePopupsAfterRestart' (Count-LogMatches $GuestProfile '\[progress\] popup ') 0
     $report.cases.case5_restartAct2SummaryAndIdempotency = [ordered]@{ status = 'passed'; summary = $summary2 }
 

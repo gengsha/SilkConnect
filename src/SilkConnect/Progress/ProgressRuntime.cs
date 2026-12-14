@@ -58,6 +58,7 @@ internal sealed class ProgressRuntime
     private static readonly FieldInfo PickupInteraction = AccessTools.Field(typeof(CollectableItemPickup), "interactEvents");
     private static readonly FieldInfo PickupRoutine = AccessTools.Field(typeof(CollectableItemPickup), "pickupRoutine");
     private static readonly FieldInfo SaveTask = AccessTools.Field(typeof(SaveDataUtility), "_runningSaveTask");
+    private static readonly FieldInfo PickupShowsPopup = AccessTools.Field(typeof(CollectableItemPickup), "showPopup");
     private static readonly MethodInfo PickupInstant = AccessTools.Method(typeof(CollectableItemPickup), "DoPickupInstant");
     private static readonly MethodInfo UpdatePickup = AccessTools.Method(typeof(CollectableItemPickup), "OnSetSaveState");
     private static readonly Dictionary<ProgressId, GatedAbilitySource> GatedAbilityById = Index(ProgressCatalog.GatedAbilities, source => source.Id);
@@ -73,6 +74,8 @@ internal sealed class ProgressRuntime
         ProgressCatalog.ReelbugDeposits.ToDictionary(source => source.Id, source => source.Asset);
     private static readonly Dictionary<ProgressId, string> BayTravelAccessById =
         ProgressCatalog.BayTravelAccess.ToDictionary(source => source.Id, source => source.Flag);
+    private static readonly Dictionary<ProgressId, (ProgressId Id, string Flag, string LegacyReceipt)> MelodyById =
+        Index(ProgressCatalog.Melodies, source => source.Id);
     private static readonly Dictionary<ProgressId, ShopMapSource> ShopMapById = Index(ProgressCatalog.ShopMaps, source => source.Id);
     private static readonly Dictionary<ProgressId, WorldMapSource> WorldMapById = Index(ProgressCatalog.WorldMaps, source => source.Id);
     private static readonly Dictionary<ProgressId, BellwaySource> BellwayById = Index(ProgressCatalog.Bellways, source => source.Id);
@@ -111,7 +114,8 @@ internal sealed class ProgressRuntime
         DivingBellKeyProgress.Install(harmony);
         ShopMapProgress.Install(harmony, DeferSharedMapPurchase);
         SharedItemProgress.Install(harmony, DeferSharedShopPurchase, log);
-        facility = new FacilityProgress(harmony, id => ready && room.IsConnected && shared.Contains(id), log);
+        facility = new FacilityProgress(harmony, id => ready && room.IsConnected && shared.Contains(id),
+            QueueSharedStationPopup, log);
         questProgress = new QuestProgress(harmony, id => ready && room.IsConnected && shared.Contains(id), log);
         StoryGateGuard.Install(harmony, log);
         harmony.Patch(AccessTools.Method(typeof(CollectableItemPickup), "DoPickupAction"),
@@ -486,6 +490,7 @@ internal sealed class ProgressRuntime
                 forceCommitQuest = settledQuestId;
                 if (questPopupId != ProgressId.None && questPopupItem != null)
                     save.PendingPopups[questPopupId] = questPopupItem;
+                save.PendingPopups.TryAdd(settledQuestId, SharedProgressPopup.Create(settledQuestId));
             }
 
             var nativeAbilities = save.NativeAbilityBuffer;
@@ -536,6 +541,11 @@ internal sealed class ProgressRuntime
     private void QueueSharedProgress()
     {
         foreach (var id in shared.Claims) pendingProgress.Enqueue(id);
+        if (SceneData.instance is not { } data || PlayerData.instance is not { } player) return;
+        // Older saves may only have an eligibility receipt for a Melody the room already shared.
+        foreach (var melody in ProgressCatalog.Melodies)
+            if (!player.GetBool(melody.Flag) && data.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, melody.LegacyReceipt))
+                pendingProgress.Enqueue(melody.Id);
     }
 
     private void ProcessPendingProgress(LoadedSave save, GameManager manager, HeroController hero,
@@ -553,7 +563,7 @@ internal sealed class ProgressRuntime
             bool wasClaimed = HasClaim(id, player, save.Data);
             try
             {
-                if (!TryApplySharedProgress(id, save, manager, hero, player, scene))
+                if (!TryApplySharedProgress(id, save, manager, hero, player, scene, out bool nativePopup))
                 {
                     retryProgressAt[id] = Time.unscaledTime + SharedProgressRetrySeconds;
                     pendingProgress.Retry(id);
@@ -563,6 +573,8 @@ internal sealed class ProgressRuntime
                 pendingProgress.Complete(id);
                 retryProgressAt.Remove(id);
                 if (wasClaimed || !HasClaim(id, player, save.Data)) continue;
+                if (!nativePopup && !save.PendingPopups.ContainsKey(id))
+                    save.PendingPopups.Add(id, SharedProgressPopup.Create(id));
                 if (MovementById.ContainsKey(id))
                     log($"[progress] applied sharedMovement slot={save.Slot} id={id}");
                 else
@@ -577,23 +589,36 @@ internal sealed class ProgressRuntime
         }
     }
 
-    private bool TryApplySharedProgress(ProgressId id, LoadedSave save, GameManager manager,
-        HeroController hero, PlayerData player, string scene)
+    private void QueueSharedStationPopup(ProgressId id)
     {
-        var data = save.Data;
-        if (!shared.Contains(id)) return true;
+        if (!BellwayById.ContainsKey(id) && !TubeById.ContainsKey(id)) return;
+        if (!ready || !room.IsConnected || !shared.Contains(id) ||
+            GameManager.instance is not { profileID: > 0 } manager || SceneData.instance is not { } data ||
+            PlayerData.instance is not { } player || HasClaim(id, player, data)) return;
 
-        if (QuestCatalog.TryGetById(id, out var quest))
-        {
-            if (quest.Policy != QuestSyncPolicy.AcceptGatedSettle) return true;
-            return !questProgress.NeedsRoomCompletionRetry(save.Slot, id, player, data);
-        }
+        GetLoadedSave(data, manager.profileID).PendingPopups.TryAdd(id, SharedProgressPopup.Create(id));
+    }
+
+    private bool TryApplySharedProgress(ProgressId id, LoadedSave save, GameManager manager,
+        HeroController hero, PlayerData player, string scene, out bool nativePopup)
+    {
+        nativePopup = false;
+        var data = save.Data;
+        bool isMelody = MelodyById.TryGetValue(id, out var melody);
+        if (!shared.Contains(id) &&
+            !(isMelody && data.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, melody.LegacyReceipt))) return true;
 
         if (id is ProgressId.GreatGourmandCompleted or ProgressId.GreatGourmandPaleOil)
         {
             if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
             SampleGourmand(save, player, scene);
             return HasClaim(id, player, data);
+        }
+
+        if (QuestCatalog.TryGetById(id, out var quest))
+        {
+            if (quest.Policy != QuestSyncPolicy.AcceptGatedSettle) return true;
+            return !questProgress.NeedsRoomCompletionRetry(save.Slot, id, player, data);
         }
 
         if (WorldMapById.TryGetValue(id, out var worldMap))
@@ -689,6 +714,13 @@ internal sealed class ProgressRuntime
                 GatedAbilityProgress.HasNativeGrant(gatedAbility, player, data);
         }
 
+        if (isMelody)
+        {
+            if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
+            manager.SetPlayerDataBool(melody.Flag, true);
+            return player.GetBool(melody.Flag);
+        }
+
         if (id == ProgressId.Journal)
         {
             if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
@@ -699,7 +731,7 @@ internal sealed class ProgressRuntime
         if (PickupById.TryGetValue(id, out var pickup))
         {
             if (id == ProgressId.KelpWayfinderStone && scene == pickup.Scene)
-                return ReplayKelpStonePickup(manager, player, data);
+                return ReplayKelpStonePickup(save, pickup, manager, player, out nativePopup);
             if (scene == pickup.Scene && !bindings.ContainsKey(id)) return false;
             return GrantPickup(save, pickup, manager, player);
         }
@@ -1016,6 +1048,7 @@ internal sealed class ProgressRuntime
         if (id == ProgressId.DivingBellKey) return DivingBellKeyProgress.HasClaim(player, scene);
         if (GatedAbilityById.TryGetValue(id, out var ability))
             return GatedAbilityProgress.HasNativeGrant(ability, player, scene) || GatedAbilityProgress.HasEligibility(ability, scene);
+        if (MelodyById.TryGetValue(id, out var melody)) return player.GetBool(melody.Flag);
         if (id == ProgressId.GreatGourmandCompleted) return player.QuestCompletionData.GetData(GourmandProgress.QuestName).IsCompleted;
         if (id == ProgressId.GreatGourmandPaleOil) return GourmandProgress.HasOil(player, scene);
         if (id == ProgressId.KelpWayfinderStone) return HasKelpStoneReceipt(scene);
@@ -1109,6 +1142,8 @@ internal sealed class ProgressRuntime
         {
             log($"[progress] completed remotely slot={save.Slot} quest={GourmandProgress.QuestName} scene={scene}");
             GourmandProgress.MarkRewardCollected(player, scene);
+            save.PendingPopups.TryAdd(ProgressId.GreatGourmandCompleted,
+                SharedProgressPopup.Create(ProgressId.GreatGourmandCompleted));
         }
     }
 
@@ -1144,14 +1179,19 @@ internal sealed class ProgressRuntime
         }
     }
 
-    private bool ReplayKelpStonePickup(GameManager manager, PlayerData player, SceneData data)
+    private bool ReplayKelpStonePickup(LoadedSave save, PickupSource source, GameManager manager, PlayerData player,
+        out bool nativePopup)
     {
+        nativePopup = false;
         if (!SharedItemProgress.CanApplyRemote(manager, player) || !player.GetBool("defeatedKelpPirateCrew")) return false;
         var pickup = UnityEngine.Object.FindObjectsByType<CollectableItemPickup>(FindObjectsSortMode.None)
             .FirstOrDefault(candidate => candidate.isActiveAndEnabled && TryMatchKelpStone(candidate, out _));
         if (pickup == null || PickupRoutine.GetValue(pickup) != null) return false;
         PickupInstant.Invoke(pickup, null);
-        if (!HasKelpStoneReceipt(data)) return false;
+        if (!HasKelpStoneReceipt(save.Data)) return false;
+        nativePopup = PickupShowsPopup.GetValue(pickup) is true;
+        if (!nativePopup && CollectableItemManager.GetItemByName(source.Item) is { } item)
+            save.PendingPopups[source.Id] = item;
         log("[progress] replayed native Bay Wayfinder Stone pickup");
         return true;
     }
@@ -1288,25 +1328,18 @@ internal sealed class ProgressRuntime
         if (save.Popups.Count == 0 || Time.unscaledTime < save.NextPopup) return;
         var (id, item) = save.Popups.Peek();
         save.NextPopup = Time.unscaledTime + 0.75f;
-        if (item is IInventoryAtlasPopup nativeAtlasPopup && !nativeAtlasPopup.TryPrepare(out string? failure))
-        {
-            if (failure != null)
-            {
-                save.Popups.Dequeue();
-                log($"[progress] popup unavailable slot={save.Slot} id={id} reason={failure}");
-            }
+        if (item is IInventoryAtlasPopup atlasPopup && !atlasPopup.TryPrepare(out string? failure) && failure == null)
             return;
+        if (item is not SharedProgressPopup && item.GetUIMsgSprite() == null)
+        {
+            var fallback = SharedProgressPopup.Create(id, item.GetUIMsgName());
+            if (!((IInventoryAtlasPopup)fallback).TryPrepare(out _)) return;
+            item = fallback;
         }
         var popup = CollectableUIMsg.Spawn(item, null, false);
         if (popup == null) return; // Keep the item queued until the native popup spawns.
         save.Popups.Dequeue();
-        log(item is IInventoryAtlasPopup || item is ToolItem ||
-            ProgressCatalog.Unlocks.Any(source => source.Id == id) ||
-            ProgressCatalog.ShopMaps.Any(source => source.Id == id) ||
-            ProgressCatalog.WorldMaps.Any(source => source.Id == id) ||
-            ProgressCatalog.SlabKeys.Any(source => source.Id == id)
-            ? $"[progress] popup slot={save.Slot} id={id} name=\"{item.GetUIMsgName()}\" sprite={item.GetUIMsgSprite()?.name ?? "<missing>"}"
-            : $"[progress] popup slot={save.Slot} id={id}");
+        log($"[progress] popup slot={save.Slot} id={id} name=\"{item.GetUIMsgName()}\" sprite={item.GetUIMsgSprite()?.name ?? "<missing>"}");
     }
 
     private void BindSources(string scene)

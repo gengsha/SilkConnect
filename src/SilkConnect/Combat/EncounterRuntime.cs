@@ -195,6 +195,12 @@ internal sealed class EncounterRuntime
         for (int i = 0; i < bosses.Length; i++) if (bosses[i].Id == id) return bosses[i].ProtectingSharedIntro;
         return false;
     }
+    internal bool KeepsCompletedBossAftermathLocal(ushort id)
+    {
+        for (int i = 0; i < bosses.Length; i++)
+            if (bosses[i].Id == id) return bosses[i].Phase >= EncounterPhase.Settling && bosses[i].AlreadyCompletedAftermath;
+        return false;
+    }
     internal bool UsesLocalAftermathAudio(PlayMakerFSM machine)
     {
         for (int i = 0; i < bosses.Length; i++) if (bosses[i].OwnsAftermathAudio(machine)) return true;

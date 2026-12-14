@@ -103,9 +103,11 @@ internal sealed class WorldCombat
         {
             if (scopeId == 0) return true;
             var controller = encounters.StateFor(scopeId);
+            // A native aftermath may retain the fight's last live visual frame.
+            // An already-rewarded return uses the authored defeated scene.
             return scopeBaseline && controller is { } state &&
                 (state.Entered || EncounterViewRules.CanObserve(scopeBaseline, state.Attempt, state.Phase)) &&
-                !encounters.ProtectsBossIntro(scopeId);
+                !encounters.ProtectsBossIntro(scopeId) && !encounters.KeepsCompletedBossAftermathLocal(scopeId);
         }
     }
     private bool CanReceiveRemotePresentation => scopeId == 0 ? ready : CanApplyScopeState;
@@ -118,6 +120,7 @@ internal sealed class WorldCombat
         internal GameObject Object;
         internal readonly WorldCombat Owner;
         internal HealthManager? Health;
+        internal readonly PlayMakerFSM? HiveDestruction;
         internal Rigidbody2D? Body;
         internal bool Frozen, Spawned, AdmissionDriver, LocalAftermath;
         internal readonly bool AuthoredBell, BossActor, PooledProjectile, SmoothTrobbioBody, Heatseeker;
@@ -146,6 +149,8 @@ internal sealed class WorldCombat
             Owner = owner; Object = item; Id = id; Path = path; Prefab = prefab; Spawned = spawned;
             AuthoredBell = BellBeastPresentation.IsBell(item);
             Health = health ?? item.GetComponent<HealthManager>();
+            if (!spawned && Health != null && IsShellwoodHive(owner.scene, path) && item.transform.parent is { } hive)
+                HiveDestruction = hive.GetComponents<PlayMakerFSM>().SingleOrDefault(machine => machine.FsmName == "Destroy");
             Body = item.GetComponent<Rigidbody2D>();
             SmoothTrobbioBody = owner.scene == NativeStageSync.TrobbioScene && path == NativeStageSync.TrobbioActor &&
                 Body != null && Body.interpolation == RigidbodyInterpolation2D.None;
@@ -303,6 +308,13 @@ internal sealed class WorldCombat
                 if (parent.name == "song_golem" && CombatSceneObjects.PathOf(parent) == SongGolemRoot) return parent;
         return health.transform;
     }
+
+    private static bool IsShellwoodHive(string scene, string path) => scene switch
+    {
+        "Shellwood_01" => path == "Wasp Scene[0]/Hive Scene[0]/Shellwood Hive[0]/Control[0]",
+        "Shellwood_02" or "Shellwood_26" => path == "Shellwood Hive (1)[0]/Control[0]",
+        _ => false
+    };
 
     private Actor? FindDamageActor(HealthManager health, out bool bindingPending)
     {
@@ -1013,6 +1025,10 @@ internal sealed class WorldCombat
             bool respawnedHazard = !owns && actor.Spawned && actor.Health == null && packet.Lifecycle > actor.Lifecycle;
             if ((actor.PooledProjectile || respawnedHazard) && AcquireReplica(packet, actor) == null) return;
         }
+        var hive = actor.HiveDestruction;
+        // The destroy event is only accepted after the parent resolves its native targets.
+        if (packet.Life == EnemyLife.Dead && hive != null && hive.isActiveAndEnabled &&
+            hive.ActiveStateName is null or "" or "Pause" or "Init") return;
         pending.Remove(packet.Entity);
         if (actor.LocalAftermath && actor.Lifecycle == packet.Lifecycle) return;
         bool newLife = actor.Lifecycle != packet.Lifecycle;
@@ -1125,6 +1141,10 @@ internal sealed class WorldCombat
                 {
                     actor.Health.hp = 0;
                     actor.Health.SetIsDead(true);
+                    // The hitbox is on the child. The parent updates the art,
+                    // terrain, camera and native persistent flag together.
+                    if (hive != null && hive.isActiveAndEnabled && hive.ActiveStateName == "Idle")
+                        hive.SendEvent("DESTROY");
                     if (encounters.CompletesThroughActorDeath(scopeId, actor.Path))
                     {
                         var position = actor.Object.transform.position;
@@ -1887,6 +1907,13 @@ internal sealed class WorldCombat
     private EnemyLife ReadLife(Actor actor, out int hp)
     {
         hp = actor.Health != null ? Math.Max(0, actor.Health.hp) : actor.Hp;
+        // The hive's native ending destroys the hitbox GameObject. Preserve the
+        // death in the room baseline after the child HealthManager disappears.
+        if (actor.HiveDestruction != null && actor.HiveDestruction.ActiveStateName == "Destroy")
+        {
+            hp = 0;
+            return EnemyLife.Dead;
+        }
         // A special-death Boss may set zero HP / isDead during a native phase
         // or local ending. Its controller, rather than that transient HP write,
         // owns the terminal boundary. Keep one incarnation through refills.

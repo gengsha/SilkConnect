@@ -403,10 +403,10 @@ try {
     $report.cases.case4_slabCaptureAndMidBattleProtection = 'passed'
 
     # =========================================================================
-    # CASE 5: Three Melodies + Needolin + SilkSoar eligibility-only isolation
+    # CASE 5: Direct Three Melodies + Route B Needolin and SilkSoar
     #         & story-gate flags (Lift, BellBeast, SoulSnare, Act3) never cross-written
     # =========================================================================
-    Write-Host "`n=== Case 5: Three Melodies, Needolin, SilkSoar eligibility-only & Act3/Boss isolation ==="
+    Write-Host "`n=== Case 5: Three Melodies, Needolin, SilkSoar direct grants & Act3/Boss isolation ==="
     $logOffsets[$GuestProfile] = @(Get-Content -LiteralPath $runs[$GuestProfile].Data.liveBepInExLog -Encoding UTF8).Count
     Apply-State $HostProfile 1 @{
         abilities = @{
@@ -418,6 +418,7 @@ try {
             HasMelodyConductor = $true
             HasMelodyLibrarian = $true
             UnlockedMelodyLift = $true
+            MelodyLiftCanReturn = $true
             completedSuperJumpSequence = $true
             defeatedBellBeast = $true
             soulSnareReady = $true
@@ -432,7 +433,7 @@ try {
 
     $guestGates = Query-Scene $GuestProfile @{
         playerDataFields = @(
-            'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'UnlockedMelodyLift',
+            'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'UnlockedMelodyLift', 'MelodyLiftCanReturn',
             'hasNeedolin', 'hasSuperJump', 'defeatedBellBeast', 'soulSnareReady', 'blackThreadWorld'
         )
         sceneBools = @(
@@ -443,15 +444,15 @@ try {
             @{ scene = 'SilkConnect'; id = 'Abyss/SilkSoarEligibility' }
         )
     }
-    Assert-Eq 'Case5.receiptMelodyArchitect' (Get-SceneBool $guestGates 'SilkConnect' 'Under_17/MelodyArchitectEligibility') $true
-    Assert-Eq 'Case5.receiptMelodyConductor' (Get-SceneBool $guestGates 'SilkConnect' 'Hang_12/MelodyConductorEligibility') $true
-    Assert-Eq 'Case5.receiptMelodyLibrarian' (Get-SceneBool $guestGates 'SilkConnect' 'Library_08/MelodyLibrarianEligibility') $true
+    Assert-Eq 'Case5.noLegacyReceiptMelodyArchitect' (Get-SceneBool $guestGates 'SilkConnect' 'Under_17/MelodyArchitectEligibility') $false
+    Assert-Eq 'Case5.noLegacyReceiptMelodyConductor' (Get-SceneBool $guestGates 'SilkConnect' 'Hang_12/MelodyConductorEligibility') $false
+    Assert-Eq 'Case5.noLegacyReceiptMelodyLibrarian' (Get-SceneBool $guestGates 'SilkConnect' 'Library_08/MelodyLibrarianEligibility') $false
     Assert-Eq 'Case5.receiptNeedolin' (Get-SceneBool $guestGates 'SilkConnect' 'Belltown_Shrine/NeedolinEligibility') $true
     Assert-Eq 'Case5.receiptSilkSoar' (Wait-SceneBool $GuestProfile 'SilkConnect' 'Abyss/SilkSoarEligibility' $true 15) $true
-    Assert-Eq 'Case5.nativeMelodyArchitectUntouched' ([bool]$guestGates.playerData.HasMelodyArchitect) $false
-    Assert-Eq 'Case5.nativeMelodyConductorUntouched' ([bool]$guestGates.playerData.HasMelodyConductor) $false
-    Assert-Eq 'Case5.nativeMelodyLibrarianUntouched' ([bool]$guestGates.playerData.HasMelodyLibrarian) $false
-    Assert-Eq 'Case5.nativeMelodyLiftUntouched' ([bool]$guestGates.playerData.UnlockedMelodyLift) $false
+    Assert-Eq 'Case5.nativeMelodyArchitectGranted' ([bool]$guestGates.playerData.HasMelodyArchitect) $true
+    Assert-Eq 'Case5.nativeMelodyConductorGranted' ([bool]$guestGates.playerData.HasMelodyConductor) $true
+    Assert-Eq 'Case5.nativeMelodyLibrarianGranted' ([bool]$guestGates.playerData.HasMelodyLibrarian) $true
+    Assert-Eq 'Case5.nativeMelodyLiftUntouched' ([bool]$guestGates.playerData.UnlockedMelodyLift -or [bool]$guestGates.playerData.MelodyLiftCanReturn) $false
     Assert-Eq 'Case5.routeBNeedolinGranted' ([bool]$guestGates.playerData.hasNeedolin) $true
     Assert-Eq 'Case5.routeBSilkSoarGranted' (Wait-PlayerDataBool $GuestProfile 'hasSuperJump' $true 15) $true
     Assert-Eq 'Case5.nativeBellBeastUntouched' ([bool]$guestGates.playerData.defeatedBellBeast) $false
@@ -481,20 +482,20 @@ try {
     Start-Sleep -Milliseconds 2000
 
     $guestAfterRestart = Query-Scene $GuestProfile @{
-        playerDataFields = @('HasSlabKeyA', 'HasSlabKeyB', 'HasSlabKeyC', 'HasAbyssMap', 'hasSuperJump', 'hasNeedolin', 'HasMelodyArchitect', 'blackThreadWorld')
+        playerDataFields = @('HasSlabKeyA', 'HasSlabKeyB', 'HasSlabKeyC', 'HasAbyssMap', 'hasSuperJump', 'hasNeedolin', 'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'blackThreadWorld')
         sceneBools = @(
             @{ scene = 'SilkConnect'; id = 'SlabKey/SlabKeyA' },
             @{ scene = 'SilkConnect'; id = 'SlabKey/SlabKeyB' },
             @{ scene = 'SilkConnect'; id = 'SlabKey/SlabKeyC' },
-            @{ scene = 'SilkConnect'; id = 'Under_17/MelodyArchitectEligibility' },
             @{ scene = 'SilkConnect'; id = 'Abyss/SilkSoarEligibility' }
         )
     }
     Assert-Eq 'Case6.slabKeysPersisted' ([bool]$guestAfterRestart.playerData.HasSlabKeyA -and [bool]$guestAfterRestart.playerData.HasSlabKeyB -and [bool]$guestAfterRestart.playerData.HasSlabKeyC) $true
     Assert-Eq 'Case6.slabKeyReceiptsPersisted' ((Get-SceneBool $guestAfterRestart 'SilkConnect' 'SlabKey/SlabKeyA') -and (Get-SceneBool $guestAfterRestart 'SilkConnect' 'SlabKey/SlabKeyB') -and (Get-SceneBool $guestAfterRestart 'SilkConnect' 'SlabKey/SlabKeyC')) $true
-    Assert-Eq 'Case6.eligibilityPersisted' ((Get-SceneBool $guestAfterRestart 'SilkConnect' 'Under_17/MelodyArchitectEligibility') -and (Get-SceneBool $guestAfterRestart 'SilkConnect' 'Abyss/SilkSoarEligibility')) $true
+    Assert-Eq 'Case6.eligibilityPersisted' (Get-SceneBool $guestAfterRestart 'SilkConnect' 'Abyss/SilkSoarEligibility') $true
+    Assert-Eq 'Case6.melodiesPersisted' ([bool]$guestAfterRestart.playerData.HasMelodyArchitect -and [bool]$guestAfterRestart.playerData.HasMelodyConductor -and [bool]$guestAfterRestart.playerData.HasMelodyLibrarian) $true
     Assert-Eq 'Case6.routeBAbilitiesPersisted' ([bool]$guestAfterRestart.playerData.hasSuperJump -and [bool]$guestAfterRestart.playerData.hasNeedolin) $true
-    Assert-Eq 'Case6.nativeGatedFlagsStillFalse' (![bool]$guestAfterRestart.playerData.HasMelodyArchitect -and ![bool]$guestAfterRestart.playerData.blackThreadWorld) $true
+    Assert-Eq 'Case6.blackThreadWorldStillFalse' ([bool]$guestAfterRestart.playerData.blackThreadWorld) $false
     Assert-Eq 'Case6.zeroDuplicatePopupsAfterRestart' (Count-LogMatches $GuestProfile '\[progress\] popup ') 0
     $report.cases.case6_restartAndIdempotency = 'passed'
 

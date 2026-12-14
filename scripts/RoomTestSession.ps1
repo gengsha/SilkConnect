@@ -147,7 +147,8 @@ function Wait-RoomTestStatus([string]$Profile, [scriptblock]$Accept, [string]$De
 
 function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]$Port, [string]$Case,
     $FixtureState, [bool]$Reuse, [Collections.Generic.List[string]]$Started, [bool]$AllowAudio = $false,
-    [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false, [bool]$SkipBuild = $false, [bool]$SequentialJoin = $false) {
+    [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false, [bool]$SkipBuild = $false, [bool]$SequentialJoin = $false,
+    [Nullable[bool]]$HostTrustGuestProgress = $null) {
     if ($Profiles.Count -ne 2 -or $Fixtures.Count -ne 2) { throw 'Room tests require exactly two profiles and two fixture saves.' }
     if ($JoinPorts.Count -ne 2 -or @($JoinPorts | Where-Object { $_ -lt 1 -or $_ -gt 65535 }).Count) {
         throw 'Expected one valid loopback UDP join port for each participant.'
@@ -160,11 +161,18 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
         $profile = $Profiles[$profileIndex]
         $runtimeSlot = @('Host', 'Guest')[$profileIndex]
         if (!$Reuse) {
+            $trustArgs = @{}
+            if ($profileIndex -eq 0 -and $null -ne $HostTrustGuestProgress) {
+                $trustArgs.TrustGuestProgress = [bool]$HostTrustGuestProgress
+            }
             & (Join-Path $PSScriptRoot 'Start-Debug.ps1') -Profile $profile -RuntimeSlot $runtimeSlot -RoomTest -DebugMod -Configuration Release `
-                -RoomTestAudio:$AllowAudio -BossRanking:$BossRanking -PrebuiltPluginSha256 $hash -PrebuiltHarnessSha256 $harnessHash | ForEach-Object { Write-Host $_ }
+                -RoomTestAudio:$AllowAudio -BossRanking:$BossRanking -PrebuiltPluginSha256 $hash -PrebuiltHarnessSha256 $harnessHash @trustArgs | ForEach-Object { Write-Host $_ }
             $Started.Add($profile)
         }
         $run = Get-RoomTestRun $profile $hash $harnessHash $AllowAudio
+        if ($profileIndex -eq 0 -and $null -ne $HostTrustGuestProgress -and $run.Data.trustGuestProgress -ne $HostTrustGuestProgress) {
+            throw "Expected host TrustGuestProgress = $HostTrustGuestProgress. See $($run.File)."
+        }
         if ($run.Data.runtimeSlot -cne $runtimeSlot) {
             throw "Profile '$profile' is bound to runtime slot '$($run.Data.runtimeSlot)', expected '$runtimeSlot'."
         }

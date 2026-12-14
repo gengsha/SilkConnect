@@ -46,8 +46,13 @@ internal static class MovementProgress
         string scene, out ICollectableUIMsgItem popup)
     {
         popup = null!;
-        if (!UnlockProgress.CanApplyRemote(source.Scene, manager, player, scene, source.AllowNativeScene) ||
-            HasClaim(source, player))
+        if (!UnlockProgress.CanApplyRemote(source.Scene, manager, player, scene,
+                source.AllowNativeScene || source.UsesWeaverAbilityShrine) ||
+            HasClaim(source, player)) return false;
+
+        PlayMakerFSM? shrine = null;
+        if (source.UsesWeaverAbilityShrine &&
+            !UnlockProgress.TryGetIdleShrine(source.Scene, GameManager.GetBaseSceneName(scene), out shrine))
             return false;
 
         manager.SetPlayerDataBool(source.Flag, true);
@@ -57,6 +62,7 @@ internal static class MovementProgress
         if (source.GuardsTimePasses)
             SetReceipt(source.RemoteOnlyKey, true, data);
 
+        shrine?.SetState("Ability Collected");
         popup = new MovementPopup(source);
         return true;
     }

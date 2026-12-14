@@ -192,7 +192,7 @@ public static class UxLocalization
         ("救援耗尽后死亡观战（房主）", "Death Spectate After Exhaustion (Host)", "回数切れ後の死亡観戦（ホスト）"),
         ("Boss 战或跑图同房有存活队友时，救援次数耗尽或放弃后进入观战；次数耗尽观战中队友坐长椅可直接原地复活，随时可按 F6 或输入 /unwatch 返回。", "Enter spectating after rescue exhaustion or abandoning when a living teammate is in the same room (Boss or exploration). Teammate bench rest revives exhaustion spectators in place; exit anytime via F6 or /unwatch.", "ボス戦や探索中に同室の生存仲間がいる場合、救助回数切れ・放棄で観戦へ移行。回数切れ観戦中は仲間のベンチ休憩でその場蘇生でき、F6 や /unwatch でいつでも離脱可能。"),
         ("入场 1.5 秒免伤（房主）", "1.5s Entry Protection (Host)", "入場 1.5 秒無敵（ホスト）"),
-        ("进入场景并恢复控制后提供 1.5 秒敌人伤害保护，不拦截原生尖刺等地形恢复。", "Grant 1.5s enemy-damage protection after scene entry and control restoration; keeps native hazard recovery.", "シーン入場・操作復帰後に 1.5 秒の敵ダメージ保護を付与（トゲ等の地形復帰は妨げません）。"),
+        ("默认关闭。开启后，从场景激活开始最多免疫 1.5 秒敌人伤害。", "Off by default. When enabled, blocks enemy damage for up to 1.5 seconds after the scene activates.", "初期設定ではオフです。有効にすると、シーンが有効になってから最大 1.5 秒間、敵からのダメージを受けません。"),
 
         // Locator tags & labels
         (" [倒地]", " [Down]", " [ダウン]"),

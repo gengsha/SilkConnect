@@ -81,7 +81,7 @@ try {
         quests = @{ 'Brolly Get' = 'unseen' }
     }
     $roomCase = Initialize-RoomTestCase $profiles $fixtures $Port 'brolly-progress' $fixture $false $started `
-        -SkipBuild ([bool]$UsePrebuilt) -SequentialJoin $true
+        -SkipBuild ([bool]$UsePrebuilt) -SequentialJoin $true -HostTrustGuestProgress $false
 
     for ($side = 0; $side -lt 2; $side++) {
         $before = Call-Side $side 'scene.query' @{}

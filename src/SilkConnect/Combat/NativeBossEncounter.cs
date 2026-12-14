@@ -78,6 +78,7 @@ internal sealed class NativeBossEncounter
     private bool HasSharedJudgeEntrance => IsLastJudge && state is { Attempt: > 0, Phase: >= EncounterPhase.Opening };
     internal bool KeepsJudgeIntroLocal => IsLastJudge && ProtectingSharedIntro;
     private bool Terminal => state?.Phase >= EncounterPhase.Settling;
+    internal bool AlreadyCompletedAftermath => ownedOnArrival && !nativeAftermathEntered;
     internal static JArray ProbeInventory() => TestRuntime.IsRoomTest && runtime != null ? runtime.BossInventory() : new JArray();
     // Unity destroyed components are not CLR null; probes may run during unload.
     private static string? StateName(PlayMakerFSM? machine) => machine == null ? null : machine.Fsm?.ActiveState?.Name;
@@ -725,7 +726,7 @@ internal sealed class NativeBossEncounter
         if (!continued)
         {
             BindAftermath();
-            if (ownedOnArrival && !nativeAftermathEntered)
+            if (AlreadyCompletedAftermath)
             {
                 // A prior save's native grant is already owned. Room completion
                 // alone never sets this arrival marker or awards an ability.

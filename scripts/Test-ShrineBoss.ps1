@@ -81,7 +81,7 @@ with open_scene_bundle('Belltown_Shrine', install) as (env, version):
             rows.append({'id':str(obj.path_id),'name':go.m_Name,'path':path,'position':world_position(go),'localPosition':transforms.get(obj.path_id,{}).get('m_LocalPosition'),'components':components})
     assert paths[1106]==prefix+'/Spinner Boss[0]'
     assert paths[68]==prefix+'/Gates[0]'
-    control=fsms[5669]; boss=fsms[5979]
+    control=fsms[5669]; boss=fsms[5976]
     assert control['name']=='Control' and boss['name']=='Control'
     states={s['name']:s for s in control['states']}
     assert 'Battle Start' in states and 'Sequence End' in states
@@ -283,10 +283,11 @@ function Drive-Ending([int]$Side, $Vars, [string]$Label) {
 try {
     $case = Initialize-RoomTestCase $profiles @($HostFixture, $GuestFixture) $Port 'native-shrine' $fixture $true $started $WithAudio.IsPresent -SequentialJoin $true
     Save-Evidence 0 'case' $case
+    $gameTarget = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'game-target.json') -Raw | ConvertFrom-Json
     for ($side = 0; $side -lt 2; $side++) {
         $caps = (Invoke-RoomRpc $case.Runs[$side].Data 'debug.capabilities').data
         Save-Evidence $side 'build-and-game-identity' ([ordered]@{ capabilities = $caps; launch = $case.Runs[$side].Data })
-        if ($caps.gameVersion -ne '1.0.30000' -or $caps.gameAssemblyMvid -ne 'd16b7df8-836a-4f56-9471-1c32983a4eee') {
+        if ($caps.gameVersion -ne $gameTarget.gameVersion -or $caps.gameAssemblyMvid -ne $gameTarget.gameAssemblyMvid) {
             throw 'Shrine adapter target changed; review the static evidence before running.'
         }
         # This legacy RPC calls GameManager.BeginSceneTransition into the native top1 entrance.

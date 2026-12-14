@@ -70,6 +70,26 @@ internal static class DebugProgressProbe
     };
 
 #if WITH_SSMP
+    internal static JObject PopupClaims(string ids)
+    {
+        var claims = new JObject();
+        foreach (string name in ids.Split(','))
+        {
+            if (!Enum.TryParse<Progress.ProgressId>(name, out var id) || !Progress.ProgressCatalog.Contains(id))
+                throw new ArgumentException($"Unknown shared progress ID '{name}'.");
+            claims.Add(name, Progress.ProgressRuntime.HasClaim(id, PlayerData.instance, SceneData.instance));
+        }
+        return claims;
+    }
+
+    internal static JObject DepositPopupTestReelbug()
+    {
+        var player = PlayerData.instance;
+        if (!Progress.ReelbugDepositProgress.TryApply("Reelbug Angel", player, SceneManager.GetActiveScene().name))
+            throw new InvalidOperationException("The mansion's native reelbug board is not ready.");
+        return PopupClaims("ReelbugAngel");
+    }
+
     internal static JObject Bellways(string command)
     {
         var scene = SceneManager.GetActiveScene();

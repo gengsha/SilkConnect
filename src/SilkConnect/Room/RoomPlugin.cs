@@ -106,8 +106,8 @@ public sealed class RoomPlugin : BaseUnityPlugin
         var ranking = Config.Bind("Cooperation", "BossDamageRanking", false, "Show the room's Boss and encounter damage ranking.");
         Func<bool> readRankBoss = () => TestRuntime.IsRoomTest
             ? (TestRuntime.HasArgument("--silkconnect-boss-ranking") || ranking.Value) : ranking.Value;
-        var guestProgress = Config.Bind("Cooperation", "TrustGuestProgress", false,
-            "Accept progress claims from connected guests. Enable only for trusted rooms.");
+        var guestProgress = Config.Bind("Cooperation", "TrustGuestProgress", true,
+            "Accept progress claims from connected guests. Disable for rooms with untrusted players.");
         Server = new RoomServer(LogRoom, readRankBoss, () => guestProgress.Value);
         ClientAddon.RegisterAddon(Client);
         ServerAddon.RegisterAddon(Server);

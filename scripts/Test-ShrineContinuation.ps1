@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$HostProfile,
     [Parameter(Mandatory)][string]$GuestProfile,
-    [string]$OutputPath
+    [string]$OutputPath,
+    [switch]$FromMemoryEnding
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
@@ -18,14 +19,37 @@ function Evidence([int]$Side, [string]$Label, $Value) {
     [IO.File]::WriteAllText((Join-Path $dir ("$Side-$Label.json")), ($Value | ConvertTo-Json -Depth 30), [Text.UTF8Encoding]::new($false))
 }
 try {
+    if ($FromMemoryEnding) {
+        foreach ($side in 0,1) {
+            $start = (Invoke-RoomRpc $runs[$side].Data 'scene.query' @{ playerDataFields=@('spinnerDefeated','hasNeedolin');limit=1 }).data
+            Evidence $side 'before' $start
+            if ($start.scene -ne 'Memory_Needolin' -or !$start.playerData.spinnerDefeated -or !$start.playerData.hasNeedolin) { throw 'Return requires both native Needolin grants and Memory arrivals.' }
+            $null = Invoke-RoomRpc $runs[$side].Data 'debug.shrinePresentation' @{}
+        }
+        # Start at the final orb's authored MEMORY END event. Let the game's
+        # Memory Control run its ending and choose the real Shrine return door.
+        $endSpecs = @(foreach ($side in 0,1) {
+            @{ RunData=$runs[$side].Data; Method='fsm.act'; Params=@{name='Memory Control';fsmName='Memory Control';action='sendEvent';event='MEMORY END'} }
+        })
+        $ending = @(Invoke-RoomRpcParallel $endSpecs)
+        foreach ($side in 0,1) {
+            Evidence $side 'memory-end' $ending[$side]
+            if ($ending[$side].data.stateAfter -ne 'End Pause') { throw "Memory Control did not accept MEMORY END for $($profiles[$side])." }
+            $arrival = Invoke-RoomRpc $runs[$side].Data 'wait.until' @{ timeoutMs=30000;scene='Belltown_Shrine';ready=$true;playerDataBool=@{spinnerDefeated=$true;hasNeedolin=$true} } 35
+            Evidence $side 'memory-native-arrival' $arrival
+            if (!$arrival.data.matched) { throw "Native Memory return did not reach the Shrine for $($profiles[$side])." }
+        }
+    }
     for ($side = 0; $side -lt 2; $side++) {
-        $start = (Invoke-RoomRpc $runs[$side].Data 'scene.query' @{ playerDataFields = @('spinnerDefeated','hasNeedolin'); limit = 1 }).data
-        Evidence $side 'before' $start
-        if ($start.scene -ne 'Memory_Needolin' -or !$start.playerData.spinnerDefeated -or !$start.playerData.hasNeedolin) { throw 'Continuation requires a visitor with the preceding native reward and Memory result.' }
-        # Explicit native transition setup for an owned-completed arrival. This
-        # does not claim to complete the Memory puzzle or its physical return.
-        $arrival = Invoke-RoomRpc $runs[$side].Data 'legacy' @{ target='Belltown_Shrine'; argument='top1'; slot=$side+1 } 45
-        Evidence $side 'completed-native-arrival' $arrival
+        if (!$FromMemoryEnding) {
+            $start = (Invoke-RoomRpc $runs[$side].Data 'scene.query' @{ playerDataFields = @('spinnerDefeated','hasNeedolin'); limit = 1 }).data
+            Evidence $side 'before' $start
+            if ($start.scene -ne 'Memory_Needolin' -or !$start.playerData.spinnerDefeated -or !$start.playerData.hasNeedolin) { throw 'Continuation requires a visitor with the preceding native reward and Memory result.' }
+            # Explicit native transition setup for an owned-completed arrival. This
+            # does not claim to complete the Memory puzzle or its physical return.
+            $arrival = Invoke-RoomRpc $runs[$side].Data 'legacy' @{ target='Belltown_Shrine'; argument='top1'; slot=$side+1 } 45
+            Evidence $side 'completed-native-arrival' $arrival
+        }
         $null = Invoke-RoomRpc $runs[$side].Data 'legacy' @{ target='@encounter-jump-walk'; argument='52.08'; slot=$side+1 } 20
         $until = [DateTime]::UtcNow.AddSeconds(30)
         do {
@@ -36,6 +60,13 @@ try {
         } while ([DateTime]::UtcNow -lt $until)
         Evidence $side 'owned-completed-continuation' $combat
         if (!$boss.entered -or !$boss.continued -or !$boss.ownedOnArrival -or !$boss.barriersReleased -or $boss.localAftermath) { throw 'Owned completion failed to continue without replaying the local reward sequence.' }
+        if ($FromMemoryEnding) {
+            $trace = (Invoke-RoomRpc $runs[$side].Data 'debug.shrinePresentation' @{stop=$true}).data
+            Evidence $side 'memory-return-presentation' $trace
+            $replays = @($trace.events | Where-Object { $_.kind -in 'state','fakeStaggerReplay' })
+            $reanimated = @($combat.worldObjects | Where-Object { $_.encounter -eq 501 -and ($_.samples -gt 0 -or ($_.prefab -eq 'Spinner Boss' -and $_.active)) })
+            if ($replays.Count -or $reanimated.Count -or $boss.nativeAftermathEntered) { throw "The completed Shrine replayed its fight or aftermath for $($profiles[$side])." }
+        }
         $index = Invoke-RoomRpc $runs[$side].Data 'combat.sceneIndexCheck' @{} 15
         Evidence $side 'scene-index-equivalence' $index
         if (!$index.data.matched) { throw 'Read-only scene index/proxy reference equivalence failed.' }
@@ -52,7 +83,7 @@ try {
         if (!$exit.data.matched) { throw 'Native right1 exit did not reach Belltown_06.' }
         $results.Add([ordered]@{profile=$profiles[$side];ownedCompletedArrival=$true;leftGateCrossed=$true;rightExit='Belltown_06/left3';run=$runs[$side].Data})
     }
-    $report = [ordered]@{ status='passed';completedUtc=[DateTime]::UtcNow.ToString('o');visitors=@($results.ToArray());limits=@('Native transition setup from Memory is not physical Memory-puzzle return acceptance.','Top gate inward traversal is covered by the preceding entry case; outward top exit remains comprehensive regression.','Completion-before-entry for an unowned visitor is a separate case.') }
+    $report = [ordered]@{ status='passed';completedUtc=[DateTime]::UtcNow.ToString('o');visitors=@($results.ToArray());memoryEnding=$FromMemoryEnding.IsPresent;limits=@('The Memory puzzles before the final orb event are outside this check.','Top gate inward traversal is covered by the preceding entry case; outward top exit remains comprehensive regression.','Completion-before-entry for an unowned visitor is a separate case.') }
 } catch { $report = [ordered]@{status='failed';error=$_.Exception.Message;completedVisitors=@($results.ToArray())}; throw }
 finally { if ($report) { [IO.File]::WriteAllText($OutputPath, ($report | ConvertTo-Json -Depth 16), [Text.UTF8Encoding]::new($false)) } }
 $report | ConvertTo-Json -Depth 16 -Compress

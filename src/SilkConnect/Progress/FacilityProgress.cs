@@ -16,14 +16,17 @@ internal sealed class FacilityProgress
     private static readonly FieldInfo CurrentYes = AccessTools.Field(typeof(YesNoBox), "currentYes");
     private static FacilityProgress? installed;
     private readonly Func<ProgressId, bool> isShared;
+    private readonly Action<ProgressId> onSharedConfirmation;
     private readonly Action<string> log;
     private readonly Dictionary<ProgressId, PlayMakerFSM[]> tolls = new();
     private readonly Dictionary<ProgressId, PlayMakerFSM[]> travelTubes = new();
     private Scene boundScene;
 
-    internal FacilityProgress(Harmony harmony, Func<ProgressId, bool> isShared, Action<string> log)
+    internal FacilityProgress(Harmony harmony, Func<ProgressId, bool> isShared,
+        Action<ProgressId> onSharedConfirmation, Action<string> log)
     {
         this.isShared = isShared;
+        this.onSharedConfirmation = onSharedConfirmation;
         this.log = log;
         installed = this;
         harmony.Patch(AccessTools.Method(typeof(TakeCurrency), nameof(TakeCurrency.OnEnter)),
@@ -209,6 +212,7 @@ internal sealed class FacilityProgress
             !progress.TryGetFreePrompt(prompt => ReferenceEquals(prompt, __instance.Fsm) &&
                 Array.IndexOf(prompt.ActiveState.Actions, __instance) >= 0, out var id, out var facility)) return true;
         // The native confirmation still owns the transaction and its unlock and control-return sequence.
+        progress.onSharedConfirmation(id);
         __instance.Finish();
         progress.log($"[progress] skipped same-source {facility} fee slot={GameManager._instance.profileID} id={id} amount={__instance.Amount.Value}");
         return false;

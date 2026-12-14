@@ -108,8 +108,6 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     private string settlementScene = "";
     private double settlementUntil;
 
-    private int protectionSceneHandle = int.MinValue;
-    private string protectionSession = "";
     private float nextPresence;
     private float nextBossCompletionScan;
     private bool bossIndexDirty = true;
@@ -172,7 +170,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     internal int RescuesUsed { get; private set; }
     internal bool BossVictoryRescue { get; private set; } = true;
     internal bool SpectateAfterExhaustion { get; private set; }
-    internal bool EntryProtectionEnabled { get; private set; } = true;
+    internal bool EntryProtectionEnabled { get; private set; }
     internal bool Down { get; private set; }
     internal bool Spectating { get; private set; }
     internal bool Returning { get; private set; }
@@ -202,7 +200,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         }
     }
 
-    internal bool EntryProtected => RefreshEntryProtection();
+    internal bool EntryProtected => Connected && EntryProtectionEnabled &&
+        entryProtection.Update(UnitySceneManager.GetActiveScene().handle, Time.unscaledTimeAsDouble);
 
     internal void Log(string message) => log(message);
 
@@ -342,9 +341,6 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         postCutsceneClearSince = -1f;
         Peers.Clear();
         placement.Reset();
-        entryProtection.Clear();
-        protectionSceneHandle = int.MinValue;
-        protectionSession = "";
         benchOccupied = PlayerData.instance != null && PlayerData.instance.atBench;
         nextPresence = 0f;
         SendRaw(new RescuePacket { Kind = RescueKind.Hello });
@@ -371,9 +367,6 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         session = "";
         Peers.Clear();
         placement.Reset();
-        entryProtection.Clear();
-        protectionSceneHandle = int.MinValue;
-        protectionSession = "";
         reportedBossDefeats.Clear();
         battleSceneCompleted.Clear();
         nextBossCompletionScan = 0f;
@@ -396,6 +389,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     {
         if (disconnectDeath is { IsPending: false }) disconnectDeath = null;
         var activeScene = UnitySceneManager.GetActiveScene();
+        // Track scene entry while disconnected too, so joining cannot restart the window.
+        entryProtection.Update(activeScene.handle, Time.unscaledTimeAsDouble);
         if (activeScene.handle != localSceneHandle)
         {
             localSceneHandle = activeScene.handle;
@@ -419,7 +414,6 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         using var measureTick = CombatTiming.MeasureWindow("RescueClient.Tick");
         TickBenchAndSpectators();
         placement.Tick();
-        RefreshEntryProtection();
         if (Time.unscaledTime >= nextBossCompletionScan)
         {
             // Read the latched completion flag on cached, active BattleScene components.
@@ -792,31 +786,6 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             Visit = localVisit,
             Scene = LocalScene
         });
-    }
-
-    private bool RefreshEntryProtection()
-    {
-        if (!Connected || !EntryProtectionEnabled)
-        {
-            entryProtection.Clear();
-            return false;
-        }
-
-        var scene = UnitySceneManager.GetActiveScene();
-        if (protectionSceneHandle != scene.handle || protectionSession != session)
-        {
-            protectionSceneHandle = scene.handle;
-            protectionSession = session;
-            entryProtection.Begin();
-        }
-
-        var hero = HeroController.instance;
-        var cam = GameCameras.instance?.cameraController;
-        bool ready = Playable && !ChangingScene && !Down && !Resetting && !Returning &&
-            hero != null && hero.acceptingInput && !hero.cState.dead && !hero.cState.transitioning &&
-            hero.transitionState == HeroTransitionState.WAITING_TO_TRANSITION &&
-            Time.timeScale > 0f && cam != null && cam.mode != CameraController.CameraMode.FROZEN;
-        return entryProtection.Update(ready, Time.unscaledTime);
     }
 
     private void SendPresence(bool reliablePresence = false)

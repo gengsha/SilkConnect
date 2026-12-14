@@ -1666,7 +1666,24 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         offers.Acknowledge(movement);
         Expect(!offers.IsDue(shared, movement, 300), "a confirmed claim stays silent");
         Expect(ProgressCatalog.AllIds().Where(ProgressCatalog.AllowsUntrustedGuestProgress).ToHashSet()
-            .SetEquals(new[] { movement, ProgressId.QuestBrollyGet }), "only the two Brolly facts bypass guest opt-in");
+            .SetEquals(new[]
+            {
+                ProgressId.Silkspear, ProgressId.ThreadStorm, ProgressId.Sharpdart, ProgressId.CrossStitch,
+                ProgressId.RuneRage, ProgressId.PaleNails,
+                ProgressId.SwiftStep, ProgressId.ClingGrip, ProgressId.Clawline, ProgressId.FaydownCloak,
+                ProgressId.Needolin, ProgressId.SilkSoar, ProgressId.DriftersCloak, ProgressId.QuestBrollyGet,
+                ProgressId.MelodyArchitect, ProgressId.MelodyConductor, ProgressId.MelodyLibrarian
+            }) && !ProgressCatalog.AllowsUntrustedGuestProgress(ProgressId.None) &&
+            !ProgressCatalog.AllowsUntrustedGuestProgress((ProgressId)65535),
+            "only the six silk skills, seven movement abilities, Brolly completion and three Melodies bypass guest opt-in");
+
+        Expect(ProgressCatalog.Unlocks.Where(source => source.UsesWeaverAbilityShrine).Select(source => source.Id)
+            .ToHashSet().SetEquals(new[] { ProgressId.Silkspear, ProgressId.ThreadStorm, ProgressId.Sharpdart }) &&
+            ProgressCatalog.MovementAbilities.Where(source => source.UsesWeaverAbilityShrine).Select(source => source.Id)
+                .ToHashSet().SetEquals(new[] { ProgressId.SwiftStep, ProgressId.ClingGrip }) &&
+            ProgressCatalog.MovementAbilities.Where(source => source.AllowNativeScene).Select(source => source.Id)
+                .SequenceEqual(new[] { ProgressId.DriftersCloak }),
+            "only ordinary ability shrines use idle-shrine settlement, with a separate native-scene rule for Brolly");
 
         const ProgressId pending = ProgressId.DeepDocksCraftmetal;
         var times = new List<int>();
@@ -1763,14 +1780,10 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             !shared.Merge(ProgressId.SwiftStep) && !shared.Merge(ProgressId.ClingGrip) && !shared.Merge(ProgressId.Clawline),
             "all Route B movement and combat unlocks are independently deduplicated");
         Expect(ProgressCatalog.MovementAbilities.Single(source => source.Id == ProgressId.DriftersCloak).AllowNativeScene &&
-            ProgressCatalog.GatedAbilities.Length == 6 && ProgressCatalog.GatedAbilities.Select(source => source.Receipt).Distinct().Count() == 6 &&
-            ProgressCatalog.GatedAbilities.Select(source => source.NativeFlag).Distinct().Count() == 6 &&
+            ProgressCatalog.GatedAbilities.Length == 3 && ProgressCatalog.GatedAbilities.Select(source => source.Receipt).Distinct().Count() == 3 &&
+            ProgressCatalog.GatedAbilities.Select(source => source.NativeFlag).Distinct().Count() == 3 &&
             ProgressCatalog.GatedAbilities.All(source => ProgressCatalog.Contains(source.Id)),
             "chapter-key gated abilities have stable, independent eligibility receipts and native flags");
-        Expect(ProgressCatalog.AllowsUntrustedGuestProgress(ProgressId.DriftersCloak) &&
-            ProgressCatalog.AllowsUntrustedGuestProgress(ProgressId.QuestBrollyGet) &&
-            !ProgressCatalog.AllowsUntrustedGuestProgress(ProgressId.NeedleStrike),
-            "Brolly ability and completion claims are the only guest-origin progress trusted without the opt-in");
         Expect(ProgressCatalog.MovementAbilities.Single(source => source.Id == ProgressId.SilkSoar).RemoteReceipt == "Abyss/SilkSoarEligibility",
             "protocol 16 Silk Soar receipt survives the Route B ability catalog move");
         Expect(ProgressCatalog.ShopMaps.Length == 14 && ProgressCatalog.ShopMaps.Select(map => map.Asset).Distinct().Count() == 14 &&

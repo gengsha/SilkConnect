@@ -60,6 +60,8 @@ internal sealed class DebugInputRoute : IDisposable
     private readonly Action<OneAxisInputControl, float, ulong> setValue;
     private readonly JArray trace = new();
     private readonly JArray sprintTrace = new();
+    private readonly JArray doubleJumpFxTrace = new();
+    private readonly GameObject? doubleJumpFxPrefab;
     private string? lastSprint, lastSprintClip;
     private readonly int sourceHandle = SceneManager.GetActiveScene().handle;
     internal readonly string RequestId;
@@ -79,7 +81,8 @@ internal sealed class DebugInputRoute : IDisposable
     private bool released;
     private bool transition;
 
-    internal DebugInputRoute(GameManager manager, HeroController hero, JArray plan, string requestId, string sourceScene, int sourceVisit)
+    internal DebugInputRoute(GameManager manager, HeroController hero, JArray plan, string requestId, string sourceScene, int sourceVisit,
+        bool traceDoubleJumpFx = false)
     {
         RequestId = requestId;
         SourceScene = sourceScene;
@@ -88,6 +91,11 @@ internal sealed class DebugInputRoute : IDisposable
         this.manager = manager;
         this.hero = hero;
         steps = Parse(plan);
+        if (traceDoubleJumpFx)
+        {
+            doubleJumpFxPrefab = AccessTools.Field(typeof(HeroController), "doubleJumpEffectPrefab")?.GetValue(hero) as GameObject;
+            if (doubleJumpFxPrefab == null) throw new InvalidOperationException("The hero's double-jump effect prefab was not found.");
+        }
         actions = InputHandler.Instance.inputActions;
         input = new Dictionary<PlayerAction, Keys>
         {
@@ -109,6 +117,12 @@ internal sealed class DebugInputRoute : IDisposable
                 prefix: new HarmonyMethod(typeof(DebugInputRoute), nameof(BeginTick)));
             harmony.Patch(AccessTools.Method(typeof(PlayerAction), "UpdateBindings"),
                 prefix: new HarmonyMethod(typeof(DebugInputRoute), nameof(ApplyInput)));
+            if (doubleJumpFxPrefab != null)
+            {
+                harmony.Patch(AccessTools.Method(typeof(ObjectPool), nameof(ObjectPool.Spawn),
+                    new[] { typeof(GameObject), typeof(Transform), typeof(Vector3), typeof(Quaternion), typeof(bool) }),
+                    postfix: new HarmonyMethod(typeof(DebugInputRoute), nameof(RecordDoubleJumpFx)));
+            }
             active = this;
         }
         catch
@@ -214,6 +228,20 @@ internal sealed class DebugInputRoute : IDisposable
         return false;
     }
 
+    // The native DoDoubleJump spawns this exact prefab on the local hero.
+    private static void RecordDoubleJumpFx(GameObject __0, Transform __1, GameObject __result)
+    {
+        if (active is not { released: false, index: >= 0 } route || __0 != route.doubleJumpFxPrefab ||
+            route.hero == null || __1 != route.hero.transform || __result == null || !__result.activeInHierarchy) return;
+
+        var sample = Sample(route.hero, "doubleJumpFx");
+        sample["index"] = route.index + 1;
+        sample["ms"] = Mathf.RoundToInt((Time.realtimeSinceStartup - route.startReal) * 1000);
+        sample["prefab"] = __0.name;
+        sample["instance"] = __result.name;
+        route.doubleJumpFxTrace.Add(sample);
+    }
+
     internal string? Observe(HeroController? currentHero, string scene, int visit, bool ready)
     {
         if (SourceScene == "Chapel_Wanderer" && scene == SourceScene && currentHero == hero && hero != null && sprintTrace.Count < 128)
@@ -280,6 +308,7 @@ internal sealed class DebugInputRoute : IDisposable
         report["actionsEnabled"] = actions.Enabled;
         report["transition"] = transition;
         report["trace"] = trace;
+        if (doubleJumpFxPrefab != null) report["doubleJumpFxTrace"] = doubleJumpFxTrace;
         if (sprintTrace.Count != 0)
         {
             report["sprintTrace"] = sprintTrace;

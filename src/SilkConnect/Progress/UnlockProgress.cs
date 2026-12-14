@@ -1,4 +1,5 @@
 #if WITH_SSMP
+using HutongGames.PlayMaker;
 using UnityEngine;
 
 namespace SilkConnect.Progress;
@@ -18,11 +19,14 @@ internal static class UnlockProgress
         out ICollectableUIMsgItem popup)
     {
         popup = null!;
-        // Let the local ability or crest sequence retain control of its own acquisition and equipment.
         var baseScene = GameManager.GetBaseSceneName(scene);
-        if (scene == source.Scene || scene == source.AlternateScene ||
-            (source.AlternateScene != null && baseScene == source.AlternateScene) ||
-            !CanApplyRemote(source.Scene, manager, player, scene) || HasClaim(source, player)) return false;
+        if (baseScene == source.AlternateScene || scene == source.AlternateScene ||
+            !CanApplyRemote(source.Scene, manager, player, scene, allowNativeScene: source.UsesWeaverAbilityShrine) ||
+            HasClaim(source, player)) return false;
+
+        PlayMakerFSM? shrine = null;
+        if (source.UsesWeaverAbilityShrine && !TryGetIdleShrine(source.Scene, baseScene, out shrine)) return false;
+
         if (source.Flag is { } flag)
         {
             var skill = ToolItemManager.GetToolByName(source.Asset);
@@ -31,7 +35,9 @@ internal static class UnlockProgress
             if (!player.GetBool(flag)) return false;
             if (source.EnablesSilkSpecial) manager.SetPlayerDataBool(nameof(PlayerData.hasSilkSpecial), true);
             skill.SetHasNew(true);
+            EquipSkillIfEmpty(skill, player);
             ToolItemManager.ReportToolUnlocked(skill.Type);
+            shrine?.SetState("Ability Collected");
             popup = skill;
             return true;
         }
@@ -52,6 +58,43 @@ internal static class UnlockProgress
         if (seafarerUpgrade) manager.SetPlayerDataBool("upgradedSeafarerCrest", true);
         popup = new CrestPopup(crest);
         return true;
+    }
+
+    internal static bool TryGetIdleShrine(string nativeScene, string baseScene, out PlayMakerFSM? shrine)
+    {
+        shrine = null;
+        if (baseScene != nativeScene) return true;
+
+        var shrineObject = GameObject.Find("Shrine Weaver Ability");
+        if (shrineObject == null) return false;
+        foreach (var candidate in shrineObject.GetComponents<PlayMakerFSM>())
+        {
+            if (candidate.FsmName != "Inspection" || !candidate.isActiveAndEnabled ||
+                candidate.ActiveStateName != "Idle") continue;
+            shrine = candidate;
+            return true;
+        }
+        return false;
+    }
+
+    private static void EquipSkillIfEmpty(ToolItem skill, PlayerData player)
+    {
+        if (ToolItemManager.IsCustomToolOverride || ToolItemManager.GetCrestByName(player.CurrentCrestID) is not { } crest ||
+            crest == null || crest.Slots == null) return;
+        var savedSlots = player.ToolEquips.GetData(crest.name).Slots;
+
+        int neutralSkillSlot = -1;
+        for (int i = 0; i < crest.Slots.Length; i++)
+        {
+            var slot = crest.Slots[i];
+            if (slot.Type != ToolItemType.Skill) continue;
+            if (savedSlots != null && i < savedSlots.Count && !string.IsNullOrEmpty(savedSlots[i].EquippedTool)) return;
+            if (neutralSkillSlot < 0 && slot.AttackBinding == AttackToolBinding.Neutral) neutralSkillSlot = i;
+        }
+        if (neutralSkillSlot < 0) return;
+        if (!crest.Slots[neutralSkillSlot].IsLocked ||
+            (savedSlots != null && neutralSkillSlot < savedSlots.Count && savedSlots[neutralSkillSlot].IsUnlocked))
+            ToolItemManager.AutoEquip(skill);
     }
 
     private sealed class CrestPopup : ICollectableUIMsgItem

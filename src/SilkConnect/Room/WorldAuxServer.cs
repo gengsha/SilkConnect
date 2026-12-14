@@ -89,7 +89,7 @@ internal sealed partial class RoomServer
                     stageStates.Store(gear.Scene, gear.Prefab, gear.Outcome, gear);
                 // Stateful audio cues (1=MusicCue, 2=AudioSnapshot, 10=AtmosCue) are retained per scene for late-join replay.
                 // Transient cues (3=CameraShake, 4=ScreenFlash, 5=ScreenFlashBomb, 6=AudioStop) forward live only.
-                if (acceptedCue.Outcome is 1 or 2 or 10)
+                if (acceptedCue.Outcome is BossCueSync.CueMusic or BossCueSync.CueSnapshot or BossCueSync.CueAtmos)
                     sceneCues[(entry.Visit.Scene, acceptedCue.Outcome)] = acceptedCue;
                 foreach (var recipient in entries)
                     if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
