@@ -253,16 +253,21 @@ try {
     $debugModSha256 = $null
     $debugModFiles = @{}
     foreach ($prop in $targetConfig.upstream.debugModFiles.PSObject.Properties) { $debugModFiles[$prop.Name] = [string]$prop.Value }
-    # Installed DebugMod files are pinned and checked even when this launch disables it.
+    $debugModV121Files = @{}
+    foreach ($prop in $targetConfig.upstream.debugModV121Files.PSObject.Properties) { $debugModV121Files[$prop.Name] = [string]$prop.Value }
+    # Allow the pinned 1.2.1 files already in fixed slots so this launch can replace or remove them.
     foreach ($dir in @('DebugMod', 'Silksong.Modlist')) {
         $dirPath = Join-Path $plugins $dir
         if (!(Test-Path -LiteralPath $dirPath)) { continue }
         if ((Get-Item -LiteralPath $dirPath).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Unexpected plugin path $dirPath" }
         foreach ($entry in (Get-ChildItem -LiteralPath $dirPath -Recurse -Force)) {
             $key = $entry.FullName.Substring($plugins.Length + 1).Replace('\', '/')
-            if (($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-                (!$entry.PSIsContainer -and (!$debugModFiles.ContainsKey($key) -or (Get-FileHash -LiteralPath $entry.FullName).Hash -ne $debugModFiles[$key]))) {
-                throw "Unexpected plugin file $($entry.FullName)"
+            if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Unexpected plugin path $($entry.FullName)" }
+            if ($entry.PSIsContainer) { continue }
+            if (!$debugModFiles.ContainsKey($key)) { throw "Unexpected plugin file $($entry.FullName)" }
+            $fileHash = (Get-FileHash -LiteralPath $entry.FullName).Hash
+            if ($fileHash -cne $debugModFiles[$key] -and $fileHash -cne $debugModV121Files[$key]) {
+                throw "Unexpected plugin checksum for $($entry.FullName)"
             }
         }
     }

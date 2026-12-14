@@ -57,7 +57,7 @@ internal sealed class DebugState
     {
         this.hero = hero;
         Need(Chainloader.PluginInfos.TryGetValue("io.github.hk-speedrunning.debugmod", out var plugin) &&
-             plugin.Instance != null && plugin.Metadata.Version == new Version(1, 2, 1), "DebugMod v1.2.1 is required. Start with -DebugMod.");
+             plugin.Instance != null && plugin.Metadata.Version == new Version(1, 2, 3), "DebugMod v1.2.3 is required. Start with -DebugMod.");
         debugMod = plugin!.Instance!.GetType().Assembly;
         foreach (var section in config.Properties())
             Need(Sections.Contains(section.Name), $"Unknown section '{section.Name}'.");
