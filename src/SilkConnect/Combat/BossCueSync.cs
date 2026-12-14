@@ -30,7 +30,8 @@ internal static class BossCueSync
     internal const byte CueOneShotAudio = 16;
     private const byte CueRoarStart = 8, CueRoarEnd = 9, CueCogDeathEffect = 11, CueBossTitle = 13;
     private const byte CueSilkWeb = 14, CueSilkRubble = 15;
-    private const byte CueBellEaterDrop = 18, CueBlueAngelEvent = 19;
+    private const byte CueBellEaterDrop = 18, CueBlueAngelEvent = 19, CueStunEffect = 21;
+    private const string StunEffect = "Stun Effect";
     private const string BellEaterRoofDrop = NativeStageSync.BellEaterRoot + "Coil Charge Roof[0]/Drop Bells[0]";
     private const string BellEaterGroundDrop = NativeStageSync.BellEaterRoot + "Coil Charge Ground[0]/Drop Bells[0]";
     private const string CogTitle = "COGWORK_DANCERS";
@@ -296,6 +297,46 @@ internal static class BossCueSync
     {
         if (!replaying && sendPacket != null && WorldCombat.TryNativeStageContext(SilkMotherIntro.Scene, 0, out var packet))
             Publish(packet, CueSilkRubble, field, flag: longAttack);
+    }
+
+    internal static bool TryPublishStunEffect(GameObject source, GameObject prefab, GameObject effect)
+    {
+        if (prefab == null || prefab.name != StunEffect || prefab.scene.IsValid()) return false;
+        if (!replaying && sendPacket != null && WorldCombat.TrySceneCueContext(source, out var packet) && packet.Source != 0)
+        {
+            var point = effect.transform.position;
+            Publish(packet, CueStunEffect, StunEffect, point.x, point.y, point.z, effect.transform.eulerAngles.z);
+            if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-cue] stun flash send actor={source.name} sequence={packet.Sequence}");
+            return true;
+        }
+        return replaying;
+    }
+
+    private static void ReplayStunEffect(WorldAuxPacket packet)
+    {
+        if (packet.Prefab != StunEffect || !WorldCombat.IsRemoteSceneCueContext(packet) ||
+            WorldCombat.ResolveCueActor(packet) is not { } source || source == null) return;
+        // Resolve the effect from this Boss's authored spawn action. The effect's
+        // own FSM handles the animation, impact sound and recycle on this client.
+        GameObject? prefab = null;
+        foreach (var machine in source.GetComponentsInChildren<PlayMakerFSM>(true))
+        foreach (var state in machine.FsmStates)
+        foreach (var action in state.Actions)
+        {
+            if (action is not SpawnObjectFromGlobalPool { Enabled: true } spawn ||
+                spawn.gameObject?.Value is not { } candidate || candidate == null || candidate.scene.IsValid() ||
+                candidate.name != StunEffect) continue;
+            if (prefab != null && prefab != candidate) return;
+            prefab = candidate;
+        }
+        if (prefab == null) return;
+        var effect = ObjectPool.Spawn(prefab, null, new Vector3(packet.X, packet.Y, packet.Z),
+            Quaternion.Euler(0, 0, packet.Angle), true);
+        if (TestRuntime.IsRoomTest && effect != null)
+        {
+            var renderer = effect.GetComponent<SpriteRenderer>();
+            log?.Invoke($"[boss-cue] stun flash replay actor={source.name} sequence={packet.Sequence} active={effect.activeInHierarchy} renderer={renderer != null && renderer.enabled && !renderer.forceRenderingOff}");
+        }
     }
 
     private static string? CogDeathState(string prefab) => prefab switch
@@ -1001,6 +1042,9 @@ internal static class BossCueSync
                     break;
                 case CueCogDeathEffect:
                     ReplayCogDeathEffect(packet);
+                    break;
+                case CueStunEffect:
+                    ReplayStunEffect(packet);
                     break;
                 case CueCogStage:
                     if (NativeStageSync.CogGearState(packet) is { } gear) BossStageSync.Apply(gear);

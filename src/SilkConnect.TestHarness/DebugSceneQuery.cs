@@ -143,6 +143,7 @@ internal static class DebugSceneQuery
                 ["facingRight"] = hero.cState.facingRight,
                 ["onGround"] = hero.cState.onGround,
                 ["dead"] = hero.cState.dead,
+                ["entryGate"] = hero.sceneEntryGate == null ? null : hero.sceneEntryGate.name,
                 ["canInput"] = hero.CanInput(),
                 ["controlRelinquished"] = hero.controlReqlinquished,
                 ["hunterMeterHits"] = hero.HunterUpgState.CurrentMeterHits,
@@ -338,6 +339,7 @@ internal static class DebugSceneQuery
                 ["enabled"] = renderer.enabled,
                 ["forceRenderingOff"] = renderer.forceRenderingOff,
                 ["isVisible"] = renderer.isVisible,
+                ["spriteAlpha"] = renderer is SpriteRenderer sprite ? new JValue(sprite.color.a) : JValue.CreateNull(),
                 ["top"] = renderer.bounds.max.y
             }));
         }

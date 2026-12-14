@@ -140,7 +140,6 @@ try {
     foreach ($side in 0, 1) {
         $run = $roomCase.Runs[$side].Data
         Write-Host "$($profiles[$side]) game=$($run.gameVersion) steam=$($run.steamBuild) plugin=$($run.pluginSha256) harness=$($run.testHarnessSha256)"
-        if ($run.gameVersion -cne '1.1.33339' -or [string]$run.steamBuild -cne '27278562') { throw 'DLC runtime identity mismatch.' }
         # This is the native entry used by Bay_Fort_12/right1.
         $arrival = Invoke-RoomRpc $run 'legacy' @{ target = $scene; argument = $gate; slot = $side + 1 } 40
         Save-Side $side 'native-entry' $arrival

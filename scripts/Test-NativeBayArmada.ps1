@@ -188,7 +188,6 @@ try {
     foreach ($side in 0, 1) {
         $run = $roomCase.Runs[$side].Data
         Write-Host "$($profiles[$side]) game=$($run.gameVersion) steam=$($run.steamBuild) plugin=$($run.pluginSha256) harness=$($run.testHarnessSha256)"
-        if ($run.gameVersion -cne '1.1.33339' -or [string]$run.steamBuild -cne '27278562') { throw 'DLC runtime identity mismatch.' }
         Enter-Armada $side
     }
     Save-Side 0 'combat-before' (Call-Side 0 'legacy' @{ target = '@combat'; slot = 1 })

@@ -4,7 +4,8 @@ param(
     [string]$GuestProfile = 'native-bell-b',
     [int]$Port = 28560,
     [switch]$UsePrebuilt,
-    [switch]$ChallengeRecoveryOnly
+    [switch]$ChallengeRecoveryOnly,
+    [switch]$VerifyStunFlash
 )
 
 $ErrorActionPreference = 'Stop'
@@ -123,6 +124,33 @@ function Verify-ChallengeRecovery {
     Write-Host "Carmelita shared battle released the guest's native challenge lock. Both clients can play wave one. $($case.CaseDirs -join ', ')"
 }
 
+function Test-StunFlash {
+    $hostLog = $case.Runs[0].Data.liveBepInExLog
+    $guestLog = $case.Runs[1].Data.liveBepInExLog
+    $hostStart = @(Get-Content -LiteralPath $hostLog).Count
+    $guestStart = @(Get-Content -LiteralPath $guestLog).Count
+    # Trigger the native pooled flash once, before the test starts hitting the boss.
+    $stun = Invoke-RoomRpc $case.Runs[0].Data 'fsm.act' @{
+        rootName = 'Boss Scene'; name = $bossName; fsmName = 'Stun Control'; action = 'setState'; state = 'Stun'
+    } 8
+    Save-Evidence 0 'stun-flash-state' $stun
+
+    $actor = [regex]::Escape($bossName)
+    $flashDeadline = [DateTime]::UtcNow.AddSeconds(5)
+    do {
+        $sent = @(Select-String -LiteralPath $hostLog -Pattern "\[boss-cue\] stun flash send actor=$actor sequence=(\d+)" |
+            Where-Object { $_.LineNumber -gt $hostStart })
+        $replayed = @(Select-String -LiteralPath $guestLog -Pattern "\[boss-cue\] stun flash replay actor=$actor sequence=(\d+) active=True renderer=True" |
+            Where-Object { $_.LineNumber -gt $guestStart })
+        if ($sent.Count -gt 0 -and $replayed.Count -gt 0) { break }
+        Start-Sleep -Milliseconds 75
+    } while ([DateTime]::UtcNow -lt $flashDeadline)
+    Save-Evidence 0 'stun-flash-send' @{ lines = @($sent | ForEach-Object Line) }
+    Save-Evidence 1 'stun-flash-replay' @{ lines = @($replayed | ForEach-Object Line) }
+    return ($sent.Count -eq 1 -and $replayed.Count -eq 1 -and
+        $sent[0].Matches[0].Groups[1].Value -ceq $replayed[0].Matches[0].Groups[1].Value)
+}
+
 function Test-CarmelitaEnding($view, $corpse) {
     if (!$view.playerData.defeatedAntQueen) { return $false }
     if ($view.scene -ceq $returnScene -and $view.ready -and !$view.inTransition -and $view.hero.canInput) { return $true }
@@ -212,6 +240,7 @@ try {
     $flyScaleMatched = $false
     $flyEntered = $false
     $slamProbeEnd = [DateTime]::MinValue
+    $stunFlashVerified = $null
     $observeCorpse = $false
     $performanceStarted = $false
     $performanceSaved = $false
@@ -365,6 +394,15 @@ try {
                 }
             }
         }
+        if ($VerifyStunFlash -and $null -eq $stunFlashVerified -and
+            $slamProbeEnd -ne [DateTime]::MinValue -and [DateTime]::UtcNow -ge $slamProbeEnd) {
+            $stunFlashVerified = Test-StunFlash
+            if ($stunFlashVerified) {
+                Write-Host 'Verified the guest replayed Carmelita native Stun Effect with its renderer enabled.'
+            }
+            # Resample the boss after the forced state before continuing with strikes.
+            continue
+        }
         if ($authority.scene -ceq $arena -and $authority.hero.canAttack -and !$died[0] -and [DateTime]::UtcNow -ge $nextStrike) {
             $targets = if ($authorityBattle.completed -and $bossFight[0]) {
                 $authority.objects | Where-Object name -ceq $bossName
@@ -401,6 +439,9 @@ try {
     $waveCorpses = @($guestLog | Select-String '\[carmelita\] guest wave corpse entity=(\d+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
     Save-Evidence 1 'wave-corpses' $waveCorpses
     if ($waveCorpses.Count -ne 7) { throw "Guest spawned $($waveCorpses.Count)/7 native wave corpses." }
+    if ($VerifyStunFlash -and !$stunFlashVerified) {
+        throw "Guest did not replay one matching Carmelita native stun flash with its renderer enabled. Evidence $($case.CaseDirs -join ', ')"
+    }
     Write-Host "Both clients saw all four waves and Carmelita's fight, recorded defeat, and reached the native memory ending. Evidence $($case.CaseDirs -join ', ')"
 } finally {
     try {

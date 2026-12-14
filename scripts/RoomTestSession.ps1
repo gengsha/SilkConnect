@@ -34,6 +34,11 @@ function Get-RoomTestRun([string]$Profile, [string]$PluginSha256, [string]$Harne
     if (!$run) { throw "No launch recorded for '$Profile'." }
     $file = Join-Path $run.FullName 'run.json'
     $data = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json
+    $target = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'game-target.json') | ConvertFrom-Json
+    if ($data.gameVersion -cne $target.gameVersion -or [string]$data.steamBuild -cne $target.steamBuild -or
+        $data.gameAssemblySha256 -cne $target.expectedHashes.'Hollow Knight Silksong_Data\Managed\Assembly-CSharp.dll') {
+        throw "Expected a room-test profile on $($target.gameVersion) / Steam build $($target.steamBuild). See $file"
+    }
     $identity = Get-Content -Raw -LiteralPath (Join-Path $root 'profile.json') | ConvertFrom-Json
     if ($identity.company -cnotmatch '^SC[0-9a-f]{9}$') { throw "Invalid test identity for '$Profile'." }
     $storage = Join-Path (Split-Path -Parent $env:LOCALAPPDATA) "LocalLow/$($identity.company)/Hollow Knight Silksong"

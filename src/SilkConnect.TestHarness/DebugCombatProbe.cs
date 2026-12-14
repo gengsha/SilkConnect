@@ -315,6 +315,49 @@ internal sealed class DebugCombatProbe : IDisposable
         };
     }
 
+    internal static JObject ApproachBlueblood(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        var player = PlayerData.instance;
+        if (!TestRuntime.IsRoomTest || scene.name != "Bay_Treasure_Island" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "door_arrive" || !hero.CanInput() ||
+            player.GetBool("bayPirateBossFinalEncountered") || player.GetBool("upgradedSeafarerCrest"))
+            throw new InvalidOperationException("Blueblood placement requires a fresh isolated Treasure Island visit from door_arrive.");
+
+        var root = scene.GetRootGameObjects().Single(candidate => candidate.name == "Boss Scene Control");
+        var boss = root.transform.Find("Boss Scene/Bay Pirate Boss");
+        var control = boss.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Control");
+        var intro = boss.Find("Final Intro NPC");
+        var range = intro.GetComponent<BoxCollider2D>();
+        var dialogue = intro.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Control");
+        if (control.ActiveStateName != "Final Idle" || dialogue.ActiveStateName != "Idle" ||
+            !range.isActiveAndEnabled || !range.isTrigger)
+            throw new InvalidOperationException("Blueblood's native introduction must be waiting with its entry trigger enabled.");
+
+        // The story's submarine entry is below the clifftop. Land on the native floor west of the intro trigger.
+        var bounds = range.bounds;
+        float x = bounds.min.x - 4f;
+        var floor = Physics2D.Raycast(new Vector2(x, bounds.max.y + 1.5f), Vector2.down, 4f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - 55f) > 0.3f)
+            throw new InvalidOperationException("Blueblood's clifftop floor was not found west of the intro trigger.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        hero.SetHeroParent(null);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        if (GameCameras.instance != null && GameCameras.instance.cameraController is { } camera)
+            camera.SnapTo(position.x, position.y);
+        return new JObject
+        {
+            ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
+            ["floorY"] = floor.point.y, ["triggerWestX"] = bounds.min.x
+        };
+    }
+
     internal static JObject ApproachGiantGull(HeroController hero)
     {
         var scene = SceneManager.GetActiveScene();

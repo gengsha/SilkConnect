@@ -7,7 +7,8 @@ param(
     [switch]$VerifyPerformanceAndPassage,
     [switch]$VerifyAttackRetirement,
     [switch]$VerifyLocalAftermath,
-    [switch]$VerifyRoars
+    [switch]$VerifyRoars,
+    [switch]$VerifyStunFlash
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
@@ -208,6 +209,32 @@ function Confirm-Fight([int]$side) {
     throw "Side $side reached the arena but did not meet its Moorwing readiness conditions. Evidence $($roomCase.CaseDirs[$side])"
 }
 
+function Confirm-StunFlash([string]$bossPath) {
+    $hostLog = $roomCase.Runs[0].Data.liveBepInExLog
+    $guestLog = $roomCase.Runs[1].Data.liveBepInExLog
+    $hostStart = @(Get-Content -LiteralPath $hostLog).Count
+    $guestStart = @(Get-Content -LiteralPath $guestLog).Count
+    # Enter the same native state as a combo stagger, using the isolated test RPC.
+    $state = Call-Side 0 'fsm.act' @{path = $bossPath; includeAdditive = $true; fsmName = 'Stun Control'; action = 'setState'; state = 'Stun'}
+    Write-Evidence 0 'stun-flash-state' $state
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    do {
+        $sent = @(Select-String -LiteralPath $hostLog -Pattern '\[boss-cue\] stun flash send actor=Vampire Gnat sequence=(\d+)' |
+            Where-Object { $_.LineNumber -gt $hostStart })
+        $replayed = @(Select-String -LiteralPath $guestLog -Pattern '\[boss-cue\] stun flash replay actor=Vampire Gnat sequence=(\d+) active=True renderer=True' |
+            Where-Object { $_.LineNumber -gt $guestStart })
+        if ($sent.Count -gt 0 -and $replayed.Count -gt 0) { break }
+        Start-Sleep -Milliseconds 75
+    } while ([DateTime]::UtcNow -lt $deadline)
+    Write-Evidence 0 'stun-flash-send' @($sent | ForEach-Object Line)
+    Write-Evidence 1 'stun-flash-replay' @($replayed | ForEach-Object Line)
+    if ($sent.Count -ne 1 -or $replayed.Count -ne 1 -or
+        $sent[0].Matches[0].Groups[1].Value -cne $replayed[0].Matches[0].Groups[1].Value) {
+        throw 'Moorwing did not replay one matching native stun flash with its renderer enabled on the guest.'
+    }
+    Write-Host 'Verified the guest replayed the native Stun Effect with its renderer enabled.'
+}
+
 function Save-FightFrameTrace([int]$side) {
     $capture = Call-Side $side 'debug.motion' @{stop = $true} 20
     if (!$capture.path -or !(Test-Path -LiteralPath $capture.path -PathType Leaf)) {
@@ -261,6 +288,7 @@ try {
         if (!(Gate-Blocks $gateBefore)) { throw "Side $side was missing the closed arena barrier before the fight." }
     }
     $null = Call-Side 0 'legacy' @{target = '@combat'; slot = 1}
+    if ($VerifyStunFlash) { Confirm-StunFlash $bossPath }
     $attacks = [Collections.Generic.List[object]]::new()
     if ($VerifyPerformanceAndPassage) {
         for ($side = 0; $side -lt 2; $side++) {

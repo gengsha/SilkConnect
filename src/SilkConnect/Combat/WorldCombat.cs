@@ -53,6 +53,8 @@ internal sealed class WorldCombat
     private static readonly long AudioLifetime = Stopwatch.Frequency / 4;
     private readonly Dictionary<string, GameObject?> replicaPrefabs = new(StringComparer.Ordinal);
     private bool replicaPrefabIndexBuilt;
+    private Dictionary<string, GameObject?>? attackPrefabs;
+    private const ReplicaRootPose AttackRootPose = ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing;
     private GameObject? replicaStaging;
     private readonly Dictionary<string, Stack<GameObject>> projectileReplicas = new(StringComparer.Ordinal);
     private const int ProjectileReplicasPerPrefab = 8;
@@ -358,7 +360,7 @@ internal sealed class WorldCombat
             string path = CombatSceneObjects.PathOf(driver.Object.transform);
             if (target.Bind(driver.Object, StableId(path), path, driver.Object.name, false) is { } actor)
             {
-                actor.AdmissionDriver = true;
+                actor.AdmissionDriver = driver.AdmissionDriver;
                 target.SynchronizeScope();
             }
         }
@@ -653,7 +655,9 @@ internal sealed class WorldCombat
         new("Bay Jelly Tiny Recycle Variant", EncounterCatalog.KelpPirateCrewScene, EncounterCatalog.KelpPirateCrewBossPath,
             ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing),
         new("Bay Kelp Jelly Bomb", EncounterCatalog.KelpPirateCrewScene, EncounterCatalog.KelpPirateCrewBossPath,
-            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing)
+            ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing),
+        new("Pirate_Flare", NativeBossCatalog.TreasureScene, NativeBossCatalog.TreasureFlareDropper,
+            AttackRootPose, NativeBossCatalog.BluebloodId, fadeChild: "flare")
     };
 
     private sealed class ProjectileBinding(string prefab, string? scene, string ownerPath,
@@ -674,7 +678,7 @@ internal sealed class WorldCombat
         return null;
     }
 
-    private bool UsesProjectilePool(string prefab) => FindProjectileBinding(prefab) != null;
+    private bool UsesProjectilePool(string prefab) => FindProjectileBinding(prefab) != null || FindAttackPrefab(prefab) != null;
 
     private static bool BeforeSpineHit(ReceivedDamageProxy __instance, HitInstance __0, ref IHitResponder.HitResponse __result)
     {
@@ -1161,9 +1165,13 @@ internal sealed class WorldCombat
         objects.Add(actor.Object, actor);
         sampling.Track(actor);
         // A native pool may place the root in DontDestroyOnLoad. Use its encounter binding.
-        if (actor.Spawned && FindProjectileBinding(actor.Prefab) is { } binding &&
-            (binding.RootPose != ReplicaRootPose.None || binding.FadeChild != null))
-            ReplicaPresentation.For(actor.Object.transform).ConfigureRootPose(binding.RootPose, binding.FadeChild);
+        if (actor.Spawned)
+        {
+            var binding = FindProjectileBinding(actor.Prefab);
+            var pose = binding?.RootPose ?? (FindAttackPrefab(actor.Prefab) != null ? AttackRootPose : ReplicaRootPose.None);
+            if (pose != ReplicaRootPose.None || binding?.FadeChild != null)
+                ReplicaPresentation.For(actor.Object.transform).ConfigureRootPose(pose, binding?.FadeChild);
+        }
         InvalidateDispatchCache();
         NativeChildOwnership.ObserveTree(actor.Object.transform);
     }
@@ -1180,7 +1188,7 @@ internal sealed class WorldCombat
 
     private Actor? AcquireReplica(CombatPacket packet, Actor? actor = null)
     {
-        var prefab = (active ?? this).FindReplicaPrefab(packet.Prefab);
+        var prefab = FindAttackPrefab(packet.Prefab) ?? (active ?? this).FindReplicaPrefab(packet.Prefab);
         if (prefab == null) return null; // Retry after the native controller loads the prefab.
         bool canPool = UsesProjectilePool(packet.Prefab) && prefab.GetComponent<HealthManager>() == null;
         applying = true;
@@ -1285,8 +1293,8 @@ internal sealed class WorldCombat
     {
         // Resolve the native attack's asset without executing its FSM. The
         // registered owner can be bound by BattleEncounter or a native Boss scope.
-        var owner = FindProjectileBinding(name) is { } binding ? CombatSceneObjects.Find(binding.OwnerPath) : null;
-        if (owner != null && ResolveProjectilePrefab(name, new[] { owner.gameObject }) is { } authored) return authored;
+        if (FindProjectileBinding(name) is { } binding && CombatSceneObjects.Find(binding.OwnerPath) is { } owner &&
+            ResolveProjectilePrefab(name, new[] { owner.gameObject }) is { } authored) return authored;
         return ResolveProjectilePrefab(name, actors.Values.Where(actor => actor.BossActor && actor.Object != null).Select(actor => actor.Object));
     }
 
@@ -1294,23 +1302,93 @@ internal sealed class WorldCombat
     {
         GameObject? match = null;
         foreach (var owner in owners)
+        foreach (var prefab in SpawnPrefabs(owner.GetComponents<PlayMakerFSM>()))
         {
-            foreach (var machine in owner.GetComponents<PlayMakerFSM>())
-            foreach (var state in machine.FsmStates)
-            foreach (var action in state.Actions)
-            {
-                var prefab = action switch
-                {
-                    SpawnObjectFromGlobalPool spawn => spawn.gameObject?.Value,
-                    FlingObjectsFromGlobalPoolTime fling when name == "Shot Giant Centipede" => fling.gameObject?.Value,
-                    _ => null
-                };
-                if (prefab == null || prefab.scene.IsValid() || prefab.name != name) continue;
-                if (match != null && match != prefab) return null;
-                match = prefab;
-            }
+            if (prefab.name != name) continue;
+            if (match != null && match != prefab) return null;
+            match = prefab;
         }
         return match;
+    }
+
+    private static IEnumerable<GameObject> SpawnPrefabs(PlayMakerFSM[] machines)
+    {
+        foreach (var machine in machines)
+        foreach (var state in machine.FsmStates)
+        foreach (var action in state.Actions)
+        {
+            var prefab = action switch
+            {
+                SpawnObjectFromGlobalPool spawn => spawn.gameObject?.Value,
+                FlingObjectsFromGlobalPool fling => fling.gameObject?.Value,
+                FlingObjectsFromGlobalPoolTime timed => timed.gameObject?.Value,
+                CreateObject create => create.gameObject?.Value,
+                _ => null
+            };
+            if (prefab != null && !prefab.scene.IsValid()) yield return prefab;
+        }
+    }
+
+    private GameObject? FindAttackPrefab(string name)
+    {
+        if (scopeId == 0) return null;
+        if (attackPrefabs == null)
+        {
+            var paths = encounters.AttackEmitterPaths(scopeId);
+            if (paths.Count == 0) return null;
+            var emitters = new List<GameObject>(paths.Count);
+            foreach (var path in paths)
+            {
+                var emitter = CombatSceneObjects.Find(path);
+                if (emitter == null) return null;
+                emitters.Add(emitter.gameObject);
+            }
+            attackPrefabs = IndexAttackPrefabs(emitters);
+        }
+        return attackPrefabs.GetValueOrDefault(name);
+    }
+
+    private static Dictionary<string, GameObject?> IndexAttackPrefabs(IEnumerable<GameObject> emitters)
+    {
+        const int MaxPrefabs = 64;
+        var index = new Dictionary<string, GameObject?>(StringComparer.Ordinal);
+        var parents = new Dictionary<GameObject, HashSet<GameObject>>();
+        var pending = new Queue<GameObject>();
+        var combat = new HashSet<GameObject>();
+        var attacks = new Queue<GameObject>();
+        foreach (var emitter in emitters)
+        foreach (var prefab in SpawnPrefabs(emitter.GetComponents<PlayMakerFSM>()))
+        {
+            if (!parents.TryAdd(prefab, new HashSet<GameObject>())) continue;
+            if (parents.Count > MaxPrefabs) return index;
+            pending.Enqueue(prefab);
+        }
+        while (pending.TryDequeue(out var prefab))
+        {
+            if (prefab.GetComponent<HealthManager>() != null || prefab.GetComponentInChildren<DamageHero>(true) != null)
+            {
+                combat.Add(prefab);
+                attacks.Enqueue(prefab);
+            }
+            foreach (var child in SpawnPrefabs(prefab.GetComponentsInChildren<PlayMakerFSM>(true)))
+            {
+                if (!parents.TryGetValue(child, out var sources))
+                {
+                    if (parents.Count >= MaxPrefabs) return index;
+                    parents.Add(child, sources = new HashSet<GameObject>());
+                    pending.Enqueue(child);
+                }
+                sources.Add(prefab);
+            }
+        }
+        // A non-damaging prefab can be a warning or an intermediate spawner.
+        // Follow the authored spawn edges backwards from damaging objects.
+        while (attacks.TryDequeue(out var attack))
+            foreach (var source in parents[attack])
+                if (combat.Add(source)) attacks.Enqueue(source);
+        foreach (var prefab in parents.Keys)
+            if (!index.TryAdd(prefab.name, combat.Contains(prefab) ? prefab : null)) index[prefab.name] = null;
+        return index;
     }
 
     private void Pose(Actor actor, CombatPacket packet, bool immediate = false, JArray? parsedPresentation = null)
@@ -2239,7 +2317,13 @@ internal sealed class WorldCombat
         return actor is not { Frozen: true } || (dispatchRuntime ?? runtime).applying && !actor.Spawned;
     }
     private static void EndDispatch((Actor? Owner, bool Source, WorldCombat? Runtime) __state) => (dispatchOwner, dispatchCombatSource, dispatchRuntime) = __state;
-    private static void AfterSpawn(GameObject __result) => ObserveSpawn(__result);
+    private static void AfterSpawn(GameObject __0, GameObject __result)
+    {
+        if (__result == null) return;
+        if (dispatchOwner is { Frozen: false } actor &&
+            BossCueSync.TryPublishStunEffect(actor.Object, __0, __result)) return;
+        ObserveSpawn(__result);
+    }
 
     internal static void ObserveAudio(AudioSource source, AudioClip? clip, float volume, bool loop)
     {
@@ -2345,9 +2429,10 @@ internal sealed class WorldCombat
         if (!dispatchCombatSource) return;
         string prefab = PrefabName(__result.name);
         var binding = runtime.FindProjectileBinding(prefab);
-        bool nativeProjectile = binding?.NativeCollision is { } collision && binding.Scope == runtime.scopeId &&
+        bool nativeProjectile = binding is { NativeCollision: { } collision } && binding.Scope == runtime.scopeId &&
             __result.GetComponent(collision) != null;
-        if (!nativeProjectile && __result.GetComponent<HealthManager>() == null && __result.GetComponentInChildren<DamageHero>(true) == null)
+        if (!nativeProjectile && __result.GetComponent<HealthManager>() == null && __result.GetComponentInChildren<DamageHero>(true) == null &&
+            runtime.FindAttackPrefab(prefab) == null)
         {
             if (dispatchOwner != null) WorldAuxRuntime.ObserveVisual(__result, dispatchOwner.Object, runtime);
             return;
@@ -2445,7 +2530,7 @@ internal sealed class WorldCombat
         scanRoots?.Dispose(); scanRoots = null;
         scannedHealth.Clear(); rootHealth.Clear(); scannedScenes.Clear(); scanCursor = 0;
         actors.Clear(); objects.Clear(); sampling.Clear(); ClearWork(); referenceLifetimes.Clear(); attacks.Clear();
-        replicaPrefabs.Clear(); replicaPrefabIndexBuilt = false; nextReplicaPrefabs = 0;
+        replicaPrefabs.Clear(); attackPrefabs = null; replicaPrefabIndexBuilt = false; nextReplicaPrefabs = 0;
         projectileReplicas.Clear();
         if (replicaStaging != null) UnityEngine.Object.Destroy(replicaStaging);
         replicaStaging = null;

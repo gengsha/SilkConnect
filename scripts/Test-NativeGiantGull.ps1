@@ -87,7 +87,6 @@ try {
     foreach ($side in 0, 1) {
         $run = $roomCase.Runs[$side].Data
         Write-Host "$($profiles[$side]) game=$($run.gameVersion) steam=$($run.steamBuild) plugin=$($run.pluginSha256) harness=$($run.testHarnessSha256)"
-        if ($run.gameVersion -cne '1.1.33339' -or [string]$run.steamBuild -cne '27278562') { throw 'DLC runtime identity mismatch.' }
     }
     # Both saves enter through the native submarine gate. Stage the host before bringing the guest in.
     foreach ($side in 0, 1) {

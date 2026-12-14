@@ -802,7 +802,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blueblood" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -846,6 +846,8 @@ internal sealed class DebugWarp
                 }
                 else if (target == "@combat-approach-blue-angel")
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBlueAngel(hero));
+                else if (target == "@combat-approach-blueblood" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBlueblood(hero));
                 else if (target == "@combat-approach-giant-gull" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachGiantGull(hero));
                 else if (target == "@combat-approach-armada" && silent)

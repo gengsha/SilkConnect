@@ -34,9 +34,9 @@ public sealed class RoomPlugin : BaseUnityPlugin
         Server?.TickLifecycle();
     }
 
-    internal const string SupportedGameVersion = "1.1.33339";
-    internal const string SupportedSteamBuild = "27278562";
-    private static readonly Guid SupportedGameAssemblyMvid = new("d09c5986-2b06-4ab7-ac78-73cb41c05fbd");
+    internal const string SupportedGameVersion = "1.1.33404";
+    internal const string SupportedSteamBuild = "27374781";
+    private static readonly Guid SupportedGameAssemblyMvid = new("0f04ab70-e438-45ea-a360-a5dc129ea0d7");
 
     internal static bool SupportedGameBuild => Application.version == SupportedGameVersion &&
         typeof(HealthManager).Module.ModuleVersionId == SupportedGameAssemblyMvid;

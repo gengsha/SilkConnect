@@ -162,7 +162,6 @@ try {
     for ($side = 0; $side -lt 2; $side++) {
         $run = $roomCase.Runs[$side].Data
         Write-Host "$($profiles[$side]) game=$($run.gameVersion) steam=$($run.steamBuild) plugin=$($run.pluginSha256) harness=$($run.testHarnessSha256)"
-        if ($run.gameVersion -cne '1.1.33339' -or [string]$run.steamBuild -cne '27278562') { throw 'DLC runtime identity mismatch.' }
         $staged = Invoke-Side $side 'legacy' @{ target = $previousScene; argument = 'left2'; slot = $side + 1 } 40
         Save-Side $side 'previous-room' $staged
         $route = Invoke-Side $side 'input.route' @{ scene = $previousScene; steps = @(

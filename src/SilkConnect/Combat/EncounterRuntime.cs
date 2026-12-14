@@ -157,7 +157,12 @@ internal sealed class EncounterRuntime
     {
         if (ById(id) is { } battle) return (battle.CurrentEpoch, battle.Attempt, battle.Phase, battle.HasEntered, battle.CanSimulate);
         for (int i = 0; i < bosses.Length; i++)
-            if (bosses[i].Id == id) { var native = bosses[i]; return (native.Epoch, native.Attempt, native.Phase, native.HasEntered, native.CanSimulate); }
+        {
+            var native = bosses[i];
+            if (native.Id != id) continue;
+            if (native.KeepsCompletedSceneLocal) return null;
+            return (native.Epoch, native.Attempt, native.Phase, native.HasEntered, native.CanSimulate);
+        }
         return null;
     }
     internal bool CompletesThroughActorDeath(ushort id, string path)
@@ -216,16 +221,27 @@ internal sealed class EncounterRuntime
         for (int i = 0; i < bosses.Length; i++) if (bosses[i].IsLocalNode(target)) return true;
         return false;
     }
-    internal IEnumerable<(ushort Id, GameObject Object)> SimulationRoots(IEnumerable<GameObject> roots)
+    internal IEnumerable<(ushort Id, GameObject Object, bool AdmissionDriver)> SimulationRoots(IEnumerable<GameObject> roots)
     {
         var available = roots.ToArray();
         var seen = new HashSet<int>();
-        foreach (var boss in bosses)
+        foreach (var boss in bosses.Where(boss => !boss.KeepsCompletedSceneLocal))
             foreach (var root in available.Where(root => root.scene.name == boss.Profile.SimulationScene))
             {
                 var target = TransformPath.Find(root.transform, boss.Profile.SimulationRoot);
-                if (target != null && seen.Add(target.GetInstanceID())) yield return (boss.Id, target.gameObject);
+                if (target != null && seen.Add(target.GetInstanceID())) yield return (boss.Id, target.gameObject, true);
+                foreach (var path in boss.Profile.AttackEmitterPaths)
+                {
+                    var emitter = TransformPath.Find(root.transform, path);
+                    if (emitter != null && seen.Add(emitter.GetInstanceID())) yield return (boss.Id, emitter.gameObject, false);
+                }
             }
+    }
+    internal IReadOnlyList<string> AttackEmitterPaths(ushort id)
+    {
+        foreach (var boss in bosses)
+            if (boss.Id == id && !boss.KeepsCompletedSceneLocal) return boss.Profile.AttackEmitterPaths;
+        return Array.Empty<string>();
     }
     internal Newtonsoft.Json.Linq.JArray BossInventory() => new(bosses.Select(boss => boss.Inventory()));
     internal bool BeforeHit(HealthManager health, HitInstance hit, out CombatPacket? request)

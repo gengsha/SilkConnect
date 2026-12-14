@@ -1,12 +1,12 @@
 {
   "product": "Hollow Knight Silksong",
-  "gameVersion": "1.1.33339",
-  "steamBuild": "27278562",
-  "gameAssemblyMvid": "d09c5986-2b06-4ab7-ac78-73cb41c05fbd",
+  "gameVersion": "1.1.33404",
+  "steamBuild": "27374781",
+  "gameAssemblyMvid": "0f04ab70-e438-45ea-a360-a5dc129ea0d7",
   "expectedHashes": {
-    "Hollow Knight Silksong_Data\\globalgamemanagers": "707923032D936A8A561D404E7A434709960C6D282ED3E02A74E81BC9B78B6266",
-    "Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll": "A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937",
-    "Hollow Knight Silksong_Data\\boot.config": "EA0932757D795E20DE5207813B7838BBC717588FE6357CCF92B71F05376F0BF4",
+    "Hollow Knight Silksong_Data\\globalgamemanagers": "4AD4263C4D6AABF33C1A00DD51894AF6B265108A94EB2F91E72B9A3DAB58D338",
+    "Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll": "FA5ED2CDBA017D457C745A4181EAF6573165EAF6A2B1D4BA2C80F6F9318A13D4",
+    "Hollow Knight Silksong_Data\\boot.config": "7B31F554436901504D2E6613E80BCAF7CC44312FF42BD71ABEF8D549FF923973",
     "UnityPlayer.dll": "8F2D601F8D3C7F4D29D80BA786C0BE873102BB7E6041EB03964A90B99724D90B"
   },
   "upstream": {

@@ -1,4 +1,4 @@
-# Derive the 1.1.33339 runtime DLL from the exact SSMP v0.3.1 upstream binary.
+# Derive the target game runtime DLL from the exact SSMP v0.3.1 upstream binary.
 # Upstream source: https://github.com/Extremelyd1/SSMP/tree/v0.3.1
 [CmdletBinding()]
 param(

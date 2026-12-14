@@ -1,10 +1,10 @@
 ﻿<#
 .SYNOPSIS
-    Packages a verified SilkConnect test/release ZIP archive with the one-click Windows installer
-    and bundled BepInEx 5.4.22.0 from a passing comprehensive test report.
+    Packages SilkConnect with the one-click Windows installer and bundled BepInEx 5.4.22.0.
 .DESCRIPTION
     Enforces strict candidate binding:
-    - Requires a passing Test-Comprehensive.ps1 report.json (status == "passed", failed == 0).
+    - By default requires a passing Test-Comprehensive.ps1 report.json (status == "passed", failed == 0).
+    - The test channel also accepts -BuildOnly and records that the comprehensive suite was not run.
     - Verifies Release SilkConnect.dll SHA-256 matches report.candidate.pluginSha256 exactly.
     - Verifies SSMP 0.3.1 runtime files and BepInEx 5.4.22.0 x64 archive against scripts/game-target.json.
     - Builds Release SilkConnect.Installer (net472 WinExe: 一键安装.exe + SilkConnectInstaller.exe alias).
@@ -14,11 +14,14 @@
 .EXAMPLE
     pwsh -NoProfile -File scripts/Package-Release.ps1 -Version 0.1.0 -Channel test -ComprehensiveReport artifacts/comprehensive/run-.../report.json -Overwrite
 #>
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Verified')]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.1.0',
     [ValidateSet('test', 'rc', 'release')][string]$Channel = 'test',
-    [Parameter(Mandatory)][ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$ComprehensiveReport,
+    [Parameter(Mandatory, ParameterSetName = 'Verified')]
+    [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$ComprehensiveReport,
+    [Parameter(Mandatory, ParameterSetName = 'BuildOnly')][switch]$BuildOnly,
+    [string]$GamePath = $env:SILKSONG_PATH,
     [ValidatePattern('^[a-z0-9]+(?:-[a-z0-9]+)*$')][string]$PackageSuffix,
     [switch]$Overwrite
 )
@@ -28,30 +31,50 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 . (Join-Path $PSScriptRoot 'ComprehensiveHelpers.ps1')
 
 $repo = Get-RepoRoot
-$reportPath = (Resolve-Path -LiteralPath $ComprehensiveReport).Path
-$reportHash = (Get-FileHash -LiteralPath $reportPath -Algorithm SHA256).Hash
-$report = Get-Content -LiteralPath $reportPath -Raw -Encoding UTF8 | ConvertFrom-Json
-
-if ($report.status -cne 'passed' -or [int]$report.totals.failed -ne 0 -or [int]$report.totals.passed -lt 1) {
-    throw "Refusing to package: comprehensive report '$reportPath' is not passed (status=$($report.status), passed=$($report.totals.passed), failed=$($report.totals.failed))."
-}
-if (!$report.candidate -or !$report.candidate.pluginSha256) {
-    throw "Refusing to package: comprehensive report '$reportPath' has no bound candidate.pluginSha256."
-}
-
-$pluginDll = Join-Path $repo 'src\SilkConnect\bin\Release\netstandard2.1\SilkConnect.dll'
-if (!(Test-Path -LiteralPath $pluginDll -PathType Leaf)) {
-    throw "Missing Release plugin binary: $pluginDll"
-}
-$actualPluginHash = (Get-FileHash -LiteralPath $pluginDll -Algorithm SHA256).Hash
-if ($actualPluginHash -cne $report.candidate.pluginSha256) {
-    throw "Refusing to package: SilkConnect.dll SHA-256 ($actualPluginHash) differs from verified report candidate ($($report.candidate.pluginSha256)). Rebuild and re-run verification."
-}
+if ($BuildOnly -and $Channel -cne 'test') { throw '-BuildOnly is only supported for the test channel.' }
 
 # Verify declared project version matches requested Version
 $csprojText = Get-Content -LiteralPath (Join-Path $repo 'src\SilkConnect\SilkConnect.csproj') -Raw -Encoding UTF8
 if ($csprojText -notmatch "<Version>$([regex]::Escape($Version))</Version>") {
     throw "SilkConnect.csproj <Version> does not match requested version '$Version'."
+}
+
+if ($BuildOnly) {
+    if ($env:SILKCONNECT_SKIP_BUILD -match '^(?i:true|1|yes)$') {
+        throw 'Disable SILKCONNECT_SKIP_BUILD before packaging with -BuildOnly.'
+    }
+    & (Join-Path $PSScriptRoot 'Build.ps1') -GamePath $GamePath -Configuration Release -WithSSMP -NoHarness | Out-Host
+    $candidate = Get-CandidateIdentity $repo $GamePath
+    $verification = [ordered]@{
+        status = 'not-run'
+        scope  = 'Release build, game target and archive integrity'
+    }
+} else {
+    $reportPath = (Resolve-Path -LiteralPath $ComprehensiveReport).Path
+    $reportHash = (Get-FileHash -LiteralPath $reportPath -Algorithm SHA256).Hash
+    $report = Get-Content -LiteralPath $reportPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($report.status -cne 'passed' -or [int]$report.totals.failed -ne 0 -or [int]$report.totals.passed -lt 1) {
+        throw "Refusing to package: comprehensive report '$reportPath' is not passed (status=$($report.status), passed=$($report.totals.passed), failed=$($report.totals.failed))."
+    }
+    $candidate = $report.candidate
+    $verification = [ordered]@{
+        comprehensiveReportPath   = $reportPath
+        comprehensiveReportSha256 = $reportHash
+        tier                      = $report.tier
+        status                    = $report.status
+        passedSuites              = [int]$report.totals.passed
+        failedSuites              = [int]$report.totals.failed
+        suites                    = @($report.suites | ForEach-Object { [ordered]@{ name = $_.name; stage = $_.stage; status = $_.status; seconds = $_.seconds } })
+    }
+}
+
+$pluginDll = Join-Path $repo 'src\SilkConnect\bin\Release\netstandard2.1\SilkConnect.dll'
+if (!$candidate -or !$candidate.pluginSha256 -or !(Test-Path -LiteralPath $pluginDll -PathType Leaf)) {
+    throw "Missing Release plugin binary or candidate SHA-256 for '$pluginDll'."
+}
+$actualPluginHash = (Get-FileHash -LiteralPath $pluginDll -Algorithm SHA256).Hash
+if ($actualPluginHash -cne $candidate.pluginSha256) {
+    throw "Refusing to package: SilkConnect.dll SHA-256 ($actualPluginHash) differs from the candidate ($($candidate.pluginSha256))."
 }
 
 # Read RoomPlugin.Protocol from source
@@ -70,7 +93,7 @@ foreach ($f in @($installerExe, $installerCfg)) {
 }
 
 # Resolve & verify SSMP runtime dependencies + BepInEx 5.4.22.0 x64 archive via game-target.json
-$ssmpDir = (& (Join-Path $PSScriptRoot 'Get-SSMP.ps1')) | Select-Object -Last 1
+$ssmpDir = (& (Join-Path $PSScriptRoot 'Get-SSMP.ps1') -GamePath $GamePath) | Select-Object -Last 1
 $bepZipSrc = (& (Join-Path $PSScriptRoot 'Get-BepInEx.ps1')) | Select-Object -Last 1
 $target = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'game-target.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 
@@ -166,8 +189,8 @@ $installerManifest = [ordered]@{
     version            = $Version
     displayVersion     = $displayVersion
     protocol           = $protocol
-    gameVersion        = $report.candidate.gameVersion
-    steamBuild         = $report.candidate.steamBuild
+    gameVersion        = $candidate.gameVersion
+    steamBuild         = $candidate.steamBuild
     gameAssemblySha256 = $target.expectedHashes.'Hollow Knight Silksong_Data\Managed\Assembly-CSharp.dll'
     bepinexVersion     = $bepSpec.version
     bepinexArchive     = $bepSpec.archiveName
@@ -219,7 +242,12 @@ SilkConnect $Version ($Channel) - Third-Party Provenance & License Notices
 "@
 Set-Content -LiteralPath (Join-Path $licOutDir 'THIRD-PARTY-NOTICES.txt') -Value $thirdParty -Encoding UTF8
 
-$passedSuiteNames = ($report.suites | Where-Object status -eq 'passed' | ForEach-Object name) -join ', '
+$verificationSummary = if ($BuildOnly) {
+    '已完成 Release 构建、目标游戏文件、依赖及压缩包完整性校验。综合测试套件未运行。'
+} else {
+    $passedSuiteNames = ($report.suites | Where-Object status -eq 'passed' | ForEach-Object name) -join ', '
+    "当前插件版本已通过 $($report.totals.passed) 项测试套件（$passedSuiteNames）。"
+}
 $installGuide = @"
 SilkConnect $displayVersion 安装与测试说明
 ====================================================================
@@ -227,7 +255,7 @@ SilkConnect $displayVersion 安装与测试说明
 [版本信息]
 - 插件版本：$displayVersion
 - 房间协议：v$protocol（所有联机玩家必须安装相同版本）
-- 适配游戏：《Hollow Knight: Silksong》$($report.candidate.gameVersion)（Steam build $($report.candidate.steamBuild)）
+- 适配游戏：《Hollow Knight: Silksong》$($candidate.gameVersion)（Steam build $($candidate.steamBuild)）
 - 前置框架：BepInEx $($bepSpec.version)（Windows x64，本包已内置）
 - 本包已内置一键安装器、BepInEx $($bepSpec.version) 与 SSMP v0.3.1 联机依赖，不含测试探针或个人存档。
 
@@ -282,7 +310,7 @@ SilkConnect $displayVersion 安装与测试说明
     三选一 SilkShot 修复分支、五项章节/世界版本开关、Boss 首胜与主线转幕。
 
 [本包验证范围]
-- 当前插件版本已通过 $($report.totals.passed) 项测试套件（$passedSuiteNames）。
+- $verificationSummary
 - 详细列表与校验信息见 RELEASE-MANIFEST.json。
 - 测试反馈请附带 <游戏目录>\BepInEx\LogOutput.log（安装器问题请附带 %LOCALAPPDATA%\SilkConnect\Installer\ 日志）。
 "@
@@ -318,9 +346,9 @@ $releaseManifest = [ordered]@{
     builtUtc      = [DateTime]::UtcNow.ToString('o')
     game          = [ordered]@{
         product          = $target.product
-        gameVersion      = $report.candidate.gameVersion
-        steamBuild       = $report.candidate.steamBuild
-        gameAssemblyMvid = $report.candidate.gameAssemblyMvid
+        gameVersion      = $candidate.gameVersion
+        steamBuild       = $candidate.steamBuild
+        gameAssemblyMvid = $candidate.gameAssemblyMvid
         assemblySha256   = $target.expectedHashes.'Hollow Knight Silksong_Data\Managed\Assembly-CSharp.dll'
     }
     bepinex       = [ordered]@{
@@ -335,19 +363,11 @@ $releaseManifest = [ordered]@{
     }
     candidate     = [ordered]@{
         pluginSha256      = $actualPluginHash
-        pluginMvid        = $report.candidate.pluginMvid
-        sourceInputCount  = $report.candidate.sourceInputCount
-        sourceInputDigest = $report.candidate.sourceInputDigest
+        pluginMvid        = $candidate.pluginMvid
+        sourceInputCount  = $candidate.sourceInputCount
+        sourceInputDigest = $candidate.sourceInputDigest
     }
-    verification  = [ordered]@{
-        comprehensiveReportPath   = $reportPath
-        comprehensiveReportSha256 = $reportHash
-        tier                      = $report.tier
-        status                    = $report.status
-        passedSuites              = [int]$report.totals.passed
-        failedSuites              = [int]$report.totals.failed
-        suites                    = @($report.suites | ForEach-Object { [ordered]@{ name = $_.name; stage = $_.stage; status = $_.status; seconds = $_.seconds } })
-    }
+    verification  = $verification
     files         = @($manifestFiles)
 }
 $releaseManifestPath = Join-Path $stageDir 'RELEASE-MANIFEST.json'

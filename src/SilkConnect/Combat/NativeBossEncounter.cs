@@ -79,6 +79,7 @@ internal sealed class NativeBossEncounter
     internal bool KeepsJudgeIntroLocal => IsLastJudge && ProtectingSharedIntro;
     private bool Terminal => state?.Phase >= EncounterPhase.Settling;
     internal bool AlreadyCompletedAftermath => ownedOnArrival && !nativeAftermathEntered;
+    internal bool KeepsCompletedSceneLocal { get; }
     internal static JArray ProbeInventory() => TestRuntime.IsRoomTest && runtime != null ? runtime.BossInventory() : new JArray();
     // Unity destroyed components are not CLR null; probes may run during unload.
     private static string? StateName(PlayMakerFSM? machine) => machine == null ? null : machine.Fsm?.ActiveState?.Name;
@@ -96,7 +97,14 @@ internal sealed class NativeBossEncounter
         ["judgeDialogueLinesSkipped"] = judgeDialogueLinesSkipped, ["judgeDeathBlows"] = judgeDeathBlows
     };
     internal NativeBossEncounter(NativeBossDefinition profile, RoomClient room, Action<string> log)
-    { Profile = profile; this.room = room; this.log = log; }
+    {
+        Profile = profile;
+        this.room = room;
+        this.log = log;
+        // Capture this on arrival so earning the reward does not interrupt the current ending.
+        KeepsCompletedSceneLocal = profile.CompletedSceneRoot.Length != 0 && profile.Encounter.CompletionFlag.Length != 0 &&
+            PlayerData.instance != null && PlayerData.instance.GetBool(profile.Encounter.CompletionFlag);
+    }
     internal static void Install(Harmony harmony, EncounterRuntime owner)
     {
         runtime = owner;
@@ -184,6 +192,11 @@ internal sealed class NativeBossEncounter
     }
     internal bool IsLocalNode(Transform target)
     {
+        if (KeepsCompletedSceneLocal && target.gameObject.scene.name == Profile.Encounter.SimulationScene)
+        {
+            string path = TransformPath.PathOf(target);
+            return path == Profile.CompletedSceneRoot || path.StartsWith(Profile.CompletedSceneRoot + "/", StringComparison.Ordinal);
+        }
         if (Id == 500 && target.gameObject.scene.name == "Cog_Dancers_boss" && CogDancerStage.IsDeathDebris(target)) return true;
         if (control == null) return false;
         if (!KeepsControllerInCheckpoint && target == control.transform) return true;
@@ -194,6 +207,7 @@ internal sealed class NativeBossEncounter
     }
     internal bool OwnsGate(Fsm machine)
     {
+        if (KeepsCompletedSceneLocal) return false;
         if (gates.ContainsKey(machine)) return true;
         // Gate Init can precede the controller's first Sample. Match only the
         // registered subtree, and only receivers of native combat gate signals.
@@ -225,12 +239,13 @@ internal sealed class NativeBossEncounter
         return false;
     }
     internal bool KeepsControllerInCheckpoint => Profile.CompletesThroughActorDeath || Profile.TerminalObservedState.Length != 0;
-    internal bool NeedsController => control == null;
+    internal bool NeedsController => !KeepsCompletedSceneLocal && control == null;
     internal bool Owns(Fsm machine) => control != null && ReferenceEquals(control.Fsm, machine) ||
         sharedIntroDialogue != null && ReferenceEquals(sharedIntroDialogue.Fsm, machine) ||
         judgeActor != null && ReferenceEquals(judgeActor.Fsm, machine);
     internal void Sample(int currentVisit, IEnumerable<PlayMakerFSM> machines)
     {
+        if (KeepsCompletedSceneLocal) return;
         visit = currentVisit;
         if (control == null)
         {
@@ -255,7 +270,7 @@ internal sealed class NativeBossEncounter
             if (Profile.EntryRightGate.Length != 0) entryRightGate = TransformPath.Find(root, Profile.EntryRightGate);
             if (Profile.SharedIntroDialoguePath.Length != 0)
                 sharedIntroDialogue = TransformPath.Find(root, Profile.Encounter.ControllerPath + "/" + Profile.SharedIntroDialoguePath)?
-                    .GetComponents<PlayMakerFSM>().SingleOrDefault(machine => machine.FsmName == "Dialogue");
+                    .GetComponents<PlayMakerFSM>().SingleOrDefault(machine => machine.FsmName == Profile.SharedIntroDialogueFsm);
             if (IsLastJudge)
             {
                 judgeNeedolinScene = control.GetComponents<PlayMakerFSM>().SingleOrDefault(machine => machine.FsmName == "Needolin Scene");
@@ -539,7 +554,7 @@ internal sealed class NativeBossEncounter
     }
     internal void Receive(CombatPacket packet)
     {
-        if (packet.Visit != visit || packet.EncounterId != Id || packet.Epoch < epoch || packet.InvalidEncounter ||
+        if (KeepsCompletedSceneLocal || packet.Visit != visit || packet.EncounterId != Id || packet.Epoch < epoch || packet.InvalidEncounter ||
             packet.Encounter is { } invalid && !invalid.IsValid(Profile.Encounter)) return;
         if (packet.Kind == CombatKind.EncounterBaseline)
         {

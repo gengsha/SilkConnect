@@ -31,7 +31,6 @@ try {
     foreach ($side in 0, 1) {
         $run = $roomCase.Runs[$side].Data
         Write-Host "$($profiles[$side]) game=$($run.gameVersion) steam=$($run.steamBuild) plugin=$($run.pluginSha256) harness=$($run.testHarnessSha256)"
-        if ($run.gameVersion -cne '1.1.33339' -or [string]$run.steamBuild -cne '27278562') { throw 'Unexpected DLC build.' }
     }
     foreach ($side in 0, 1) {
         $arrival = Invoke-Side $side 'legacy' @{ target = 'Bay_Shop'; argument = 'left1'; slot = $side + 1 } 35

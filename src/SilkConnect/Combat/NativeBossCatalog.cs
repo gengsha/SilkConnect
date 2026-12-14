@@ -9,10 +9,12 @@ internal sealed class NativeBossDefinition
 {
     internal readonly EncounterDefinition Encounter;
     internal readonly string FsmName, EntryState, TerminalState, TerminalObservedState;
-    internal readonly string SimulationScene, SimulationRoot, DeathActorPath, SharedIntroDialoguePath;
+    internal readonly string SimulationScene, SimulationRoot, DeathActorPath, SharedIntroDialoguePath, SharedIntroDialogueFsm;
     internal readonly string BarrierRoot, BarrierReleaseState, BarrierSignal;
     internal readonly string AftermathPath, AftermathFsm, AftermathState;
     internal readonly string AftermathOwnedFlag, AftermathGrantState, AftermathCounter;
+    internal readonly string CompletedSceneRoot;
+    internal readonly string[] AttackEmitterPaths;
     internal readonly int AftermathCounterInitial;
     internal readonly string EntryPositionState, EntryLeftGate, EntryRightGate;
     internal readonly string[] CompletedEntryStates, LocalSubtrees, IntroSubtrees, SharedIntroControlStates, SharedIntroDialogueStates;
@@ -31,8 +33,11 @@ internal sealed class NativeBossDefinition
         bool completesThroughActorDeath = false, bool playsLocalTerminalSequence = false,
         string? controllerScene = null, string terminalObservedState = "", float lateEntryRadius = 0,
         string[]? sharedIntroControlStates = null, string deathActorPath = "",
-        string sharedIntroDialoguePath = "", string[]? sharedIntroDialogueStates = null)
+        string sharedIntroDialoguePath = "", string[]? sharedIntroDialogueStates = null, string sharedIntroDialogueFsm = "Dialogue",
+        string completedSceneRoot = "", string[]? attackEmitterPaths = null)
     {
+        CompletedSceneRoot = completedSceneRoot;
+        AttackEmitterPaths = attackEmitterPaths ?? Array.Empty<string>();
         SimulationScene = simulationScene; SimulationRoot = simulationRoot;
         BarrierRoot = barrierRoot; BarrierReleaseState = barrierReleaseState; BarrierSignal = barrierSignal;
         AftermathPath = aftermathPath; AftermathFsm = aftermathFsm; AftermathState = aftermathState;
@@ -43,6 +48,7 @@ internal sealed class NativeBossDefinition
         IntroSubtrees = introSubtrees ?? Array.Empty<string>();
         SharedIntroControlStates = sharedIntroControlStates ?? Array.Empty<string>();
         SharedIntroDialoguePath = sharedIntroDialoguePath;
+        SharedIntroDialogueFsm = sharedIntroDialogueFsm;
         SharedIntroDialogueStates = sharedIntroDialogueStates ?? Array.Empty<string>();
         DeathActorPath = deathActorPath.Length == 0 ? path : deathActorPath;
         CompletesThroughActorDeath = completesThroughActorDeath;
@@ -58,7 +64,9 @@ internal sealed class NativeBossDefinition
 internal static class NativeBossCatalog
 {
     internal const string TreasureScene = "Bay_Treasure_Island";
+    internal const ushort BluebloodId = 503;
     internal const string TreasureBossPath = "Boss Scene Control[0]/Boss Scene[0]/Bay Pirate Boss[0]";
+    internal const string TreasureFlareDropper = "Boss Scene Control[0]/Boss Scene[0]/Flare Dropper[0]";
     internal const string WhaleScene = "Bay_Island_Basement", WhaleSimulation = "Bay_Island_Basement_boss";
     internal const string WhaleRoot = "Boss Scene[0]/Blue Whale Boss[0]";
     internal const string WhaleHead = WhaleRoot + "/Sorting Group[0]/Head[0]";
@@ -120,10 +128,14 @@ internal static class NativeBossCatalog
                 "Grotto Remeet 1", "Grotto Remeet 2", "Grotto Remeet 3" }),
         // The treasure captain's final HP is loaded by Final Idle. His NPC and
         // the crest shrine run locally after the authored final defeat sequence.
-        new(503, TreasureScene, TreasureBossPath, "Control", "Final Roar", "Death Type", "",
+        new(BluebloodId, TreasureScene, TreasureBossPath, "Control", "Final Roar", "Death Type", "upgradedSeafarerCrest",
             simulationScene: TreasureScene, simulationRoot: TreasureBossPath,
+            completedSceneRoot: "Boss Scene Control[0]/Boss Scene[0]", attackEmitterPaths: new[] { TreasureFlareDropper },
             introSubtrees: new[] { "Final Intro NPC[0]" }, localSubtrees: new[] { "Final Intro NPC[0]" },
-            terminalObservedState: "Final Death Stagger", lateEntryRadius: 18f),
+            terminalObservedState: "Final Death Stagger", lateEntryRadius: 18f,
+            sharedIntroDialoguePath: "Final Intro NPC[0]", sharedIntroDialogueFsm: "Control",
+            sharedIntroDialogueStates: new[] { "Catch Hero", "Convo", "Hornet Replies", "Pirate Looks Back",
+                "Boss Turn", "Encountered", "Encountered 2" }),
         // The first voyage loading condition belongs to the parent scene. On
         // death the Head runs the journal/escape sequence on each visitor.
         new(504, WhaleScene, WhaleHead, "Control", "Roar", "Death Hit", "",
