@@ -59,6 +59,8 @@ internal sealed class DebugInputRoute : IDisposable
     private readonly StepSpec[] steps;
     private readonly Action<OneAxisInputControl, float, ulong> setValue;
     private readonly JArray trace = new();
+    private readonly JArray sprintTrace = new();
+    private string? lastSprint, lastSprintClip;
     private readonly int sourceHandle = SceneManager.GetActiveScene().handle;
     internal readonly string RequestId;
     internal readonly string SourceScene;
@@ -214,6 +216,24 @@ internal sealed class DebugInputRoute : IDisposable
 
     internal string? Observe(HeroController? currentHero, string scene, int visit, bool ready)
     {
+        if (SourceScene == "Chapel_Wanderer" && scene == SourceScene && currentHero == hero && hero != null && sprintTrace.Count < 128)
+        {
+            string? sprint = hero.sprintFSM?.ActiveStateName;
+            string? clip = hero.GetComponent<tk2dSpriteAnimator>()?.CurrentClip?.name;
+            if (sprintTrace.Count == 0 || sprint != lastSprint || clip != lastSprintClip)
+            {
+                lastSprint = sprint;
+                lastSprintClip = clip;
+                var sample = Sample(hero, "sprint");
+                sample["ms"] = Mathf.RoundToInt((Time.realtimeSinceStartup - startReal) * 1000);
+                sample["state"] = sprint;
+                sample["clip"] = clip;
+                sample["vx"] = hero.GetComponent<Rigidbody2D>().linearVelocity.x;
+                sample["facingRight"] = hero.cState.facingRight;
+                sample["canInput"] = hero.CanInput();
+                sprintTrace.Add(sample);
+            }
+        }
         bool leftSource = scene != SourceScene || visit != SourceVisit || SceneManager.GetActiveScene().handle != sourceHandle;
         transition |= leftSource || manager.IsInSceneTransition;
         if (transition && leftSource && ready) return "entered";
@@ -260,6 +280,11 @@ internal sealed class DebugInputRoute : IDisposable
         report["actionsEnabled"] = actions.Enabled;
         report["transition"] = transition;
         report["trace"] = trace;
+        if (sprintTrace.Count != 0)
+        {
+            report["sprintTrace"] = sprintTrace;
+            if (currentHero != null) report["sprintFinalVx"] = currentHero.GetComponent<Rigidbody2D>().linearVelocity.x;
+        }
         var gate = currentHero != null ? currentHero.sceneEntryGate : null;
         if (gate != null && gate.gameObject.scene.handle == SceneManager.GetActiveScene().handle) report["gate"] = gate.name;
         return report;

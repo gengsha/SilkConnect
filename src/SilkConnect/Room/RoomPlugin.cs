@@ -98,6 +98,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
         SsmpPingDisplay.Install(ssmp, message => Logger.LogWarning(message));
         SsmpLocalNameplate.Install(ssmp, message => Logger.LogWarning(message));
         SsmpCrestCompatibility.Install(ssmp, message => Logger.LogWarning(message));
+        SsmpSlashCompatibility.Install(ssmp, message => Logger.LogWarning(message));
         Client = new RoomClient(LogRoom);
         var status = Config.Bind("Interface", "TeammateStatus", false, "Show read-only health and connection state for teammates.");
         bool statusProbe = TestRuntime.IsRoomTest && TestRuntime.HasArgument("--silkconnect-teammate-status");
