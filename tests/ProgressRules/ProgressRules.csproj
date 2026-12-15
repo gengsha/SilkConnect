@@ -10,6 +10,7 @@
     <Compile Include="../../src/SilkConnect/Progress/ProgressLedger.cs" Link="ProgressLedger.cs" />
     <Compile Include="../../src/SilkConnect/Progress/FragmentRules.cs" Link="FragmentRules.cs" />
     <Compile Include="../../src/SilkConnect/Progress/QuestCatalog.cs" Link="QuestCatalog.cs" />
+    <Compile Include="../../src/SilkConnect/Progress/EncounterDefeatCatalog.cs" Link="EncounterDefeatCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Progress/QuestSyncRules.cs" Link="QuestSyncRules.cs" />
     <Compile Include="../../src/SilkConnect/Progress/StoryGateRules.cs" Link="StoryGateRules.cs" />
   </ItemGroup>

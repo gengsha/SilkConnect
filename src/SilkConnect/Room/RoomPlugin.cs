@@ -106,7 +106,12 @@ public sealed class RoomPlugin : BaseUnityPlugin
         var ranking = Config.Bind("Cooperation", "BossDamageRanking", false, "Show the room's Boss and encounter damage ranking.");
         Func<bool> readRankBoss = () => TestRuntime.IsRoomTest
             ? (TestRuntime.HasArgument("--silkconnect-boss-ranking") || ranking.Value) : ranking.Value;
-        Server = new RoomServer(LogRoom, readRankBoss);
+        var syncEncounterDefeats = Config.Bind("Cooperation", "SyncEncounterDefeats", true,
+            "Sync defeated Boss and multi-wave arena states to teammates who have not cleared them.");
+        Func<bool> readSyncEncounterDefeats = () => TestRuntime.IsRoomTest
+            ? (!TestRuntime.HasArgument("--silkconnect-no-encounter-defeat-sync") && syncEncounterDefeats.Value)
+            : syncEncounterDefeats.Value;
+        Server = new RoomServer(LogRoom, readRankBoss, readSyncEncounterDefeats);
         ClientAddon.RegisterAddon(Client);
         ServerAddon.RegisterAddon(Server);
     }
@@ -115,7 +120,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "69";
+    internal const string Protocol = "70";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -126,6 +131,7 @@ internal sealed class RoomPacket : IPacketData
     internal bool Connected;
     internal bool IsSelf;
     internal bool CombatCapable;
+    internal bool SyncEncounterDefeats;
     internal string Name = "";
 
     public bool IsReliable => true;
@@ -143,6 +149,7 @@ internal sealed class RoomPacket : IPacketData
         packet.Write(Connected);
         packet.Write(IsSelf);
         packet.Write(CombatCapable);
+        packet.Write(SyncEncounterDefeats);
         packet.Write(Name);
     }
 
@@ -158,6 +165,7 @@ internal sealed class RoomPacket : IPacketData
         Connected = packet.ReadBool();
         IsSelf = packet.ReadBool();
         CombatCapable = packet.ReadBool();
+        SyncEncounterDefeats = packet.ReadBool();
         Name = packet.ReadString();
     }
 }
@@ -206,6 +214,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     private uint presenceSequence;
     internal bool HasLocalGameplay => published is { Scene.Length: > 0 };
     internal RankingPacket? CurrentRanking { get; private set; }
+    internal bool? RoomSyncEncounterDefeats { get; private set; }
     private readonly RankingOrder rankingOrder = new();
     internal int? LocalRttMs => localRttMs;
     internal bool TryGetLocalParticipant(out ushort player, out ulong connection)
@@ -323,6 +332,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         HasSceneAudience = false;
         SsmpPingDisplay.Reset();
         CurrentRanking = null; rankingOrder.Clear();
+        RoomSyncEncounterDefeats = null;
         MapService?.Clear();
         Teleport?.Reset();
         if (compatibilityNotice != null) Api?.UiManager.ChatBox?.AddMessage(compatibilityNotice);
@@ -347,6 +357,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         HasSceneAudience = false;
         SsmpPingDisplay.Reset();
         CurrentRanking = null; rankingOrder.Clear();
+        RoomSyncEncounterDefeats = null;
         session = "";
         localScene = "";
         published = null;
@@ -750,6 +761,12 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         {
             localParticipant = (packet.Player, packet.Connection);
             localName = packet.Name;
+            if (RoomSyncEncounterDefeats != packet.SyncEncounterDefeats)
+            {
+                RoomSyncEncounterDefeats = packet.SyncEncounterDefeats;
+                progress?.OnRoomRulesUpdated();
+                log($"[room] rules localConnection={localConnection} syncEncounterDefeats={packet.SyncEncounterDefeats}");
+            }
         }
         else if (!packet.IsSelf)
         {
@@ -791,9 +808,12 @@ internal sealed partial class RoomServer : ServerAddon
     private readonly HitReceiptWindow<CombatPacket> hitReceipts = new();
     private readonly ProgressLedger progress = new();
     private readonly Func<bool> readRankBoss;
+    private readonly Func<bool> readSyncEncounterDefeats;
     private bool rankBoss;
+    private bool syncEncounterDefeats;
     private bool sessionActive;
     private bool? testRankingOverride;
+    private bool? testSyncEncounterDefeatsOverride;
     private readonly SortedDictionary<uint, CombatPacket> pendingMotherUpdates = new();
     private ulong generation;
     private long nextCombatDeadlineCheck;
@@ -801,6 +821,10 @@ internal sealed partial class RoomServer : ServerAddon
     internal bool RankingEnabled
     {
         get { lock (gate) return rankBoss; }
+    }
+    internal bool SyncEncounterDefeatsEnabled
+    {
+        get { lock (gate) return syncEncounterDefeats; }
     }
 
     internal void SetTestRankingOverride(bool enabled)
@@ -813,6 +837,16 @@ internal sealed partial class RoomServer : ServerAddon
         }
     }
 
+    internal void SetTestSyncEncounterDefeatsOverride(bool enabled)
+    {
+        if (!TestRuntime.IsRoomTest) return;
+        lock (gate)
+        {
+            testSyncEncounterDefeatsOverride = enabled;
+            syncEncounterDefeats = enabled;
+        }
+    }
+
     internal void TickLifecycle()
     {
         bool running = Api?.NetServer.IsStarted == true;
@@ -822,6 +856,7 @@ internal sealed partial class RoomServer : ServerAddon
             {
                 sessionActive = true;
                 rankBoss = testRankingOverride ?? readRankBoss();
+                syncEncounterDefeats = testSyncEncounterDefeatsOverride ?? readSyncEncounterDefeats();
             }
             else if (!running && sessionActive)
             {
@@ -838,11 +873,13 @@ internal sealed partial class RoomServer : ServerAddon
         }
     }
 
-    internal RoomServer(Action<string> log, Func<bool> readRankBoss)
+    internal RoomServer(Action<string> log, Func<bool> readRankBoss, Func<bool> readSyncEncounterDefeats)
     {
         this.log = log;
         this.readRankBoss = readRankBoss;
+        this.readSyncEncounterDefeats = readSyncEncounterDefeats;
         rankBoss = readRankBoss();
+        syncEncounterDefeats = readSyncEncounterDefeats();
     }
     protected override string Name => RoomPacket.AddonId;
     protected override string Version => RoomPacket.Protocol;
@@ -890,6 +927,7 @@ internal sealed partial class RoomServer : ServerAddon
                 {
                     sessionActive = true;
                     rankBoss = testRankingOverride ?? readRankBoss();
+                    syncEncounterDefeats = testSyncEncounterDefeatsOverride ?? readSyncEncounterDefeats();
                 }
                 entries[player.Id] = new Entry(++generation, player.Username);
             }
@@ -1159,7 +1197,8 @@ internal sealed partial class RoomServer : ServerAddon
     private void MergeProgress(ushort id, Entry entry, ProgressPacket packet)
     {
         if (entry.Session.Length == 0 || packet.Session != entry.Session || entry.ProgressSlot <= 0 ||
-            !IsSsmpScene(id, entry.Visit.Scene) || packet.RoomRevision != entry.Visit.Stamp.Revision || !progress.Merge(packet.Id)) return;
+            !IsSsmpScene(id, entry.Visit.Scene) || packet.RoomRevision != entry.Visit.Stamp.Revision ||
+            !progress.Merge(packet.Id, syncEncounterDefeats)) return;
         log($"[progress] ledger player={id} id={packet.Id}");
         foreach (var recipient in entries)
             if (recipient.Value.ProgressSlot > 0) SendProgress(recipient.Key, recipient.Value, packet.Id);
@@ -1678,7 +1717,8 @@ internal sealed partial class RoomServer : ServerAddon
         Api.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(RoomMessage.Member, new RoomPacket
         {
             Session = recipient.Session, Player = from, Connection = entry.Generation, Revision = visit.Stamp.Revision,
-            Visit = visit.Visit, Scene = visit.Scene, Slot = visit.Slot, Connected = visit.Connected, IsSelf = to == from, Name = entry.Name
+            Visit = visit.Visit, Scene = visit.Scene, Slot = visit.Slot, Connected = visit.Connected, IsSelf = to == from,
+            SyncEncounterDefeats = syncEncounterDefeats, Name = entry.Name
         }, to);
     }
 }

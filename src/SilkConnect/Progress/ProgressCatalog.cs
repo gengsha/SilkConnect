@@ -482,7 +482,97 @@ internal enum ProgressId : ushort
     LastJudgeGate = 691,
     SilkHeartLevel1 = 692,
     SilkHeartLevel2 = 693,
-    SilkHeartLevel3 = 694
+    SilkHeartLevel3 = 694,
+
+    // Tier 1 direct safe Bosses (700..729)
+    BossMossMother = 700,
+    BossTwinMossMothers = 701,
+    BossLaceGrotto = 702,
+    BossSkullKing = 703,
+    BossMoorwing = 704,
+    BossSplinterQueen = 705,
+    BossSavageBeastfly = 706,
+    BossSavageBeastflyRematch = 707,
+    BossAntTrapper = 708,
+    BossDockForemen = 709,
+    BossPhantom = 710,
+    BossCoralDrillers = 711,
+    BossCoralDrillerSolo = 712,
+    BossVoltvyrm = 713,
+    BossGreyWarrior = 714,
+    BossLostGarmond = 715,
+    BossTrobbio = 716,
+    BossTormentedTrobbio = 717,
+    BossSwampShaman = 718,
+    BossRoachkeeperChef = 719,
+    BossBroodmother = 720,
+    BossCrawfather = 721,
+    BossSecondSentinel = 722,
+    BossWispPyreEffigy = 723,
+    BossSeth = 724,
+    BossRoofCrab = 725,
+    BossBlueAngel = 726,
+    BossKelpPirateCrew = 727,
+    BossBayFort08KelpPirate = 728,
+    BossBayGull = 729,
+
+    // Tier 2 guarded roadblock story / world-state Bosses (730..737)
+    BossCogworkDancers = 730,
+    BossWidow = 731,
+    BossBellBeast = 732,
+    BossSongGolem = 733,
+    BossWardConductor = 734,
+    BossLaceTower = 735,
+    BossBayTownAssault = 736,
+    BossBonetownSkullKing = 737,
+
+    // Standalone PlayerData-bool BattleScene arenas (740..754)
+    ArenaAnt04 = 740,
+    ArenaAnt21Init = 741,
+    ArenaBayFort04 = 742,
+    ArenaBayCrashedAirship = 743,
+    ArenaCog10Abyss = 744,
+    ArenaDust03 = 745,
+    ArenaDust11SilkFarm = 746,
+    ArenaDust11AbyssCores = 747,
+    ArenaGreymoor04 = 748,
+    ArenaHang04Forum = 749,
+    ArenaLibrary02Entry = 750,
+    ArenaLibrary02Acolyte = 751,
+    ArenaShellgravePlinney = 752,
+    ArenaSong04 = 753,
+    ArenaUnder07 = 754,
+
+    // Standalone PersistentBoolItem BattleScene arenas (760..785)
+    ArenaAnt02 = 760,
+    ArenaAnt04BlackThread = 761,
+    ArenaAnt05b = 762,
+    ArenaAnt21Extra = 763,
+    ArenaArborium07 = 764,
+    ArenaBayShip06 = 765,
+    ArenaBayShip08 = 766,
+    ArenaBone01 = 767,
+    ArenaBoneEast25 = 768,
+    ArenaChapelWanderer = 769,
+    ArenaCog05 = 770,
+    ArenaCog07 = 771,
+    ArenaDock03c = 772,
+    ArenaDock08 = 773,
+    ArenaGreymoor04BlackThread = 774,
+    ArenaGreymoor20c = 775,
+    ArenaHang04Act3 = 776,
+    ArenaRoomCrowCourt = 777,
+    ArenaRoomForge = 778,
+    ArenaShellwood01b = 779,
+    ArenaSlab23 = 780,
+    ArenaUnder07c = 781,
+    ArenaUnder10 = 782,
+    ArenaUnder18 = 783,
+    ArenaBayRaft = 784,
+    ArenaBone18 = 785,
+
+    // Standalone external-FSM-flag arena (790)
+    ArenaLavaChallenge = 790
 }
 
 internal readonly struct PickupSource
@@ -1271,6 +1361,7 @@ internal static class ProgressCatalog
         list.AddRange(Benches.Select(x => x.Id));
         list.AddRange(SlabKeys.Select(x => x.Id));
         list.AddRange(QuestCatalog.GenericQuests.Select(x => x.Id));
+        list.AddRange(EncounterDefeatCatalog.All.Select(x => x.Id));
         return list.ToArray();
     }
 

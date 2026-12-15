@@ -7,7 +7,9 @@ internal sealed class ProgressLedger
     private readonly HashSet<ProgressId> claims = new();
     internal IEnumerable<ProgressId> Claims => claims;
     internal bool Contains(ProgressId id) => claims.Contains(id);
-    internal bool Merge(ProgressId id) => ProgressCatalog.Contains(id) && claims.Add(id);
+    internal bool Merge(ProgressId id) => Merge(id, allowEncounterDefeats: true);
+    internal bool Merge(ProgressId id, bool allowEncounterDefeats) =>
+        ProgressCatalog.Contains(id) && (allowEncounterDefeats || !EncounterDefeatCatalog.IsEncounterDefeat(id)) && claims.Add(id);
     internal void Clear() => claims.Clear();
 }
 

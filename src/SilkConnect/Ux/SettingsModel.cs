@@ -150,6 +150,11 @@ public static class SettingsCatalog
             "Boss 伤害占比榜（房主）",
             "统计并显示 Boss 与多波遭遇战的队伍伤害占比（按 F1 本机显隐）。房主开房前设置，开房后本局即刻生效并锁定。"),
 
+        new("room.syncEncounterDefeats", RoomPluginGuid, "Cooperation", "SyncEncounterDefeats",
+            SettingCategory.HostRoomRule, SettingKind.Toggle,
+            "Boss 与连战击败进度同步（房主）",
+            "默认开启。同步队伍已击败的 Boss 与连战状态给未击败的队友（自动避开记忆之心、结局与高危剧情战），防止老玩家看不见 Boss 而新人被独自拉进战斗；房主开房前可关闭，开房后本局锁定。"),
+
         new("rescue.enabled", RescuePluginGuid, "Rescue", "Enabled",
             SettingCategory.HostRoomRule, SettingKind.Toggle,
             "丝茧救援（房主）",

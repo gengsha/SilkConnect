@@ -126,6 +126,14 @@ CheckEq(UxLocalization.Get("确认配置并进入游戏", "EN"), "Confirm & Ente
 var rankDesc = SettingsCatalog.All.Single(s => s.Id == "room.bossRanking");
 Check(!rankDesc.RequiresRestartToApply, "bossRanking no longer requires restart");
 
+// Boss & Arena Defeat Sync is a HostRoomRule toggle applied on host start
+var encounterSyncDesc = SettingsCatalog.All.Single(s => s.Id == "room.syncEncounterDefeats");
+CheckEq(encounterSyncDesc.Category, SettingCategory.HostRoomRule, "room.syncEncounterDefeats is HostRoomRule");
+CheckEq(encounterSyncDesc.Kind, SettingKind.Toggle, "room.syncEncounterDefeats is Toggle");
+Check(!encounterSyncDesc.RequiresRestartToApply, "room.syncEncounterDefeats applies on host start without restart");
+CheckEq(UxLocalization.Get(encounterSyncDesc.LabelKey, "EN"), "Boss & Arena Defeat Sync (Host)", "syncEncounterDefeats label EN");
+CheckEq(UxLocalization.Get(encounterSyncDesc.LabelKey, "JA"), "ボス・連戦撃破状態の同期（ホスト）", "syncEncounterDefeats label JA");
+
 // Experimental Steam/Lobby entry must sit at the very bottom of SettingsCatalog.All
 var lastSetting = SettingsCatalog.All[^1];
 CheckEq(lastSetting.Id, "ux.ssmpSteamEntry", "ux.ssmpSteamEntry is bottom-most setting");
