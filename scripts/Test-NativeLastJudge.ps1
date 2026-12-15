@@ -168,9 +168,7 @@ function Test-SharedGrandGate {
 
 try {
     $caseName = if ($SharedGateOnly) { 'shared-last-judge-gate' } else { 'native-last-judge' }
-    $trustArgs = @{}
-    if ($SharedGateOnly) { $trustArgs.HostTrustGuestProgress = $false }
-    $case = Initialize-RoomTestCase $profiles $fixtures $Port $caseName $fixture $false $started -SkipBuild $UsePrebuilt.IsPresent -SequentialJoin $true @trustArgs
+    $case = Initialize-RoomTestCase $profiles $fixtures $Port $caseName $fixture $false $started -SkipBuild $UsePrebuilt.IsPresent -SequentialJoin $true
     if ($SharedGateOnly) { Test-SharedGrandGate; return }
     foreach ($side in 0, 1) { Enter-From-Steps $side }
     foreach ($side in 0, 1) { Approach-GatePilgrim $side }

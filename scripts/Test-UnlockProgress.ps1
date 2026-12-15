@@ -156,10 +156,6 @@ try {
     $guestBefore | ConvertTo-Json -Depth 12 -Compress | Out-Host
     if (@($sources | Where-Object { $guestBefore.receipts -ccontains $_.id }).Count -ne 0) { throw 'Guest fixture already has test unlocks.' }
     if ($GuestClingGrip) {
-        $config = Join-Path $PSScriptRoot "../artifacts/profiles/$HostProfile/game/BepInEx/config/org.silkconnect.room.cfg"
-        if (!(Select-String -LiteralPath $config -Pattern '^\s*TrustGuestProgress\s*=\s*true\s*$')) {
-            throw 'The isolated host profile must start with TrustGuestProgress = true for -GuestClingGrip.'
-        }
         if ((Read-Unlocks $HostProfile $HostSlot).receipts -ccontains 'ClingGrip') { throw 'Host fixture already has Cling Grip.' }
     }
     & $debug -Profile $HostProfile -RoomAction Host -RoomArgument $Port | Out-Host

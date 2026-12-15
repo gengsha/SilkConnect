@@ -18,7 +18,6 @@ internal static class StoryGateGuard
     private const string SilkSoarReceipt = "Abyss/SilkSoarEligibility";
     private const string NeedolinReceipt = "Belltown_Shrine/NeedolinEligibility";
     private const string DockKeyReceipt = "Ballow/DivingBellKey";
-    private const string RemoteOnlyClawlineKey = "RemoteAbility/Clawline";
     private const string RemoteOnlyFaydownCloakKey = "RemoteAbility/FaydownCloak";
     private const string RemoteOnlyNeedleStrikeKey = "RemoteAbility/NeedleStrike";
     private const string RemoteOnlySilkSoarKey = "RemoteAbility/SilkSoar";
@@ -341,8 +340,6 @@ internal static class StoryGateGuard
 
         var markers = data.PersistentBools;
         var mask = StoryGateRules.ComputeTimePassesMask(
-            hasHarpoonDash: player.hasHarpoonDash,
-            remoteOnlyHarpoonDash: markers.GetValueOrDefault(ProgressCatalog.ReceiptScene, RemoteOnlyClawlineKey),
             hasDoubleJump: player.hasDoubleJump,
             remoteOnlyDoubleJump: markers.GetValueOrDefault(ProgressCatalog.ReceiptScene, RemoteOnlyFaydownCloakKey),
             hasChargeSlash: player.hasChargeSlash,
@@ -354,7 +351,6 @@ internal static class StoryGateGuard
         if (!mask.Any) return;
         __state = (player, mask);
 
-        if (mask.MaskHarpoonDash) player.hasHarpoonDash = false;
         if (mask.MaskDoubleJump) player.hasDoubleJump = false;
         if (mask.MaskChargeSlash) player.hasChargeSlash = false;
         if (mask.MaskSuperJump) player.hasSuperJump = false;
@@ -365,7 +361,6 @@ internal static class StoryGateGuard
     {
         var (player, mask) = __state;
         if (player == null || !mask.Any) return;
-        if (mask.MaskHarpoonDash) player.hasHarpoonDash = true;
         if (mask.MaskDoubleJump) player.hasDoubleJump = true;
         if (mask.MaskChargeSlash) player.hasChargeSlash = true;
         if (mask.MaskSuperJump) player.hasSuperJump = true;

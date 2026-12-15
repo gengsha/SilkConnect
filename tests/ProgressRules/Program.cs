@@ -107,7 +107,6 @@ Check("GatedAbilities native flags and receipts are unique",
     ProgressCatalog.GatedAbilities.Select(a => a.Receipt).Distinct(StringComparer.Ordinal).Count() == 3);
 var expectedImmediateRouteB = new (ProgressId Id, string Flag, string Receipt, bool GuardsTimePasses)[]
 {
-    (ProgressId.Clawline, "hasHarpoonDash", "Under_18/ClawlineEligibility", true),
     (ProgressId.FaydownCloak, "hasDoubleJump", "Peak_08b/FaydownCloakEligibility", true),
     (ProgressId.Needolin, "hasNeedolin", "Belltown_Shrine/NeedolinEligibility", false),
     (ProgressId.SilkSoar, "hasSuperJump", "Abyss/SilkSoarEligibility", true)
@@ -118,6 +117,19 @@ foreach (var (id, flag, receipt, guardsTimePasses) in expectedImmediateRouteB)
     Check($"Route B MovementAbility {id} maps to {flag} with receipt preserved",
         ability.Flag == flag && ability.RemoteReceipt == receipt && ability.GuardsTimePasses == guardsTimePasses);
 }
+var clawline = ProgressCatalog.MovementAbilities.Single(a => a.Id == ProgressId.Clawline);
+Check("Clawline shares the native flag in any safe scene without an eligibility receipt or TimePasses mask",
+    clawline.Flag == "hasHarpoonDash" && clawline.AllowNativeScene && !clawline.UsesWeaverAbilityShrine &&
+    clawline.RemoteReceipt == null && !clawline.GuardsTimePasses);
+var silkHeartLevels = new[] { ProgressId.SilkHeartLevel1, ProgressId.SilkHeartLevel2, ProgressId.SilkHeartLevel3 };
+var silkHeartLedger = new ProgressLedger();
+Check("Silk Heart levels can be offered by either client and duplicate facts are ignored",
+    silkHeartLevels.All(silkHeartLedger.Merge) &&
+    silkHeartLevels.Select(ProgressCatalog.GetSilkHeartLevel).SequenceEqual(new[] { 1, 2, 3 }) &&
+    silkHeartLevels.All(id => !silkHeartLedger.Merge(id)) && ProgressCatalog.GetSilkHeartLevel(ProgressId.Clawline) == 0);
+Check("Local Silk Heart gain respects the cap after a shared level",
+    ProgressCatalog.LimitSilkHeartGain(0, 1) == 1 && ProgressCatalog.LimitSilkHeartGain(2, 2) == 1 &&
+    ProgressCatalog.LimitSilkHeartGain(3, 1) == 0);
 var brollyAbility = ProgressCatalog.MovementAbilities.Single(a => a.Id == ProgressId.DriftersCloak);
 Check("Brolly is an immediate shared ability and may apply in its native scene",
     brollyAbility.Flag == "hasBrolly" && brollyAbility.AllowNativeScene &&
@@ -315,7 +327,6 @@ Check("Three Melodies directly share distinct native flags under the existing wi
         ((ProgressId)584, "HasMelodyConductor", "Hang_12/MelodyConductorEligibility"),
         ((ProgressId)585, "HasMelodyLibrarian", "Library_08/MelodyLibrarianEligibility")
     }) && ProgressCatalog.Melodies.All(melody => ProgressCatalog.Contains(melody.Id) &&
-        ProgressCatalog.AllowsUntrustedGuestProgress(melody.Id) &&
         !StoryGateRules.ForbiddenDirectRemoteFlags.Contains(melody.Flag) &&
         ProgressCatalog.GatedAbilities.All(gated => gated.Id != melody.Id)));
 Check("The two Melody lift flags remain local",
@@ -471,17 +482,14 @@ Check("Inconsistent Act 3 save (soulSnareReady without quest, blackThreadWorld w
 
 // 15. Route B TimePasses side-effect masking & native arrival reconciliation
 var maskAllRemote = StoryGateRules.ComputeTimePassesMask(
-    hasHarpoonDash: true, remoteOnlyHarpoonDash: true,
     hasDoubleJump: true, remoteOnlyDoubleJump: true,
     hasChargeSlash: true, remoteOnlyChargeSlash: true,
     hasSuperJump: true, remoteOnlySuperJump: true, completedSuperJumpSequence: false);
-Check("All four remote-only Route B abilities are masked during GameManager.TimePasses()",
-    maskAllRemote.Any && maskAllRemote.MaskHarpoonDash && maskAllRemote.MaskDoubleJump &&
-    maskAllRemote.MaskChargeSlash && maskAllRemote.MaskSuperJump &&
-    maskAllRemote.FormatFlags() == "hasHarpoonDash,hasDoubleJump,hasChargeSlash,hasSuperJump");
+Check("Only protected remote-only abilities are masked during GameManager.TimePasses()",
+    maskAllRemote.Any && maskAllRemote.MaskDoubleJump && maskAllRemote.MaskChargeSlash &&
+    maskAllRemote.MaskSuperJump && maskAllRemote.FormatFlags() == "hasDoubleJump,hasChargeSlash,hasSuperJump");
 
 var maskNativeOnly = StoryGateRules.ComputeTimePassesMask(
-    hasHarpoonDash: true, remoteOnlyHarpoonDash: false,
     hasDoubleJump: true, remoteOnlyDoubleJump: false,
     hasChargeSlash: true, remoteOnlyChargeSlash: false,
     hasSuperJump: true, remoteOnlySuperJump: false, completedSuperJumpSequence: true);
@@ -489,16 +497,14 @@ Check("Native-obtained abilities are never masked during GameManager.TimePasses(
     !maskNativeOnly.Any && maskNativeOnly.FormatFlags() == "");
 
 var maskSuperJumpUnescaped = StoryGateRules.ComputeTimePassesMask(
-    hasHarpoonDash: false, remoteOnlyHarpoonDash: true,
     hasDoubleJump: false, remoteOnlyDoubleJump: false,
     hasChargeSlash: false, remoteOnlyChargeSlash: false,
     hasSuperJump: true, remoteOnlySuperJump: false, completedSuperJumpSequence: false);
 Check("hasSuperJump before completedSuperJumpSequence is always masked in TimePasses; unowned remote flag is ignored",
-    maskSuperJumpUnescaped.Any && !maskSuperJumpUnescaped.MaskHarpoonDash && maskSuperJumpUnescaped.MaskSuperJump);
+    maskSuperJumpUnescaped.Any && maskSuperJumpUnescaped.MaskSuperJump && !maskSuperJumpUnescaped.MaskDoubleJump);
 
 Check("Remote-only markers clear only at their verified native milestones",
-    StoryGateRules.ShouldClearRemoteOnlyMarker(ProgressId.Clawline, "Under_18", false) &&
-    !StoryGateRules.ShouldClearRemoteOnlyMarker(ProgressId.Clawline, "Tut_02", false) &&
+    !StoryGateRules.ShouldClearRemoteOnlyMarker(ProgressId.Clawline, "Under_18", false) &&
     StoryGateRules.ShouldClearRemoteOnlyMarker(ProgressId.FaydownCloak, "Peak_08b", false) &&
     !StoryGateRules.ShouldClearRemoteOnlyMarker(ProgressId.FaydownCloak, "Peak_01", false) &&
     StoryGateRules.ShouldClearRemoteOnlyMarker(ProgressId.NeedleStrike, "Room_Pinstress", false) &&

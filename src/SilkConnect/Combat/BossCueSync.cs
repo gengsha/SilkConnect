@@ -1003,7 +1003,7 @@ internal static class BossCueSync
                             profile = UnityEngine.Object.Instantiate(profile);
                             remoteRumbles.Add(key, profile);
                         }
-                        camManager.DoShake(profile, GameManager.instance, packet.PersistentDrop, true, true);
+                        camManager.DoShake(profile, GameManager.instance, packet.PersistentDrop, sendWorldForce: true, vibrate: false);
                     }
                     break;
                 case CueScreenFlash:

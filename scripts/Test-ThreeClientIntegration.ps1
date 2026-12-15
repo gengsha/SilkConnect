@@ -40,8 +40,7 @@ $harnessHash = Get-RoomTestHarnessHash
 
 function Start-Isolated([string]$profile) {
     & $launch -Profile $profile -RoomTest -DebugMod -Configuration Release `
-        -PrebuiltPluginSha256 $pluginHash -PrebuiltHarnessSha256 $harnessHash `
-        -TrustGuestProgress:($profile -eq $HostProfile) | Out-Host
+        -PrebuiltPluginSha256 $pluginHash -PrebuiltHarnessSha256 $harnessHash | Out-Host
     $run = Get-RoomTestRun $profile $pluginHash $harnessHash
     $runs[$profile] = $run
     $logOffsets[$profile] = 0

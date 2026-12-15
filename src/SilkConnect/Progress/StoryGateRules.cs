@@ -184,15 +184,13 @@ internal readonly struct Act3Snapshot
 
 internal readonly struct TimePassesAbilityMask
 {
-    internal bool MaskHarpoonDash { get; }
     internal bool MaskDoubleJump { get; }
     internal bool MaskChargeSlash { get; }
     internal bool MaskSuperJump { get; }
-    internal bool Any => MaskHarpoonDash || MaskDoubleJump || MaskChargeSlash || MaskSuperJump;
+    internal bool Any => MaskDoubleJump || MaskChargeSlash || MaskSuperJump;
 
-    internal TimePassesAbilityMask(bool maskHarpoonDash, bool maskDoubleJump, bool maskChargeSlash, bool maskSuperJump)
+    internal TimePassesAbilityMask(bool maskDoubleJump, bool maskChargeSlash, bool maskSuperJump)
     {
-        MaskHarpoonDash = maskHarpoonDash;
         MaskDoubleJump = maskDoubleJump;
         MaskChargeSlash = maskChargeSlash;
         MaskSuperJump = maskSuperJump;
@@ -200,8 +198,7 @@ internal readonly struct TimePassesAbilityMask
 
     internal string FormatFlags()
     {
-        var flags = new List<string>(4);
-        if (MaskHarpoonDash) flags.Add("hasHarpoonDash");
+        var flags = new List<string>(3);
         if (MaskDoubleJump) flags.Add("hasDoubleJump");
         if (MaskChargeSlash) flags.Add("hasChargeSlash");
         if (MaskSuperJump) flags.Add("hasSuperJump");
@@ -215,8 +212,8 @@ internal static class StoryGateRules
 
     /// <summary>
     /// Story-gate and world-version PlayerData flags that must never be written directly by remote sync.
-    /// Route B action abilities (hasSuperJump, hasNeedolin, hasHarpoonDash, hasDoubleJump)
-    /// sync immediately via MovementProgress with surgical StoryGateGuard + TimePasses masking protection.
+    /// MovementProgress shares the action abilities. StoryGateGuard protects the local story gates
+    /// and masks only the abilities that still have TimePasses protection.
     /// Verified against docs/game-scan-prompts/results/06-story-gates (build 22479045).
     /// </summary>
     internal static readonly HashSet<string> ForbiddenDirectRemoteFlags = new(StringComparer.Ordinal)
@@ -244,16 +241,14 @@ internal static class StoryGateRules
 
     /// <summary>
     /// Determines which Route-B remotely-granted abilities should be temporarily hidden during
-    /// GameManager.TimePasses() so remote unlocks do not prematurely kill Ant Merchant (antMerchantKilled),
-    /// advance Dice Pilgrim / Garmond / Pilby / City Merchant, or alter Pinstress / Act-3 NPC state.
+    /// GameManager.TimePasses() to protect the remaining local NPC milestones.
+    /// Clawline participates in vanilla progression as soon as its flag is set.
     /// </summary>
     internal static TimePassesAbilityMask ComputeTimePassesMask(
-        bool hasHarpoonDash, bool remoteOnlyHarpoonDash,
         bool hasDoubleJump, bool remoteOnlyDoubleJump,
         bool hasChargeSlash, bool remoteOnlyChargeSlash,
         bool hasSuperJump, bool remoteOnlySuperJump, bool completedSuperJumpSequence) =>
         new(
-            maskHarpoonDash: hasHarpoonDash && remoteOnlyHarpoonDash,
             maskDoubleJump: hasDoubleJump && remoteOnlyDoubleJump,
             maskChargeSlash: hasChargeSlash && remoteOnlyChargeSlash,
             maskSuperJump: hasSuperJump && (remoteOnlySuperJump || !completedSuperJumpSequence));
@@ -265,7 +260,6 @@ internal static class StoryGateRules
     internal static bool ShouldClearRemoteOnlyMarker(ProgressId id, string baseScene, bool completedSuperJumpSequence) => id switch
     {
         ProgressId.SilkSoar => completedSuperJumpSequence,
-        ProgressId.Clawline => baseScene == "Under_18",
         ProgressId.FaydownCloak => baseScene == "Peak_08b",
         ProgressId.NeedleStrike => baseScene == "Room_Pinstress",
         _ => false

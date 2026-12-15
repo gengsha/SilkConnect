@@ -11,7 +11,7 @@ param(
     [switch]$WithSSMP,
     [switch]$RoomTest,
     [switch]$RoomTestAudio,
-    [switch]$TrustGuestProgress,
+    [switch]$LegacyGuestProgressDisabled,
     [switch]$BossRanking,
     [switch]$TeammateStatus,
     [switch]$ForceFullCopy,
@@ -25,8 +25,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if (($BossRanking -or $TeammateStatus) -and !$RoomTest) { throw 'The cooperation test switches require -RoomTest.' }
 if ($RoomTestAudio -and !$RoomTest) { throw '-RoomTestAudio requires -RoomTest.' }
-$overrideGuestProgress = $PSBoundParameters.ContainsKey('TrustGuestProgress')
-if ($overrideGuestProgress -and !$RoomTest) { throw '-TrustGuestProgress is only allowed for isolated room tests.' }
+if ($LegacyGuestProgressDisabled -and !$RoomTest) { throw '-LegacyGuestProgressDisabled requires -RoomTest.' }
 # Global test policy: always launch visible normal windows, default-muted in-process (press F7 while focused to toggle audio).
 $Silent = $true
 if ($RoomTest) { $WithSSMP = $true }
@@ -376,12 +375,12 @@ try {
     if ($closedRuns.Count -gt 2) {
         foreach ($oldRun in ($closedRuns | Select-Object -First ($closedRuns.Count - 2))) { [IO.Directory]::Delete($oldRun.FullName, $true) }
     }
-    $roomConfig = Join-Path $game 'BepInEx\config\org.silkconnect.room.cfg'
-    $trustPattern = '(?mi)^[ \t]*TrustGuestProgress[ \t]*=[ \t]*(true|false)[ \t]*(?=\r?$)'
-    $configText = if (Test-Path -LiteralPath $roomConfig -PathType Leaf) { [IO.File]::ReadAllText($roomConfig) } else { '' }
-    if ($overrideGuestProgress) {
-        $value = ([bool]$TrustGuestProgress).ToString().ToLowerInvariant()
-        $setting = "TrustGuestProgress = $value"
+    if ($LegacyGuestProgressDisabled) {
+        # Seed an old config to verify that the current plugin ignores this key.
+        $roomConfig = Join-Path $game 'BepInEx\config\org.silkconnect.room.cfg'
+        $trustPattern = '(?mi)^[ \t]*TrustGuestProgress[ \t]*=[^\r\n]*'
+        $configText = if (Test-Path -LiteralPath $roomConfig -PathType Leaf) { [IO.File]::ReadAllText($roomConfig) } else { '' }
+        $setting = 'TrustGuestProgress = false'
         if ($configText -match $trustPattern) {
             $configText = [regex]::Replace($configText, $trustPattern, $setting)
         } elseif ($configText -match '(?m)^\[Cooperation\][ \t]*(?=\r?$)') {
@@ -390,20 +389,13 @@ try {
             $configText += "`r`n[Cooperation]`r`n$setting`r`n"
         }
         [IO.File]::WriteAllText($roomConfig, $configText, [Text.UTF8Encoding]::new($false))
-        $configText = [IO.File]::ReadAllText($roomConfig)
-        if ($configText -notmatch $trustPattern -or $Matches[1] -ne $value) {
-            throw 'Could not verify TrustGuestProgress test configuration.'
-        }
     }
-    $effectiveGuestProgressTrust = $true
-    if ($configText -match $trustPattern) { $effectiveGuestProgressTrust = [bool]::Parse($Matches[1]) }
     $manifest = [ordered]@{
         profile = $Profile
         runtimeSlot = $RuntimeSlot
         warpEnabled = [bool]$EnableWarp
         roomTest = [bool]$RoomTest
         roomTestAudio = [bool]$RoomTestAudio
-        trustGuestProgress = $effectiveGuestProgressTrust
         silent = [bool]$Silent
         streamingAssetsMode = $streamingAssetsMode
         quickWarpSha256 = $quickWarpSha256

@@ -118,9 +118,18 @@ internal sealed class ProgressRuntime
             QueueSharedStationPopup, log);
         questProgress = new QuestProgress(harmony, id => ready && room.IsConnected && shared.Contains(id), log);
         StoryGateGuard.Install(harmony, log);
+        harmony.Patch(AccessTools.Method(typeof(HeroController), nameof(HeroController.AddToMaxSilkRegen)),
+            prefix: new HarmonyMethod(typeof(ProgressRuntime), nameof(BeforeNativeSilkHeartGain)));
         harmony.Patch(AccessTools.Method(typeof(CollectableItemPickup), "DoPickupAction"),
             prefix: new HarmonyMethod(typeof(ProgressRuntime), nameof(BeforeNativePickup)),
             postfix: new HarmonyMethod(typeof(ProgressRuntime), nameof(AfterNativePickup)));
+    }
+
+    private static void BeforeNativeSilkHeartGain(ref int __0)
+    {
+        // The local Heart sequence can still finish after its player received a shared level.
+        if (PlayerData.instance is { } player)
+            __0 = ProgressCatalog.LimitSilkHeartGain(player.silkRegenMax, __0);
     }
 
     private static bool BeforeNativePickup(CollectableItemPickup __instance, ref bool __result,
@@ -378,7 +387,7 @@ internal sealed class ProgressRuntime
         {
             loaded?.Offers.Acknowledge(packet.Id);
             if (PerformanceTrace.Enabled) tracedReceipts[packet.Id] = System.Diagnostics.Stopwatch.GetTimestamp();
-            pendingProgress.Enqueue(packet.Id);
+            if (!IsDirectProgress(packet.Id)) pendingProgress.Enqueue(packet.Id);
             log($"[progress] received id={packet.Id}");
             questProgress.OnRoomCompleted(packet.Id);
         }
@@ -410,6 +419,7 @@ internal sealed class ProgressRuntime
         try
         {
             float now = Time.unscaledTime;
+            SyncDirectProgress(save, manager, hero, player, scene, now);
             foreach (var movement in ProgressCatalog.MovementAbilities)
                 if (MovementProgress.TryRecordNativeClaim(movement, player, save.Data, out bool receiptChanged) && receiptChanged)
                 {
@@ -538,9 +548,47 @@ internal sealed class ProgressRuntime
         finally { sampleTrace.End(); }
     }
 
+    private static bool IsDirectProgress(ProgressId id) =>
+        id == ProgressId.Clawline || ProgressCatalog.GetSilkHeartLevel(id) > 0;
+
+    private void SyncDirectProgress(LoadedSave save, GameManager manager, HeroController hero,
+        PlayerData player, string scene, float now)
+    {
+        if (hero.cState.dead || !StoryGateGuard.CanApplyRemote(manager, player, scene)) return;
+
+        // Advertise native fields as soon as the room is ready. A busy save, cutscene, or
+        // a backlog of other rewards must not hold up these two unlocks for a new player.
+        if (player.hasHarpoonDash && save.Offers.IsDue(shared, ProgressId.Clawline, now))
+            OfferClaim(save, ProgressId.Clawline, now);
+        foreach (var id in ProgressCatalog.SilkHeartLevels)
+            if (player.silkRegenMax >= ProgressCatalog.GetSilkHeartLevel(id) && save.Offers.IsDue(shared, id, now))
+                OfferClaim(save, id, now);
+
+        if (shared.Contains(ProgressId.Clawline) && !player.hasHarpoonDash &&
+            MovementProgress.TryGrant(MovementById[ProgressId.Clawline], manager, player, save.Data, scene, out var popup))
+        {
+            save.PendingPopups[ProgressId.Clawline] = popup;
+            log($"[progress] applied sharedMovement slot={save.Slot} id={ProgressId.Clawline}");
+        }
+
+        foreach (var id in ProgressCatalog.SilkHeartLevels)
+        {
+            if (!shared.Contains(id)) continue;
+            int level = ProgressCatalog.GetSilkHeartLevel(id);
+            if (player.silkRegenMax < level)
+            {
+                player.SetInt(nameof(PlayerData.silkRegenMax), level);
+                hero.RefreshSilk();
+                log($"[progress] applied shared slot={save.Slot} id={id}");
+            }
+            break;
+        }
+    }
+
     private void QueueSharedProgress()
     {
-        foreach (var id in shared.Claims) pendingProgress.Enqueue(id);
+        foreach (var id in shared.Claims)
+            if (!IsDirectProgress(id)) pendingProgress.Enqueue(id);
         if (SceneData.instance is not { } data || PlayerData.instance is not { } player) return;
         // Older saves may only have an eligibility receipt for a Melody the room already shared.
         foreach (var melody in ProgressCatalog.Melodies)
@@ -1055,6 +1103,8 @@ internal sealed class ProgressRuntime
     {
         if (id == ProgressId.Journal) return player.hasJournal;
         if (id == ProgressId.DivingBellKey) return DivingBellKeyProgress.HasClaim(player, scene);
+        int silkHeartLevel = ProgressCatalog.GetSilkHeartLevel(id);
+        if (silkHeartLevel > 0) return player.silkRegenMax >= silkHeartLevel;
         if (GatedAbilityById.TryGetValue(id, out var ability))
             return GatedAbilityProgress.HasNativeGrant(ability, player, scene) || GatedAbilityProgress.HasEligibility(ability, scene);
         if (MelodyById.TryGetValue(id, out var melody)) return player.GetBool(melody.Flag);

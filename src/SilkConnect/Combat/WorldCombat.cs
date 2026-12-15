@@ -288,7 +288,7 @@ internal sealed class WorldCombat
         var actorScene = health.gameObject.scene;
         return room.IsConnected && visit > 0 && scene.Length != 0 && scene == activeScene.name &&
             (actorScene == activeScene || scannedScenes.Contains(actorScene.handle)) &&
-            !reserved(health) && !encounters.IsLocalBossNode(health.transform) &&
+            !LocalTraversalRules.IsLocal(health.name) && !reserved(health) && !encounters.IsLocalBossNode(health.transform) &&
             health.GetComponentInParent<BattleWave>(true) == null;
     }
 
@@ -394,6 +394,7 @@ internal sealed class WorldCombat
     private Actor? Bind(GameObject item, ulong id, string objectPath, string prefab, bool spawned,
         HealthManager? health = null, bool admissionDriver = false)
     {
+        if (LocalTraversalRules.IsLocal(prefab)) return null;
         if (actors.TryGetValue(id, out var prior)) return prior.Object == item ? prior : null;
         // A separately bound authored controller must run alongside the simulation root until admission.
         admissionDriver = admissionDriver || !spawned && scopeId != 0 && encounters.IsBossAdmissionController(scopeId, item.transform);
@@ -869,6 +870,7 @@ internal sealed class WorldCombat
     }
     internal void Receive(CombatPacket packet)
     {
+        if (packet.Kind == CombatKind.WorldSnapshot && LocalTraversalRules.IsLocal(packet.Prefab)) return;
         if (scopeId == 0 && packet.EncounterId != 0)
         {
             if (encounters.StateFor(packet.EncounterId) != null) Scope(packet.EncounterId).Receive(packet);
@@ -951,11 +953,14 @@ internal sealed class WorldCombat
                     KeepLatest(poseWork, pose);
                 }
                 break;
-            case CombatKind.WorldAudio when !owns && CanReceiveRemotePresentation && !pending.ContainsKey(packet.Entity) &&
-                actors.TryGetValue(packet.Entity, out var audible) && audible.Revision != 0 &&
-                audible.Lifecycle == packet.Lifecycle && audible.Life == EnemyLife.Alive && !audible.LocalAftermath && packet.Revision > audible.Audio:
-                audible.Audio = packet.Revision;
-                if (audioWork.Count < 32) audioWork.Enqueue((packet, Stopwatch.GetTimestamp()));
+            case CombatKind.WorldAudio when !owns && CanReceiveRemotePresentation && audioWork.Count < 32:
+                // Reliable audio can follow an actor snapshot in the same network update.
+                if (pending.TryGetValue(packet.Entity, out var audioSnapshot)
+                    ? audioSnapshot.Lifecycle == packet.Lifecycle && audioSnapshot.Life == EnemyLife.Alive
+                    : actors.TryGetValue(packet.Entity, out var audible) && audible.Revision != 0 &&
+                        audible.Lifecycle == packet.Lifecycle && audible.Life == EnemyLife.Alive &&
+                        !audible.LocalAftermath && packet.Revision > audible.Audio)
+                    audioWork.Enqueue((packet, Stopwatch.GetTimestamp()));
                 break;
             case CombatKind.WorldVisual when !owns:
                 KeepLatest(visualWork, packet);
@@ -1501,17 +1506,31 @@ internal sealed class WorldCombat
         long now = Stopwatch.GetTimestamp();
         while (audioWork.TryPeek(out oldest) && now - oldest.QueuedAt >= AudioLifetime) audioWork.Dequeue();
         if (scopeId != 0 && !CanReceiveRemotePresentation) return;
-        for (int remaining = 4; remaining > 0 && audioWork.TryPeek(out var next); remaining--)
+        for (int remaining = Math.Min(audioWork.Count, 4); remaining > 0 && audioWork.TryPeek(out var next); remaining--)
         {
             var audio = next.Packet;
-            if (pending.ContainsKey(audio.Entity) || !actors.TryGetValue(audio.Entity, out var owner) ||
-                owner.Life != EnemyLife.Alive || owner.Lifecycle != audio.Lifecycle || owner.LocalAftermath)
+            if (now - next.QueuedAt >= AudioLifetime)
+            {
+                audioWork.Dequeue();
+                continue;
+            }
+            if (pending.TryGetValue(audio.Entity, out var snapshot))
+            {
+                audioWork.Dequeue();
+                if (snapshot.Lifecycle == audio.Lifecycle && snapshot.Life == EnemyLife.Alive)
+                    audioWork.Enqueue(next);
+                continue;
+            }
+            if (!actors.TryGetValue(audio.Entity, out var owner) || owner.Revision == 0 ||
+                owner.Life != EnemyLife.Alive || owner.Lifecycle != audio.Lifecycle || owner.LocalAftermath ||
+                audio.Revision <= owner.Audio)
             {
                 audioWork.Dequeue();
                 continue;
             }
             if (!CosmeticFrameBudget.CanStart(firstInLane: !replayed)) break;
             audioWork.Dequeue();
+            owner.Audio = audio.Revision;
             replayed = true;
             long started = CosmeticFrameBudget.StartItem();
             NativeCombatActions.Replay(audio);
@@ -2312,7 +2331,7 @@ internal sealed class WorldCombat
         if (dispatchRuntime == null && runtime.encounters.ForBossMachine(__instance) is { } boss)
             dispatchRuntime = runtime.Scope(boss.Id);
         dispatchCombatSource = actor != null || dispatchRuntime != null ||
-            NativeChildOwnership.HealthOf(ownerTransform) != null;
+            NativeChildOwnership.HealthOf(ownerTransform) is { } health && !LocalTraversalRules.IsLocal(health.name);
         if (cached == null)
         {
             cached = new DispatchCacheEntry();
@@ -2363,11 +2382,11 @@ internal sealed class WorldCombat
             BossCueSync.SendOneShotAudio(deathCue, clip, position, volume, pitch, spatialBlend, false, source);
             return;
         }
-        if (actor is { Frozen: false, Revision: > 0, Life: EnemyLife.Alive } &&
-            actor.Owner is { owns: true, ready: true, applying: false } owner)
+        if (actor is { Frozen: false, LocalAftermath: false, Life: EnemyLife.Alive } &&
+            actor.Owner is { owns: true, ready: true, applying: false } owner &&
+            (actor.Revision > 0 || owner.CanSendOrdinaryAudio(actor, loop)))
         {
-            runtime = owner;
-            SendActorAudio(runtime, actor, clip, position, volume, pitch, spatialBlend, loop, source);
+            SendActorAudio(owner, actor, clip, position, volume, pitch, spatialBlend, loop, source);
             return;
         }
 
@@ -2391,19 +2410,22 @@ internal sealed class WorldCombat
             floor.parent is { } platforms && platforms.name == "Lava Plats" && platforms.parent?.name == "Boss Scene";
     }
 
+    private bool CanSendOrdinaryAudio(Actor actor, bool loop) =>
+        !loop && scopeId == 0 && actor.Health != null && room.HasSceneAudience;
+
     private static void SendActorAudio(WorldCombat runtime, Actor actor, AudioClip clip, Vector3 position,
         float volume, float pitch, float spatialBlend, bool loop, AudioSource? source)
     {
-        bool bossAudioEligible = runtime.scopeId != 0 || actor.AuthoredBell ||
-            BossOutcomeSync.IsBossScene(runtime.scene);
-        if (!bossAudioEligible) return;
+        if (!runtime.CanSendOrdinaryAudio(actor, loop) && runtime.scopeId == 0 &&
+            !actor.AuthoredBell && !BossOutcomeSync.IsBossScene(runtime.scene)) return;
         // The phase cue plays the native roar sample with the native emitter.
         if (actor.Path == BossOutcomeRules.BellBeastPath &&
             BellBeastPresentation.RoarAudio(actor.Object)?.oneShotClip?.Value == clip) return;
         if (runtime.scopeId == 501 && actor.Health != null &&
             actor.Object.GetComponents<PlayMakerFSM>().Any(NativeBossEncounter.HasLocalSpinnerAudio)) return;
+        // A newly activated enemy can announce itself before the first sampling tick.
+        if (actor.Revision == 0 && (runtime.Publish(actor) == null || actor.Life != EnemyLife.Alive)) return;
         var packet = runtime.Packet(actor, CombatKind.WorldAudio);
-        packet.Revision = ++actor.Audio;
         packet.HitData = NativeCombatActions.AssetKey(clip);
         // WorldAudio identifies its actor by entity and lifecycle. This field carries the audio template.
         packet.Prefab = NativeCombatActions.SourceTemplateKey(source);
@@ -2411,6 +2433,7 @@ internal sealed class WorldCombat
         packet.VelocityX = Mathf.Clamp(pitch, .01f, 3f); packet.VelocityY = Mathf.Clamp01(volume);
         packet.Facing = Mathf.Clamp01(spatialBlend) + (loop ? 2f : 0f);
         if (!NativeCombatActions.ValidAudio(packet)) return;
+        packet.Revision = ++actor.Audio;
         runtime.room.SendCombat(packet);
         if (TestRuntime.IsRoomTest)
             runtime.log($"[world-audio] send actor={actor.Prefab} clip={clip.name} key={packet.HitData} revision={packet.Revision} scope={runtime.scopeId} spatial={Mathf.Clamp01(spatialBlend):F2} loop={loop}");
@@ -2418,7 +2441,7 @@ internal sealed class WorldCombat
 
     internal static void ObserveSpawn(GameObject __result)
     {
-        if (__result == null || SpineFloaterVolley.IsLocalSpawn(__result.name)) return;
+        if (__result == null || SpineFloaterVolley.IsLocalSpawn(__result.name) || LocalTraversalRules.IsLocal(__result.name)) return;
         var runtime = dispatchRuntime ?? active;
         runtime?.SynchronizeScope();
         if (runtime is not { owns: true, ready: true, applying: false } || SceneManager.GetActiveScene().name != runtime.scene ||

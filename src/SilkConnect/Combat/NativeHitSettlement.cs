@@ -12,6 +12,7 @@ namespace SilkConnect.Combat;
 internal sealed class NativeHitSettlement
 {
     [ThreadStatic] private static Scope? replay;
+    [ThreadStatic] private static bool suppressPresentationVibration;
     [ThreadStatic] private static PreviewHit? preview;
 
     private sealed class PreviewHit : IDisposable
@@ -103,8 +104,12 @@ internal sealed class NativeHitSettlement
     {
         using var measurement = CombatTiming.Measure("NativeHitSettlement.PlayPresentation");
         if (target == null || !target.gameObject.activeInHierarchy) return;
-        if (packet.IsImpact && packet.AttackerVisit == visit && room.TryGetLocalParticipant(out _, out var connection) &&
-            packet.AttackerConnection == connection && previews.Take(packet.Receipt, out _)) return;
+        bool localImpact = packet.IsImpact && packet.AttackerVisit == visit &&
+            room.TryGetLocalParticipant(out _, out var connection) && packet.AttackerConnection == connection;
+        if (localImpact && previews.Take(packet.Receipt, out _)) return;
+
+        bool previous = suppressPresentationVibration;
+        suppressPresentationVibration |= !localImpact;
         try
         {
             if (packet.IsImpact)
@@ -127,6 +132,7 @@ internal sealed class NativeHitSettlement
                 log($"[combat] presentation.play kind={packet.Kind} entity={packet.Entity} epoch={packet.Epoch} serial={packet.Revision}");
         }
         catch (ArgumentException error) { log($"[combat] presentation skipped entity={packet.Entity} reason={error.Message}"); }
+        finally { suppressPresentationVibration = previous; }
     }
     private readonly struct PendingHit
     {
@@ -172,8 +178,24 @@ internal sealed class NativeHitSettlement
         Harmony.ReversePatch(AccessTools.DeclaredMethod(typeof(DamageEnemies), "DoEnemyDamageNailImbuement",
             new[] { typeof(HealthManager), typeof(HitInstance) }),
             new HarmonyMethod(typeof(NativeHitSettlement), nameof(ApplyNailImbuement)));
+        var beforeVibration = new HarmonyMethod(typeof(NativeHitSettlement), nameof(BeforeVibration));
+        harmony.Patch(AccessTools.Method(typeof(VibrationManager), nameof(VibrationManager.PlayVibrationClipOneShot),
+            new[] { typeof(VibrationData), typeof(VibrationTarget?), typeof(bool), typeof(string), typeof(bool) }),
+            prefix: beforeVibration);
+        harmony.Patch(AccessTools.Method(typeof(VibrationManager), nameof(VibrationManager.PlayVibrationClipOneShot),
+            new[] { typeof(VibrationEmission) }), prefix: beforeVibration);
         NativeAttackerEffects.Install(harmony);
     }
+
+    // Both the authority's remote hit and replica impact can start native haptics.
+    // Returning no emission follows the game's own vibration-off path.
+    private static bool BeforeVibration(ref VibrationEmission? __result)
+    {
+        if (replay == null && !suppressPresentationVibration) return true;
+        __result = null;
+        return false;
+    }
+
     internal static SceneParticipant? RemoteAttacker => replay is { } scope ?
         new SceneParticipant(scope.Attack.Attacker, scope.Attack.AttackerConnection, scope.Attack.AttackerVisit) : null;
     internal static CombatPacket? AttackFor(GameObject source) => replay is { } scope && scope.Source == source ? scope.Attack : null;

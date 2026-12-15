@@ -287,7 +287,7 @@ try {
     }
     Assert-Eq 'Phase2.peak08bHasDoubleJumpPreserved' ([bool]$peakState.playerData.hasDoubleJump) $true
     Assert-Eq 'Phase2.peak08bClearedFaydownRemoteOnly' (Get-SceneBoolValue $peakState 'SilkConnect' 'RemoteAbility/FaydownCloak') $false
-    Assert-Eq 'Phase2.peak08bKeptClawlineRemoteOnly' (Get-SceneBoolValue $peakState 'SilkConnect' 'RemoteAbility/Clawline') $true
+    Assert-Eq 'Phase2.peak08bClawlineHasNoRemoteOnlyMarker' (Get-SceneBoolValue $peakState 'SilkConnect' 'RemoteAbility/Clawline') $false
 
     Warp-To $GuestProfile 2 'Peak_08b' 'Tut_02' 'right1'
     $report.phases.phase2_routeBSilkSkillsAndScenes = [ordered]@{ status = 'passed'; boneEast08State = $bossCtrlFsm.state }
@@ -370,7 +370,7 @@ try {
     }
     Assert-Eq 'Phase4.skillsAndAbilitiesPersisted' (![bool]$persisted.playerData.hasBrolly -and [bool]$persisted.playerData.hasDoubleJump -and [bool]$persisted.playerData.hasHarpoonDash -and [bool]$persisted.playerData.hasParry -and [bool]$persisted.playerData.hasSilkBomb -and [bool]$persisted.playerData.hasSilkBossNeedle) $true
     Assert-Eq 'Phase4.faydownClearedPersisted' (Get-SceneBoolValue $persisted 'SilkConnect' 'RemoteAbility/FaydownCloak') $false
-    Assert-Eq 'Phase4.clawlineRemoteOnlyPersisted' (Get-SceneBoolValue $persisted 'SilkConnect' 'RemoteAbility/Clawline') $true
+    Assert-Eq 'Phase4.clawlineHasNoRemoteOnlyAfterReload' (Get-SceneBoolValue $persisted 'SilkConnect' 'RemoteAbility/Clawline') $false
     Assert-Eq 'Phase4.zeroDuplicatePopupsAfterRestart' (Count-LogMatches $GuestProfile '\[progress\] popup ') 0
 
     $hostLog = Join-Path $artifact 'host-bepinex.log'

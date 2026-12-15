@@ -479,7 +479,10 @@ internal enum ProgressId : ushort
     ReelbugWhiteFlit = 688,
     ReelbugWispcroak = 689,
     ReelbugWorm = 690,
-    LastJudgeGate = 691
+    LastJudgeGate = 691,
+    SilkHeartLevel1 = 692,
+    SilkHeartLevel2 = 693,
+    SilkHeartLevel3 = 694
 }
 
 internal readonly struct PickupSource
@@ -1018,7 +1021,7 @@ internal static class ProgressCatalog
         new(ProgressId.ClingGrip, "Shellwood_10", "hasWalljump", "INV_NAME_WALLJUMP", "Inv_0029_spell_core_outer_icons_0000_1_wall_jump",
             usesWeaverAbilityShrine: true),
         new(ProgressId.Clawline, "Under_18", "hasHarpoonDash", "INV_NAME_SKILL_HARPOON", "Inv_0029_spell_core_outer_icons_0000_1_harpoon_dash",
-            remoteReceipt: "Under_18/ClawlineEligibility", guardsTimePasses: true),
+            allowNativeScene: true),
         new(ProgressId.FaydownCloak, "Peak_08b", "hasDoubleJump", "INV_NAME_DRESS_DJ", "Inv_0015_dash-cloak",
             remoteReceipt: "Peak_08b/FaydownCloakEligibility", guardsTimePasses: true),
         new(ProgressId.Needolin, "Belltown_Shrine", "hasNeedolin", "INV_NAME_SKILL_NEEDOLIN", "Inv_0029_spell_core_outer_icons_0000_1",
@@ -1215,6 +1218,23 @@ internal static class ProgressCatalog
         new(ProgressId.BenchShellwoodEast, "Shellwood_08c")
     };
 
+    internal const int MaxSilkHeartLevel = 3;
+
+    // Descending order lets the receiver apply the highest advertised level in one write.
+    internal static readonly ProgressId[] SilkHeartLevels =
+        { ProgressId.SilkHeartLevel3, ProgressId.SilkHeartLevel2, ProgressId.SilkHeartLevel1 };
+
+    internal static int GetSilkHeartLevel(ProgressId id) => id switch
+    {
+        ProgressId.SilkHeartLevel1 => 1,
+        ProgressId.SilkHeartLevel2 => 2,
+        ProgressId.SilkHeartLevel3 => MaxSilkHeartLevel,
+        _ => 0
+    };
+
+    internal static int LimitSilkHeartGain(int currentLevel, int gain) =>
+        gain > 0 ? Math.Min(gain, Math.Max(0, MaxSilkHeartLevel - currentLevel)) : gain;
+
     internal static readonly HashSet<ProgressId> RetiredIds = new() { ProgressId.ToolPouchBellhart };
 
     private static readonly ProgressId[] AllRegisteredIds = BuildAllIds();
@@ -1231,6 +1251,7 @@ internal static class ProgressCatalog
             ProgressId.BayReturnWall,
             ProgressId.LastJudgeGate
         };
+        list.AddRange(SilkHeartLevels);
         list.AddRange(GatedAbilities.Select(x => x.Id));
         list.AddRange(Melodies.Select(x => x.Id));
         list.AddRange(Pickups.Select(x => x.Id));
@@ -1254,16 +1275,6 @@ internal static class ProgressCatalog
     }
 
     internal static ProgressId[] AllIds() => AllRegisteredIds;
-
-    // Share action abilities, Melodies and the completed Grand Gate passage by default.
-    private static readonly HashSet<ProgressId> DefaultGuestProgress = new(
-        Unlocks.Where(source => source.Flag != null).Select(source => source.Id)
-            .Concat(MovementAbilities.Select(source => source.Id))
-            .Concat(Melodies.Select(source => source.Id))
-            .Append(ProgressId.QuestBrollyGet)
-            .Append(ProgressId.LastJudgeGate));
-
-    internal static bool AllowsUntrustedGuestProgress(ProgressId id) => DefaultGuestProgress.Contains(id);
 
     internal static bool Contains(ProgressId id) => RegisteredSet.Contains(id);
 }

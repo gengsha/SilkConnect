@@ -32,6 +32,19 @@ for (int i = 0; i < args.Length; i++)
 
 var groups = new List<(string Name, Action<Action<bool, string>> Body)>
 {
+    ("LocalTraversal", Expect =>
+    {
+        Expect(LocalTraversalRules.IsLocal("Peaks Drifter (21)") && LocalTraversalRules.IsLocal("Crystal Drifter Giant(Clone)"),
+            "Mount Fay route enemies are local for authored and pooled instances");
+        Expect(LocalTraversalRules.IsLocal("Coral Crust Tree Activator") && LocalTraversalRules.IsLocal("Coral Crust Tree Spike Grey (1)") &&
+            LocalTraversalRules.IsLocal("Coral Crust Tree Plat Mid Red") && LocalTraversalRules.IsLocal("Swamp Bounce Pod (2)(Clone)"),
+            "Coral switches, temporary footholds, and Bilewater bounce pods stay local");
+        Expect(LocalTraversalRules.IsLocal("Bone Goomba Bounce Fly") && LocalTraversalRules.IsLocal("Shellwood Bounce Bloom (3)") &&
+            LocalTraversalRules.IsLocal("greymoor_balloon_large"), "other confirmed traversal families stay local");
+        Expect(!LocalTraversalRules.IsLocal("Swamp Drifter") && !LocalTraversalRules.IsLocal("Coral Spike Goomba") &&
+            !LocalTraversalRules.IsLocal("Understore Automaton EX") && !LocalTraversalRules.IsLocal("Pinstress Boss"),
+            "combat enemies do not match the traversal exclusions");
+    }),
     ("NativeGcSchedule", Expect =>
     {
         Expect(NativeGcSchedule.ValidLimits(128, 30) && NativeGcSchedule.ValidLimits(2048, 600),
@@ -1695,17 +1708,6 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(shared.Merge(movement), "the server can still confirm a pending movement fact");
         offers.Acknowledge(movement);
         Expect(!offers.IsDue(shared, movement, 300), "a confirmed claim stays silent");
-        Expect(ProgressCatalog.AllIds().Where(ProgressCatalog.AllowsUntrustedGuestProgress).ToHashSet()
-            .SetEquals(new[]
-            {
-                ProgressId.Silkspear, ProgressId.ThreadStorm, ProgressId.Sharpdart, ProgressId.CrossStitch,
-                ProgressId.RuneRage, ProgressId.PaleNails,
-                ProgressId.SwiftStep, ProgressId.ClingGrip, ProgressId.Clawline, ProgressId.FaydownCloak,
-                ProgressId.Needolin, ProgressId.SilkSoar, ProgressId.DriftersCloak, ProgressId.QuestBrollyGet,
-                ProgressId.MelodyArchitect, ProgressId.MelodyConductor, ProgressId.MelodyLibrarian
-            }) && !ProgressCatalog.AllowsUntrustedGuestProgress(ProgressId.None) &&
-            !ProgressCatalog.AllowsUntrustedGuestProgress((ProgressId)65535),
-            "only the six silk skills, seven movement abilities, Brolly completion and three Melodies bypass guest opt-in");
 
         Expect(ProgressCatalog.Unlocks.Where(source => source.UsesWeaverAbilityShrine).Select(source => source.Id)
             .ToHashSet().SetEquals(new[] { ProgressId.Silkspear, ProgressId.ThreadStorm, ProgressId.Sharpdart }) &&
