@@ -1,5 +1,6 @@
 #if WITH_SSMP
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -7,6 +8,7 @@ using BepInEx.Bootstrap;
 using HarmonyLib;
 using System.Linq;
 using Newtonsoft.Json.Linq;
+using SilkConnect.Combat;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -20,6 +22,129 @@ internal static class RoomSmokeDriver
 {
     private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private static bool republishOnConnect;
+    private static (GeoControl Rosary, ShellShard Shard)? currencyDrops;
+
+    internal static JObject RescueWipeFixture(string scene, string action)
+    {
+        if ((scene is "Under_17" or "Bellshrine_Enclave") && action == "checkpoint")
+        {
+            var player = PlayerData.instance;
+            player.respawnScene = scene;
+            player.respawnMarkerName = "RestBench";
+            player.respawnType = 1;
+            player.ResetTempRespawn();
+            return new JObject { ["prepared"] = true };
+        }
+        if (scene == "Under_19b" && action == "observe-currency")
+        {
+            // Exercise automatic hook discovery without activating the silk ration.
+            var marker = new GameObject("SilkConnectTestCurrencyObservation");
+            marker.SetActive(false);
+            marker.AddComponent<SilkRationObject>();
+            WorldCombat.ObserveNative(marker);
+
+            var position = HeroController.instance.transform.position + Vector3.up * 5f;
+            var rosary = GlobalSettings.Gameplay.SmallGeoPrefab.Spawn(position + Vector3.left).GetComponent<GeoControl>();
+            var shard = GlobalSettings.Gameplay.ShellShardPrefab.Spawn(position + Vector3.right).GetComponent<ShellShard>();
+            currencyDrops = (rosary, shard);
+            return new JObject { ["prepared"] = true };
+        }
+        if (scene == "Under_19b" && action == "recycle-currency")
+            return CheckCurrencyRecycle();
+        if ((scene is "Under_19b" or "Library_01") && action == "broken-drop")
+        {
+            // Mimic a registered currency object that has no cached physics components.
+            var registry = AccessTools.Field(typeof(CurrencyObjectBase), "_currencyObjects").GetValue(null);
+            var add = AccessTools.Method(registry.GetType(), "Add", new[] { typeof(CurrencyObjectBase) });
+            var remove = AccessTools.Method(registry.GetType(), "Remove", new[] { typeof(CurrencyObjectBase) });
+            var fixture = new GameObject("SilkConnectTestInvalidCurrency");
+            fixture.SetActive(false);
+            var drop = fixture.AddComponent<ShellShard>();
+            add.Invoke(registry, new object[] { drop });
+            int handle = fixture.scene.handle;
+            void RemoveFixture(UnityEngine.SceneManagement.Scene unloaded)
+            {
+                if (unloaded.handle != handle) return;
+                UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= RemoveFixture;
+                remove.Invoke(registry, new object[] { drop });
+            }
+            UnityEngine.SceneManagement.SceneManager.sceneUnloaded += RemoveFixture;
+            return new JObject { ["prepared"] = true };
+        }
+        throw new ArgumentException($"Unexpected rescue wipe fixture {scene}/{action}.");
+    }
+
+    internal static JObject CheckCameraBindings()
+    {
+        var boulder = GameObject.Find("Bone_Boulder") ?? throw new InvalidOperationException("Missing Coral_32 boulder.");
+        var control = boulder.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Control");
+        control.SetState("Shake");
+        var action = control.FsmStates.Single(state => state.Name == "Shake").Actions
+            .OfType<HutongGames.PlayMaker.Actions.CheckOutOfCamera>().Single();
+        var targetField = AccessTools.Field(action.GetType(), "targetTransform");
+        var cameraField = AccessTools.Field(action.GetType(), "camTransform");
+        var nativeTarget = (Transform?)targetField.GetValue(action);
+        if (nativeTarget == null) throw new InvalidOperationException("The native camera check did not initialize.");
+        targetField.SetValue(action, null);
+        cameraField.SetValue(action, null);
+        AccessTools.DeclaredMethod(action.GetType(), "DoCheck").Invoke(action, Array.Empty<object>());
+        if ((Transform?)targetField.GetValue(action) != nativeTarget ||
+            (Transform?)cameraField.GetValue(action) != GameCameras.instance.mainCamera.transform)
+            throw new InvalidOperationException("The resumed camera check did not restore local bindings.");
+        return new JObject { ["prepared"] = true };
+    }
+
+    internal static JObject PrepareCameraTeardown()
+    {
+        var manager = ScriptableObject.CreateInstance<CameraManagerReference>();
+        var shake = ScriptableObject.CreateInstance<CameraShakeProfile>();
+        UnityEngine.Object.DestroyImmediate(shake);
+        try { manager.CancelShake(shake); }
+        finally { UnityEngine.Object.DestroyImmediate(manager); }
+
+        // Keep a real native filter alive across the title transition, as with a pooled emitter.
+        var root = new GameObject("SilkConnectTestCameraTeardown");
+        UnityEngine.Object.DontDestroyOnLoad(root);
+        root.SetActive(false);
+        var source = root.AddComponent<AudioSource>();
+        var filter = root.AddComponent<AudioLowPassFilter>();
+        var distance = root.AddComponent<LowPassDistance>();
+        AccessTools.Field(typeof(LowPassDistance), "audioSource").SetValue(distance, source);
+        AccessTools.Field(typeof(LowPassDistance), "lowPassFilter").SetValue(distance, filter);
+        root.SetActive(true);
+        return new JObject { ["prepared"] = distance.enabled };
+    }
+
+    private static JObject CheckCurrencyRecycle()
+    {
+        if (currencyDrops is not { } drops || drops.Rosary == null || drops.Shard == null)
+            throw new InvalidOperationException("Currency pool fixtures are missing.");
+
+        static bool HasVisualHook(Type type, string name) =>
+            Harmony.GetPatchInfo(AccessTools.DeclaredMethod(type, name))?.Prefixes.Any(patch =>
+                patch.PatchMethod.DeclaringType == typeof(WorldCombat) && patch.PatchMethod.Name == "BeforeVisualLifecycle") == true;
+
+        var rosaryNode = (LinkedListNode<GeoControl>?)AccessTools.Field(typeof(CurrencyObject<GeoControl>), "activeObjectNode").GetValue(drops.Rosary);
+        var shardNode = (LinkedListNode<ShellShard>?)AccessTools.Field(typeof(CurrencyObject<ShellShard>), "activeObjectNode").GetValue(drops.Shard);
+        if (!HasVisualHook(typeof(SilkRationObject), "OnEnable") || !HasVisualHook(typeof(CurrencyObjectBase), "OnDisable") ||
+            rosaryNode?.List == null || shardNode?.List == null)
+            return new JObject { ["prepared"] = false };
+
+        var registry = (UniqueList<CurrencyObjectBase>)AccessTools.Field(typeof(CurrencyObjectBase), "_currencyObjects").GetValue(null);
+        if (!registry.List.Contains(drops.Rosary) || !registry.List.Contains(drops.Shard))
+            throw new InvalidOperationException("Pooled currency did not register before recycle.");
+        if (HasVisualHook(typeof(CurrencyObject<SilkRationObject>), "OnDisable"))
+            throw new InvalidOperationException("Shared generic currency cleanup was patched after discovery.");
+
+        currencyDrops = null;
+        drops.Rosary.gameObject.Recycle();
+        drops.Shard.gameObject.Recycle();
+        if (drops.Rosary.gameObject.activeSelf || drops.Shard.gameObject.activeSelf ||
+            rosaryNode.List != null || shardNode.List != null ||
+            registry.List.Contains(drops.Rosary) || registry.List.Contains(drops.Shard))
+            throw new InvalidOperationException("Native recycle left currency active or registered.");
+        return new JObject { ["prepared"] = true };
+    }
 
     internal static void ObserveChat(Action<string> log)
     {

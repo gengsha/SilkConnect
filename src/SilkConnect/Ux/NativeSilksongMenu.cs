@@ -16,6 +16,7 @@ using System.Linq;
 using System.Reflection;
 using GlobalEnums;
 using HarmonyLib;
+using InControl;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -80,6 +81,7 @@ internal sealed class NativeMenuHost : IDisposable
     private MenuButton? optionsEntryButton;
     private Text? optionsEntryLabel;
     private float nextOptionsCheck;
+    private int cancelInputFrame = -1;
 
     internal bool HasOpenScreen => stack.Count > 0;
     internal MenuScreen? TopScreen => stack.Count > 0 ? stack[stack.Count - 1].Screen : null;
@@ -126,6 +128,12 @@ internal sealed class NativeMenuHost : IDisposable
             var uiGoBack = AccessTools.Method(typeof(UIManager), nameof(UIManager.UIGoBack));
             if (uiGoBack != null)
                 harmony.Patch(uiGoBack, prefix: new HarmonyMethod(typeof(NativeMenuHost), nameof(BeforeUIGoBack)));
+
+            var sendMenuButtons = AccessTools.Method(typeof(HollowKnightInputModule), "SendButtonEventToSelectedObject");
+            harmony.Patch(sendMenuButtons, prefix: new HarmonyMethod(typeof(NativeMenuHost), nameof(BeforeSendMenuButtons)));
+
+            var pauseGameToggle = AccessTools.Method(typeof(GameManager), "PauseGameToggle", new[] { typeof(bool) });
+            harmony.Patch(pauseGameToggle, prefix: new HarmonyMethod(typeof(NativeMenuHost), nameof(BeforePauseGameToggle)));
 
             var setCursorVisible = AccessTools.Method(typeof(InputHandler), "SetCursorVisible");
             harmony.Patch(setCursorVisible, prefix: new HarmonyMethod(typeof(NativeMenuHost), nameof(BeforeSetCursorVisible)));
@@ -622,6 +630,32 @@ internal sealed class NativeMenuHost : IDisposable
         // InControl skips ProcessMouseEvent entirely while the cursor is hidden.
         if (instance?.TopScreen is { } screen && screen != null && screen.gameObject.activeInHierarchy)
             __0 = true;
+    }
+
+    private bool TryConsumeCancelInput()
+    {
+        // Escape can reach both the pause poll and the menu input module in the same frame.
+        if (cancelInputFrame == Time.frameCount) return true;
+        if (TopScreen == null) return false;
+        cancelInputFrame = Time.frameCount;
+        if (transitionRoutine == null && UIManager.instance?.IsFadingMenu != true)
+            HandleCancelFromTop();
+        return true;
+    }
+
+    private static bool BeforeSendMenuButtons(HollowKnightInputModule __instance)
+    {
+        return __instance.CancelAction?.WasPressed != true || instance?.TryConsumeCancelInput() != true;
+    }
+
+    private static bool BeforePauseGameToggle(GameManager __instance, bool __0, ref IEnumerator __result)
+    {
+        // The keyboard pause poll calls this with playSound=true, separately from UI cancel.
+        if (!__0 || __instance.inputHandler?.inputActions?.Pause.WasPressed != true ||
+            instance?.TryConsumeCancelInput() != true)
+            return true;
+        __result = Array.Empty<object>().GetEnumerator();
+        return false;
     }
 
     private static bool BeforeUIGoBack(ref bool __result)

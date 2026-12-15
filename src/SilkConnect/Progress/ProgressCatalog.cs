@@ -478,7 +478,8 @@ internal enum ProgressId : ushort
     ReelbugUrchin = 687,
     ReelbugWhiteFlit = 688,
     ReelbugWispcroak = 689,
-    ReelbugWorm = 690
+    ReelbugWorm = 690,
+    LastJudgeGate = 691
 }
 
 internal readonly struct PickupSource
@@ -1227,7 +1228,8 @@ internal static class ProgressCatalog
             ProgressId.GreatGourmandCompleted,
             ProgressId.GreatGourmandPaleOil,
             ProgressId.DivingBellKey,
-            ProgressId.BayReturnWall
+            ProgressId.BayReturnWall,
+            ProgressId.LastJudgeGate
         };
         list.AddRange(GatedAbilities.Select(x => x.Id));
         list.AddRange(Melodies.Select(x => x.Id));
@@ -1253,12 +1255,13 @@ internal static class ProgressCatalog
 
     internal static ProgressId[] AllIds() => AllRegisteredIds;
 
-    // Share action abilities and Melodies by default. Brolly's completion fact accompanies its ability reward.
+    // Share action abilities, Melodies and the completed Grand Gate passage by default.
     private static readonly HashSet<ProgressId> DefaultGuestProgress = new(
         Unlocks.Where(source => source.Flag != null).Select(source => source.Id)
             .Concat(MovementAbilities.Select(source => source.Id))
             .Concat(Melodies.Select(source => source.Id))
-            .Append(ProgressId.QuestBrollyGet));
+            .Append(ProgressId.QuestBrollyGet)
+            .Append(ProgressId.LastJudgeGate));
 
     internal static bool AllowsUntrustedGuestProgress(ProgressId id) => DefaultGuestProgress.Contains(id);
 

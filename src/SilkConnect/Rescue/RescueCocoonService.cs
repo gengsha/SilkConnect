@@ -109,7 +109,7 @@ internal sealed class RescueCocoonService
         if (template == null) return;
         var (_, audio, audioPlayed) = PlayNativeCocoonState(template, "Break", position);
         // The authored Break state detaches and activates this particle-only child.
-        var particles = template.transform.Find("Particles");
+        var particles = VisualRoot(template.transform).Find("Particles");
         if (particles != null)
         {
             var effect = Object.Instantiate(particles.gameObject, position, particles.localRotation);
@@ -172,6 +172,9 @@ internal sealed class RescueCocoonService
         var sceneManager = Object.FindFirstObjectByType<CustomSceneManager>();
         return sceneManager != null ? sceneManager.heroCorpsePrefab : null;
     }
+
+    // The DLC moved the authored artwork and detached break particles below pivot.
+    internal static Transform VisualRoot(Transform template) => template.Find("pivot") ?? template;
 
     private Sprite EnsureFallbackSprite()
     {
@@ -256,13 +259,17 @@ internal sealed class RescueCocoonView : MonoBehaviour, IHitResponder
     {
         var art = new GameObject("RescueCocoonVisual").transform;
         art.SetParent(transform, false);
-        if (corpseTemplate != null && corpseTemplate.transform.Find("Appearances/Normal") is { } normal &&
-            normal.GetComponent<SpriteRenderer>() is { sprite: not null } silk)
+        if (corpseTemplate != null)
         {
-            CopySprite(silk, corpseTemplate.transform, art);
-            if (corpseTemplate.transform.Find("Back_Thread")?.GetComponent<SpriteRenderer>() is { } thread)
-                CopySprite(thread, corpseTemplate.transform, art);
-            return art;
+            var templateRoot = corpseTemplate.transform;
+            var nativeArt = RescueCocoonService.VisualRoot(templateRoot);
+            if (nativeArt.Find("Appearances/Normal")?.GetComponent<SpriteRenderer>() is { sprite: not null } silk)
+            {
+                CopySprite(silk, templateRoot, art);
+                if (nativeArt.Find("Back_Thread")?.GetComponent<SpriteRenderer>() is { sprite: not null } thread)
+                    CopySprite(thread, templateRoot, art);
+                return art;
+            }
         }
 
         var renderer = art.gameObject.AddComponent<SpriteRenderer>();

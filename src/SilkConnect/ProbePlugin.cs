@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using BepInEx;
 using GlobalEnums;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -12,6 +13,7 @@ namespace SilkConnect;
 public sealed class ProbePlugin : BaseUnityPlugin
 {
     private const int SilentTargetFps = 60;
+    private static volatile bool applicationQuitting;
     private GameManager? manager;
     private HeroController? hero;
     private Visit? currentVisit;
@@ -44,6 +46,11 @@ public sealed class ProbePlugin : BaseUnityPlugin
     private void Awake()
     {
         Instance = this;
+        if (AccessTools.Method(typeof(TimeManager), "UpdateTimeScale", Type.EmptyTypes) is { } updateTimeScale)
+        {
+            var harmony = new Harmony("org.silkconnect.time-control-shutdown");
+            harmony.Patch(updateTimeScale, prefix: new HarmonyMethod(typeof(ProbePlugin), nameof(BeforeUpdateTimeScale)));
+        }
         run = Guid.NewGuid().ToString("N");
         TestRuntime.OpenEventLog(run);
         var pluginModule = typeof(ProbePlugin).Module.ModuleVersionId;
@@ -344,7 +351,16 @@ public sealed class ProbePlugin : BaseUnityPlugin
         Emit("native.heroInstanceSet", $"present={Flag(instance != null)}");
     }
 
-    private void OnApplicationQuit() => Stop("applicationQuit");
+    // TimeControlInstance.Finalize can release a control after Unity has torn down its time system.
+    private static bool BeforeUpdateTimeScale() => !applicationQuitting;
+
+    private void OnApplicationQuit()
+    {
+        applicationQuitting = true;
+        if (TestRuntime.IsRoomTest)
+            Emit("native.quit", $"pendingTimeControls={TimeManager.TimeControlCount}");
+        Stop("applicationQuit");
+    }
     private void OnDisable() => Stop("disabled");
     private void OnDestroy() => Stop("destroyed");
 

@@ -280,6 +280,78 @@ internal sealed class DebugCombatProbe : IDisposable
         Physics2D.SyncTransforms();
     }
 
+    internal static JObject ApproachBlueWhale(HeroController hero)
+    {
+        var player = PlayerData.instance;
+        var from = hero.transform.position;
+        var arena = SceneManager.GetSceneByName("Bay_Island_Basement_boss");
+        if (!TestRuntime.IsRoomTest || SceneManager.GetActiveScene().name != "Bay_Island_Basement" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "top1" || !hero.CanInput() ||
+            player.GetBool("BaySubmersibleDidFirstTravel") || player.GetBool("blueWhale_encountered") ||
+            !arena.isLoaded || from.y < 200f)
+            throw new InvalidOperationException("Blue Whale placement requires a fresh isolated basement test from top1.");
+
+        var bossScene = arena.GetRootGameObjects().Single(root => root.name == "Boss Scene").transform;
+        var controller = bossScene.GetComponents<PlayMakerFSM>().Single(fsm => fsm.FsmName == "Control");
+        var range = bossScene.Find("Start Range").GetComponent<BoxCollider2D>();
+        if (controller.ActiveStateName != "Idle" || !range.isActiveAndEnabled || !range.isTrigger)
+            throw new InvalidOperationException("Blue Whale's native start range must be idle and active.");
+
+        // Land through the top of the native trigger, on the arena side of the closed west gate.
+        var bounds = range.bounds;
+        var position = new Vector3(bounds.min.x + 28f, bounds.max.y + 5f, from.z);
+        var obstruction = Physics2D.Raycast(position, Vector2.down, position.y - bounds.center.y, 1 << 8);
+        if (obstruction.collider != null)
+            throw new InvalidOperationException($"Blue Whale's descent into Start Range is blocked by {obstruction.collider.name} at {obstruction.point}.");
+
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        return new JObject
+        {
+            ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
+            ["startRangeTop"] = bounds.max.y
+        };
+    }
+
+    internal static JObject StageBlueWhaleEscape(HeroController hero)
+    {
+        var arena = SceneManager.GetSceneByName("Bay_Island_Basement_boss");
+        if (!TestRuntime.IsRoomTest || SceneManager.GetActiveScene().name != "Bay_Island_Basement" ||
+            hero.sceneEntryGate == null || hero.sceneEntryGate.name != "top1" || hero.cState.dead || !arena.isLoaded)
+            throw new InvalidOperationException("Blue Whale escape placement requires the isolated basement test from top1.");
+
+        var head = FindEnemy(Combat.NativeBossCatalog.WhaleHead, includeInactive: true);
+        var gate = arena.GetRootGameObjects().Single(root => root.name == "Boss Scene").transform
+            .Find("Battle Gates/Blue Whale Gate");
+        if (head == null || !head.GetComponents<PlayMakerFSM>().Any(fsm => fsm.FsmName == "Control" && fsm.ActiveStateName == "Dead") ||
+            !gate.GetComponents<PlayMakerFSM>().Any(fsm => fsm.FsmName == "Control" && fsm.ActiveStateName is "Open" or "Opened") ||
+            gate.GetComponentsInChildren<Collider2D>().Any(collider => collider.isActiveAndEnabled && !collider.isTrigger))
+            throw new InvalidOperationException("Blue Whale's native ending must finish and release the west gate.");
+
+        // Start over the water just east of the released gate. A native left dash
+        // clears the ledge and the player still crosses the gate and exit trigger.
+        var from = hero.transform.position;
+        var position = new Vector3(gate.position.x + 4f, gate.position.y - 1f, from.z);
+        int journalKills = EnemyJournalManager.GetKilledEnemies().SingleOrDefault(record => record.name == "Blueblood Whale")?.KillCount ?? 0;
+        if (Physics2D.OverlapCircle(position, 0.6f, 1 << 8) != null)
+            throw new InvalidOperationException("Blue Whale's west escape staging point is obstructed.");
+        // Clear the native surface constraint before relocating a swimmer.
+        hero.GetComponent<HeroWaterController>().ExitWaterRegionIfInside();
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        return new JObject
+        {
+            ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = position.x, ["y"] = position.y,
+            ["journalKills"] = journalKills
+        };
+    }
+
     internal static JObject ApproachBlueAngel(HeroController hero)
     {
         var scene = SceneManager.GetActiveScene();
@@ -997,6 +1069,19 @@ internal sealed class DebugCombatProbe : IDisposable
         var enemy = FindEnemy(BlueAngelPath, includeInactive: false);
         if (!hero.CanAttack() || enemy == null || enemy.isDead || enemy.IsInvincible ||
             enemy.GetComponent<Renderer>() is { enabled: false } || FindPrimaryHurtbox(enemy) == null) return false;
+        Attack(hero, enemy);
+        return true;
+    }
+
+    internal static bool TryBlueWhaleAttack(HeroController hero)
+    {
+        var enemy = FindEnemy(Combat.NativeBossCatalog.WhaleHead, includeInactive: false);
+        if (enemy == null || enemy.isDead || enemy.IsInvincible || enemy.transform.position.y < 7f ||
+            FindPrimaryHurtbox(enemy) == null) return false;
+
+        // The needle probe repositions Hornet above the surface for this hit.
+        hero.GetComponent<HeroWaterController>().ExitWaterRegionIfInside();
+        if (!hero.CanAttack()) return false;
         Attack(hero, enemy);
         return true;
     }

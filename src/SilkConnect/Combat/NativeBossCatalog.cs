@@ -20,6 +20,9 @@ internal sealed class NativeBossDefinition
     internal readonly string[] CompletedEntryStates, LocalSubtrees, IntroSubtrees, SharedIntroControlStates, SharedIntroDialogueStates;
     internal readonly bool CompletesThroughActorDeath, PlaysLocalTerminalSequence;
     internal readonly float LateEntryRadius;
+    // Configure only a native journal action that runs on every admitted visitor,
+    // including any visitor admitted after the attempt has settled.
+    private readonly (string State, string Record)? localJournalKill;
     internal bool HasAftermath => AftermathPath.Length != 0;
     internal NativeBossDefinition(ushort id, string scene, string path, string fsm, string entry, string terminal, string flag,
         string simulationScene = "", string simulationRoot = "",
@@ -34,7 +37,8 @@ internal sealed class NativeBossDefinition
         string? controllerScene = null, string terminalObservedState = "", float lateEntryRadius = 0,
         string[]? sharedIntroControlStates = null, string deathActorPath = "",
         string sharedIntroDialoguePath = "", string[]? sharedIntroDialogueStates = null, string sharedIntroDialogueFsm = "Dialogue",
-        string completedSceneRoot = "", string[]? attackEmitterPaths = null)
+        string completedSceneRoot = "", string[]? attackEmitterPaths = null,
+        (string State, string Record)? localJournalKill = null)
     {
         CompletedSceneRoot = completedSceneRoot;
         AttackEmitterPaths = attackEmitterPaths ?? Array.Empty<string>();
@@ -56,9 +60,17 @@ internal sealed class NativeBossDefinition
         FsmName = fsm; EntryState = entry; TerminalState = terminal;
         TerminalObservedState = terminalObservedState;
         LateEntryRadius = lateEntryRadius;
+        this.localJournalKill = localJournalKill;
         Encounter = new EncounterDefinition(id, scene, path, flag, null, -1, new byte[] { 0 },
             new (byte, string, int)[] { (1, "$native-terminal", 1) }, nativeBoss: this, simulationScene: controllerScene);
     }
+
+    internal bool MatchesControllerObject(string scene, string path) =>
+        scene == Encounter.SimulationScene && path == Encounter.ControllerPath;
+
+    internal bool MatchesLocalJournalKill(string scene, string path, string fsm, string state, string record) =>
+        localJournalKill is { } local && state == local.State && record == local.Record &&
+        fsm == FsmName && MatchesControllerObject(scene, path);
 }
 
 internal static class NativeBossCatalog
@@ -67,19 +79,12 @@ internal static class NativeBossCatalog
     internal const ushort BluebloodId = 503;
     internal const string TreasureBossPath = "Boss Scene Control[0]/Boss Scene[0]/Bay Pirate Boss[0]";
     internal const string TreasureFlareDropper = "Boss Scene Control[0]/Boss Scene[0]/Flare Dropper[0]";
+    internal const ushort WhaleId = 504;
     internal const string WhaleScene = "Bay_Island_Basement", WhaleSimulation = "Bay_Island_Basement_boss";
     internal const string WhaleRoot = "Boss Scene[0]/Blue Whale Boss[0]";
     internal const string WhaleHead = WhaleRoot + "/Sorting Group[0]/Head[0]";
     internal const ushort LastJudgeId = 506;
     internal const string LastJudgeScene = "Coral_Judge_Arena", LastJudgePath = "Boss Scene[0]/Last Judge[0]";
-
-    internal static bool IsLastJudgeCorpse(UnityEngine.GameObject? source)
-    {
-        if (source == null) return false;
-        for (var node = source.transform; node != null; node = node.parent)
-            if (node.name is "Corpse Last Judge" or "Corpse Last Judge(Clone)") return true;
-        return false;
-    }
     internal const string GullScene = "Bay_Island_Pillars", GullPath = "Boss Scene[0]/Bay Gull Huge[0]";
 
     internal static readonly NativeBossDefinition[] Definitions =
@@ -138,9 +143,10 @@ internal static class NativeBossCatalog
                 "Boss Turn", "Encountered", "Encountered 2" }),
         // The first voyage loading condition belongs to the parent scene. On
         // death the Head runs the journal/escape sequence on each visitor.
-        new(504, WhaleScene, WhaleHead, "Control", "Roar", "Death Hit", "",
+        new(WhaleId, WhaleScene, WhaleHead, "Control", "Roar", "Death Hit", "",
             simulationScene: WhaleSimulation, simulationRoot: WhaleRoot,
-            controllerScene: WhaleSimulation, terminalObservedState: "Death Explode", lateEntryRadius: 24f),
+            controllerScene: WhaleSimulation, terminalObservedState: "Death Explode", lateEntryRadius: 24f,
+            localJournalKill: ("Death Explode", "Blueblood Whale")),
         // The gull's own corpse writes defeatedBayGull during New Death/Blow.
         new(505, GullScene, GullPath, "Control", "Roar", "", "defeatedBayGull",
             simulationScene: GullScene, simulationRoot: GullPath,

@@ -187,6 +187,13 @@ internal sealed class EncounterRuntime
         return null;
     }
     internal ushort BossScope => bosses.Length == 1 ? bosses[0].Id : (ushort)0;
+    internal bool IsBossAdmissionController(ushort id, Transform target)
+    {
+        for (int i = 0; i < bosses.Length; i++)
+            if (bosses[i].Id == id)
+                return bosses[i].Profile.MatchesControllerObject(target.gameObject.scene.name, TransformPath.PathOf(target));
+        return false;
+    }
     internal bool AwaitingBossEntry(ushort id)
     {
         for (int i = 0; i < bosses.Length; i++) if (bosses[i].Id == id) return bosses[i].AwaitingNativeEntry;

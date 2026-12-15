@@ -38,6 +38,7 @@
     <Compile Include="../../src/SilkConnect/Combat/CombatOrdering.cs" Link="CombatOrdering.cs" />
     <Compile Include="../../src/SilkConnect/Combat/ProjectileOrder.cs" Link="ProjectileOrder.cs" />
     <Compile Include="../../src/SilkConnect/Combat/EncounterCatalog.cs" Link="EncounterCatalog.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/EncounterCatalog.Bay.cs" Link="EncounterCatalog.Bay.cs" />
     <Compile Include="../../src/SilkConnect/Combat/NativeBossCatalog.cs" Link="NativeBossCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Combat/EncounterCatalog.Generated.cs" Link="EncounterCatalog.Generated.cs" />
     <Compile Include="../../src/SilkConnect/Combat/EncounterLedger.cs" Link="EncounterLedger.cs" />

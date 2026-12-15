@@ -179,6 +179,7 @@ internal sealed class WorldCombat
         harmony.Patch(AccessTools.Method(typeof(ObjectPool), nameof(ObjectPool.Spawn), new[] { typeof(GameObject), typeof(Transform), typeof(Vector3), typeof(Quaternion), typeof(bool) }),
             postfix: new HarmonyMethod(typeof(WorldCombat), nameof(AfterSpawn)));
         NativeCombatActions.Install(harmony, log);
+        NativeFsmCheckpoint.Install(harmony);
         BayEnvironmentSync.Install(harmony, room);
         harmony.Patch(AccessTools.Method(typeof(Fsm), "Event", new[] { typeof(FsmEventTarget), typeof(FsmEvent) }),
             prefix: new HarmonyMethod(typeof(WorldCombat), nameof(BeforeSpineVolley)));
@@ -358,11 +359,9 @@ internal sealed class WorldCombat
             var target = Scope(driver.Id);
             if (target.objects.ContainsKey(driver.Object)) continue;
             string path = CombatSceneObjects.PathOf(driver.Object.transform);
-            if (target.Bind(driver.Object, StableId(path), path, driver.Object.name, false) is { } actor)
-            {
-                actor.AdmissionDriver = driver.AdmissionDriver;
+            if (target.Bind(driver.Object, StableId(path), path, driver.Object.name, false,
+                admissionDriver: driver.AdmissionDriver) != null)
                 target.SynchronizeScope();
-            }
         }
         if (scene == "Bone_05")
             foreach (var bell in roots.SelectMany(BellBeastPresentation.Bells))
@@ -392,11 +391,15 @@ internal sealed class WorldCombat
     }
     private ulong NextSpawnId() => 0xc000000000000000UL | checked(++spawnSequence);
     private static string PrefabName(string value) => value.EndsWith("(Clone)", StringComparison.Ordinal) ? value.Substring(0, value.Length - 7) : value;
-    private Actor? Bind(GameObject item, ulong id, string objectPath, string prefab, bool spawned, HealthManager? health = null)
+    private Actor? Bind(GameObject item, ulong id, string objectPath, string prefab, bool spawned,
+        HealthManager? health = null, bool admissionDriver = false)
     {
         if (actors.TryGetValue(id, out var prior)) return prior.Object == item ? prior : null;
+        // A separately bound authored controller must run alongside the simulation root until admission.
+        admissionDriver = admissionDriver || !spawned && scopeId != 0 && encounters.IsBossAdmissionController(scopeId, item.transform);
         var actor = new Actor(this, item, id, objectPath, prefab, spawned, health)
         {
+            AdmissionDriver = admissionDriver,
             NextSample = Time.unscaledTime + SampleInterval * (id % 17) / 17f
         };
         actors.Add(id, actor);
@@ -409,7 +412,7 @@ internal sealed class WorldCombat
         }
         if (actor.BoneReplica == null) ObserveNative(item);
         BossOutcomeSync.CacheLocalCorpseSource(scene, objectPath, item);
-        Freeze(actor, !ready || !owns);
+        Freeze(actor, (!ready || !owns) && !(admissionDriver && encounters.AwaitingBossEntry(scopeId)));
         if (!actor.Frozen && ready && owns) SetTrobbioBodyInterpolation(actor, true);
         if (authoredTombstones.Remove(id, out var terminal) && !pending.ContainsKey(id))
         {
@@ -498,6 +501,10 @@ internal sealed class WorldCombat
 
     private void QueueNativeType(Type type)
     {
+        // Mono shares reference-type generic code. Patching a closed type can redirect
+        // sibling types into the wrong implementation and static fields (e.g. CurrencyObject<T>).
+        if (type.IsGenericType) return;
+
         const BindingFlags declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         foreach (string name in new[] { "OnEnable", "OnDisable" })
         {
@@ -517,6 +524,7 @@ internal sealed class WorldCombat
         const BindingFlags instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         foreach (var iterator in type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
         {
+            if (iterator.IsGenericType) continue;
             var owner = iterator.GetFields(instance)
                 .FirstOrDefault(field => field.Name is "<>4__this" or "$this" && typeof(Component).IsAssignableFrom(field.FieldType));
             var method = iterator.GetMethod("MoveNext", instance, null, Type.EmptyTypes, null);
@@ -2346,7 +2354,7 @@ internal sealed class WorldCombat
             runtime ??= actor?.Owner;
         }
         if (actor is { Frozen: true } || active?.scene == NativeBossCatalog.LastJudgeScene &&
-            NativeBossCatalog.IsLastJudgeCorpse(NativeCombatActions.StageAudioOrigin)) return;
+            NativeBossEncounter.IsLastJudgeCorpse(NativeCombatActions.StageAudioOrigin)) return;
         // Death Blow retires the dancer as the explosion starts. Its one-shot must outlive the actor.
         if (!loop && clip.name == "boss_death_pt_3" &&
             NativeCombatActions.StageAudioOrigin is { } dancer && BossCueSync.IsCogDancer(dancer) &&
@@ -2585,7 +2593,7 @@ internal sealed class WorldCombat
         packet = new WorldAuxPacket();
         var runtime = dispatchRuntime ?? (dispatchOwner != null ? dispatchOwner.Owner : null);
         if (active?.scene == NativeBossCatalog.LastJudgeScene &&
-            (NativeBossCatalog.IsLastJudgeCorpse(source) || NativeBossCatalog.IsLastJudgeCorpse(NativeCombatActions.StageAudioOrigin))) return false;
+            (NativeBossEncounter.IsLastJudgeCorpse(source) || NativeBossEncounter.IsLastJudgeCorpse(NativeCombatActions.StageAudioOrigin))) return false;
         if (active?.encounters.KeepsJudgeIntroLocal() == true &&
             (runtime?.scopeId == NativeBossCatalog.LastJudgeId || source != null &&
                 source.scene.name == NativeBossCatalog.LastJudgeScene &&

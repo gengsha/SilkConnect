@@ -660,6 +660,14 @@ internal sealed class ProgressRuntime
             return ReelbugDepositProgress.TryApply(reelbug, player, scene);
         }
 
+        if (id == ProgressId.LastJudgeGate)
+        {
+            if (LastJudgeGateProgress.HasClaim(player)) return true;
+            if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
+            nativePopup = true; // The shared state is a passage, with no collectable popup.
+            return LastJudgeGateProgress.TryApply(manager, player, scene);
+        }
+
         if (id == ProgressId.BayReturnWall)
         {
             if (BayReturnWallProgress.HasClaim(player, data)) return true;
@@ -1036,6 +1044,7 @@ internal sealed class ProgressRuntime
 
     private static bool CanOfferClaim(ProgressId id, PlayerData player, LoadedSave save)
     {
+        if (id == ProgressId.LastJudgeGate) return LastJudgeGateProgress.CanOffer(player);
         foreach (var ability in ProgressCatalog.GatedAbilities)
             if (ability.Id == id)
                 return save.CommittedNativeAbilities.Contains(id) && GatedAbilityProgress.HasNativeGrant(ability, player, save.Data);
@@ -1067,6 +1076,7 @@ internal sealed class ProgressRuntime
         if (ShopMapById.TryGetValue(id, out var shopMap)) return ShopMapProgress.HasClaim(shopMap, player);
         if (WorldMapById.TryGetValue(id, out var worldMap)) return WorldMapProgress.HasClaim(worldMap, player);
         if (ReelbugById.TryGetValue(id, out var reelbug)) return ReelbugDepositProgress.HasClaim(reelbug, player);
+        if (id == ProgressId.LastJudgeGate) return LastJudgeGateProgress.HasClaim(player);
         if (id == ProgressId.BayReturnWall) return BayReturnWallProgress.HasClaim(player, scene);
         if (BayTravelAccessById.TryGetValue(id, out var travelFlag)) return player.GetBool(travelFlag);
         if (BellwayById.TryGetValue(id, out var station)) return FacilityProgress.HasClaim(station, player);

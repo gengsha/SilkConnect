@@ -265,6 +265,10 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         else
             log("[rescue] warning: HeroController.Die was not found");
 
+        var currencyOnDeath = AccessTools.Method(typeof(CurrencyObjectBase), "OnHeroDeath", Type.EmptyTypes);
+        if (currencyOnDeath != null)
+            harmony.Patch(currencyOnDeath, prefix: new HarmonyMethod(typeof(RescueClient), nameof(BeforeCurrencyOnHeroDeath)));
+
         var camLate = AccessTools.Method(typeof(CameraController), "LateUpdate", Type.EmptyTypes);
         if (camLate != null)
         {
@@ -488,7 +492,10 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         if (Resetting && !readySent && !ChangingScene && Playable &&
             !string.IsNullOrEmpty(retryScene) && LocalScene == retryScene)
         {
-            Lock(preserveNativeControl: true);
+            // Native bench respawn owns input, animation and gravity until Hornet gets up.
+            // While waiting for Release, Resetting already blocks damage.
+            if (PlayerData.instance?.atBench != true)
+                Lock(preserveNativeControl: true);
             readySent = true;
             Send(new RescuePacket { Kind = RescueKind.Ready, Scene = retryScene, Visit = localVisit });
             log($"[rescue] client.readySent round={Round} scene={retryScene}");
@@ -1446,7 +1453,9 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         if (Connected && Returning && !Resetting && HeroController.instance != null)
         {
             ChangingScene = false;
-            Lock(preserveNativeControl: true);
+            // Let the native bench FSM finish waking Hornet while the room acknowledges arrival.
+            if (PlayerData.instance?.atBench != true)
+                Lock(preserveNativeControl: true);
             var pos = HeroController.instance.transform.position;
             Send(new RescuePacket
             {
@@ -1499,7 +1508,6 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         if (!Connected || session != activeSession || !Resetting || Round != wipeRound) yield break;
         ChangingScene = false;
         retryScene = LocalScene;
-        Lock(preserveNativeControl: true);
     }
 
     private void CancelBenchReturn()
@@ -1873,6 +1881,14 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     }
 
     // ---- Harmony Hooks ----
+
+    private static bool BeforeCurrencyOnHeroDeath(CurrencyObjectBase __instance, Collider2D ___collider, Rigidbody2D ___body)
+    {
+        // One invalid registered drop otherwise aborts ProcessHeroDeath, including the return to bench.
+        if (__instance != null && ___collider != null && ___body != null) return true;
+        current?.log("[rescue] skipped currency death callback with missing physics components");
+        return false;
+    }
 
     private static bool BeforeTakeDamage(HeroController __instance, HazardType hazardType, int damageAmount)
     {

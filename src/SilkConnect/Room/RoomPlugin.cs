@@ -635,6 +635,9 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         teammateStatus.Where(pair => members.TryGetValue(pair.Key, out var member) && member.Connected)
             .Select(pair => (pair.Key, pair.Value.Name)).ToArray();
 
+    internal bool? TeammateSharesScene(ushort id, string scene) =>
+        members.TryGetValue(id, out var member) ? member.IsInScene(scene) : null;
+
     internal IEnumerable<TeammateMapEntry> TeammateMapEntries()
     {
         float now = Time.unscaledTime;
