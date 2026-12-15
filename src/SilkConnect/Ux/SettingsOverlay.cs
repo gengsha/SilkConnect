@@ -1282,6 +1282,8 @@ internal sealed class SettingsOverlay
             return tc.ActiveSettings.FlexibleTargeting;
         if (locked && item.Id == "room.bossRanking" && RoomPlugin.Client?.CurrentRanking is { } rank)
             return rank.Enabled;
+        if (locked && item.Id == "room.syncEncounterDefeats" && RoomPlugin.Client?.RoomSyncEncounterDefeats is { } syncEnc)
+            return syncEnc;
         return entry.BoxedValue is bool b && b;
     }
 

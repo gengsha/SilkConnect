@@ -160,7 +160,7 @@ var newIds = ProgressCatalog.WorldMaps.Select(m => m.Id)
         ProgressId.FleaCaravanLech, ProgressId.FleaTroupeHunterWild, ProgressId.FleaGiantFlea,
         ProgressId.DriftersCloak, ProgressId.NeedleStrike, ProgressId.ElegyOfTheDeep, ProgressId.BeastlingCall
     }).ToArray();
-Check("Exactly 27 new ProgressIds added", newIds.Length == 27);
+Check("Exactly 31 map/tube/flea/ability ProgressIds added", newIds.Length == 31);
 foreach (var id in newIds)
 {
     Check($"Ledger merges {id} once", ledger.Merge(id));
@@ -168,7 +168,7 @@ foreach (var id in newIds)
     Check($"Ledger contains {id}", ledger.Contains(id));
 }
 Check("Ledger rejects ProgressId.None", !ledger.Merge(ProgressId.None));
-Check("Ledger claim count matches 27", ledger.Claims.Count() == 27);
+Check("Ledger claim count matches 31", ledger.Claims.Count() == 31);
 ledger.Clear();
 Check("Ledger clear empties claims", !ledger.Claims.Any());
 
@@ -312,7 +312,7 @@ foreach (var q in QuestCatalog.GenericQuests)
     Check($"Ledger merges quest {q.Id} once", ledger.Merge(q.Id));
     Check($"Ledger deduplicates quest {q.Id}", !ledger.Merge(q.Id));
 }
-Check("Ledger holds all 74 generic quest IDs", ledger.Claims.Count() == 74);
+Check("Ledger holds all 92 generic quest IDs", ledger.Claims.Count() == 92);
 
 // 10. Slab Keys (3 independent HasSlabKeyA/B/C sources) & Three Melodies (direct ownership)
 Check("SlabKeys count is 3", ProgressCatalog.SlabKeys.Length == 3);
@@ -556,5 +556,130 @@ foreach (var id in storyGateIds)
     Check($"Ledger merges id {id} once", ledger.Merge(id));
     Check($"Ledger deduplicates id {id}", !ledger.Merge(id));
 }
+
+// 17. Boss & BattleScene encounter-defeat catalog, guards, Tier 3 exclusion, and Host Room Rule ledger gating
+Check("EncounterDefeatCatalog count is 80", EncounterDefeatCatalog.All.Length == 80,
+    $"actual={EncounterDefeatCatalog.All.Length}");
+Check("EncounterDefeatCatalog IDs are unique, registered, and all marked as encounter defeats",
+    EncounterDefeatCatalog.All.Select(e => e.Id).Distinct().Count() == 80 &&
+    EncounterDefeatCatalog.All.All(e => ProgressCatalog.Contains(e.Id) && EncounterDefeatCatalog.IsEncounterDefeat(e.Id)) &&
+    EncounterDefeatCatalog.IsEncounterDefeat(ProgressId.LastJudgeGate) &&
+    !EncounterDefeatCatalog.IsEncounterDefeat(ProgressId.Journal) &&
+    !EncounterDefeatCatalog.IsEncounterDefeat(ProgressId.Clawline));
+Check("Every EncounterDefeatSource has at least one persistence target and at least one guarded scene",
+    EncounterDefeatCatalog.All.All(e => (e.HasPlayerDataBool || e.HasPersistentBool) &&
+        e.Scenes.Length >= 1 && e.Scenes.All(s => !string.IsNullOrWhiteSpace(s))));
+
+var excludedEncounterFlags = new HashSet<string>(StringComparer.Ordinal)
+{
+    "slab_cloak_battle_completed", "slab_cloak_gate_reopened", "UnlockedFastTravelTeleport",
+    "UnlockedMelodyLift", "MelodyLiftCanReturn", "blackThreadWorld", "act3_wokeUp",
+    "act3_enclaveWakeSceneCompleted", "soulSnareReady", "defeatedAntQueen", "defeatedCoralKing",
+    "defeatedFlowerQueen", "defeatedCloverDancers", "defeatedWhiteCloverstag",
+    "aspid06_battleComplete", "BlueAssistantBloodCount", "BaySubmersibleDidFirstTravel"
+};
+Check("No EncounterDefeatSource writes any Tier-3 excluded flag",
+    EncounterDefeatCatalog.All.All(e => e.AllWrittenPlayerDataFlags().All(f => !excludedEncounterFlags.Contains(f))));
+
+var excludedEncounterScenes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+{
+    "Slab_16", "Memory_Ant_Queen", "Memory_Coral_Tower", "Shellwood_11b_memory",
+    "Clover_10", "Clover_19", "Clover_04b", "Cradle_03", "Abyss_Cocoon",
+    "Bone_Steel_Servant", "Bellway_Centipede_Arena", "Bay_Armada", "Bay_Island_Basement_boss",
+    "Ant_08", "Arborium_11", "Song_07", "Ward_09", "Shadow_28", "Bay_Fort_12"
+};
+Check("No EncounterDefeatSource targets any Tier-3 or unpersisted excluded scene",
+    EncounterDefeatCatalog.All.All(e => e.Scenes.All(s => !excludedEncounterScenes.Contains(s)) &&
+        (e.PersistentScene == null || !excludedEncounterScenes.Contains(e.PersistentScene))));
+
+var moss1 = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossMossMother);
+var moss2 = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossTwinMossMothers);
+Check("Tut_03 and Weave_03 Mossbone Mother encounters are separate and do not cross-contaminate",
+    moss1.PlayerDataBool == "defeatedMossMother" && moss1.PersistentScene == "Tut_03" && moss1.PersistentId == "Battle Scene" &&
+    moss2.PlayerDataBool == null && moss2.PersistentScene == "Weave_03" && moss2.PersistentId == "Boss Scene");
+
+var slab23 = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.ArenaSlab23);
+Check("Slab_23 writes PersistentBool plus visitedUpperSlab companion flag",
+    slab23.PersistentScene == "Slab_23" && slab23.PersistentId == "Battle Scene" &&
+    slab23.CompanionTrueFlags.SequenceEqual(new[] { "visitedUpperSlab" }));
+
+var bayAssault = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossBayTownAssault);
+Check("BayTownAssault clears BayTownAssaultIsActive when setting defeatedBayTownAssault",
+    bayAssault.PlayerDataBool == "defeatedBayTownAssault" &&
+    bayAssault.CompanionFalseFlags.SequenceEqual(new[] { "BayTownAssaultIsActive" }));
+
+var cogDancers = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossCogworkDancers);
+Check("Cogwork Dancers defers in-scene and applies off-scene",
+    !EncounterDefeatCatalog.CanApply(cogDancers, new EncounterDefeatSnapshot(false, false, true, true, true, true, false, false, "Cog_Dancers"), out bool cogDefer) && !cogDefer &&
+    EncounterDefeatCatalog.CanApply(cogDancers, new EncounterDefeatSnapshot(false, false, true, true, true, true, false, false, "Song_25"), out _));
+
+var widow = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossWidow);
+Check("Widow requires hasNeedolin for both offer and apply, and defers in Belltown_Shrine and Belltown",
+    !EncounterDefeatCatalog.CanOffer(widow, new EncounterDefeatSnapshot(true, false, hasNeedolin: false, false, false, false, false, false, "Bone_01")) &&
+    EncounterDefeatCatalog.CanOffer(widow, new EncounterDefeatSnapshot(true, false, hasNeedolin: true, false, false, false, false, false, "Bone_01")) &&
+    !EncounterDefeatCatalog.CanApply(widow, new EncounterDefeatSnapshot(false, false, hasNeedolin: false, false, false, false, false, false, "Bone_01"), out _) &&
+    !EncounterDefeatCatalog.CanApply(widow, new EncounterDefeatSnapshot(false, false, hasNeedolin: true, false, false, false, false, false, "Belltown_Shrine"), out _) &&
+    !EncounterDefeatCatalog.CanApply(widow, new EncounterDefeatSnapshot(false, false, hasNeedolin: true, false, false, false, false, false, "Belltown"), out _) &&
+    EncounterDefeatCatalog.CanApply(widow, new EncounterDefeatSnapshot(false, false, hasNeedolin: true, false, false, false, false, false, "Bone_01"), out _));
+
+var phantom = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossPhantom);
+Check("Phantom requires hasParry for both offer and apply, and defers in Organ_01",
+    !EncounterDefeatCatalog.CanOffer(phantom, new EncounterDefeatSnapshot(true, false, false, hasParry: false, false, false, false, false, "Dust_09")) &&
+    EncounterDefeatCatalog.CanOffer(phantom, new EncounterDefeatSnapshot(true, false, false, hasParry: true, false, false, false, false, "Dust_09")) &&
+    !EncounterDefeatCatalog.CanApply(phantom, new EncounterDefeatSnapshot(false, false, false, hasParry: false, false, false, false, false, "Dust_09"), out _) &&
+    !EncounterDefeatCatalog.CanApply(phantom, new EncounterDefeatSnapshot(false, false, false, hasParry: true, false, false, false, false, "Organ_01"), out _) &&
+    EncounterDefeatCatalog.CanApply(phantom, new EncounterDefeatSnapshot(false, false, false, hasParry: true, false, false, false, false, "Dust_09"), out _));
+
+var bellBeast = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossBellBeast);
+Check("Bell Beast includes bonebottomQuestBoardFixed + UnlockedFastTravel and gates offer on UnlockedFastTravel",
+    bellBeast.CompanionTrueFlags.SequenceEqual(new[] { "bonebottomQuestBoardFixed", "UnlockedFastTravel" }) &&
+    !EncounterDefeatCatalog.CanOffer(bellBeast, new EncounterDefeatSnapshot(true, false, false, false, false, unlockedFastTravel: false, false, false, "Bone_04")) &&
+    EncounterDefeatCatalog.CanOffer(bellBeast, new EncounterDefeatSnapshot(true, false, false, false, false, unlockedFastTravel: true, false, false, "Bone_04")) &&
+    !EncounterDefeatCatalog.CanApply(bellBeast, new EncounterDefeatSnapshot(false, false, false, false, false, false, false, false, "Bone_05"), out _) &&
+    EncounterDefeatCatalog.CanApply(bellBeast, new EncounterDefeatSnapshot(false, false, false, false, false, false, false, false, "Bone_04"), out _));
+
+var trobbio = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossTrobbio);
+Check("Trobbio StartAct3 guard blocks Act 3 offer without Dazzle Bind reward",
+    EncounterDefeatCatalog.CanOffer(trobbio, new EncounterDefeatSnapshot(true, blackThreadWorld: false, false, false, false, false, false, hasTrobbioReward: false, "Song_20")) &&
+    !EncounterDefeatCatalog.CanOffer(trobbio, new EncounterDefeatSnapshot(true, blackThreadWorld: true, false, false, false, false, false, hasTrobbioReward: false, "Song_20")) &&
+    EncounterDefeatCatalog.CanOffer(trobbio, new EncounterDefeatSnapshot(true, blackThreadWorld: true, false, false, false, false, false, hasTrobbioReward: true, "Song_20")));
+
+var songGolem = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.BossSongGolem);
+Check("Song Golem StartAct3 guard blocks Act 3 offer without hasBrolly",
+    EncounterDefeatCatalog.CanOffer(songGolem, new EncounterDefeatSnapshot(true, blackThreadWorld: false, false, false, hasBrolly: false, false, false, false, "Bone_East_07")) &&
+    !EncounterDefeatCatalog.CanOffer(songGolem, new EncounterDefeatSnapshot(true, blackThreadWorld: true, false, false, hasBrolly: false, false, false, false, "Bone_East_07")) &&
+    EncounterDefeatCatalog.CanOffer(songGolem, new EncounterDefeatSnapshot(true, blackThreadWorld: true, false, false, hasBrolly: true, false, false, false, "Bone_East_07")));
+
+var plinney = EncounterDefeatCatalog.All.Single(e => e.Id == ProgressId.ArenaShellgravePlinney);
+Check("Plinney StartAct3 guard blocks Act 3 offer without PinsmithMetBelltown",
+    EncounterDefeatCatalog.CanOffer(plinney, new EncounterDefeatSnapshot(true, blackThreadWorld: false, false, false, false, false, pinsmithMetBelltown: false, false, "Belltown")) &&
+    !EncounterDefeatCatalog.CanOffer(plinney, new EncounterDefeatSnapshot(true, blackThreadWorld: true, false, false, false, false, pinsmithMetBelltown: false, false, "Belltown")) &&
+    EncounterDefeatCatalog.CanOffer(plinney, new EncounterDefeatSnapshot(true, blackThreadWorld: true, false, false, false, false, pinsmithMetBelltown: true, false, "Belltown")));
+
+var act3Encounters = EncounterDefeatCatalog.All.Where(e => e.RequiresBlackThreadWorld).ToArray();
+Check("Exactly 8 Act 3 overworld encounters require blackThreadWorld and long-term defer in Act 1/2",
+    act3Encounters.Length == 8 &&
+    act3Encounters.All(e =>
+        !EncounterDefeatCatalog.CanOffer(e, new EncounterDefeatSnapshot(true, blackThreadWorld: false, true, true, true, true, true, true, "Bone_01")) &&
+        EncounterDefeatCatalog.CanOffer(e, new EncounterDefeatSnapshot(true, blackThreadWorld: true, true, true, true, true, true, true, "Bone_01")) &&
+        !EncounterDefeatCatalog.CanApply(e, new EncounterDefeatSnapshot(false, blackThreadWorld: false, true, true, true, true, true, true, "Bone_01"), out bool defer) && defer &&
+        EncounterDefeatCatalog.CanApply(e, new EncounterDefeatSnapshot(false, blackThreadWorld: true, true, true, true, true, true, true, "Bone_01"), out bool noDefer) && !noDefer));
+
+// Host Room Rule server ledger gating: allowEncounterDefeats=false blocks LastJudgeGate + all 80 encounter defeats
+ledger.Clear();
+Check("Ledger rejects encounter defeats when host rule is OFF",
+    !ledger.Merge(ProgressId.LastJudgeGate, allowEncounterDefeats: false) &&
+    !ledger.Merge(ProgressId.BossCogworkDancers, allowEncounterDefeats: false) &&
+    !ledger.Merge(ProgressId.ArenaHang04Forum, allowEncounterDefeats: false) &&
+    !ledger.Merge(ProgressId.ArenaSlab23, allowEncounterDefeats: false) &&
+    ledger.Merge(ProgressId.Journal, allowEncounterDefeats: false) &&
+    ledger.Merge(ProgressId.Clawline, allowEncounterDefeats: false));
+ledger.Clear();
+foreach (var e in EncounterDefeatCatalog.All)
+{
+    Check($"Ledger merges encounter {e.Id} when host rule is ON", ledger.Merge(e.Id, allowEncounterDefeats: true));
+    Check($"Ledger deduplicates encounter {e.Id}", !ledger.Merge(e.Id, allowEncounterDefeats: true));
+}
+Check("Ledger merges LastJudgeGate when host rule is ON", ledger.Merge(ProgressId.LastJudgeGate, allowEncounterDefeats: true));
 
 Console.WriteLine($"ProgressRules: {passed} checks passed.");

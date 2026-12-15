@@ -84,6 +84,7 @@ internal sealed class ProgressRuntime
     private static readonly Dictionary<ProgressId, SlabKeySource> SlabKeyById = Index(ProgressCatalog.SlabKeys, source => source.Id);
     private const int MaxSharedProgressPerSample = 1;
     private const float SharedProgressRetrySeconds = 0.25f;
+    private const float LongTermEncounterRetrySeconds = 2f;
     private readonly ProgressApplyQueue pendingProgress = new();
     private readonly Dictionary<ProgressId, float> retryProgressAt = new();
     private readonly Dictionary<ProgressId, long> tracedReceipts = new();
@@ -375,6 +376,12 @@ internal sealed class ProgressRuntime
         return true;
     }
 
+    internal void OnRoomRulesUpdated()
+    {
+        nextOffer = 0;
+        nextProgressApply = 0;
+    }
+
     internal void Receive(ProgressPacket packet)
     {
         if (packet.Id == ProgressId.None)
@@ -599,21 +606,25 @@ internal sealed class ProgressRuntime
     private void ProcessPendingProgress(LoadedSave save, GameManager manager, HeroController hero,
         PlayerData player, string scene)
     {
-        int attempts = Math.Min(MaxSharedProgressPerSample, pendingProgress.Count);
-        for (int i = 0; i < attempts && pendingProgress.TryTake(out var id); i++)
+        int inspected = 0;
+        int limit = pendingProgress.Count;
+        int attempted = 0;
+        while (attempted < MaxSharedProgressPerSample && inspected < limit && pendingProgress.TryTake(out var id))
         {
+            inspected++;
             if (retryProgressAt.TryGetValue(id, out float retryAt) && Time.unscaledTime < retryAt)
             {
                 pendingProgress.Retry(id);
                 continue;
             }
 
+            attempted++;
             bool wasClaimed = HasClaim(id, player, save.Data);
             try
             {
-                if (!TryApplySharedProgress(id, save, manager, hero, player, scene, out bool nativePopup))
+                if (!TryApplySharedProgress(id, save, manager, hero, player, scene, out bool nativePopup, out float retryDelay))
                 {
-                    retryProgressAt[id] = Time.unscaledTime + SharedProgressRetrySeconds;
+                    retryProgressAt[id] = Time.unscaledTime + retryDelay;
                     pendingProgress.Retry(id);
                     continue;
                 }
@@ -625,6 +636,8 @@ internal sealed class ProgressRuntime
                     save.PendingPopups.Add(id, SharedProgressPopup.Create(id));
                 if (MovementById.ContainsKey(id))
                     log($"[progress] applied sharedMovement slot={save.Slot} id={id}");
+                else if (EncounterDefeatCatalog.IsEncounterDefeat(id))
+                    log($"[progress] applied encounter defeat slot={save.Slot} id={id}");
                 else
                     log($"[progress] applied shared slot={save.Slot} id={id}");
             }
@@ -648,9 +661,10 @@ internal sealed class ProgressRuntime
     }
 
     private bool TryApplySharedProgress(ProgressId id, LoadedSave save, GameManager manager,
-        HeroController hero, PlayerData player, string scene, out bool nativePopup)
+        HeroController hero, PlayerData player, string scene, out bool nativePopup, out float retryDelay)
     {
         nativePopup = false;
+        retryDelay = SharedProgressRetrySeconds;
         var data = save.Data;
         bool isMelody = MelodyById.TryGetValue(id, out var melody);
         if (!shared.Contains(id) &&
@@ -710,10 +724,24 @@ internal sealed class ProgressRuntime
 
         if (id == ProgressId.LastJudgeGate)
         {
+            if (room.RoomSyncEncounterDefeats == false) return true;
+            if (room.RoomSyncEncounterDefeats != true) return false;
             if (LastJudgeGateProgress.HasClaim(player)) return true;
             if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
             nativePopup = true; // The shared state is a passage, with no collectable popup.
             return LastJudgeGateProgress.TryApply(manager, player, scene);
+        }
+
+        if (EncounterDefeatCatalog.TryGetById(id, out var encounter))
+        {
+            if (room.RoomSyncEncounterDefeats == false) return true;
+            if (room.RoomSyncEncounterDefeats != true) return false;
+            if (EncounterDefeatProgress.HasClaim(encounter, player, data)) return true;
+            if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
+            nativePopup = true; // Silent defeat state; no collectable popup storm.
+            bool applied = EncounterDefeatProgress.TryApply(encounter, manager, player, data, scene, out bool longTermDefer);
+            if (!applied && longTermDefer) retryDelay = LongTermEncounterRetrySeconds;
+            return applied;
         }
 
         if (id == ProgressId.BayReturnWall)
@@ -1090,9 +1118,15 @@ internal sealed class ProgressRuntime
         if (nativeMovement) log($"[progress] offered nativeMovement slot={save.Slot} id={id}");
     }
 
-    private static bool CanOfferClaim(ProgressId id, PlayerData player, LoadedSave save)
+    private bool CanOfferClaim(ProgressId id, PlayerData player, LoadedSave save)
     {
-        if (id == ProgressId.LastJudgeGate) return LastJudgeGateProgress.CanOffer(player);
+        if (EncounterDefeatCatalog.IsEncounterDefeat(id))
+        {
+            if (room.RoomSyncEncounterDefeats != true) return false;
+            if (id == ProgressId.LastJudgeGate) return LastJudgeGateProgress.CanOffer(player);
+            return EncounterDefeatCatalog.TryGetById(id, out var encounter) &&
+                EncounterDefeatProgress.CanOffer(encounter, player, save.Data);
+        }
         foreach (var ability in ProgressCatalog.GatedAbilities)
             if (ability.Id == id)
                 return save.CommittedNativeAbilities.Contains(id) && GatedAbilityProgress.HasNativeGrant(ability, player, save.Data);
@@ -1127,6 +1161,7 @@ internal sealed class ProgressRuntime
         if (WorldMapById.TryGetValue(id, out var worldMap)) return WorldMapProgress.HasClaim(worldMap, player);
         if (ReelbugById.TryGetValue(id, out var reelbug)) return ReelbugDepositProgress.HasClaim(reelbug, player);
         if (id == ProgressId.LastJudgeGate) return LastJudgeGateProgress.HasClaim(player);
+        if (EncounterDefeatCatalog.TryGetById(id, out var encounter)) return EncounterDefeatProgress.HasClaim(encounter, player, scene);
         if (id == ProgressId.BayReturnWall) return BayReturnWallProgress.HasClaim(player, scene);
         if (BayTravelAccessById.TryGetValue(id, out var travelFlag)) return player.GetBool(travelFlag);
         if (BellwayById.TryGetValue(id, out var station)) return FacilityProgress.HasClaim(station, player);

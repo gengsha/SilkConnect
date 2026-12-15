@@ -48,6 +48,7 @@
     <Compile Include="../../src/SilkConnect/Combat/BossOutcomeRules.cs" Link="BossOutcomeRules.cs" />
     <Compile Include="../../src/SilkConnect/Progress/ProgressCatalog.cs" Link="ProgressCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Progress/QuestCatalog.cs" Link="QuestCatalog.cs" />
+    <Compile Include="../../src/SilkConnect/Progress/EncounterDefeatCatalog.cs" Link="EncounterDefeatCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Progress/ProgressLedger.cs" Link="ProgressLedger.cs" />
     <Compile Include="../../src/SilkConnect/Progress/FragmentRules.cs" Link="FragmentRules.cs" />
   </ItemGroup>
