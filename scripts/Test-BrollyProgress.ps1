@@ -81,7 +81,7 @@ try {
         quests = @{ 'Brolly Get' = 'unseen' }
     }
     $roomCase = Initialize-RoomTestCase $profiles $fixtures $Port 'brolly-progress' $fixture $false $started `
-        -SkipBuild ([bool]$UsePrebuilt) -SequentialJoin $true -HostTrustGuestProgress $false
+        -SkipBuild ([bool]$UsePrebuilt) -SequentialJoin $true
 
     for ($side = 0; $side -lt 2; $side++) {
         $before = Call-Side $side 'scene.query' @{}
@@ -115,7 +115,7 @@ try {
     Save-Evidence 0 'ability-shared-unaccepted' @{ inventory = $hostAfterCloak; scene = $hostReceipt; popup = $cloakPopup }
     Save-Evidence 1 'ability-owner-before-task' $guestAfterCloak
 
-    # A guest-origin completion must pass the narrowly scoped whitelist while TrustGuestProgress stays off.
+    # Check that a guest-origin completion reaches the host without settling an unaccepted wish.
     Apply-State 1 @{ quests = @{ 'Brolly Get' = 'completed' } }
     $guestCompletion = Wait-Log 1 '\[progress\] committed slot=2 ids=(?:[^, ]+,)*QuestBrollyGet(?:,|$)'
     [void](Wait-Log 0 '\[progress\] received id=QuestBrollyGet$')

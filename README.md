@@ -23,7 +23,7 @@ Steam 安装已具备 BepInEx 5.4.22.0 和 Unity 6000.0.50 的运行记录。开
 
 ## 双端联机调试
 
-`Build.ps1 -WithSSMP` 构建联机版。`Test-Room.ps1` 用两个隔离档验证房间、聊天、原生转场和重连。`Test-Combat.ps1` 验证普通敌人的原生扣血、迟入和权威交接，加 `-Gloomfly` 可验证原生茧孵化，配合 `-Retirement` 可验证退役和旧消息处理。`Test-Projectiles.ps1` 验证池化弹丸的伤害、实例复用、权威交接和旧消息处理。加 `-NativeTrajectory` 可让弹丸沿原生弹道飞行并验证实际物理回调。主房间协议 56 需要两端同时更新。游戏构建不受支持或战斗初始化失败时，客户端会提示原因，且无法登记 SilkConnect 场景访问或担任战斗权威。房间默认接受客机提交的共享进度。房主可以在 BepInEx 配置的 `[Cooperation]` 下设置 `TrustGuestProgress = false` 来限制客机上报。旧版配置若已写入 `false`，可将其改为 `true` 以使用新版默认行为。披风与针技仅共享资格，能力由各存档的原生流程授予。`Test-Progress.ps1` 验证按来源记账和按档保存。`Test-Fragments.ps1` 验证固定碎片并集、合成、原生提示和重启回读。`Test-SaveJoin.ps1` 验证客机选档确认。`Test-MossboneMother.ps1` 验证 Boss 开场、权威交接和原生退出。`Test-Room.ps1 -Hud -Pose` 通过隐藏、无声的实例验证队友状态、HUD 显示条件、位置和朝向。复现步骤、运行记录和移植阶段见 [联机移植验收](docs/COOP-VERIFICATION.md)。
+`Build.ps1 -WithSSMP` 构建联机版。`Test-Room.ps1` 用两个隔离档验证房间、聊天、原生转场和重连。`Test-Combat.ps1` 验证普通敌人的原生扣血、迟入和权威交接，加 `-Gloomfly` 可验证原生茧孵化，配合 `-Retirement` 可验证退役和旧消息处理。`Test-Projectiles.ps1` 验证池化弹丸的伤害、实例复用、权威交接和旧消息处理。加 `-NativeTrajectory` 可让弹丸沿原生弹道飞行并验证实际物理回调。主房间协议 56 需要两端同时更新。游戏构建不受支持或战斗初始化失败时，客户端会提示原因，且无法登记 SilkConnect 场景访问或担任战斗权威。房间始终接收客机提交的共享进度，旧配置中的 `Cooperation.TrustGuestProgress` 已失效。披风与针技仅共享资格，能力由各存档的原生流程授予。`Test-Progress.ps1` 验证按来源记账和按档保存。`Test-Fragments.ps1` 验证固定碎片并集、合成、原生提示和重启回读。`Test-SaveJoin.ps1` 验证客机选档确认。`Test-MossboneMother.ps1` 验证 Boss 开场、权威交接和原生退出。`Test-Room.ps1 -Hud -Pose` 通过隐藏、无声的实例验证队友状态、HUD 显示条件、位置和朝向。复现步骤、运行记录和移植阶段见 [联机移植验收](docs/COOP-VERIFICATION.md)。
 
 ## 静默房间调试
 

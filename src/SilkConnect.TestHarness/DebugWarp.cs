@@ -353,7 +353,7 @@ internal sealed class DebugWarp
                 }
                 var steps = p["steps"] as JArray ?? throw new ArgumentException("Missing 'steps' array.");
                 inputRoute = new DebugInputRoute(manager, hero, steps, id, scene, visit,
-                    traceDoubleJumpFx: p.Value<bool>("traceDoubleJumpFx"));
+                    traceDoubleJumpFx: p.Value<bool>("traceDoubleJumpFx"), traversal: p["traversal"] as JObject);
                 emit("input.route", $"request={id} scene=\"{scene}\" visit={visit}");
                 return;
             }
@@ -564,6 +564,18 @@ internal sealed class DebugWarp
                     Room.RoomSmokeDriver.PoseProbe(target, hero) is { } poseState)
                 {
                     WriteStateResult(id, "roomPose", poseState);
+                    return;
+                }
+                if (roomTest && silent && ready && slot == requiredSlot && scene == "Tut_02" &&
+                    target == "@room-tp-control-fixture" && hero != null && hero.CanInput())
+                {
+                    hero.RelinquishControl();
+                    hero.StopAnimationControl();
+                    hero.AffectedByGravity(false);
+                    hero.SetLockStates(GlobalEnums.HeroLockStates.All);
+                    hero.cState.transitioning = true;
+                    hero.transitionState = GlobalEnums.HeroTransitionState.EXITING_SCENE;
+                    Result(id, "roomAccepted");
                     return;
                 }
                 if (roomTest && silent && ready && slot == requiredSlot && target == "@room-projectiles" &&
@@ -815,7 +827,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blue-whale" or "@combat-approach-blueblood" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blue-whale" or "@combat-approach-blueblood" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-approach-slab-battle" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -870,6 +882,8 @@ internal sealed class DebugWarp
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachGiantGull(hero));
                 else if (target == "@combat-approach-armada" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBayArmada(hero, gate));
+                else if (target == "@combat-approach-slab-battle" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachSlabCloakedBattle(hero));
                 else if (target == "@combat-approach-fort-hulk" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachFortHulk(hero));
                 else if (target == "@combat-place-kelp-pirate-crew" && silent)

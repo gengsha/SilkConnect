@@ -23,6 +23,7 @@
     <Compile Include="../../src/SilkConnect/Combat/PresentationCodec.cs" Link="PresentationCodec.cs" />
     <Compile Include="../../src/SilkConnect/Combat/HitReceipts.cs" Link="HitReceipts.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldCombatLedger.cs" Link="WorldCombatLedger.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/LocalTraversalRules.cs" Link="LocalTraversalRules.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldSampleSet.cs" Link="WorldSampleSet.cs" />
     <Compile Include="../../src/SilkConnect/Combat/PositionHistory.cs" Link="PositionHistory.cs" />
     <Compile Include="../../src/SilkConnect/Room/MemberVisit.cs" Link="MemberVisit.cs" />

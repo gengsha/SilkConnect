@@ -551,6 +551,37 @@ internal sealed class DebugCombatProbe : IDisposable
         return result;
     }
 
+    internal static JObject ApproachSlabCloakedBattle(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Slab_16" || hero.sceneEntryGate?.name != "top1" ||
+            !hero.CanInput() || PlayerData.instance.slab_cloak_battle_completed)
+            throw new InvalidOperationException("Placement requires an unfinished Slab_16 visit from top1.");
+        var controller = scene.GetRootGameObjects().Single(root => root.name == "Event Control")
+            .transform.Find("Battle Cloaked Scene");
+        // The inspect cutscene calls StartBattle after the hero lands in the arena.
+        var inspect = controller != null ? controller.Find("Start Inspect") : null;
+        var range = inspect != null ? inspect.GetComponent<BoxCollider2D>() : null;
+        if (range == null || !range.isActiveAndEnabled || !range.isTrigger || inspect!.GetComponent<PlayMakerNPC>() == null)
+            throw new InvalidOperationException("The cloaked battle inspect prompt is unavailable.");
+        var prompt = range.bounds.center;
+        // The platform starts at x=22.90, just west of the prompt's x=23.56 edge.
+        float x = range.bounds.min.x - 0.5f;
+        var floor = Physics2D.Raycast(new Vector2(x, prompt.y + 2f), Vector2.down, 3f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - prompt.y) > 0.75f)
+            throw new InvalidOperationException($"No inspect platform at x={x:F2}, y={prompt.y:F2}.");
+        var body = hero.GetComponent<Rigidbody2D>() ?? throw new InvalidOperationException("Hero body is missing.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.5f, from.z);
+        hero.SetHeroParent(null);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        GameCameras.instance?.cameraController?.SnapTo(position.x, position.y);
+        return new JObject { ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = x, ["y"] = position.y, ["inspectX"] = prompt.x };
+    }
+
     internal static JObject ApproachFortHulk(HeroController hero)
     {
         var scene = SceneManager.GetActiveScene();

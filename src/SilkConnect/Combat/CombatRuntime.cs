@@ -24,6 +24,7 @@ internal sealed class CombatRuntime
     private readonly NativeHitSettlement settlement;
     private readonly EncounterRuntime encounter;
     private readonly WorldCombat world;
+    private readonly BarnacleGrab barnacle = new();
     private WorldAuxRuntime? auxiliary;
     private HealthManager? enemy;
     private PlayMakerFSM? cocoon;
@@ -109,6 +110,8 @@ internal sealed class CombatRuntime
             ReplicaPresentation.Install(harmony);
             PlayerMotion.Install(harmony);
             RapidAttackIsolation.Install(harmony);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(CallMethodProper), nameof(CallMethodProper.OnEnter)),
+                prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeBarnacleChomp)));
             projectiles = new GlobProjectiles(harmony, room.SendCombat, log);
             encounter = new EncounterRuntime(harmony, room, log, settlement);
             world = new WorldCombat(harmony, room, settlement, IsReserved, log, encounter);
@@ -634,6 +637,7 @@ internal sealed class CombatRuntime
 
     internal void Tick()
     {
+        barnacle.FinishChomp();
         using var measurement = CombatTiming.MeasureSyncFrame("CombatRuntime.Tick", TestRuntime.IsRoomTest ? Time.frameCount : -1);
         using (PerformanceTrace.BeginSync(22)) PlayerMotion.Tick(room, presentationVisit);
         using (PerformanceTrace.BeginSync(23)) encounter.Tick();
@@ -740,7 +744,7 @@ internal sealed class CombatRuntime
 
     private bool AwaitingDamageBinding(HealthManager health)
     {
-        if (!room.IsConnected) return false;
+        if (!room.IsConnected || LocalTraversalRules.IsLocal(health.name)) return false;
         var activeScene = SceneManager.GetActiveScene();
         if (health.gameObject.scene != activeScene) return false;
         if (presentationVisit != ProbePlugin.Instance?.CurrentVisitNumber || !room.HasLocalGameplay)
@@ -760,11 +764,19 @@ internal sealed class CombatRuntime
         return false;
     }
 
+    private static void BeforeBarnacleChomp(CallMethodProper __instance)
+    {
+        if (active is { } runtime && runtime.room.IsConnected)
+            runtime.barnacle.BeforeChomp(__instance, runtime.log);
+    }
+
     private static bool BeforeHit(HealthManager __instance, HitInstance __0, out IDisposable? __state)
     {
         __state = null;
         if (Spectate.SpectateRuntime.IsActive && LocalAttackOwnership.IsLocal(__0.Source)) return false;
         if (active is not { } runtime) return true;
+        if (runtime.room.IsConnected && LocalTraversalRules.IsLocal(__instance.name))
+            return NativeHitSettlement.RemoteAttacker == null && !LocalAttackOwnership.IsRemote(__0.Source);
         if (runtime.AwaitingDamageBinding(__instance)) return false;
         if (LocalAttackOwnership.IsRemote(__0.Source) && NativeHitSettlement.RemoteAttacker == null &&
             (runtime.IsReserved(__instance) || runtime.world.Contains(__instance) || runtime.encounter.Contains(__instance))) return false;

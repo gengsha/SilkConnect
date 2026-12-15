@@ -129,7 +129,7 @@ internal sealed class BattleEncounter
         Patch(harmony, typeof(BattleScene), "DecrementEnemy", nameof(BeforeEnemyCount));
         Patch(harmony, typeof(BattleScene), "DecrementBigEnemy", nameof(BeforeEnemyCount));
         Patch(harmony, typeof(BattleScene), "StartWave", nameof(BeforeWaveRoutine));
-        Patch(harmony, typeof(BattleWave), "WaveStarted", null, nameof(AfterWaveStarted));
+        Patch(harmony, typeof(BattleWave), "WaveStarted", nameof(BeforeWaveStarted), nameof(AfterWaveStarted));
         Patch(harmony, typeof(Fsm), "Event", nameof(BeforeFsmEvent), arguments: new[] { typeof(FsmEvent) });
         Patch(harmony, typeof(Fsm), "EnterState", nameof(EnteringEnemyState), arguments: new[] { typeof(FsmState) });
         Patch(harmony, typeof(ObjectPool), nameof(ObjectPool.Spawn), null, nameof(AfterSpawn),
@@ -471,6 +471,28 @@ internal sealed class BattleEncounter
 
     private static IEnumerator EmptyWave() { yield break; }
 
+    private static void BeforeWaveStarted(BattleWave __instance)
+    {
+        if (active?.StartingWave(__instance) is { } runtime)
+            runtime.PrepareSlabFlyWave(runtime.runningQueue);
+    }
+
+    private void PrepareSlabFlyWave(int wave)
+    {
+        if (Definition.Scene != "Slab_16" || Definition.CompletionFlag != "slab_cloak_battle_completed") return;
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            var actor = enemies[i];
+            if (Definition.Enemy(i).Wave != wave || !actor.WasAlive || actor.Health == null || !actor.Health.gameObject.activeInHierarchy) continue;
+            var control = actor.Health.GetComponents<PlayMakerFSM>().FirstOrDefault(fsm => fsm.FsmName == "Control");
+            // BATTLE START has no transition from the two sleep states. Finish
+            // the native wake-up only if the intro has left this fly asleep.
+            if (control == null || control.ActiveStateName is not ("Crowd Sleep" or "Sleep To Pause")) continue;
+            control.Fsm.SetState("Sleep To Crowd Roar");
+            log($"[encounter] slab.fly-ready id={Definition.Id} wave={wave} enemy={actor.Health.name} state={control.ActiveStateName}");
+        }
+    }
+
     private static void AfterWaveStarted(BattleWave __instance)
     {
         if (active?.StartingWave(__instance) is not { } runtime) return;
@@ -506,9 +528,19 @@ internal sealed class BattleEncounter
     // inspection must finish before the native BattleScene.StartBattle call.
     internal bool AllowsEnemyUpdate(Fsm fsm) => applying || ReferenceEquals(kelpInspectMachine?.Fsm, fsm) ||
         !enemyMachines.TryGetValue(fsm, out int id) ||
+        AllowsSlabFlyPrelude(fsm, id) ||
         Definition.Id == EncounterCatalog.TownAssaultId && Definition.Enemy(id).Name == "Bay Pirate Boss" && !enemies[id].WasAlive ||
         EncounterEntryRules.AllowsPreBattleSimulation(IsNativeEntryActor(id), Definition.Enemy(id).Wave, appliedWave, HasRemoteActiveFight) ||
         authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
+
+    // The cloaked intro sends CROWD ROAR before StartBattle. Let the sleeping
+    // wave actors receive it and finish waking before authority starts wave one.
+    private bool AllowsSlabFlyPrelude(Fsm fsm, int id) =>
+        Definition.Scene == "Slab_16" && fsm.Name == "Control" &&
+        enemies[id].Health is { } health && health != null && ReferenceEquals(fsm.Owner, health.gameObject) &&
+        (fsm.ActiveStateName is "Init" or "State Check" ||
+         Definition.CompletionFlag == "slab_cloak_battle_completed" && !HasRemoteActiveFight &&
+         fsm.ActiveStateName is "Crowd Sleep" or "Sleep To Pause" or "Sleep To Crowd Roar" or "Roar End" or "Crowd Idle");
 
     internal bool AllowsEnemyUpdate(HealthManager health) => applying || !enemyIds.TryGetValue(health, out int id) ||
         EncounterEntryRules.AllowsPreBattleSimulation(IsNativeEntryActor(id), Definition.Enemy(id).Wave, appliedWave, HasRemoteActiveFight) ||
@@ -1068,6 +1100,7 @@ internal sealed class BattleEncounter
                 wave.WaveStarting();
                 if (wave.HasFSM) wave.Fsm.SendEvent("WAVE QUEUED");
                 if (wave.HasFSM) wave.Fsm.SendEvent("WAVE START");
+                PrepareSlabFlyWave(i + 1);
                 int ignored = 0;
                 wave.WaveStarted((bool)ActivateOnStart.GetValue(wave), ref ignored);
             }

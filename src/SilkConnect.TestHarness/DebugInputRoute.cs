@@ -63,6 +63,7 @@ internal sealed class DebugInputRoute : IDisposable
     private readonly JArray doubleJumpFxTrace = new();
     private readonly GameObject? doubleJumpFxPrefab;
     private string? lastSprint, lastSprintClip;
+    private readonly DebugTraversalContact? traversal;
     private readonly int sourceHandle = SceneManager.GetActiveScene().handle;
     internal readonly string RequestId;
     internal readonly string SourceScene;
@@ -82,7 +83,7 @@ internal sealed class DebugInputRoute : IDisposable
     private bool transition;
 
     internal DebugInputRoute(GameManager manager, HeroController hero, JArray plan, string requestId, string sourceScene, int sourceVisit,
-        bool traceDoubleJumpFx = false)
+        bool traceDoubleJumpFx = false, JObject? traversal = null)
     {
         RequestId = requestId;
         SourceScene = sourceScene;
@@ -123,6 +124,7 @@ internal sealed class DebugInputRoute : IDisposable
                     new[] { typeof(GameObject), typeof(Transform), typeof(Vector3), typeof(Quaternion), typeof(bool) }),
                     postfix: new HarmonyMethod(typeof(DebugInputRoute), nameof(RecordDoubleJumpFx)));
             }
+            if (traversal != null) this.traversal = new DebugTraversalContact(hero, sourceScene, traversal);
             active = this;
         }
         catch
@@ -262,6 +264,7 @@ internal sealed class DebugInputRoute : IDisposable
                 sprintTrace.Add(sample);
             }
         }
+        traversal?.Observe();
         bool leftSource = scene != SourceScene || visit != SourceVisit || SceneManager.GetActiveScene().handle != sourceHandle;
         transition |= leftSource || manager.IsInSceneTransition;
         if (transition && leftSource && ready) return "entered";
@@ -308,6 +311,7 @@ internal sealed class DebugInputRoute : IDisposable
         report["actionsEnabled"] = actions.Enabled;
         report["transition"] = transition;
         report["trace"] = trace;
+        if (traversal != null) report["traversal"] = traversal.Report();
         if (doubleJumpFxPrefab != null) report["doubleJumpFxTrace"] = doubleJumpFxTrace;
         if (sprintTrace.Count != 0)
         {
@@ -335,6 +339,7 @@ internal sealed class DebugInputRoute : IDisposable
         }
         finally
         {
+            traversal?.Dispose();
             if (ReferenceEquals(active, this)) active = null;
             InputManager.SuspendInBackground = priorSuspendInBackground;
             harmony.UnpatchSelf();

@@ -74,6 +74,11 @@ internal sealed class TeammateTeleportRuntime
             Say("SilkConnect: 请先加入房间并进入游戏存档");
             return;
         }
+        if (pendingLanding.HasValue)
+        {
+            Say("SilkConnect: 上一次传送仍在进行");
+            return;
+        }
         if (!TeleportCommandParser.TryParseTarget(arguments, out var query, out var parseError))
         {
             Say(parseError);
@@ -125,13 +130,17 @@ internal sealed class TeammateTeleportRuntime
         string activeScene = SceneManager.GetActiveScene().name;
         LastTargetScene = reply.Scene;
 
+        if (!CanPlaceHero(manager, hero))
+        {
+            LastStatus = "denied:RequesterBusy";
+            log($"[tp] denied serial={reply.Serial} result=RequesterBusy scene={activeScene}");
+            Say("SilkConnect: 当前状态无法传送，请在恢复操作后重试");
+            return;
+        }
+
         if (reply.Scene == activeScene)
         {
-            PlaceHeroAt(hero, reply.X, reply.Y);
-            LastStatus = "arrived:same-scene";
-            log(string.Format(CultureInfo.InvariantCulture,
-                "[tp] arrived mode=same-scene scene={0} x={1:F2} y={2:F2}", activeScene, reply.X, reply.Y));
-            Say($"SilkConnect: 已传送到 {req.Name} 附近");
+            FinishLanding(hero, activeScene, req.Name, reply.X, reply.Y, "same-scene");
             return;
         }
 
@@ -179,31 +188,67 @@ internal sealed class TeammateTeleportRuntime
             pendingLanding = null;
             LastStatus = "landing-timeout";
             log($"[tp] landing-timeout scene={landing.Scene}");
+            Say("SilkConnect: 目标场景未准备好，传送落地超时");
             return;
         }
 
         var manager = GameManager.instance;
         var hero = HeroController.instance;
-        if (manager == null || hero == null || manager.IsInSceneTransition || manager.GameState != GameState.PLAYING ||
-            !hero.isHeroInPosition || SceneManager.GetActiveScene().name != landing.Scene) return;
+        if (manager == null || hero == null || SceneManager.GetActiveScene().name != landing.Scene ||
+            !CanPlaceHero(manager, hero)) return;
 
         pendingLanding = null;
-        PlaceHeroAt(hero, landing.X, landing.Y);
-        LastStatus = "arrived:cross-scene";
-        log(string.Format(CultureInfo.InvariantCulture,
-            "[tp] arrived mode=cross-scene scene={0} x={1:F2} y={2:F2}", landing.Scene, landing.X, landing.Y));
-        Say($"SilkConnect: 已传送到 {landing.Name} 附近");
+        FinishLanding(hero, landing.Scene, landing.Name, landing.X, landing.Y, "cross-scene");
     }
 
-    private static void PlaceHeroAt(HeroController hero, float x, float y)
+    private static bool CanPlaceHero(GameManager manager, HeroController hero) =>
+        manager.GameState == GameState.PLAYING && manager.IsGameplayScene() && !manager.isPaused &&
+        !manager.IsInSceneTransition && manager.HasFinishedEnteringScene && !manager.RespawningHero &&
+        hero.isActiveAndEnabled && hero.isHeroInPosition && !hero.cState.dead && !hero.cState.hazardDeath &&
+        !hero.cState.hazardRespawning && !hero.IsInputBlocked() && PlayerData.instance is { atBench: false } &&
+        !Spectate.SpectateRuntime.IsActive && Rescue.RescuePlugin.Client is not ({ Down: true } or { Returning: true });
+
+    private void FinishLanding(HeroController hero, string scene, string name, float x, float y, string mode)
     {
+        // Native regain checks these per-hero flags even after the scene loader has finished.
+        hero.SetLockStates(HeroLockStates.None);
+        hero.RelinquishControl();
+        hero.ResetInputQueues();
+        hero.transitionState = HeroTransitionState.WAITING_TO_TRANSITION;
+        hero.cState.transitioning = false;
+
         var transform = hero.transform;
         hero.SetHeroParent(null);
         transform.position = new Vector3(x, y, transform.position.z);
-        if (hero.GetComponent<Rigidbody2D>() is { } body) body.linearVelocity = Vector2.zero;
+        var body = hero.GetComponent<Rigidbody2D>();
+        if (body != null)
+        {
+            body.simulated = true;
+            body.bodyType = RigidbodyType2D.Dynamic;
+            body.linearVelocity = Vector2.zero;
+        }
         Physics2D.SyncTransforms();
-        var cam = GameCameras.instance != null ? GameCameras.instance.cameraController : null;
-        if (cam != null) cam.SnapTo(x, y);
+        hero.RegainControl(false);
+        hero.StartAnimationControl();
+        hero.AffectedByGravity(true);
+        hero.ResetGravity();
+        if (body != null) body.linearVelocity = Vector2.zero;
+
+        var cameras = GameCameras.SilentInstance;
+        if (cameras != null && cameras.cameraController != null)
+            cameras.cameraController.SnapTo(x, y);
+
+        if (!hero.CanInput() || hero.controlReqlinquished || hero.IsInputBlocked())
+        {
+            LastStatus = "landing-blocked";
+            log($"[tp] landing-blocked mode={mode} scene={scene}");
+            Say("SilkConnect: 已移动到队友附近，角色控制仍被锁定");
+            return;
+        }
+        LastStatus = $"arrived:{mode}";
+        log(string.Format(CultureInfo.InvariantCulture,
+            "[tp] arrived mode={0} scene={1} x={2:F2} y={3:F2}", mode, scene, x, y));
+        Say($"SilkConnect: 已传送到 {name} 附近");
     }
 
     private static string? ResolveEntryGate(string sceneName)

@@ -106,9 +106,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
         var ranking = Config.Bind("Cooperation", "BossDamageRanking", false, "Show the room's Boss and encounter damage ranking.");
         Func<bool> readRankBoss = () => TestRuntime.IsRoomTest
             ? (TestRuntime.HasArgument("--silkconnect-boss-ranking") || ranking.Value) : ranking.Value;
-        var guestProgress = Config.Bind("Cooperation", "TrustGuestProgress", true,
-            "Accept progress claims from connected guests. Disable for rooms with untrusted players.");
-        Server = new RoomServer(LogRoom, readRankBoss, () => guestProgress.Value);
+        Server = new RoomServer(LogRoom, readRankBoss);
         ClientAddon.RegisterAddon(Client);
         ServerAddon.RegisterAddon(Server);
     }
@@ -117,7 +115,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "67";
+    internal const string Protocol = "69";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -793,7 +791,6 @@ internal sealed partial class RoomServer : ServerAddon
     private readonly HitReceiptWindow<CombatPacket> hitReceipts = new();
     private readonly ProgressLedger progress = new();
     private readonly Func<bool> readRankBoss;
-    private readonly Func<bool> trustGuestProgress;
     private bool rankBoss;
     private bool sessionActive;
     private bool? testRankingOverride;
@@ -841,10 +838,9 @@ internal sealed partial class RoomServer : ServerAddon
         }
     }
 
-    internal RoomServer(Action<string> log, Func<bool> readRankBoss, Func<bool> trustGuestProgress)
+    internal RoomServer(Action<string> log, Func<bool> readRankBoss)
     {
         this.log = log;
-        this.trustGuestProgress = trustGuestProgress;
         this.readRankBoss = readRankBoss;
         rankBoss = readRankBoss();
     }
@@ -1156,7 +1152,6 @@ internal sealed partial class RoomServer : ServerAddon
 
     private void ReceiveProgress(ushort id, ProgressPacket packet)
     {
-        if (!trustGuestProgress() && !ProgressCatalog.AllowsUntrustedGuestProgress(packet.Id)) return;
         lock (gate)
             if (entries.TryGetValue(id, out var entry)) MergeProgress(id, entry, packet);
     }

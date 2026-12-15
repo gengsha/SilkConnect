@@ -118,12 +118,18 @@ internal static class FragmentProgress
         if (mask)
         {
             manager.CheckHeartAchievements();
-            if (upgraded) EventRegister.SendEvent("MAX HP UP");
+            if (upgraded)
+            {
+                hero.MaxHealth();
+                EventRegister.SendEvent("MAX HP UP");
+            }
         }
         else
         {
             manager.CheckSilkSpoolAchievements();
             if (SilkSpool.Instance != null) SilkSpool.Instance.DrawSpool();
+            // The pickup cutscene's SPOOL MAX UP event can clear the silk being refilled.
+            if (upgraded) hero.RefillSilkToMax();
         }
         return true;
     }

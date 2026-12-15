@@ -307,6 +307,7 @@ try {
             'Elegy of the Deep' = $true
             'Beastling Call'   = $true
         }
+        stats = @{ silkHearts = 2 }
         playerFlags = @{
             HasMelodyArchitect = $true
             HasMelodyConductor = $true
@@ -322,7 +323,7 @@ try {
     $routeBIds = @('Clawline', 'FaydownCloak', 'Needolin', 'SilkSoar')
     $gatedIds = @('DriftersCloak', 'NeedleStrike', 'ElegyOfTheDeep', 'BeastlingCall')
     $melodyIds = @('MelodyArchitect', 'MelodyConductor', 'MelodyLibrarian')
-    foreach ($id in ($routeBIds + $gatedIds + $melodyIds)) {
+    foreach ($id in ($routeBIds + $gatedIds + $melodyIds + 'SilkHeartLevel2')) {
         [void](Wait-LogLine $GuestProfile "\[progress\] committed slot=2 ids=(?:[^, ]+,)*$id(?:,|$)")
     }
     $popups = [ordered]@{}
@@ -338,7 +339,7 @@ try {
             'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport',
             'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian',
             'UnlockedMelodyLift', 'defeatedBellBeast', 'soulSnareReady', 'blackThreadWorld',
-            'antMerchantKilled', 'citadelHalfwayComplete', 'pinstressStoppedResting', 'enclaveNPC_songKnightFan'
+            'silkRegenMax'
         )
         sceneBools = @(
             @{ scene = 'SilkConnect'; id = 'Bone_East_Umbrella/DriftersCloakEligibility' },
@@ -371,12 +372,10 @@ try {
     }
     foreach ($id in @(
         'Bone_East_Umbrella/DriftersCloakEligibility',
-        'Under_18/ClawlineEligibility',
         'Peak_08b/FaydownCloakEligibility',
         'Room_Pinstress/NeedleStrikeEligibility',
         'Belltown_Shrine/NeedolinEligibility',
         'Abyss/SilkSoarEligibility',
-        'RemoteAbility/Clawline',
         'RemoteAbility/FaydownCloak',
         'RemoteAbility/SilkSoar',
         'Tut_04/ElegyOfTheDeepEligibility',
@@ -387,14 +386,17 @@ try {
     foreach ($id in @('Under_17/MelodyArchitectEligibility', 'Hang_12/MelodyConductorEligibility', 'Library_08/MelodyLibrarianEligibility')) {
         Assert-Eq "Case3.noLegacyReceipt.SilkConnect:$id" (Get-SceneBool $guestCase3 'SilkConnect' $id) $false
     }
+    Assert-Eq 'Case3.clawlineHasNoReceipt' (Get-SceneBool $guestCase3 'SilkConnect' 'Under_18/ClawlineEligibility') $false
+    Assert-Eq 'Case3.clawlineHasNoRemoteOnlyMarker' (Get-SceneBool $guestCase3 'SilkConnect' 'RemoteAbility/Clawline') $false
+    Assert-Eq 'Case3.syncsSilkHeartLevel' ([int]$guestCase3.playerData.silkRegenMax) 2
     Assert-Eq 'Case3.needleStrikeHasNoLegacyMarker' (Get-SceneBool $guestCase3 'SilkConnect' 'RemoteAbility/NeedleStrike') $false
     $report.cases.case3_routeBImmediateSyncAndChapterIsolation = 'passed'
 
     # =========================================================================
     # CASE 4: Real bench rest -> GameManager.TimePasses() side-effect guard
-    #         + Dock_12/Abyss_08 redirect + Under_18 milestone clear
+    #         + Dock_12/Abyss_08 redirect + Clawline at Under_18
     # =========================================================================
-    Write-Host "`n=== Case 4: Bench rest TimePasses guard, Diving Bell/Abyss_08 redirect, Under_18 milestone clear ==="
+    Write-Host "`n=== Case 4: Bench rest TimePasses guard, Diving Bell/Abyss_08 redirect, Clawline at Under_18 ==="
     $logOffsets[$GuestProfile] = @(Get-Content -LiteralPath $runs[$GuestProfile].Data.liveBepInExLog).Count
 
     Apply-State $GuestProfile 2 @{
@@ -402,7 +404,7 @@ try {
     }
     Warp-To $GuestProfile 2 'Tut_02' 'Bellway_03' 'left1'
     $null = Invoke-RoomRpc $guestRun.Data 'legacy' @{ target = '@progress-bench-sit'; slot = 2 } 25
-    $maskLine = Wait-LogLine $GuestProfile '\[progress\] storyGate\.timePassesMasked flags=hasHarpoonDash,hasDoubleJump,hasSuperJump'
+    $maskLine = Wait-LogLine $GuestProfile '\[progress\] storyGate\.timePassesMasked flags=hasDoubleJump,hasSuperJump'
     Assert-True 'Case4.timePassesMaskedFiredOnBenchRest' ($maskLine.Length -gt 0) $maskLine
     $restDeadline = [DateTime]::UtcNow.AddSeconds(10)
     while ([DateTime]::UtcNow -lt $restDeadline) {
@@ -419,8 +421,8 @@ try {
             'antMerchantKilled', 'citadelHalfwayComplete', 'pinstressStoppedResting', 'enclaveNPC_songKnightFan'
         )
     }
-    Assert-Eq 'Case4.antMerchantStillAlive' ([bool]$afterBench.playerData.antMerchantKilled) $false
-    Assert-Eq 'Case4.citadelHalfwayUntouched' ([bool]$afterBench.playerData.citadelHalfwayComplete) $false
+    Assert-Eq 'Case4.clawlineAdvancesAntMerchant' ([bool]$afterBench.playerData.antMerchantKilled) $true
+    Assert-Eq 'Case4.clawlineAdvancesCitadelHalfway' ([bool]$afterBench.playerData.citadelHalfwayComplete) $true
     Assert-Eq 'Case4.pinstressUntouched' ([bool]$afterBench.playerData.pinstressStoppedResting) $false
     Assert-Eq 'Case4.songKnightFanUntouched' ([bool]$afterBench.playerData.enclaveNPC_songKnightFan) $false
     Assert-Eq 'Case4.abilitiesRestoredAfterTimePasses' ([bool]$afterBench.playerData.hasHarpoonDash -and [bool]$afterBench.playerData.hasDoubleJump -and ![bool]$afterBench.playerData.hasChargeSlash -and [bool]$afterBench.playerData.hasSuperJump) $true
@@ -450,10 +452,10 @@ try {
     $shrineFsm = $shrineObj.fsms | Where-Object { $_.name -ceq 'Inspection' } | Select-Object -First 1
     Assert-Eq 'Case4.abyss08ShrineStillIdle' ([bool]$shrineObj.active -and ($shrineFsm.state -ceq 'Idle')) $true
 
-    # Reaching Under_18 clears RemoteAbility/Clawline while keeping other remote-only markers active
+    # Clawline is already unlocked on arrival and has no remote-only marker.
     Warp-To $GuestProfile 2 'Abyss_08' 'Under_18' 'right1'
-    [void](Wait-LogLine $GuestProfile '\[progress\] storyGate\.remoteOnlyCleared id=Clawline scene=Under_18')
     $under18State = Query-Scene $GuestProfile @{
+        playerDataFields = @('hasHarpoonDash')
         sceneBools = @(
             @{ scene = 'SilkConnect'; id = 'RemoteAbility/Clawline' },
             @{ scene = 'SilkConnect'; id = 'RemoteAbility/FaydownCloak' },
@@ -461,7 +463,8 @@ try {
             @{ scene = 'SilkConnect'; id = 'RemoteAbility/SilkSoar' }
         )
     }
-    Assert-Eq 'Case4.clawlineRemoteOnlyClearedAtUnder18' (Get-SceneBool $under18State 'SilkConnect' 'RemoteAbility/Clawline') $false
+    Assert-Eq 'Case4.clawlineUnlockedAtUnder18' ([bool]$under18State.playerData.hasHarpoonDash) $true
+    Assert-Eq 'Case4.clawlineHasNoRemoteOnlyAtUnder18' (Get-SceneBool $under18State 'SilkConnect' 'RemoteAbility/Clawline') $false
     Assert-Eq 'Case4.otherRemoteOnlyMarkersPreserved' ((Get-SceneBool $under18State 'SilkConnect' 'RemoteAbility/FaydownCloak') -and !(Get-SceneBool $under18State 'SilkConnect' 'RemoteAbility/NeedleStrike') -and (Get-SceneBool $under18State 'SilkConnect' 'RemoteAbility/SilkSoar')) $true
 
     Warp-To $GuestProfile 2 'Under_18' 'Tut_02' 'right1'
@@ -498,7 +501,7 @@ try {
         playerDataFields = @(
             'ToolPouchUpgrades',
             'hasBrolly', 'hasHarpoonDash', 'hasDoubleJump', 'hasChargeSlash', 'hasNeedolin', 'hasSuperJump',
-            'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport', 'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'blackThreadWorld'
+            'hasNeedolinMemoryPowerup', 'UnlockedFastTravelTeleport', 'HasMelodyArchitect', 'HasMelodyConductor', 'HasMelodyLibrarian', 'blackThreadWorld', 'silkRegenMax'
         )
         sceneBools = @(
             @{ scene = 'Shadow_Weavehome'; id = 'Collectable Item Pickup' },
@@ -514,7 +517,8 @@ try {
     Assert-Eq 'Case5.toolPouchPersisted' ([int]$afterRestart.playerData.ToolPouchUpgrades) ($basePouch + 1)
     Assert-Eq 'Case5.toolPouchCaravanReceiptPersisted' (Get-SceneBool $afterRestart 'SilkConnect' 'Upgrade/ToolPouchCaravan') $true
     Assert-Eq 'Case5.silkSoarReceiptPersisted' (Get-SceneBool $afterRestart 'SilkConnect' 'Abyss/SilkSoarEligibility') $true
-    Assert-Eq 'Case5.clawlineClearedPersisted' (Get-SceneBool $afterRestart 'SilkConnect' 'RemoteAbility/Clawline') $false
+    Assert-Eq 'Case5.silkHeartLevelPersisted' ([int]$afterRestart.playerData.silkRegenMax) 2
+    Assert-Eq 'Case5.clawlineHasNoRemoteOnlyAfterReload' (Get-SceneBool $afterRestart 'SilkConnect' 'RemoteAbility/Clawline') $false
     Assert-Eq 'Case5.silkSoarRemoteOnlyPersisted' (Get-SceneBool $afterRestart 'SilkConnect' 'RemoteAbility/SilkSoar') $true
     Assert-True 'Case5.curveClawsBothPersisted' ((@($invAfter.tools) -contains 'Curve Claws') -and (@($invAfter.tools) -contains 'Curve Claws Upgraded')) 'both persisted'
     Assert-Eq 'Case5.abilityPolicyPersisted' ([bool]$afterRestart.playerData.hasBrolly -and [bool]$afterRestart.playerData.hasHarpoonDash -and [bool]$afterRestart.playerData.hasDoubleJump -and ![bool]$afterRestart.playerData.hasChargeSlash -and [bool]$afterRestart.playerData.hasNeedolin -and [bool]$afterRestart.playerData.hasSuperJump) $true
