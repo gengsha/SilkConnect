@@ -58,10 +58,10 @@ internal sealed class TeammateLocatorOverlay
         }
 
         string lang = localization.ActiveLanguage;
-        string localBaseScene = GameManager.GetBaseSceneName(UnitySceneManager.GetActiveScene().name);
+        string localScene = UnitySceneManager.GetActiveScene().name;
 
         if (offscreenEnabled())
-            SampleOffscreen(localBaseScene, lang);
+            SampleOffscreen(localScene, lang);
 
         LastOffscreenCount = offscreenMarkers.Count;
     }
@@ -98,9 +98,10 @@ internal sealed class TeammateLocatorOverlay
         return null;
     }
 
-    private void SampleOffscreen(string localBaseScene, string lang)
+    private void SampleOffscreen(string localScene, string lang)
     {
         var api = getApi();
+        var room = RoomPlugin.Client is { IsConnected: true } connectedRoom ? connectedRoom : null;
         var hero = HeroController.instance;
         var camera = GameCameras.instance != null ? GameCameras.instance.mainCamera : Camera.main;
         if (hero == null || camera == null) return;
@@ -139,7 +140,8 @@ internal sealed class TeammateLocatorOverlay
         {
             foreach (var player in players)
             {
-                if (player == null || !player.IsInLocalScene) continue;
+                if (player == null || !player.IsInLocalScene || room?.TeammateSharesScene(player.Id, localScene) == false)
+                    continue;
                 var container = player.PlayerContainer;
                 if (container == null || !container.activeInHierarchy) continue;
                 var state = ResolvePeerState(player.Id, fallbackDead: false);
@@ -150,16 +152,12 @@ internal sealed class TeammateLocatorOverlay
 
         // 2. Fallback to fresh same-room Presence coordinates from RoomPlugin.Client.Teammates()
         // (covers SSMP 0.3.1 AlreadyInScene late-avatar gaps even when RescuePlugin is absent).
-        if (RoomPlugin.Client is { IsConnected: true } room)
+        if (room != null)
         {
             foreach (var row in room.Teammates())
             {
                 if (row.Own || row.Offline || row.Presence is not { HasPosition: true } p) continue;
-                bool sameRoom = row.State.Length == 0 ||
-                                string.Equals(row.State, "Down", StringComparison.Ordinal) ||
-                                (!string.IsNullOrEmpty(localBaseScene) &&
-                                 string.Equals(GameManager.GetBaseSceneName(row.State), localBaseScene, StringComparison.Ordinal));
-                if (!sameRoom) continue;
+                if (room.TeammateSharesScene(p.Player, localScene) != true) continue;
                 var state = ResolvePeerState(p.Player, fallbackDead: p.Dead);
                 AddCandidate(p.Player, row.Name, new Vector2(p.X, p.Y), state);
             }
@@ -167,13 +165,14 @@ internal sealed class TeammateLocatorOverlay
 
         // 3. Fallback to fresh same-room Presence coordinates from RescueClient.Peers
         // (covers downed teammates with hidden avatars or rooms without RoomPlugin presence).
-        if (RescuePlugin.Client is { Connected: true } rescue && !string.IsNullOrEmpty(localBaseScene))
+        if (RescuePlugin.Client is { Connected: true } rescue && !string.IsNullOrEmpty(localScene))
         {
             double now = RescueClient.Now;
+            string localBaseScene = GameManager.GetBaseSceneName(localScene);
             foreach (var pair in rescue.Peers)
             {
                 var peer = pair.Value;
-                if (now - peer.Seen > 2.5) continue;
+                if (now - peer.Seen > 2.5 || room?.TeammateSharesScene(pair.Key, localScene) == false) continue;
                 string peerBase = string.IsNullOrEmpty(peer.Scene) ? "" : GameManager.GetBaseSceneName(peer.Scene);
                 if (!string.Equals(peerBase, localBaseScene, StringComparison.Ordinal)) continue;
                 var state = Spectate.SpectateRuntime.IsPeerObserving(pair.Key) ? PeerLocatorState.Spectating : MapRescueLife(peer.Life);

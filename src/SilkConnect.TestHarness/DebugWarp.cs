@@ -514,6 +514,19 @@ internal sealed class DebugWarp
             catch (Exception error) { WriteStateResult(id, "nativeUiError", new JObject { ["error"] = error.GetBaseException().ToString() }); }
             return;
         }
+        if (target == "@rescue-wipe-fixture" && silent && ready && slot == requiredSlot &&
+            HasArgument("--silkconnect-room-test"))
+        {
+            WriteStateResult(id, "rescueWipeFixture", Room.RoomSmokeDriver.RescueWipeFixture(scene, gate));
+            return;
+        }
+        if ((target is "@camera-check-fixture" or "@camera-teardown-fixture") && silent && ready &&
+            slot == requiredSlot && scene == "Coral_32" && HasArgument("--silkconnect-room-test"))
+        {
+            WriteStateResult(id, "cameraFixture", target == "@camera-check-fixture"
+                ? Room.RoomSmokeDriver.CheckCameraBindings() : Room.RoomSmokeDriver.PrepareCameraTeardown());
+            return;
+        }
         if (target == "@test-status" && silent && HasArgument("--silkconnect-room-test"))
         {
             var client = Room.RoomPlugin.Client;
@@ -802,7 +815,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blueblood" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blue-whale" or "@combat-approach-blueblood" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -816,6 +829,8 @@ internal sealed class DebugWarp
                 {
                     if (scene == "Bay_Cave_10" && gate == DebugCombatProbe.BlueAngelPath && HasArgument("--silkconnect-room-test"))
                         WriteStateResult(id, "combatAttack", new JObject { ["sent"] = DebugCombatProbe.TryBlueAngelAttack(hero) });
+                    else if (silent && TestRuntime.IsRoomTest && scene == Combat.NativeBossCatalog.WhaleScene && gate == Combat.NativeBossCatalog.WhaleHead)
+                        WriteStateResult(id, "combatAttack", new JObject { ["sent"] = DebugCombatProbe.TryBlueWhaleAttack(hero) });
                     else
                     {
                         DebugCombatProbe.Attack(hero, gate);
@@ -846,6 +861,9 @@ internal sealed class DebugWarp
                 }
                 else if (target == "@combat-approach-blue-angel")
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBlueAngel(hero));
+                else if (target == "@combat-approach-blue-whale" && silent)
+                    WriteStateResult(id, "combatApproach", gate == "escape"
+                        ? DebugCombatProbe.StageBlueWhaleEscape(hero) : DebugCombatProbe.ApproachBlueWhale(hero));
                 else if (target == "@combat-approach-blueblood" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBlueblood(hero));
                 else if (target == "@combat-approach-giant-gull" && silent)
@@ -1503,7 +1521,7 @@ internal sealed class DebugWarp
         "arrived" or "listed" or "captured" or "loaded" or "saved" or "quitting" or "skippedOpening" or
         "stateVerified" or "catalog" or "inventory" or "abilityProbePassed" or "roomAccepted" or "roomJoin" or
         "roomHud" or "roomPose" or "roomProjectiles" or "combatInventory" or "combatAttack" or "combatApproach" or "combatSpine" or "collectorExtraDamage" or "healthAction" or
-        "progressProbe" or "returningToTitle" or "nativeUi" or "testStatus" or "inputRoute" or "capabilities" or "sceneQuery" or
+        "progressProbe" or "returningToTitle" or "nativeUi" or "rescueWipeFixture" or "cameraFixture" or "testStatus" or "inputRoute" or "capabilities" or "sceneQuery" or
         "fsmAct" or "waitMatched" or "faultStatus" or "sessionReset" or "hitOptions" or "nativeProfile" or "nativeCheckpoint" or "motionTrace" or "roomEventTrace" or "sceneIndexCheck" or "shrinePresentation" or "syncTrace";
 
     private sealed class PendingWarp

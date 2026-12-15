@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using HutongGames.PlayMaker;
+using HutongGames.PlayMaker.Actions;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 namespace SilkConnect.Combat;
@@ -126,12 +127,39 @@ internal static class NativeFsmCheckpoint
             }
         }
     }
+    internal static void Install(Harmony harmony)
+    {
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(CheckOutOfCamera), "DoCheck"),
+            prefix: new HarmonyMethod(typeof(NativeFsmCheckpoint), nameof(BeforeCheckOutOfCamera)));
+    }
+
+    private static bool BeforeCheckOutOfCamera(CheckOutOfCamera __instance, FsmOwnerDefault ___gameObject,
+        ref Transform? ___targetTransform, ref Transform? ___camTransform)
+    {
+        if (___camTransform == null)
+        {
+            var cameras = GameCameras.SilentInstance;
+            if (cameras == null || cameras.mainCamera == null) return false;
+            ___camTransform = cameras.mainCamera.transform;
+        }
+
+        if (___targetTransform == null)
+        {
+            var target = __instance.Fsm.GetOwnerDefaultTarget(___gameObject);
+            if (target == null) return false;
+            ___targetTransform = target.transform;
+        }
+        return true;
+    }
+
     private static ActionSchema Schema(Type type)
     {
         if (actionFields.TryGetValue(type, out var cached)) return cached;
         var result = new List<FieldInfo>();
         for (var t = type; t != null && typeof(FsmStateAction).IsAssignableFrom(t); t = t.BaseType)
             result.AddRange(t.GetFields(Fields).Where(field => !field.IsInitOnly && !field.IsStatic &&
+                // The viewer's camera is process-local and cannot be restored from a peer path.
+                !(t == typeof(CheckOutOfCamera) && field.Name == "camTransform") &&
                 (field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string) ||
                  field.FieldType == typeof(DelayedEvent) || typeof(NamedVariable).IsAssignableFrom(field.FieldType) || typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType) ||
                  field.FieldType == typeof(List<Vector2>) || field.FieldType == typeof(Vector2) || field.FieldType == typeof(Vector3) || field.FieldType == typeof(Quaternion))));

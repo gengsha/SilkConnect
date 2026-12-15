@@ -505,10 +505,16 @@ internal static class BossCueSync
     // Covers explicit CancelCameraShake and every native action that cancels on exit.
     private static void BeforeCancelCameraShake(ICameraShake? __0)
     {
-        if (replaying || __0 != null && __0 is not CameraShakeProfile) return;
-        // The camera receives the profile but not the FSM owner. Scene controllers and
-        // native corpses need that owner to resolve the same scope as the start.
-        Publish(shakeCancelSource, CueCameraShakeCancel, (__0 as CameraShakeProfile)?.name ?? AllShakeProfiles);
+        if (replaying) return;
+        if (__0 is CameraShakeProfile profile)
+        {
+            // A destroyed Unity object can still be held by the native teardown callback.
+            if (profile != null) Publish(shakeCancelSource, CueCameraShakeCancel, profile.name);
+        }
+        else if (__0 == null)
+        {
+            Publish(shakeCancelSource, CueCameraShakeCancel, AllShakeProfiles);
+        }
     }
 
     internal static void CancelRemoteRumbles(ushort? scope = null, ulong? source = null, uint? life = null,

@@ -5,6 +5,7 @@ param(
     [ValidateRange(1024, 65535)][int]$Port = 28566,
     [ValidateSet('Dialogue','Idle','Needolin')][string]$GuestStart = 'Dialogue',
     [switch]$CombatOnly,
+    [switch]$SharedGateOnly,
     [switch]$UsePrebuilt
 )
 
@@ -114,8 +115,63 @@ function Play-Needolin([int]$side) {
     ) 23
 }
 
+function Test-SharedGrandGate {
+    Enter-From-Steps 0
+    $null = Wait-Arena 0 'host-before-guest-claim' { param($view)
+        !$view.playerData.defeatedLastJudge -and !$view.playerData.SeenLastJudgeGateOpen -and
+            (State-Of $view 'Boss Scene' 'Control') -ceq 'Out of Range'
+    }
+
+    $null = Call-Side 1 'legacy' @{ target = '@room-leave' }
+    if (!(Call-Side 1 'wait.until' @{ connected = $false; timeoutMs = 10000 }).matched) { throw 'Guest did not disconnect.' }
+    $null = Call-Side 1 'legacy' @{ target = $source; argument = 'right1'; slot = 2 } 40
+    if (!(Call-Side 1 'wait.until' @{ scene = $source; heroCanInput = $true; timeoutMs = 12000 }).matched) {
+        throw 'Guest must be able to save progress in the approach scene.'
+    }
+    $guestFlags = @{ playerFlags = @{ defeatedLastJudge = $true; SeenLastJudgeGateOpen = $true } }
+    $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($guestFlags | ConvertTo-Json -Compress)))
+    $null = Call-Side 1 'legacy' @{ target = '@state'; slot = 2; payload = $payload } 30
+    $guest = Call-Side 1 'scene.query' @{ playerDataFields = @('defeatedLastJudge', 'SeenLastJudgeGateOpen') }
+    Save-Evidence 1 'guest-offline-claim' $guest
+    if ($guest.scene -ceq $arena -or !$guest.playerData.defeatedLastJudge -or !$guest.playerData.SeenLastJudgeGateOpen) {
+        throw 'Expected the guest to have an already open Grand Gate and be outside the arena.'
+    }
+    $null = Call-Side 1 'legacy' @{ target = '@room-join'; argument = [string]$Port }
+    if (!(Call-Side 1 'wait.until' @{ connected = $true; roomReady = $true; timeoutMs = 20000 } 25).matched) {
+        throw 'Guest did not rejoin the room.'
+    }
+
+    $null = Wait-Arena 0 'host-after-guest-claim' { param($view)
+        $exit = $view.objects | Where-Object path -ceq 'right1[0]' | Select-Object -First 1
+        $view.playerData.defeatedLastJudge -and $view.playerData.SeenLastJudgeGateOpen -and
+            (State-Of $view 'Boss Scene' 'Control') -ceq 'Gate Opened' -and $exit.active -and $view.hero.canInput
+    } 28
+    $hostLog = $case.Runs[0].Data.liveBepInExLog
+    $ledger = Select-String -LiteralPath $hostLog -Pattern '\[progress\] ledger player=[1-9]\d* id=LastJudgeGate$' |
+        Where-Object LineNumber -gt $case.LogOffsets[$hostLog] | Select-Object -First 1
+    if (!$ledger) { throw 'Room did not accept the claim from the guest.' }
+    Save-Evidence 0 'room-guest-claim' $ledger.Line
+
+    $exitSteps = @(for ($segment = 0; $segment -lt 3; $segment++) {
+        @{ ms = 5000; keys = @('Right'); stopWhen = @{ sceneChanged = $true } }
+    })
+    $crossing = Inputs 0 $arena 'host-walk-through-shared-grand-gate' $exitSteps 28
+    $arrival = Call-Side 0 'wait.until' @{ scene = 'Coral_10'; ready = $true; heroCanInput = $true; timeoutMs = 12000 }
+    $city = Call-Side 0 'scene.query' @{ playerDataFields = @('defeatedLastJudge', 'SeenLastJudgeGateOpen') }
+    Save-Evidence 0 'host-citadel-arrival' $city
+    if (!$crossing.transition -or !$arrival.matched -or $city.hero.entryGate -cne 'left1' -or
+        !$city.playerData.defeatedLastJudge -or !$city.playerData.SeenLastJudgeGateOpen) {
+        throw 'The host did not walk through the native Grand Gate to Coral_10/left1 and regain control.'
+    }
+    Write-Host 'PASS: guest save outside arena seeded the room and the host walked through the native Grand Gate.'
+}
+
 try {
-    $case = Initialize-RoomTestCase $profiles $fixtures $Port 'native-last-judge' $fixture $false $started -SkipBuild $UsePrebuilt.IsPresent -SequentialJoin $true
+    $caseName = if ($SharedGateOnly) { 'shared-last-judge-gate' } else { 'native-last-judge' }
+    $trustArgs = @{}
+    if ($SharedGateOnly) { $trustArgs.HostTrustGuestProgress = $false }
+    $case = Initialize-RoomTestCase $profiles $fixtures $Port $caseName $fixture $false $started -SkipBuild $UsePrebuilt.IsPresent -SequentialJoin $true @trustArgs
+    if ($SharedGateOnly) { Test-SharedGrandGate; return }
     foreach ($side in 0, 1) { Enter-From-Steps $side }
     foreach ($side in 0, 1) { Approach-GatePilgrim $side }
     $null = Start-GateDialogue 0

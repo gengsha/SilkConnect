@@ -816,6 +816,36 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         blocked.Write(target, 20, 30);
         Expect(blocked.Applied == 0, "native healing is never ranked as damage");
     }),
+    ("NativeBossAdmissionAndJournal", Expect =>
+    {
+        var whale = NativeBossCatalog.Definitions.Single(item => item.Encounter.Id == NativeBossCatalog.WhaleId);
+        Expect(whale.MatchesControllerObject(NativeBossCatalog.WhaleSimulation, NativeBossCatalog.WhaleHead) &&
+            !whale.MatchesControllerObject(NativeBossCatalog.WhaleScene, NativeBossCatalog.WhaleHead) &&
+            !whale.MatchesControllerObject(NativeBossCatalog.WhaleSimulation, NativeBossCatalog.WhaleRoot),
+            "the independently bound controller uses the exact additive scene and path, separate from its simulation root");
+        Expect(whale.MatchesLocalJournalKill(NativeBossCatalog.WhaleSimulation, NativeBossCatalog.WhaleHead,
+            "Control", "Death Explode", "Blueblood Whale"), "the authored Blueblood Whale action records locally");
+
+        var boss = new NativeBossDefinition(900, "Arena", "Root[0]/Controller[0]", "Opening and Ending", "Start", "Defeat", "",
+            simulationScene: "Actors", simulationRoot: "Root[0]", controllerScene: "Actors",
+            localJournalKill: ("Award", "Boss Record"));
+        Expect(boss.MatchesControllerObject("Actors", "Root[0]/Controller[0]") &&
+            !boss.MatchesControllerObject("Actors", "Root[0]/Controller[1]") &&
+            !boss.MatchesControllerObject("Actors", "Root[0]/Controller[0]/Summon[0]"),
+            "another boss reuses the rule without exempting nearby actors from freezing");
+        Expect(boss.MatchesLocalJournalKill("Actors", "Root[0]/Controller[0]", "Opening and Ending", "Award", "Boss Record"),
+            "another boss opts into the local award rule");
+        Expect(!boss.MatchesLocalJournalKill("Arena", "Root[0]/Controller[0]", "Opening and Ending", "Award", "Boss Record") &&
+            !boss.MatchesLocalJournalKill("Actors", "Root[0]/Controller[1]", "Opening and Ending", "Award", "Boss Record") &&
+            !boss.MatchesLocalJournalKill("Actors", "Root[0]/Controller[0]", "Other FSM", "Award", "Boss Record") &&
+            !boss.MatchesLocalJournalKill("Actors", "Root[0]/Controller[0]", "Opening and Ending", "Other State", "Boss Record") &&
+            !boss.MatchesLocalJournalKill("Actors", "Root[0]/Controller[0]", "Opening and Ending", "Award", "Other Record"),
+            "only the configured scene, object, FSM, state and record skip forwarding");
+        var unconfigured = new NativeBossDefinition(901, "Arena", "Root[0]", "Control", "Start", "Defeat", "",
+            terminalObservedState: "Award", playsLocalTerminalSequence: true);
+        Expect(!unconfigured.MatchesLocalJournalKill("Arena", "Root[0]", "Control", "Award", "Boss Record"),
+            "a local ending alone does not opt out of journal forwarding");
+    }),
     ("NativeBossLifecycle", Expect =>
     {
         var definition = NativeBossCatalog.Definitions.Single(item => item.Encounter.Scene == "Cog_Dancers").Encounter;

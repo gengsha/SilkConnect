@@ -215,7 +215,7 @@ internal sealed class SkinSyncClient : ClientAddon, IDisposable
 
     private IClientApi? api;
     private IClientAddonNetworkSender<SkinChannel>? sender;
-    private bool wasConnected;
+    private bool addonReady;
     private float nextBindingCheck;
 
     protected override string Name => SkinPacket.AddonId;
@@ -265,13 +265,14 @@ internal sealed class SkinSyncClient : ClientAddon, IDisposable
 
     private void OnConnected()
     {
-        wasConnected = true;
+        // SSMP raises ConnectEvent after processing server info and assigning addon IDs.
+        addonReady = true;
         AnnounceLocalSkin();
     }
 
     private void OnDisconnected()
     {
-        wasConnected = false;
+        addonReady = false;
         while (inbox.TryDequeue(out _)) { }
         peerStates.Clear();
         engine.ClearAllRemotePlayers();
@@ -279,7 +280,7 @@ internal sealed class SkinSyncClient : ClientAddon, IDisposable
 
     internal void AnnounceLocalSkin()
     {
-        if (api == null || sender == null || !api.NetClient.IsConnected) return;
+        if (!addonReady || api == null || sender == null || !api.NetClient.IsConnected) return;
         var active = engine.ActiveLocalPack;
         sender.SendCollectionData(SkinChannel.Control, new SkinPacket
         {
@@ -342,13 +343,12 @@ internal sealed class SkinSyncClient : ClientAddon, IDisposable
 
     internal void Tick()
     {
-        bool connectedNow = api != null && api.NetClient.IsConnected;
-        if (!connectedNow)
+        if (api?.NetClient.IsConnected != true)
         {
-            if (wasConnected) OnDisconnected();
+            if (addonReady) OnDisconnected();
             return;
         }
-        if (!wasConnected) OnConnected();
+        if (!addonReady) return;
 
         int processed = 0;
         while (processed < 32 && inbox.TryDequeue(out var packet))
@@ -358,7 +358,7 @@ internal sealed class SkinSyncClient : ClientAddon, IDisposable
         }
 
         // Check only matched custom bindings for in-place renderer/library replacement.
-        if (connectedNow && plugin.ShowTeammateSkins && Time.unscaledTime >= nextBindingCheck)
+        if (plugin.ShowTeammateSkins && Time.unscaledTime >= nextBindingCheck)
         {
             nextBindingCheck = Time.unscaledTime + 2f;
             RefreshMatchedPeers();

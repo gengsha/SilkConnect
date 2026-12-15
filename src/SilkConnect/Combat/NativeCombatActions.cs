@@ -36,6 +36,8 @@ internal static class NativeCombatActions
     internal static void Install(Harmony harmony, Action<string> logger)
     {
         log = logger;
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(LowPassDistance), "LateUpdate"),
+            prefix: new HarmonyMethod(typeof(NativeCombatActions), nameof(BeforeLowPassDistanceUpdate)));
         var spawn = new HarmonyMethod(typeof(NativeCombatActions), nameof(ObserveCreates));
         foreach (var type in new[] { typeof(CreateObject), typeof(CreateObjectV2), typeof(CreateObjectsRandom) })
             harmony.Patch(AccessTools.DeclaredMethod(type, "OnEnter"), transpiler: spawn);
@@ -54,6 +56,17 @@ internal static class NativeCombatActions
                 type.Name is "PlayRandomAudioEvent" or "PlayChainSound";
             if (playMakerAudio || sharedAudioHelper) PatchAudioMethods(harmony, type, audio);
         }
+    }
+
+    private static bool BeforeLowPassDistanceUpdate(Transform? ___camera, Transform? ___audioTrans,
+        AudioLowPassFilter? ___lowPassFilter)
+    {
+        if (___audioTrans == null || ___lowPassFilter == null) return false;
+        if (___camera != null) return true;
+        // Native LateUpdate immediately reads the camera after attempting to find it.
+        // The pooled emitter can tick during the camera-less return to title.
+        var cameras = GameCameras.SilentInstance;
+        return cameras != null && cameras.mainCamera != null;
     }
 
     private static void BeginStageAudio(PlayAudioEventBase __instance, out GameObject? __state)

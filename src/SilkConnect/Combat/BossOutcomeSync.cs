@@ -230,22 +230,20 @@ internal static class BossOutcomeSync
         }
     }
 
-    private static void AfterRecordJournalKill(FsmStateAction __instance)
-    {
-        if (replaying || __instance == null) return;
-        if (AccessTools.Field(__instance.GetType(), "Record")?.GetValue(__instance) is not FsmObject obj ||
-            obj.Value is not EnemyJournalRecord record || record == null || string.IsNullOrEmpty(record.name)) return;
-        if (!WorldCombat.TryBossOutcomeContext(__instance.Fsm?.GameObject, out var packet)) return;
-        Publish(packet, AwardJournalKill, record.name, true);
-    }
+    private static void AfterRecordJournalKill(FsmStateAction __instance) => PublishJournalKill(__instance, hasPopupOption: false);
+    private static void AfterRecordJournalKillV2(FsmStateAction __instance) => PublishJournalKill(__instance, hasPopupOption: true);
 
-    private static void AfterRecordJournalKillV2(FsmStateAction __instance)
+    private static void PublishJournalKill(FsmStateAction action, bool hasPopupOption)
     {
-        if (replaying || __instance == null) return;
-        if (AccessTools.Field(__instance.GetType(), "Record")?.GetValue(__instance) is not FsmObject obj ||
+        if (replaying || action == null) return;
+        if (AccessTools.Field(action.GetType(), "Record")?.GetValue(action) is not FsmObject obj ||
             obj.Value is not EnemyJournalRecord record || record == null || string.IsNullOrEmpty(record.name)) return;
-        bool popup = AccessTools.Field(__instance.GetType(), "ShowPopup")?.GetValue(__instance) is not FsmBool fb || fb.Value;
-        if (!WorldCombat.TryBossOutcomeContext(__instance.Fsm?.GameObject, out var packet)) return;
+        if (!WorldCombat.TryBossOutcomeContext(action.Fsm?.GameObject, out var packet)) return;
+        if (packet.Scope != 0 && action.Fsm?.Owner is PlayMakerFSM machine &&
+            EncounterCatalog.ForScene(packet.Scene).FirstOrDefault(definition => definition.Id == packet.Scope)?.NativeBoss is { } profile &&
+            profile.MatchesLocalJournalKill(machine.gameObject.scene.name, TransformPath.PathOf(machine.transform),
+                machine.FsmName, action.State.Name, record.name)) return;
+        bool popup = !hasPopupOption || AccessTools.Field(action.GetType(), "ShowPopup")?.GetValue(action) is not FsmBool fb || fb.Value;
         Publish(packet, AwardJournalKill, record.name, popup);
     }
 

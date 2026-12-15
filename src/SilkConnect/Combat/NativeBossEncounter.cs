@@ -75,6 +75,15 @@ internal sealed class NativeBossEncounter
     internal bool CanSimulate => authority && HasEntered &&
         (state?.Phase < EncounterPhase.Settling || Profile.HasAftermath && nativeAftermathEntered);
     private bool IsLastJudge => Id == NativeBossCatalog.LastJudgeId;
+
+    internal static bool IsLastJudgeCorpse(GameObject? source)
+    {
+        if (source == null) return false;
+        for (var node = source.transform; node != null; node = node.parent)
+            if (node.name is "Corpse Last Judge" or "Corpse Last Judge(Clone)") return true;
+        return false;
+    }
+
     private bool HasSharedJudgeEntrance => IsLastJudge && state is { Attempt: > 0, Phase: >= EncounterPhase.Opening };
     internal bool KeepsJudgeIntroLocal => IsLastJudge && ProtectingSharedIntro;
     private bool Terminal => state?.Phase >= EncounterPhase.Settling;
@@ -171,7 +180,7 @@ internal sealed class NativeBossEncounter
         if (__0 == null) return;
         if (TestRuntime.IsRoomTest && __0.Name == "Final Blow" && __instance.Owner is PlayMakerFSM corpse &&
             corpse.FsmName == "Control" && corpse.gameObject.scene.name == NativeBossCatalog.LastJudgeScene &&
-            NativeBossCatalog.IsLastJudgeCorpse(corpse.gameObject) && runtime?.LastJudge is { } judge)
+            IsLastJudgeCorpse(corpse.gameObject) && runtime?.LastJudge is { } judge)
             judge.judgeDeathBlows++;
         if (runtime?.ForBossMachine(__instance) is not { } boss) return;
         if (TestRuntime.IsRoomTest && boss.Profile.PlaysLocalTerminalSequence && boss.HasEntered &&
