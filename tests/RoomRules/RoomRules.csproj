@@ -16,6 +16,7 @@
     <Compile Include="../../src/SilkConnect/Combat/BoneRecoveryState.cs" Link="BoneRecoveryState.cs" />
     <Compile Include="../../src/SilkConnect/Combat/BoneVisualState.cs" Link="BoneVisualState.cs" />
     <Compile Include="../../src/SilkConnect/Combat/PlayerAnimationState.cs" Link="PlayerAnimationState.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/AnimationPlaybackRules.cs" Link="AnimationPlaybackRules.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldSnapshotOrder.cs" Link="WorldSnapshotOrder.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldReferenceLifetimes.cs" Link="WorldReferenceLifetimes.cs" />
     <Compile Include="../../src/SilkConnect/Combat/EncounterFrames.cs" Link="EncounterFrames.cs" />

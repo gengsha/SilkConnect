@@ -65,6 +65,9 @@ try {
         $path = $candidates[$side].path
         $prior = @(Silk 0; Silk 1)
         Invoke-ReadyAttack $side $path
+        $other = 1 - $side
+        $sceneShot = & $debug -Profile $profiles[$other] -Screenshot -Label "remote-reaper-scene-post-attack-side-$side" -ArchiveDir $roomCase.CaseDirs[$other]
+        Write-Host "Remote post-attack scene snapshot: $sceneShot"
         Start-Sleep -Milliseconds 300
         $after = @(Inventory 0; Inventory 1)
         $silkAfter = @(Silk 0; Silk 1)

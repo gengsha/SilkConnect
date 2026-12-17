@@ -1025,6 +1025,36 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(cadence.ShouldSend(("Idle", 2u, 24f, 0, false, false, 11), 1.4), "replacement animator publishes");
         cadence.Reset();
         Expect(cadence.CanSample(1.41) && cadence.ShouldSend(idle, 1.41), "connection visit and audience reset force a full frame");
+        Expect(AnimationPlaybackRules.IsAdvancing(playing: true, paused: false, realtime: false, timeScale: 1f) &&
+            !AnimationPlaybackRules.IsAdvancing(playing: true, paused: false, realtime: false, timeScale: 0f) &&
+            AnimationPlaybackRules.IsAdvancing(playing: true, paused: false, realtime: true, timeScale: 0f) &&
+            !AnimationPlaybackRules.IsAdvancing(playing: true, paused: true, realtime: true, timeScale: 1f),
+            "animation advancement respects timeScale pause, animator pause, and realtime clocks");
+        Expect(AnimationPlaybackRules.NormalizeTime(8f / 12f, 12, 7, 3, AnimationPlaybackRules.WrapOnce, playing: false) == 6f / 12f,
+            "finished Once animation holds its final frame rather than wrapping to frame zero");
+        Expect(AnimationPlaybackRules.Drift(5.2f / 4f, 4f / 4f, 4, 5, 0, AnimationPlaybackRules.WrapOnce, playing: false) == 0f &&
+            Math.Abs(AnimationPlaybackRules.Drift(1f / 4f, 4f / 4f, 4, 5, 0, AnimationPlaybackRules.WrapOnce, playing: false) - 3f / 4f) < .0001f,
+            "Once drift clamps finished frames without masking mid-clip lag");
+        Expect(AnimationPlaybackRules.NormalizeTime(7f / 12f, 12, 7, 3, AnimationPlaybackRules.WrapLoopSection, playing: true) == 3f / 12f &&
+            AnimationPlaybackRules.NormalizeTime(2f / 12f, 12, 7, 3, AnimationPlaybackRules.WrapLoopSection, playing: true) == 2f / 12f,
+            "LoopSection phase correction folds the loop segment without disturbing the intro");
+        Expect(Math.Abs(AnimationPlaybackRules.NormalizeTime(5.4f / 12f, 12, 4, 3, AnimationPlaybackRules.WrapLoopSection, playing: true) - 3.4f / 12f) < .0001f &&
+            AnimationPlaybackRules.Drift(4.8f / 12f, 3.4f / 12f, 12, 4, 3, AnimationPlaybackRules.WrapLoopSection, playing: true) <= .5f / 12f + .0001f,
+            "single-frame LoopSection holds stay on the final frame without drift resets");
+        Expect(Math.Abs(AnimationPlaybackRules.Drift(6f / 12f, 3f / 12f, 12, 7, 3, AnimationPlaybackRules.WrapLoopSection, playing: true) - 1f / 12f) < .0001f,
+            "LoopSection drift uses the loop segment period");
+        Expect(Math.Abs(AnimationPlaybackRules.NormalizeTime(15f / 12f, 12, 6, 0, AnimationPlaybackRules.WrapLoop, playing: true) - 3f / 12f) < .0001f,
+            "Loop phase normalization wraps into the clip frame count");
+        Expect(Math.Abs(AnimationPlaybackRules.NormalizeTime(10.2f / 12f, 12, 4, 0, AnimationPlaybackRules.WrapPingPong, playing: true) - 4.2f / 12f) < .0001f &&
+            Math.Abs(AnimationPlaybackRules.NormalizeTime(4.9f / 12f, 12, 4, 0, AnimationPlaybackRules.WrapPingPong, playing: false) - 2f / 12f) < .0001f &&
+            Math.Abs(AnimationPlaybackRules.Drift(10.1f / 12f, 4.2f / 12f, 12, 4, 0, AnimationPlaybackRules.WrapPingPong, playing: true) - .1f / 12f) < .0001f,
+            "PingPong normalizes both playing cycles and paused reflected frames");
+        var overrideState = new PlayerAnimationState("Idle", 4, .2f, 12, 1, true, true, preferOverride: true);
+        Expect(PlayerAnimationState.TryDecode(overrideState.Encode(), out var decodedOverride) && decodedOverride.PreferOverride &&
+            decodedOverride.Clip == "Idle", "same-named override clips preserve override library resolution");
+        var baseState = new PlayerAnimationState("Run", 5, .1f, 12, 1, true, true);
+        Expect(PlayerAnimationState.TryDecode(baseState.Encode(), out var decodedBase) && !decodedBase.PreferOverride,
+            "base-library clips remain on the base animation library path");
     }),
 #if WITH_SSMP
     ("SsmpUpdateOverflow", SilkConnect.Tests.SsmpUpdateOverflowRules.Run),
@@ -1400,7 +1430,7 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             decodedAnimation.Wrap == animation.Wrap && decodedAnimation.Playing && !decodedAnimation.Enabled,
             "compact player animation preserves playback and clip name");
         Expect(!PlayerAnimationState.TryDecode("anim/1|1|NaN|24|2|3|Run", out _) &&
-            !PlayerAnimationState.TryDecode("anim/1|1|0|24|2|4|Run", out _), "reject invalid compact animation time or flags");
+            !PlayerAnimationState.TryDecode("anim/1|1|0|24|2|8|Run", out _), "reject invalid compact animation time or flags");
         var view = new BoneVisualState("Charge", 23, .125f, 12, 1, 2, 11, 3, 31);
         Expect(BoneVisualState.TryDecode(view.Encode(), out var decoded) && view.Equals(decoded) && decoded.Time == view.Time,
             "compact animation and contact round trip");
