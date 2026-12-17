@@ -84,7 +84,7 @@ internal sealed class BoneReplica
         var state = new BoneVisualState(clip?.name ?? "", ReplicaPresentation.PlaybackSerial(animator),
             clip == null ? 0 : Mathf.Max(0, animator.ClipTimeSeconds), Mathf.Max(0, animator.ClipFps),
             (int)(clip?.wrapMode ?? tk2dSpriteAnimationClip.WrapMode.Once), contact.damageDealt,
-            body.gameObject.layer, ReadColliders(), (byte)((animator.Playing ? 1 : 0) | (animator.enabled ? 2 : 0) |
+            body.gameObject.layer, ReadColliders(), (byte)((ReplicaPresentation.IsAnimatorAdvancing(animator) ? 1 : 0) | (animator.enabled ? 2 : 0) |
             (contact.enabled ? 4 : 0) | (body.simulated ? 8 : 0) | (renderer.enabled ? 16 : 0)));
         return visualCadence.ShouldSend(state, now) ? state.Encode() : "";
     }

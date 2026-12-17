@@ -24,13 +24,17 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     private static readonly HashSet<Animator> controlledUnity = new();
     private static readonly FieldInfo completedEvent = AccessTools.Field(typeof(tk2dSpriteAnimator), "AnimationCompletedEvent");
     private static readonly FieldInfo triggeredEvent = AccessTools.Field(typeof(tk2dSpriteAnimator), "AnimationEventTriggeredEvent");
+    private static readonly AccessTools.FieldRef<tk2dSpriteAnimator, bool>? realtimeField =
+        AccessTools.Field(typeof(tk2dSpriteAnimator), "isRealtime") is { FieldType: var type } && type == typeof(bool)
+            ? AccessTools.FieldRefAccess<tk2dSpriteAnimator, bool>("isRealtime")
+            : null;
     private static readonly Type? NestedFadeType = AccessTools.TypeByName("TeamCherry.NestedFadeGroup.NestedFadeGroupBase");
     private static readonly PropertyInfo? NestedFadeAlpha = NestedFadeType?.GetProperty("AlphaSelf");
     private static bool applying;
     internal static bool IsApplying => applying;
     private sealed class Playback { internal uint Serial; }
     private readonly Dictionary<string, Transform> bindings = new(StringComparer.Ordinal);
-    private readonly Dictionary<tk2dSpriteAnimator, (string Clip, uint Serial)> previous = new();
+    private readonly Dictionary<tk2dSpriteAnimator, (string Clip, uint Serial, tk2dSpriteAnimationFrame[]? Frames)> previous = new();
     private readonly Dictionary<tk2dSpriteAnimator, (Action<tk2dSpriteAnimator, tk2dSpriteAnimationClip>? Complete, Action<tk2dSpriteAnimator, tk2dSpriteAnimationClip, int>? Trigger)> callbacks = new();
     private readonly Dictionary<Animator, (bool Events, bool RootMotion)> unityCallbacks = new();
     private readonly Dictionary<tk2dSpriteAnimator, (tk2dSpriteAnimator.AnimationCompletedDelegate? Complete, tk2dSpriteAnimator.AnimationEventDelegate? Trigger)> eventCallbacks = new();
@@ -494,7 +498,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                 WriteField(writer, "time", clip == null ? 0 : Math.Max(0, animator.ClipTimeSeconds));
                 WriteField(writer, "fps", clip == null ? 0 : Math.Max(0, animator.ClipFps));
                 WriteField(writer, "wrap", (int)(clip?.wrapMode ?? tk2dSpriteAnimationClip.WrapMode.Once));
-                WriteField(writer, "playing", animator.Playing);
+                WriteField(writer, "playing", IsAnimatorAdvancing(animator));
                 WriteField(writer, "enabled", animator.enabled);
                 writer.WriteEndObject();
             }
@@ -618,7 +622,10 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             }
             bool playing = false;
             foreach (var animator in fields.Animations) if (animator != null)
-            { Add(animator.CurrentClip?.name.GetHashCode() ?? 0); Add((int)Serial(animator)); Add(animator.Playing ? 1 : 0); Add(animator.enabled ? 1 : 0); Add(animator.ClipFps.GetHashCode()); Add((int)(animator.CurrentClip?.wrapMode ?? 0)); playing |= animator.Playing; }
+            {
+                bool advancing = IsAnimatorAdvancing(animator);
+                Add(animator.CurrentClip?.name.GetHashCode() ?? 0); Add((int)Serial(animator)); Add(advancing ? 1 : 0); Add(animator.enabled ? 1 : 0); Add(animator.ClipFps.GetHashCode()); Add((int)(animator.CurrentClip?.wrapMode ?? 0)); playing |= advancing;
+            }
             foreach (var sprite in fields.Sprites) if (sprite != null) { Color(sprite.color); if (!playing) Add(sprite.spriteId); }
             foreach (var animator in fields.Unity) if (animator != null)
             { Add(animator.enabled ? 1 : 0); Add(animator.speed.GetHashCode()); for (int layer = 0; layer < animator.layerCount; layer++) { Add(animator.GetCurrentAnimatorStateInfo(layer).fullPathHash); Add(animator.GetLayerWeight(layer).GetHashCode()); } }
@@ -883,6 +890,10 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     }
     internal static uint PlaybackSerial(tk2dSpriteAnimator animator) => Serial(animator);
 
+    internal static bool IsAnimatorAdvancing(tk2dSpriteAnimator animator) =>
+        AnimationPlaybackRules.IsAdvancing(animator.Playing, animator.Paused || tk2dSpriteAnimator.g_Paused,
+            realtimeField != null && realtimeField(animator), Time.timeScale);
+
     internal uint AnimationCorrections { get; private set; }
     private void ApplyAnimation(tk2dSpriteAnimator animator, JObject state) => ApplyAnimation(animator,
         state.Value<string>("clip") ?? "", state.Value<uint>("serial"), state.Value<float>("time"),
@@ -891,16 +902,16 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     internal void ApplyCompactAnimation(tk2dSpriteAnimator animator, BoneVisualState state) =>
         ApplyCompactAnimation(animator, state.Clip, state.Serial, state.Time, state.Fps, state.Wrap, state.Playing, state.AnimationEnabled);
 
-    internal void ApplyCompactAnimation(tk2dSpriteAnimator animator, string clip, uint serial, float time, float fps, int wrap, bool playing, bool enabled)
+    internal void ApplyCompactAnimation(tk2dSpriteAnimator animator, string clip, uint serial, float time, float fps, int wrap, bool playing, bool enabled, tk2dSpriteAnimationClip? resolvedClip = null)
     {
         replica = true;
         bool wasApplying = applying;
         applying = true;
-        try { ApplyAnimation(animator, clip, serial, time, fps, wrap, playing, enabled); }
+        try { ApplyAnimation(animator, clip, serial, time, fps, wrap, playing, enabled, resolvedClip); }
         finally { applying = wasApplying; }
     }
 
-    private void ApplyAnimation(tk2dSpriteAnimator animator, string name, uint serial, float time, float fps, int wrap, bool playing, bool enabled)
+    private void ApplyAnimation(tk2dSpriteAnimator animator, string name, uint serial, float time, float fps, int wrap, bool playing, bool enabled, tk2dSpriteAnimationClip? resolvedClip = null)
     {
         if (!callbacks.ContainsKey(animator)) callbacks[animator] = (animator.AnimationCompleted, animator.AnimationEventTriggered);
         controlled.Add(animator); animator.AnimationCompleted = null; animator.AnimationEventTriggered = null; animator.playAutomatically = false;
@@ -908,19 +919,34 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             ((tk2dSpriteAnimator.AnimationCompletedDelegate?)completedEvent.GetValue(animator),
              (tk2dSpriteAnimator.AnimationEventDelegate?)triggeredEvent.GetValue(animator));
         completedEvent.SetValue(animator, null); triggeredEvent.SetValue(animator, null);
-        var clip = name.Length == 0 ? null : animator.GetClipByName(name);
-        if (clip == null) { animator.Stop(); animator.enabled = enabled; return; }
+        var sourceClip = resolvedClip ?? (name.Length == 0 ? null : animator.GetClipByName(name));
+        if (sourceClip == null) { animator.Stop(); animator.enabled = enabled; return; }
+        var clip = sourceClip;
         if ((int)clip.wrapMode != wrap && Enum.IsDefined(typeof(tk2dSpriteAnimationClip.WrapMode), wrap))
             clip = new tk2dSpriteAnimationClip { name = clip.name, fps = clip.fps, frames = clip.frames, loopStart = clip.loopStart, wrapMode = (tk2dSpriteAnimationClip.WrapMode)wrap };
-        bool changed = !previous.TryGetValue(animator, out var prior) || prior.Clip != name || prior.Serial != serial;
-        float drift = animator.CurrentClip == null ? float.MaxValue : Math.Abs(animator.ClipTimeSeconds - time);
-        if (clip.wrapMode == tk2dSpriteAnimationClip.WrapMode.Loop && fps > 0 && clip.frames.Length > 0)
-            drift = (float)Math.Abs(Math.IEEERemainder(drift, clip.frames.Length / fps));
-        if (playing && (changed || animator.CurrentClip?.name != name || !animator.Playing || drift > .18f))
-        { AnimationCorrections++; animator.enabled = true; animator.Stop(); animator.Play(clip, time, fps); }
+        var current = animator.CurrentClip;
+        bool clipMismatch = current == null || current.name != name || !ReferenceEquals(current.frames, sourceClip.frames);
+        bool changed = !previous.TryGetValue(animator, out var prior) || prior.Clip != name || prior.Serial != serial || !ReferenceEquals(prior.Frames, sourceClip.frames);
+        float effectiveFps = fps > 0f ? fps : clip.fps;
+        int frameCount = clip.frames?.Length ?? 0;
+        int wrapMode = (int)clip.wrapMode;
+        float safeTime = AnimationPlaybackRules.NormalizeTime(time, effectiveFps, frameCount, clip.loopStart, wrapMode, playing);
+        float drift = clipMismatch ? float.MaxValue : AnimationPlaybackRules.Drift(
+            animator.ClipTimeSeconds, safeTime, effectiveFps, frameCount, clip.loopStart, wrapMode, playing);
+        if (playing && (changed || clipMismatch || !animator.Playing || drift > .18f))
+        { AnimationCorrections++; animator.enabled = true; animator.Stop(); animator.Play(clip, safeTime, fps); }
         else if (!playing)
-        { if (changed || drift > .18f) animator.Play(clip, time, fps); animator.Stop(); }
-        animator.ClipFps = fps; animator.enabled = enabled; previous[animator] = (name, serial);
+        {
+            if (changed || clipMismatch || drift > .18f)
+            {
+                // TK2D Play(clip, 0, fps) returns early without seeking when the same clip is still playing.
+                animator.enabled = true;
+                animator.Stop();
+                animator.Play(clip, safeTime, fps);
+            }
+            animator.Stop();
+        }
+        animator.ClipFps = fps; animator.enabled = enabled; previous[animator] = (name, serial, sourceClip.frames);
     }
     internal void ReleaseUnconfirmedColliders()
     {

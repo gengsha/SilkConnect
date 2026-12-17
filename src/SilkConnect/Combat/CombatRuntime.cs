@@ -126,6 +126,7 @@ internal sealed class CombatRuntime
             NativeDeathPresentation.Install(harmony);
             NativeBodyLease.Install(harmony);
             ReplicaPresentation.Install(harmony);
+            SilkConnect.Visuals.RemoteAvatarLifecycle.Install(log);
             PlayerMotion.Install(harmony);
             RapidAttackIsolation.Install(harmony);
             harmony.Patch(AccessTools.DeclaredMethod(typeof(CallMethodProper), nameof(CallMethodProper.OnEnter)),
