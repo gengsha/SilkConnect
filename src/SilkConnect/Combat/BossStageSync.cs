@@ -93,6 +93,7 @@ internal static class BossStageSync
         PatchMethod(harmony, typeof(StopParticleEmitter), "OnEnter", nameof(AfterStopParticleEmitter));
         PatchMethod(harmony, typeof(SetParticleEmission), "OnEnter", nameof(AfterSetParticleEmission));
         PatchMethod(harmony, typeof(SetParticleEmission), "OnExit", nameof(AfterSetParticleEmissionExit));
+        PatchMethod(harmony, typeof(Gate), nameof(Gate.Open), nameof(AfterGateOpen));
         PatchMethod(harmony, typeof(SetParticleEmissionChildren), "DoAction", nameof(AfterSetParticleEmissionChildren));
         PatchMethod(harmony, typeof(SetParticleEmissionChildren), "OnExit", nameof(AfterSetParticleEmissionChildrenExit));
 
@@ -648,6 +649,11 @@ internal static class BossStageSync
         packet.Sequence = checked(++sequence);
         packet.Id = Guid.NewGuid().ToString("N");
         sendPacket(packet);
+    }
+
+    private static void AfterGateOpen(Gate __instance)
+    {
+        if (!replaying) NativeStageSync.ObserveGateOpen(__instance);
     }
 
     internal static void Apply(WorldAuxPacket packet)

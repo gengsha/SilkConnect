@@ -46,6 +46,13 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
 {
     private static readonly DateTime EpochUtc = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly FieldInfo? HeroTakeNoDamageField = AccessTools.Field(typeof(HeroController), "takeNoDamage");
+    private static readonly FieldInfo? HeroOnHazardRespawnField = AccessTools.Field(typeof(HeroController), "OnHazardRespawn");
+    private static readonly MethodInfo? CogMultiHitterOnHazardRespawnMethod =
+        AccessTools.Method(typeof(CogMultiHitter), "OnHeroHazardRespawn", Type.EmptyTypes);
+    private static readonly FieldInfo? CogMultiHitterAnimatorField = AccessTools.Field(typeof(CogMultiHitter), "cogAnimator");
+    private static readonly FieldInfo? CogMultiHitterDamagingHeroField = AccessTools.Field(typeof(CogMultiHitter), "damagingHc");
+    private static readonly PropertyInfo? CogAnimatorFreezePositionProp =
+        AccessTools.Property(CogMultiHitterAnimatorField?.FieldType, "FreezePosition");
     private static readonly FieldInfo? BattleSceneCompletedField = AccessTools.Field(typeof(BattleScene), "completed");
     private static readonly FieldInfo? HealthInitHpField = AccessTools.Field(typeof(HealthManager), "initHp");
     private static readonly MethodInfo? HeroStartInvulnerableMethod =
@@ -1268,6 +1275,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         hero.SetHeroParent(null);
         hero.transform.position = DeathPosition;
         Physics2D.SyncTransforms();
+        ReleaseLocalHazardInteractions(hero);
 
         deathCamera = GameCameras.instance?.cameraController;
         if (deathCamera != null)
@@ -1581,6 +1589,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
                 }
                 finally { selfChangingControl = false; }
             }
+            ReleaseLocalHazardInteractions(lockedHero);
         }
         lockedHero = null;
 
@@ -1594,6 +1603,34 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             }
         }
         deathCamera = null;
+    }
+
+    private void ReleaseLocalHazardInteractions(HeroController? hero)
+    {
+        if (hero != null && HeroOnHazardRespawnField?.GetValue(hero) is Action onHazardRespawn)
+        {
+            foreach (var entry in onHazardRespawn.GetInvocationList())
+            {
+                try { ((Action)entry)(); }
+                catch (Exception ex) { log($"[rescue] hazard-release callback failed: {ex.GetType().Name}: {ex.Message}"); }
+            }
+        }
+        try
+        {
+            foreach (var cog in UnityEngine.Object.FindObjectsByType<CogMultiHitter>(FindObjectsSortMode.None))
+            {
+                if (cog == null) continue;
+                var damaging = CogMultiHitterDamagingHeroField?.GetValue(cog) as HeroController;
+                var animator = CogMultiHitterAnimatorField?.GetValue(cog) as UnityEngine.Object;
+                bool frozen = animator != null && CogAnimatorFreezePositionProp?.GetValue(animator) is true;
+                if (damaging == hero && hero != null || frozen)
+                    CogMultiHitterOnHazardRespawnMethod?.Invoke(cog, null);
+            }
+        }
+        catch (Exception ex)
+        {
+            log($"[rescue] cog-release sweep failed: {ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     private static void SetReviveHealth(HeroController hero)

@@ -103,6 +103,24 @@ internal sealed class CombatRuntime
             harmony.Patch(AccessTools.DeclaredMethod(typeof(DamageEnemies), "DoEnemyDamageNailImbuement",
                 new[] { typeof(HealthManager), typeof(HitInstance) }),
                 prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeNailImbuement)));
+            var remoteDamageGate = new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeRemoteDamageEnemies)) { priority = Priority.First };
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(DamageEnemies), nameof(DamageEnemies.DoDamage),
+                new[] { typeof(Collider2D), typeof(bool) }), prefix: remoteDamageGate);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(DamageEnemies), nameof(DamageEnemies.DoDamage),
+                new[] { typeof(GameObject), typeof(bool) }), prefix: remoteDamageGate);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(HitTaker), nameof(HitTaker.Hit),
+                new[] { typeof(GameObject), typeof(HitInstance), typeof(int), typeof(HashSet<IHitResponder>) }),
+                prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeRemoteHitTaker)) { priority = Priority.First });
+            var remoteTriggerGate = new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeLocalTriggerCollider)) { priority = Priority.First };
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(TriggerEvent), "OnTriggerEnter2D", new[] { typeof(Collider2D) }), prefix: remoteTriggerGate);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(TriggerEvent), "OnTriggerExit2D", new[] { typeof(Collider2D) }), prefix: remoteTriggerGate);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(TrackTriggerObjects), "IsIgnored", new[] { typeof(GameObject) }),
+                prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeTrackTriggerIsIgnored)) { priority = Priority.First });
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(TrackTriggerObjects), "OnTriggerExit2D", new[] { typeof(Collider2D) }), prefix: remoteTriggerGate);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(Remasker), "OnTriggerEnter2D", new[] { typeof(Collider2D) }), prefix: remoteTriggerGate);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(Remasker), "OnTriggerExit2D", new[] { typeof(Collider2D) }), prefix: remoteTriggerGate);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(DarknessRegion), nameof(DarknessRegion.SetDarknessLevel), new[] { typeof(int) }),
+                prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeSetDarknessLevel)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(HealthManager), "ApplyTagDamage"), prefix: extraDamage);
             settlement = new NativeHitSettlement(harmony, room, log);
             NativeDeathPresentation.Install(harmony);
@@ -744,7 +762,7 @@ internal sealed class CombatRuntime
 
     private bool AwaitingDamageBinding(HealthManager health)
     {
-        if (!room.IsConnected || LocalTraversalRules.IsLocal(health.name)) return false;
+        if (!room.IsConnected || LocalTraversalRules.IsLocal(health)) return false;
         var activeScene = SceneManager.GetActiveScene();
         if (health.gameObject.scene != activeScene) return false;
         if (presentationVisit != ProbePlugin.Instance?.CurrentVisitNumber || !room.HasLocalGameplay)
@@ -770,12 +788,46 @@ internal sealed class CombatRuntime
             runtime.barnacle.BeforeChomp(__instance, runtime.log);
     }
 
+    private static bool BeforeRemoteDamageEnemies(DamageEnemies __instance, ref bool __result)
+    {
+        if (active is { room.IsConnected: true } && NativeHitSettlement.RemoteAttacker == null &&
+            LocalAttackOwnership.IsRemote(__instance.gameObject))
+        {
+            __result = false;
+            return false;
+        }
+        return true;
+    }
+
+    private static bool BeforeRemoteHitTaker(HitInstance __1) =>
+        active is not { room.IsConnected: true } || NativeHitSettlement.RemoteAttacker != null ||
+        !LocalAttackOwnership.IsRemote(__1.Source);
+
+    private static bool BeforeLocalTriggerCollider(Collider2D __0) =>
+        active is not { room.IsConnected: true } || !LocalAttackOwnership.IsRemotePlayerAvatar(__0?.gameObject);
+
+    private static bool BeforeTrackTriggerIsIgnored(GameObject __0, ref bool __result)
+    {
+        if (active is { room.IsConnected: true } && LocalAttackOwnership.IsRemotePlayerAvatar(__0))
+        {
+            __result = true;
+            return false;
+        }
+        return true;
+    }
+
+    private static void BeforeSetDarknessLevel(ref int __0)
+    {
+        if (active is { room.IsConnected: true })
+            NativeStageSync.TryOverrideWardDarkness(ref __0);
+    }
+
     private static bool BeforeHit(HealthManager __instance, HitInstance __0, out IDisposable? __state)
     {
         __state = null;
         if (Spectate.SpectateRuntime.IsActive && LocalAttackOwnership.IsLocal(__0.Source)) return false;
         if (active is not { } runtime) return true;
-        if (runtime.room.IsConnected && LocalTraversalRules.IsLocal(__instance.name))
+        if (runtime.room.IsConnected && LocalTraversalRules.IsLocal(__instance))
             return NativeHitSettlement.RemoteAttacker == null && !LocalAttackOwnership.IsRemote(__0.Source);
         if (runtime.AwaitingDamageBinding(__instance)) return false;
         if (LocalAttackOwnership.IsRemote(__0.Source) && NativeHitSettlement.RemoteAttacker == null &&

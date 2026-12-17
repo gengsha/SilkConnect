@@ -42,6 +42,7 @@ internal sealed class WorldCombat
     private readonly List<HealthManager> rootHealth = new();
     private readonly HashSet<int> scannedScenes = new();
     private bool pendingReady;
+    private float promotionStartedAt = -1f;
     private readonly Queue<(CombatPacket Packet, long QueuedAt)> audioWork = new();
     private readonly List<ulong> eligibleUpdates = new(UpdatesPerFrame);
     private int nextAudioScope;
@@ -302,7 +303,7 @@ internal sealed class WorldCombat
         var actorScene = health.gameObject.scene;
         return room.IsConnected && visit > 0 && scene.Length != 0 && scene == activeScene.name &&
             (actorScene == activeScene || scannedScenes.Contains(actorScene.handle)) &&
-            !LocalTraversalRules.IsLocal(health.name) && !reserved(health) && !encounters.IsLocalBossNode(health.transform) &&
+            !LocalTraversalRules.IsLocal(health) && !reserved(health) && !encounters.IsLocalBossNode(health.transform) &&
             health.GetComponentInParent<BattleWave>(true) == null;
     }
 
@@ -862,7 +863,7 @@ internal sealed class WorldCombat
         BossCueSync.StopRemoteRoars(scopeId);
         NativeCombatActions.StopScopeLoops(scopeId);
         NativeStageSync.ResetScope(scopeId);
-        epoch = next; owns = ready = pendingReady = false; attacks.Clear(); ClearWork();
+        epoch = next; owns = ready = pendingReady = false; promotionStartedAt = -1f; attacks.Clear(); ClearWork();
         spineVolleys.Clear();
         settlement.Synchronize(true, scopeId, next, attempt);
         bool protectIntro = scopeId != 0 && encounters.ProtectsBossIntro(scopeId);
@@ -897,9 +898,21 @@ internal sealed class WorldCombat
         if (packet.Kind == CombatKind.WorldBaseline)
         {
             if (packet.Epoch > epoch) BeginEpoch(packet.Epoch);
-            if (scopeId != 0) { scopeBaseline = true; SynchronizeScope(); return; }
+            if (scopeId != 0)
+            {
+                scopeBaseline = true;
+                if (promotionStartedAt < 0f) promotionStartedAt = Time.unscaledTime;
+                SynchronizeScope();
+                return;
+            }
             owns = packet.Authority; ready = !owns; pendingReady = owns;
-            foreach (var actor in actors.Values) if (!actor.LocalAftermath) Freeze(actor, !ready || !owns);
+            promotionStartedAt = owns ? Time.unscaledTime : -1f;
+            foreach (var actor in actors.Values)
+            {
+                if (actor.LocalAftermath) continue;
+                Freeze(actor, !ready || !owns);
+                if (owns && !ready && actor.Frozen && actor.Object != null) SuppressContact(actor);
+            }
             log($"[world-combat] baseline visit={visit} epoch={epoch} authority={owns} entities={actors.Count}"); return;
         }
         if (packet.Epoch > epoch)
@@ -910,6 +923,7 @@ internal sealed class WorldCombat
         switch (packet.Kind)
         {
             case CombatKind.WorldReady when owns:
+                promotionStartedAt = -1f;
                 using (NativeFsmCheckpoint.BeginRestoreBatch())
                 { ready = true; foreach (var actor in actors.Values) if (!actor.LocalAftermath) Freeze(actor, false); }
                 break;
@@ -1171,6 +1185,7 @@ internal sealed class WorldCombat
                     if (actor.Frozen && (activating || newLife || actor.Pose == 0)) presentation.SuppressContact();
                 }
                 Pose(actor, packet, parsedPresentation: parsedPresentation);
+                if (owns && !ready && actor.Frozen) SuppressContact(actor);
             }
             else
             {
@@ -1541,6 +1556,9 @@ internal sealed class WorldCombat
             ApplyUpdates(visualWork, ref updates, ref poseTicks);
             ApplyUpdates(poseWork, ref updates, ref poseTicks);
         }
+        if (pendingReady && pending.Count != 0 && promotionStartedAt >= 0f &&
+            PromotionBarrierRules.CanDropStuckPending(Time.unscaledTime - promotionStartedAt))
+            DropStuckPendingForPromotion();
         if (pendingReady && pending.Count == 0 && checkpointWork.Count == 0 && PrepareNativePromotion())
         {
             pendingReady = false;
@@ -1985,11 +2003,15 @@ internal sealed class WorldCombat
         return true;
     }
 
-    internal static bool TryNativeStageContext(string sceneName, ushort scopeId, out WorldAuxPacket packet)
+    internal static bool IsSceneAuthority(string sceneName) =>
+        active is { owns: true, ready: true } world && world.scene == sceneName && world.room.IsConnected;
+
+    internal static bool TryNativeStageContext(string sceneName, ushort scopeId, out WorldAuxPacket packet, bool requireAuthority = true)
     {
         if (scopeId == NativeStageSync.CogScope) return TryCogStageContext(out packet);
         packet = null!;
-        if (scopeId != 0 || active is not { owns: true, ready: true, applying: false } world ||
+        if (scopeId != 0 || active is not { ready: true, applying: false } world ||
+            requireAuthority && !world.owns || world.epoch == 0 ||
             world.scene != sceneName || !world.room.IsConnected) return false;
         packet = new WorldAuxPacket { Session = world.room.SessionId, Visit = world.visit, Epoch = world.epoch, Scene = world.scene };
         return true;
@@ -2008,8 +2030,22 @@ internal sealed class WorldCombat
     }
     internal static string ScopeStatus(ushort id) => active is not { } root || !root.scopes.TryGetValue(id, out var scope) ? "scope=missing" :
         $"baseline={scope.scopeBaseline} pending={scope.pending.Count} unresolved={string.Join(",", scope.pending.Values.Select(item => item.Entity + ":" + item.Prefab + ":" + item.Life))}";
-    internal static bool ScopePrepared(ushort id) => active is { } root && root.scopes.TryGetValue(id, out var scope) &&
-        scope.scopeBaseline && scope.pending.Count == 0 && scope.checkpointWork.Count == 0 && scope.PrepareNativePromotion();
+    internal static bool ScopePrepared(ushort id)
+    {
+        if (active is not { } root || !root.scopes.TryGetValue(id, out var scope) || !scope.scopeBaseline) return false;
+        if (scope.pending.Count != 0 && scope.promotionStartedAt >= 0f &&
+            PromotionBarrierRules.CanDropStuckPending(Time.unscaledTime - scope.promotionStartedAt))
+            scope.DropStuckPendingForPromotion();
+        return scope.pending.Count == 0 && scope.checkpointWork.Count == 0 && scope.PrepareNativePromotion();
+    }
+
+    private void DropStuckPendingForPromotion()
+    {
+        foreach (ulong entity in pending.Keys)
+            log($"[world-combat] promotion-drop-pending scope={scopeId} entity={entity} epoch={epoch}");
+        pending.Clear();
+        snapshotWork.Clear();
+    }
     internal static void FlushScope(ushort id)
     {
         if (active is not { } root || !root.scopes.TryGetValue(id, out var scope) || !scope.owns || !scope.ready) return;
@@ -2237,12 +2273,25 @@ internal sealed class WorldCombat
         using var promotionTrace = PerformanceTrace.BeginSync(36);
         using var batch = NativeFsmCheckpoint.BeginRestoreBatch();
         bool complete = true;
+        float elapsed = promotionStartedAt >= 0f ? Math.Max(0f, Time.unscaledTime - promotionStartedAt) : 0f;
+        bool hasWork = pending.Count != 0 || checkpointWork.Count != 0;
+        bool fallbackMissing = PromotionBarrierRules.CanFallbackMissingCheckpoint(elapsed, hasWork);
+        bool fallbackFailure = PromotionBarrierRules.CanFallbackRestoreFailure(elapsed);
         foreach (var actor in actors.Values)
         {
             if (actor.LocalAftermath) continue;
             if (actor.SnapshotEpoch == epoch && actor.Revision != 0 && actor.Life == EnemyLife.Alive &&
                 (actor.Object == null || !actor.RestoredNative && actor.NativeCheckpoint == null))
             {
+                if (fallbackMissing)
+                {
+                    if (actor.RestoreError != "fallback")
+                    {
+                        log($"[world-combat] checkpoint-fallback scope={scopeId} entity={actor.Id} epoch={epoch} reason={(actor.Object == null ? "Missing actor object." : "Missing world native checkpoint.")}");
+                        actor.RestoreError = "fallback";
+                    }
+                    continue;
+                }
                 const string reason = "Missing world native checkpoint.";
                 if (actor.RestoreError != reason) log($"[world-combat] checkpoint-wait entity={actor.Id} reason={reason}");
                 actor.RestoreError = reason;
@@ -2264,8 +2313,20 @@ internal sealed class WorldCombat
                 { complete = false; continue; }
                 budget.nativeRestores++;
                 long started = Stopwatch.GetTimestamp();
-                using (PerformanceTrace.BeginSync(39)) complete &= RestoreNative(actor);
+                bool restored;
+                using (PerformanceTrace.BeginSync(39)) restored = RestoreNative(actor);
                 budget.nativeRestoreTicks += Stopwatch.GetTimestamp() - started;
+                if (!restored)
+                {
+                    if (fallbackFailure)
+                    {
+                        log($"[world-combat] checkpoint-fallback scope={scopeId} entity={actor.Id} epoch={epoch} reason={actor.RestoreError}");
+                        actor.NativeCheckpoint = null;
+                        actor.RestoreError = "fallback";
+                        continue;
+                    }
+                    complete = false;
+                }
             }
         }
         return complete;
@@ -2404,7 +2465,7 @@ internal sealed class WorldCombat
         if (dispatchRuntime == null && runtime.encounters.ForBossMachine(__instance) is { } boss)
             dispatchRuntime = runtime.Scope(boss.Id);
         dispatchCombatSource = actor != null || dispatchRuntime != null ||
-            NativeChildOwnership.HealthOf(ownerTransform) is { } health && !LocalTraversalRules.IsLocal(health.name);
+            NativeChildOwnership.HealthOf(ownerTransform) is { } health && !LocalTraversalRules.IsLocal(health);
         if (cached == null)
         {
             cached = new DispatchCacheEntry();
@@ -2514,7 +2575,7 @@ internal sealed class WorldCombat
 
     internal static void ObserveSpawn(GameObject __result)
     {
-        if (__result == null || SpineFloaterVolley.IsLocalSpawn(__result.name) || LocalTraversalRules.IsLocal(__result.name)) return;
+        if (__result == null || SpineFloaterVolley.IsLocalSpawn(__result.name) || LocalTraversalRules.IsLocal(__result)) return;
         var runtime = dispatchRuntime ?? active;
         runtime?.SynchronizeScope();
         if (runtime is not { owns: true, ready: true, applying: false } || SceneManager.GetActiveScene().name != runtime.scene ||
@@ -2640,6 +2701,7 @@ internal sealed class WorldCombat
         replicaStaging = null;
         if (hitSource != null) UnityEngine.Object.Destroy(hitSource); hitSource = null;
         epoch = spawnSequence = 0; visit = 0; scene = ""; owns = ready = false; nextScan = 0; pendingReady = false;
+        promotionStartedAt = -1f;
         scopeBaseline = false;
     }
     internal static void NotifyAuthorityHealthReset(HealthManager health)

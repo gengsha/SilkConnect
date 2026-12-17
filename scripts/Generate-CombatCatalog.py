@@ -13,6 +13,9 @@ ORIGINAL = {
     ("Library_02", "GameObject[0]/Battle Scene Control[0]/Battle Scene[0]"): 3,
     ("Library_02", "GameObject[0]/Battle Scene Control[0]/Battle Scene Acolyte[0]"): 4,
 }
+ADDITIVE_HOST_SCENES = {
+    "Hang_04_boss": "Hang_04",
+}
 
 
 def quoted(value):
@@ -61,13 +64,15 @@ def generate(root):
                 ("Ant_21", "Battle Scene Control[0]/Battle Scene Extra[0]"):
                     'new EncounterEntryAlert(1, "Bone Hunter Fly", wakeEvent: "ANT FLY WOKE", alternateEnemy: "Bone Hunter Fly (1)"), ',
             }.get(key, "")
+            host_scene = ADDITIVE_HOST_SCENES.get(scene, scene)
+            sim_arg = f", simulationScene: {quoted(scene)}" if host_scene != scene else ""
             lines += [
-                f"        yield return new EncounterDefinition({wire_id}, {quoted(scene)}, {quoted(path)}, {quoted(flag)}, {quoted(wake['name']) if wake else 'null'}, -1,",
+                f"        yield return new EncounterDefinition({wire_id}, {quoted(host_scene)}, {quoted(path)}, {quoted(flag)}, {quoted(wake['name']) if wake else 'null'}, -1,",
                 f"            new byte[] {{ {limits} }}, new (byte, string, int)[] {{",
                 ",\n".join(f"                ({wave}, {quoted(m['name'])}, {m['hp']})" for wave, m in members),
                 "            }, " + entry + "enemyPaths: new string[] {",
                 ",\n".join(f"                {quoted(m['path'])}" for _, m in members),
-                "            }, scannedLayout: true);",
+                f"            }}, scannedLayout: true{sim_arg});",
             ]
         coverage.append({"id": wire_id, "scene": scene, "controller": path, "waves": len(waves),
                          "enemies": len(members), "completion": flag, "implementation": implementation,

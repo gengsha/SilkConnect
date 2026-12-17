@@ -3,9 +3,13 @@
 // (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd), TeammateTeleportCommand.cs & WarpRequests.cs
 // — GPL-3.0-only, Copyright (c) 2026 HollowConnect contributors.
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using GlobalEnums;
+using HarmonyLib;
+using SilkConnect.Combat;
 using SSMP.Api.Command.Client;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -46,6 +50,16 @@ internal sealed class TeammateTeleportRuntime
 {
     private const float RequestTimeoutSeconds = 4f;
     private const float LandingTimeoutSeconds = 15f;
+    private static readonly FieldInfo? DarknessInsideRegionsField = AccessTools.Field(typeof(DarknessRegion), "_insideRegions");
+    private static readonly FieldInfo? DarknessLevelField = AccessTools.Field(typeof(DarknessRegion), "darknessLevel");
+    private static readonly FieldInfo? DarknessPriorityField = AccessTools.Field(typeof(DarknessRegion), "priority");
+    private static readonly MethodInfo? TrackTriggerRefreshMethod = AccessTools.Method(typeof(TrackTriggerObjects), "Refresh", Type.EmptyTypes);
+    private static readonly FieldInfo? RemaskerInsideField = AccessTools.Field(typeof(Remasker), "isInside");
+    private static readonly FieldInfo? RemaskerFrozenField = AccessTools.Field(typeof(Remasker), "isFrozen");
+    private static readonly FieldInfo? RemaskerHazardDisabledField = AccessTools.Field(typeof(Remasker), "hazardDisabled");
+    private static readonly FieldInfo? RemaskerExitQueuedField = AccessTools.Field(typeof(Remasker), "exitQueued");
+    private static readonly MethodInfo? RemaskerEnteredMethod = AccessTools.Method(typeof(Remasker), "Entered", Type.EmptyTypes);
+    private static readonly MethodInfo? RemaskerExitedMethod = AccessTools.Method(typeof(Remasker), "Exited", new[] { typeof(bool) });
 
     private readonly RoomClient client;
     private readonly Action<string> log;
@@ -237,6 +251,7 @@ internal sealed class TeammateTeleportRuntime
         var cameras = GameCameras.SilentInstance;
         if (cameras != null && cameras.cameraController != null)
             cameras.cameraController.SnapTo(x, y);
+        ReconcileLightingAndMasks(hero, scene);
 
         if (!hero.CanInput() || hero.controlReqlinquished || hero.IsInputBlocked())
         {
@@ -249,6 +264,69 @@ internal sealed class TeammateTeleportRuntime
         log(string.Format(CultureInfo.InvariantCulture,
             "[tp] arrived mode={0} scene={1} x={2:F2} y={3:F2}", mode, scene, x, y));
         Say($"SilkConnect: 已传送到 {name} 附近");
+    }
+
+    private void ReconcileLightingAndMasks(HeroController hero, string scene)
+    {
+        try
+        {
+            var heroColliders = hero.GetComponents<Collider2D>()
+                .Where(c => c != null && c.isActiveAndEnabled && !c.isTrigger).ToArray();
+            var heroPos = (Vector2)hero.transform.position;
+
+            var insideRegions = DarknessInsideRegionsField?.GetValue(null) as List<DarknessRegion>;
+            insideRegions?.Clear();
+            DarknessRegion? bestRegion = null;
+            int bestPriority = int.MinValue;
+            foreach (var region in UnityEngine.Object.FindObjectsByType<DarknessRegion>(FindObjectsSortMode.None))
+            {
+                if (region == null || !region.isActiveAndEnabled) continue;
+                TrackTriggerRefreshMethod?.Invoke(region, null);
+                if (!OverlapsHero(region.gameObject, heroColliders, heroPos)) continue;
+                insideRegions?.Add(region);
+                int priority = DarknessPriorityField?.GetValue(region) is int p ? p : 0;
+                if (bestRegion == null || priority >= bestPriority)
+                {
+                    bestRegion = region;
+                    bestPriority = priority;
+                }
+            }
+            int targetDarkness = bestRegion != null && DarknessLevelField?.GetValue(bestRegion) is int regionLevel
+                ? regionLevel
+                : GameManager.SilentInstance?.sm?.darknessLevel ?? 0;
+            DarknessRegion.SetDarknessLevel(targetDarkness);
+
+            foreach (var obj in UnityEngine.Object.FindObjectsByType(typeof(Remasker), FindObjectsSortMode.None))
+            {
+                if (obj is not Behaviour remasker || !remasker.isActiveAndEnabled) continue;
+                if (RemaskerFrozenField?.GetValue(remasker) is true) continue;
+                RemaskerHazardDisabledField?.SetValue(remasker, false);
+                RemaskerExitQueuedField?.SetValue(remasker, false);
+                bool wasInside = RemaskerInsideField?.GetValue(remasker) is true;
+                bool isInside = OverlapsHero(remasker.gameObject, heroColliders, heroPos);
+                if (isInside && !wasInside) RemaskerEnteredMethod?.Invoke(remasker, null);
+                else if (!isInside && wasInside) RemaskerExitedMethod?.Invoke(remasker, new object[] { true });
+            }
+
+            NativeStageSync.ReapplySceneStageLighting(scene);
+        }
+        catch (Exception ex)
+        {
+            log($"[tp] lighting-reconcile failed scene={scene}: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private static bool OverlapsHero(GameObject region, Collider2D[] heroColliders, Vector2 heroPos)
+    {
+        foreach (var col in region.GetComponents<Collider2D>())
+        {
+            if (col == null || !col.isActiveAndEnabled) continue;
+            if (col.OverlapPoint(heroPos)) return true;
+            for (int i = 0; i < heroColliders.Length; i++)
+                if (col.Distance(heroColliders[i]) is { isValid: true, distance: <= 0.05f })
+                    return true;
+        }
+        return false;
     }
 
     private static string? ResolveEntryGate(string sceneName)

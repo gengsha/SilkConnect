@@ -2285,6 +2285,69 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             "authority handoff preserves encounter damage ranking across waves");
         Expect(enc.Withdraw(guest, enc.Epoch, enc.Snapshot!.Attempt) && enc.Ranking.Snapshot().Length == 0,
             "encounter retry clears prior attempt ranking");
+    }),
+    ("Playtest018Regressions", Expect =>
+    {
+        // #1 High Halls Forum additive subscene mapping & defeat catalog coverage
+        var hangEncounters = EncounterCatalog.ForScene("Hang_04");
+        var forum = hangEncounters.SingleOrDefault(e => e.Id == 130);
+        Expect(forum != null && forum.Scene == "Hang_04" && forum.SimulationScene == "Hang_04_boss",
+            "Hang_04 hosts High Halls Forum encounter 130 with simulation scene Hang_04_boss");
+        Expect(EncounterCatalog.ForScene("Hang_04_boss").Length == 0,
+            "additive subscene Hang_04_boss is not registered as an active host scene");
+        Expect(EncounterCatalog.Definitions.All(e => !e.Scene.EndsWith("_boss", StringComparison.OrdinalIgnoreCase)),
+            "no EncounterDefinition registers an additive *_boss scene as its active host Scene");
+        Expect(EncounterDefeatCatalog.TryGetById(ProgressId.ArenaHang04Forum, out var hangDefeat) &&
+            hangDefeat.BlocksScene("Hang_04") && hangDefeat.BlocksScene("Hang_04_boss"),
+            "ArenaHang04Forum defeat source blocks both host scene Hang_04 and additive Hang_04_boss");
+        Expect(EncounterDefeatCatalog.All.All(source => source.Scenes.All(scene =>
+            !scene.EndsWith("_boss", StringComparison.OrdinalIgnoreCase) ||
+            source.BlocksScene(scene.Substring(0, scene.Length - 5)))),
+            "every EncounterDefeatSource covering a *_boss additive scene also blocks its parent scene");
+
+        // #2 Whiteward Surgeon's Key progress catalog entry
+        Expect(ProgressCatalog.Contains(ProgressId.WardBossKey),
+            "ProgressCatalog includes WardBossKey (Surgeon's Key)");
+        var wardKey = ProgressCatalog.Pickups.SingleOrDefault(p => p.Id == ProgressId.WardBossKey);
+        Expect(wardKey.Id == ProgressId.WardBossKey && wardKey.Scene == "Ward_07" &&
+            wardKey.Item == "Ward Boss Key" && wardKey.PlayerDataBool == "collectedWardBossKey" &&
+            wardKey.AlternatePaths.Length == 1,
+            "WardBossKey pickup defines Ward_07 primary + return-corpse paths and collectedWardBossKey flag");
+
+        // #4 Expanded local traversal/trap rules
+        Expect(LocalTraversalRules.IsLocal("Centipede Trap") && LocalTraversalRules.IsLocal("Centipede Trap (2)") &&
+            LocalTraversalRules.IsLocal("Spike Lazy Flyer") && LocalTraversalRules.IsLocal("Pierce Dmg Receiver") &&
+            LocalTraversalRules.IsLocal("Music Box Bell") && LocalTraversalRules.IsLocal("Music Box Bell (1)"),
+            "environmental traps and pogo bells always run locally");
+        Expect(LocalTraversalRules.IsIndestructibleTrapHp(999999) && LocalTraversalRules.IsIndestructibleTrapHp(9999999) &&
+            !LocalTraversalRules.IsIndestructibleTrapHp(5000),
+            "indestructible trap HP threshold isolates traps without catching normal bosses");
+
+        // #5 Local disconnect cleanup prevents stale duplicate teammate entries across reconnects
+        var visit = new MemberVisit();
+        Expect(visit.Apply(new VisitStamp(1, 1), 1, "Ward_02", 1, true) && visit.Connected && visit.IsInScene("Ward_02"),
+            "member visit begins connected in scene");
+        Expect(visit.MarkDisconnectedLocally() && !visit.Connected && !visit.IsInScene("Ward_02") && visit.Scene.Length == 0,
+            "local native disconnect immediately clears connected state and scene membership");
+        Expect(!visit.MarkDisconnectedLocally(), "second local disconnect is idempotent");
+        Expect(!visit.Apply(new VisitStamp(1, 2), 2, "Ward_02", 1, true),
+            "stale same-connection packet cannot resurrect a locally disconnected member");
+        Expect(visit.Apply(new VisitStamp(2, 1), 1, "Ward_02", 1, true) && visit.Connected,
+            "new connection generation cleanly re-activates member slot");
+
+        // #6 Promotion barrier rules prevent sole-successor deadlock on missing/failing checkpoints
+        Expect(!PromotionBarrierRules.CanFallbackMissingCheckpoint(0.5f, hasPendingWork: false),
+            "missing checkpoint waits during initial grace window for chunked delivery");
+        Expect(!PromotionBarrierRules.CanFallbackMissingCheckpoint(3.0f, hasPendingWork: true),
+            "missing checkpoint waits while pending snapshot/checkpoint work remains queued");
+        Expect(PromotionBarrierRules.CanFallbackMissingCheckpoint(PromotionBarrierRules.MissingCheckpointGraceSeconds, hasPendingWork: false),
+            "missing checkpoint falls back cleanly after grace window when no pending work remains");
+        Expect(!PromotionBarrierRules.CanFallbackRestoreFailure(1.0f) &&
+            PromotionBarrierRules.CanFallbackRestoreFailure(PromotionBarrierRules.RestoreFailureGraceSeconds),
+            "restore failure falls back after bounded grace window");
+        Expect(!PromotionBarrierRules.CanDropStuckPending(1.0f) &&
+            PromotionBarrierRules.CanDropStuckPending(PromotionBarrierRules.RestoreFailureGraceSeconds),
+            "unresolvable pending snapshots drop after bounded grace window");
     })
 };
 

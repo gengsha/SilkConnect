@@ -99,7 +99,8 @@ internal sealed class WorldAuxRuntime
         if (__0 != null)
         {
             if (__0.Name is "Disable As Opens?" or "Spotlight Scan" or "Appear Antic" or "Quick Entrance 2" or "Quick Entrance 3" or
-                "To P2 Pause" or "Death Pause" or "Boss Entry" or "Start Idle" or "Set P2" or "P3 Roar" or "Set P4" or "Stop Control" or "TK Final")
+                "To P2 Pause" or "Death Pause" or "Boss Entry" or "Start Idle" or "Set P2" or "P3 Roar" or "Set P4" or "Stop Control" or "TK Final" ||
+                NativeStageSync.IsWardControlState(__0.Name))
                 NativeStageSync.ObserveStateEntry(__instance, __0);
             else if (__0.Name == "Drop") BossCueSync.ObserveBellEaterDrop(__instance);
             else if (CogDancerStage.IsPendulumState(__0.Name)) CogDancerStage.ObservePendulumState(__instance, __0);

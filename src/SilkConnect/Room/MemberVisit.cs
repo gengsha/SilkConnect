@@ -42,6 +42,15 @@ internal sealed class MemberVisit
         return true;
     }
 
+    internal bool MarkDisconnectedLocally()
+    {
+        if (!Connected) return false;
+        Scene = "";
+        Slot = 0;
+        Connected = false;
+        return true;
+    }
+
     private static bool ContainsControl(string value)
     {
         foreach (char character in value)
