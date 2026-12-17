@@ -46,6 +46,8 @@
     <Compile Include="../../src/SilkConnect/Combat/SceneCombatLedger.cs" Link="SceneCombatLedger.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldAuxOrder.cs" Link="WorldAuxOrder.cs" />
     <Compile Include="../../src/SilkConnect/Combat/BossOutcomeRules.cs" Link="BossOutcomeRules.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/BossAudioScopeRules.cs" Link="BossAudioScopeRules.cs" />
+    <Compile Include="../../src/SilkConnect/Rescue/RescuePlacementRules.cs" Link="RescuePlacementRules.cs" />
     <Compile Include="../../src/SilkConnect/Progress/ProgressCatalog.cs" Link="ProgressCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Progress/QuestCatalog.cs" Link="QuestCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Progress/EncounterDefeatCatalog.cs" Link="EncounterDefeatCatalog.cs" />

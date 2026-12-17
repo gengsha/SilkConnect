@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$HostProfile = 'native-bell-a',
-    [string]$GuestProfile = 'native-bell-b',
+    [string]$HostProfile = 'lace-current-a',
+    [string]$GuestProfile = 'lace-current-b',
     [switch]$UsePrebuilt
 )
 
@@ -42,7 +42,11 @@ try {
         }
     }
     $null = Call-Side 1 'legacy' @{ target = '@room-chat'; argument = '/screscue probe damage 10 1' }
-    Write-Host (Wait-RescueLog 1 '\[rescue\] client\.down serial=1 scene=Tut_02')
+    $downLine = Wait-RescueLog 1 '\[rescue\] client\.down serial=1 scene=Tut_02'
+    Write-Host $downLine
+    if ($downLine -notmatch 'inPlace=True') {
+        throw "Expected an in-place cocoon when Tut_02 has no nearby native marker. Actual: $downLine"
+    }
     $cocoonQuery = @{ nameRegex = '^SilkConnectRescueCocoon_'; limit = 1 }
     $until = [DateTime]::UtcNow.AddSeconds(8)
     do {
@@ -71,7 +75,15 @@ try {
 
     $null = Call-Side 0 'legacy' @{ target = '@room-chat'; argument = '/screscue probe slash' }
     Write-Host (Wait-RescueLog 0 '\[rescue\] client\.cocoonBreakFx serial=1 particles=True audio=\S+')
-    Write-Host (Wait-RescueLog 1 '\[rescue\] client\.revived kind=needle serial=1 .*hp=1')
+    $revivedLine = Wait-RescueLog 1 '\[rescue\] client\.revived kind=needle serial=1 .*hp=1'
+    Write-Host $revivedLine
+    $downPosition = [regex]::Match($downLine, 'pos=\((?<x>-?[0-9.]+),(?<y>-?[0-9.]+)\)')
+    $revivedPosition = [regex]::Match($revivedLine, 'pos=\((?<x>-?[0-9.]+),(?<y>-?[0-9.]+)\)')
+    if (!$downPosition.Success -or !$revivedPosition.Success -or
+        [math]::Abs(([double]$downPosition.Groups['x'].Value) - [double]$revivedPosition.Groups['x'].Value) -gt 0.05 -or
+        [math]::Abs(([double]$downPosition.Groups['y'].Value) - [double]$revivedPosition.Groups['y'].Value) -gt 0.05) {
+        throw "Expected in-place needle revival. Down='$downLine' revived='$revivedLine'"
+    }
     $revive = (Call-Side 1 'wait.until' @{ scene = $scene; heroCanInput = $true; timeoutMs = 10000 }).data
     $after = (Call-Side 0 'scene.query' $visualQuery).data
     $guest = (Call-Side 1 'scene.query' @{ playerDataFields = @('HeroCorpseScene', 'health') }).data

@@ -8,7 +8,7 @@ using SilkConnect.Room;
 namespace SilkConnect.Combat;
 
 internal enum CombatKind : byte { Baseline, Ready, Publish, Snapshot, HitRequest, Hit, Pose, ProjectileLaunch, ProjectileRetire,
-    EncounterBaseline, EncounterEnter, EncounterReady, EncounterPublish, EncounterSnapshot, EncounterHitRequest, EncounterHit, EncounterWithdraw, EncounterPose, HitResult, EncounterHitResult, WorldBaseline, WorldReady, WorldPublish, WorldSnapshot, WorldPose, WorldHitRequest, WorldHit, WorldHitResult, EncounterPoseBaseline, WorldCheckpoint, EncounterCheckpoint, PlayerPresentation, ProjectilePose, WorldVisual, WorldAudio, Impact, WorldImpact, EncounterImpact, DeathEffect, WorldDeathEffect, EncounterDeathEffect, BossPresentation, WorldPoseBatch }
+    EncounterBaseline, EncounterEnter, EncounterReady, EncounterPublish, EncounterSnapshot, EncounterHitRequest, EncounterHit, EncounterWithdraw, EncounterPose, HitResult, EncounterHitResult, WorldBaseline, WorldReady, WorldPublish, WorldSnapshot, WorldPose, WorldHitRequest, WorldHit, WorldHitResult, EncounterPoseBaseline, WorldCheckpoint, EncounterCheckpoint, PlayerPresentation, ProjectilePose, WorldVisual, WorldAudio, Impact, WorldImpact, EncounterImpact, DeathEffect, WorldDeathEffect, EncounterDeathEffect, BossPresentation, WorldPoseBatch, WorldCurrencyDrop }
 
 // Protocol 65 carries the route once. No per-entity strings, payloads or packet objects.
 internal readonly struct WorldPoseSample
@@ -110,7 +110,7 @@ internal sealed class CombatPacket : IPacketData
         }
     }
     internal bool Spawned;
-    internal bool IsWorld => Kind >= CombatKind.WorldBaseline && Kind <= CombatKind.WorldHitResult || Kind is CombatKind.WorldCheckpoint or CombatKind.WorldVisual or CombatKind.WorldAudio or CombatKind.WorldImpact or CombatKind.WorldDeathEffect or CombatKind.WorldPoseBatch;
+    internal bool IsWorld => Kind >= CombatKind.WorldBaseline && Kind <= CombatKind.WorldHitResult || Kind is CombatKind.WorldCheckpoint or CombatKind.WorldVisual or CombatKind.WorldAudio or CombatKind.WorldImpact or CombatKind.WorldDeathEffect or CombatKind.WorldPoseBatch or CombatKind.WorldCurrencyDrop;
     internal WorldEntityState WorldState => new(Entity, Lifecycle, Revision, ObjectPath, Prefab, Spawned, Hp, Life);
     internal uint Lifecycle = 1;
     internal int AttackType, SpecialType;
@@ -129,6 +129,14 @@ internal sealed class CombatPacket : IPacketData
     internal float VelocityX;
     internal float VelocityY;
     internal float Facing;
+
+    // Base currency rolls from one native enemy death. These fields are only
+    // populated by WorldCurrencyDrop packets and are intentionally separate
+    // from the actor pose fields.
+    internal float DropX, DropY, DropZ;
+    internal float DropSpeedMin, DropSpeedMax, DropAngleMin, DropAngleMax;
+    internal int SmallGeoCount, MediumGeoCount, LargeGeoCount, LargeSmoothGeoCount, ShellShardCount;
+    internal bool DropGeoFlash, DropShardFlash;
 
     private byte[] encodedNativeState = System.Array.Empty<byte>();
     private string? nativeState = "";
@@ -200,6 +208,14 @@ internal sealed class CombatPacket : IPacketData
         packet.Write(SilkGeneration); packet.Write(FirstHit); packet.Write(SilkAllowed);
         packet.Write(NailSource); packet.Write(NailAllowed); packet.Write(ReaperAllowed);
         if (IsWorld) { packet.Write(ObjectPath); packet.Write(Prefab); packet.Write(Spawned); packet.Write(EncounterId); packet.Write(Attempt); }
+        if (Kind == CombatKind.WorldCurrencyDrop)
+        {
+            packet.Write(DropX); packet.Write(DropY); packet.Write(DropZ);
+            packet.Write(DropSpeedMin); packet.Write(DropSpeedMax); packet.Write(DropAngleMin); packet.Write(DropAngleMax);
+            packet.Write(SmallGeoCount); packet.Write(MediumGeoCount); packet.Write(LargeGeoCount);
+            packet.Write(LargeSmoothGeoCount); packet.Write(ShellShardCount);
+            packet.Write(DropGeoFlash); packet.Write(DropShardFlash);
+        }
         if (Kind == CombatKind.WorldCheckpoint) packet.Write(RecoveryOnly);
         if (Kind == CombatKind.WorldSnapshot)
         {
@@ -375,6 +391,9 @@ internal sealed class CombatPacket : IPacketData
         ObjectPath = Prefab = HitData = "";
         Hp = Damage = AttackType = SpecialType = 0; Direction = 0; Life = default; Authority = Spawned = false;
         InvalidEncounter = Entered = false; Encounter = null;
+        DropX = DropY = DropZ = DropSpeedMin = DropSpeedMax = DropAngleMin = DropAngleMax = 0f;
+        SmallGeoCount = MediumGeoCount = LargeGeoCount = LargeSmoothGeoCount = ShellShardCount = 0;
+        DropGeoFlash = DropShardFlash = false;
         AttackSequence = 0; SilkGeneration = 0; FirstHit = SilkAllowed = NailSource = NailAllowed = ReaperAllowed = false;
     }
 
@@ -427,6 +446,14 @@ internal sealed class CombatPacket : IPacketData
         SilkGeneration = packet.ReadByte(); FirstHit = packet.ReadBool(); SilkAllowed = packet.ReadBool();
         NailSource = packet.ReadBool(); NailAllowed = packet.ReadBool(); ReaperAllowed = packet.ReadBool();
         if (IsWorld) { ObjectPath = packet.ReadString(); Prefab = packet.ReadString(); Spawned = packet.ReadBool(); EncounterId = packet.ReadUShort(); Attempt = packet.ReadULong(); }
+        if (Kind == CombatKind.WorldCurrencyDrop)
+        {
+            DropX = packet.ReadFloat(); DropY = packet.ReadFloat(); DropZ = packet.ReadFloat();
+            DropSpeedMin = packet.ReadFloat(); DropSpeedMax = packet.ReadFloat(); DropAngleMin = packet.ReadFloat(); DropAngleMax = packet.ReadFloat();
+            SmallGeoCount = packet.ReadInt(); MediumGeoCount = packet.ReadInt(); LargeGeoCount = packet.ReadInt();
+            LargeSmoothGeoCount = packet.ReadInt(); ShellShardCount = packet.ReadInt();
+            DropGeoFlash = packet.ReadBool(); DropShardFlash = packet.ReadBool();
+        }
         RecoveryOnly = Kind == CombatKind.WorldCheckpoint && packet.ReadBool();
         if (Kind == CombatKind.WorldSnapshot && packet.ReadBool()) ProjectileVisual = ReadProjectileVisual(packet);
         if (IsEncounter)

@@ -5,11 +5,11 @@ namespace SilkConnect.Combat;
 internal static class LocalTraversalRules
 {
     // Authored names from the local game scene bundles. These objects are part of
-    // a jumping, bouncing, or Clawline route, so their motion and hits are per player.
+    // a jumping, bouncing, updraft, or Clawline route, so their interactions are per player.
     internal static bool IsLocal(string name)
     {
         name = AuthoredName(name);
-        return name is "Peaks Drifter" or "Crystal Drifter" or "Crystal Drifter Giant" or
+        return name is "Peaks Drifter" or "Crystal Drifter" or "Crystal Drifter Giant" or "Clam Air" or "Clam Ground" or
             "Coral Crust Tree Activator" or "Coral Crust Tree Spike Grey" or "Coral Crust Tree Spike Red" or
             "Swamp Barnacle" or "Swamp Bounce Pod" or "Abyss Bounce Pod" or "Clover Bounce Pod" or "Shellwood Bounce Bloom" or
             "Bone Goomba Bounce Fly" or "White Palace Fly" or "White Palace Fly Red Memory" or

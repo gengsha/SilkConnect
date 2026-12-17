@@ -8,6 +8,7 @@ using NativeGcSchedule = SilkConnect.NativeGcSchedule;
 using GcDecision = SilkConnect.NativeGcSchedule.Decision;
 using IndexedPath = SilkConnect.IndexedPath;
 using SilkConnect.Progress;
+using SilkConnect.Rescue;
 using SilkConnect.Room;
 using SilkConnect.Skins;
 #if WITH_SSMP
@@ -41,9 +42,40 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             "Coral switches, temporary footholds, and Bilewater bounce pods stay local");
         Expect(LocalTraversalRules.IsLocal("Bone Goomba Bounce Fly") && LocalTraversalRules.IsLocal("Shellwood Bounce Bloom (3)") &&
             LocalTraversalRules.IsLocal("greymoor_balloon_large"), "other confirmed traversal families stay local");
+        Expect(LocalTraversalRules.IsLocal("Clam Air") && LocalTraversalRules.IsLocal("Clam Air (6)(Clone)") &&
+            LocalTraversalRules.IsLocal("Clam Ground (1)") && !LocalTraversalRules.IsLocal("Clam Goomba"),
+            "only the clam family that controls the updraft stays local");
         Expect(!LocalTraversalRules.IsLocal("Swamp Drifter") && !LocalTraversalRules.IsLocal("Coral Spike Goomba") &&
             !LocalTraversalRules.IsLocal("Understore Automaton EX") && !LocalTraversalRules.IsLocal("Pinstress Boss"),
             "combat enemies do not match the traversal exclusions");
+    }),
+    ("BossAudioScope", Expect =>
+    {
+        Expect(!BossAudioScopeRules.IsLocalAudioSource("Abyss_Cocoon", "Boss Control[0]/Lost Lace Boss[0]") &&
+            !BossAudioScopeRules.IsLocalAudioSource("Abyss_Cocoon", "Boss Control[0]/Lost Lace Boss[0]/Death Control[0]"),
+            "Lost Lace middle-death and P3 combat music remains shared");
+        Expect(BossAudioScopeRules.IsLocalAudioSource("Abyss_Cocoon", "Boss Control[0]/Superjump Sequence[0]/Control[0]"),
+            "Lost Lace rise and finale music stays local");
+        Expect(!BossAudioScopeRules.IsLocalAudioSource("Abyss_Cocoon", "Boss Control[0]/Intro Control[0]") &&
+            !BossAudioScopeRules.IsLocalAudioSource("Abyss_Cocoon", "Boss Control[0]/Boss Title[0]/Title Control[0]") &&
+            !BossAudioScopeRules.IsLocalAudioSource("Bone_East_12", "Boss Control[0]/Lost Lace Boss[0]/Death Control[0]") &&
+            !BossAudioScopeRules.IsLocalAudioSource("Abyss_Cocoon", "Boss Control[0]/Lost Lace Boss Replica[0]"),
+            "shared introduction, other scenes, and unrelated source names remain eligible for room sync");
+    }),
+    ("RescuePlacement", Expect =>
+    {
+        var nearby = new[] { new RescueMarkerPoint(13f, 5f), new RescueMarkerPoint(float.NaN, 0f) };
+        Expect(RescuePlacementRules.HasNearbyNativeMarker(0f, 0f,
+                new[] { new RescueMarkerPoint(11f, 0f) }),
+            "a marker inside the local authored window keeps native placement");
+        Expect(!RescuePlacementRules.HasNearbyNativeMarker(0f, 0f, nearby),
+            "a distant or invalid marker does not force rescue relocation");
+        Expect(RescuePlacementRules.HasNearbyNativeMarker(0f, 0f,
+                new[] { new RescueMarkerPoint(RescuePlacementRules.NativeMarkerRadius, 0f) }),
+            "the native marker radius boundary is inclusive");
+        Expect(!RescuePlacementRules.HasNearbyNativeMarker(float.NaN, 0f,
+                new[] { new RescueMarkerPoint(0f, 0f) }),
+            "invalid death coordinates never select an authored marker");
     }),
     ("NativeGcSchedule", Expect =>
     {
@@ -1538,7 +1570,7 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
     }),
     ("CombatCoverage", Expect =>
     {
-        Expect(EncounterCatalog.Definitions.Count(definition => definition.NativeBoss == null) == 57, "57 nonempty controllers, Mother kept in dedicated adapter");
+        Expect(EncounterCatalog.Definitions.Count(definition => definition.NativeBoss == null) == 68, "68 nonempty controllers, Mother kept in dedicated adapter");
         Expect(EncounterCatalog.Definitions.Select(d => d.Id).Distinct().Count() == EncounterCatalog.Definitions.Length, "unique controller wire IDs including native Boss profiles");
         Expect(EncounterCatalog.ForScene("Memory_Coral_Tower").Length == 4, "four chambers route independently");
         Expect(EncounterCatalog.ForScene("Ant_04_mid").Length == 2, "world variants remain independent");
@@ -1714,8 +1746,8 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             ProgressCatalog.MovementAbilities.Where(source => source.UsesWeaverAbilityShrine).Select(source => source.Id)
                 .ToHashSet().SetEquals(new[] { ProgressId.SwiftStep, ProgressId.ClingGrip }) &&
             ProgressCatalog.MovementAbilities.Where(source => source.AllowNativeScene).Select(source => source.Id)
-                .SequenceEqual(new[] { ProgressId.DriftersCloak }),
-            "only ordinary ability shrines use idle-shrine settlement, with a separate native-scene rule for Brolly");
+                .SequenceEqual(new[] { ProgressId.Clawline, ProgressId.DriftersCloak }),
+            "only ordinary ability shrines use idle-shrine settlement, with native-scene rules for Clawline and Brolly");
 
         const ProgressId pending = ProgressId.DeepDocksCraftmetal;
         var times = new List<int>();
@@ -1788,11 +1820,11 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             shared.Merge(ProgressId.FleaBone_06) && shared.Merge(ProgressId.FleaSlab_Cell) && !shared.Merge(ProgressId.FleaBone_06),
             "the room deduplicates each flea independently");
         Expect(ProgressCatalog.Unlocks.Count(source => source.Flag != null) == 6 &&
-            ProgressCatalog.Unlocks.Count(source => source.Flag == null) == 6 &&
+            ProgressCatalog.Unlocks.Count(source => source.Flag == null) == 8 &&
             ProgressCatalog.Unlocks.Where(source => source.Flag != null).Select(source => source.Flag).Distinct().Count() == 6,
             "each base crest and silk skill maps to its own native unlock");
-        Expect(ProgressCatalog.Unlocks.Select(source => source.Id).Distinct().Count() == 12 &&
-            ProgressCatalog.Unlocks.Select(source => source.Asset).Distinct().Count() == 12 &&
+        Expect(ProgressCatalog.Unlocks.Select(source => source.Id).Distinct().Count() == 14 &&
+            ProgressCatalog.Unlocks.Select(source => source.Asset).Distinct().Count() == 14 &&
             ProgressCatalog.Unlocks.All(source => ProgressCatalog.Contains(source.Id)),
             "all skill and crest IDs and assets are independent and registered");
         Expect(shared.Merge(ProgressId.Silkspear) && shared.Merge(ProgressId.CrestReaper) &&
@@ -1818,10 +1850,12 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             "chapter-key gated abilities have stable, independent eligibility receipts and native flags");
         Expect(ProgressCatalog.MovementAbilities.Single(source => source.Id == ProgressId.SilkSoar).RemoteReceipt == "Abyss/SilkSoarEligibility",
             "protocol 16 Silk Soar receipt survives the Route B ability catalog move");
-        Expect(ProgressCatalog.ShopMaps.Length == 14 && ProgressCatalog.ShopMaps.Select(map => map.Asset).Distinct().Count() == 14 &&
-            ProgressCatalog.ShopMaps.Select(map => map.Flag).Distinct().Count() == 14 &&
-            ProgressCatalog.ShopMaps.Select(map => map.Id).Distinct().Count() == 14 && ProgressCatalog.ShopMaps.All(map => ProgressCatalog.Contains(map.Id)),
-            "the fourteen Mapper shop assets have independent source IDs and native flags");
+        Expect(ProgressCatalog.ShopMaps.Length == 16 && ProgressCatalog.ShopMaps.Select(map => map.Asset).Distinct().Count() == 16 &&
+            ProgressCatalog.ShopMaps.Select(map => map.Flag).Distinct().Count() == 16 &&
+            ProgressCatalog.ShopMaps.Select(map => map.Id).Distinct().Count() == 16 && ProgressCatalog.ShopMaps.All(map => ProgressCatalog.Contains(map.Id)) &&
+            ProgressCatalog.ShopMaps.Where(map => map.FromBayShop).Select(map => map.Id)
+                .ToHashSet().SetEquals(new[] { ProgressId.BayTownMap, ProgressId.BaySeaMap }),
+            "the sixteen Mapper and Bay shop map assets have independent source IDs and native flags");
         Expect(shared.Merge(ProgressId.MapMossGrotto) && shared.Merge(ProgressId.MapFarFields) && !shared.Merge(ProgressId.MapMossGrotto),
             "area-map purchases settle once per map");
     }),
@@ -1905,8 +1939,10 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         int paleOils = ProgressCatalog.Pickups.Count(p => p.Item == "Pale_Oil") + 1; // + GreatGourmandPaleOil
         int memoryLockets = ProgressCatalog.Pickups.Count(p => p.Item == "Crest Socket Unlocker") +
             ProgressCatalog.ShopCollectables.Count(s => s.Item == "Crest Socket Unlocker");
-        Expect(simpleKeys == 4 && craftmetals == 8 && paleOils == 3 && memoryLockets == 20,
-            "complete non-currency collectable counts match 4 Simple Keys, 8 Craftmetal, 3 Pale Oils, 20 Memory Lockets");
+        Expect(simpleKeys == 5 && craftmetals == 8 && paleOils == 3 && memoryLockets == 21 &&
+            ProgressCatalog.ShopCollectables.Any(source => source.Id == ProgressId.BaySimpleKey) &&
+            ProgressCatalog.ShopCollectables.Any(source => source.Id == ProgressId.BayShopMemoryLocket),
+            "complete non-currency collectable counts match 5 Simple Keys, 8 Craftmetal, 3 Pale Oils, 21 Memory Lockets");
 
         Expect(ProgressCatalog.Upgrades.Count(u => u.Kind == UpgradeKind.ToolPouch) == 4 &&
             ProgressCatalog.Upgrades.Count(u => u.Kind == UpgradeKind.ToolKit) == 4,
@@ -1915,10 +1951,12 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             ProgressCatalog.Fragments.Count(f => f.Kind == FragmentKind.Spool) == 18,
             "complete fragment catalog has 20 Mask Shards and 18 Spool Fragments");
 
-        Expect(ProgressCatalog.Tools.Length == 55 &&
-            ProgressCatalog.Tools.Select(t => t.Asset).Distinct().Count() == 55 &&
+        Expect(ProgressCatalog.Tools.Length == 59 &&
+            ProgressCatalog.Tools.Select(t => t.Asset).Distinct().Count() == 59 &&
+            new[] { "Deep Pearl", "Treasure Tracker", "Salt Satchel", "Linecaster" }
+                .All(asset => ProgressCatalog.Tools.Any(tool => tool.Asset == asset)) &&
             ProgressCatalog.Tools.All(t => t.Asset is not ("Extractor" or "Silk Snare" or "WebShot Forge" or "WebShot Architect" or "WebShot Weaver")),
-            "tool catalog has all 55 permanent non-story non-exclusive Red/Blue/Yellow tools");
+            "tool catalog has all 59 permanent non-story non-exclusive Red/Blue/Yellow tools");
         Expect(ProgressCatalog.Tools.Where(t => t.ReplacedBy != ProgressId.None)
             .All(t => ProgressCatalog.Tools.Any(target => target.Id == t.ReplacedBy)) &&
             ProgressCatalog.Tools.Single(t => t.Id == ProgressId.ToolCurveClaws).ReplacedBy == ProgressId.None,

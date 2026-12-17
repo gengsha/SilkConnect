@@ -41,6 +41,14 @@ namespace SilkConnect.Tests
             {
                 if (kind == CombatKind.WorldPoseBatch) continue; // The batch has its own round-trip assertions below.
                 var source = Source(kind);
+                if (kind == CombatKind.WorldCurrencyDrop)
+                {
+                    source.DropX = 12.5f; source.DropY = -2.25f; source.DropZ = 0.75f;
+                    source.DropSpeedMin = 4; source.DropSpeedMax = 9; source.DropAngleMin = 35; source.DropAngleMax = 145;
+                    source.SmallGeoCount = 2; source.MediumGeoCount = 1; source.LargeGeoCount = 3;
+                    source.LargeSmoothGeoCount = 4; source.ShellShardCount = 5;
+                    source.DropGeoFlash = true; source.DropShardFlash = false;
+                }
                 var wire = Packet(); source.WriteData(wire); wire.Write(0x1234abcdu);
                 var reader = Packet(Bytes(wire)); var restored = new CombatPacket(); restored.ReadData(reader);
                 expect(reader.ReadUInt() == 0x1234abcdu, kind + " consumes its exact wire frame");
@@ -58,6 +66,14 @@ namespace SilkConnect.Tests
                         "WorldVisual carries reliable contact presentation and the corresponding pose for the same lifetime");
                 else if (kind == CombatKind.PlayerPresentation)
                     expect(restored.Attacker == source.Attacker && restored.AttackerConnection == source.AttackerConnection && restored.AttackerVisit == source.AttackerVisit && !restored.HasNativeState, "player animation preserves original sender identity without native state");
+                else if (kind == CombatKind.WorldCurrencyDrop)
+                    expect(restored.DropX == source.DropX && restored.DropY == source.DropY && restored.DropZ == source.DropZ &&
+                        restored.DropSpeedMin == source.DropSpeedMin && restored.DropSpeedMax == source.DropSpeedMax &&
+                        restored.DropAngleMin == source.DropAngleMin && restored.DropAngleMax == source.DropAngleMax &&
+                        restored.SmallGeoCount == source.SmallGeoCount && restored.MediumGeoCount == source.MediumGeoCount &&
+                        restored.LargeGeoCount == source.LargeGeoCount && restored.LargeSmoothGeoCount == source.LargeSmoothGeoCount &&
+                        restored.ShellShardCount == source.ShellShardCount && restored.DropGeoFlash == source.DropGeoFlash &&
+                        restored.DropShardFlash == source.DropShardFlash, "WorldCurrencyDrop preserves base currency roll and fling parameters");
                 else
                     expect(restored.Epoch == source.Epoch && restored.AttackSequence == source.AttackSequence && restored.HitData == source.HitData && restored.NativeState == source.NativeState && restored.SilkAllowed, kind + " reliable/unmodified metadata remains intact");
             }

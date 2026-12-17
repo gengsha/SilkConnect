@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$HostProfile = 'lace-p58-host',
-    [string]$GuestProfile = 'lace-p58-guest',
+    [string]$HostProfile = 'lace-current-a',
+    [string]$GuestProfile = 'lace-current-b',
     [string]$HostFixture = (Join-Path $PSScriptRoot '../artifacts/fixtures/host-default.dat'),
     [string]$GuestFixture = (Join-Path $PSScriptRoot '../artifacts/fixtures/guest-default.dat'),
     [ValidateRange(1024, 65535)][int]$Port = 28371,

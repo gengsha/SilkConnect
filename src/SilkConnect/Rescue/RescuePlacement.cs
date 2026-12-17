@@ -1,7 +1,7 @@
 #if WITH_SSMP
 // Adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only):
 // HollowConnect/StoryRescuePlacement.cs.
-// Adapted for Hollow Knight: Silksong (1.0.30000, Steam build 22479045):
+// Adapted for Hollow Knight: Silksong (1.1.33404, Steam build 27374781):
 // Safe footprint trail, local ground landing, moving-platform support carrier, teammate ground,
 // aerial recovery with walljump check (PlayerData.hasWalljump + NonSlider), battle-gate isolation
 // (BattleScene.gates / BG Control), and periodic anchor revalidation/relocation.
@@ -43,6 +43,7 @@ internal sealed class RescuePlacement
     private Vector2 supportLocal;
 
     internal bool AirAnchor { get; private set; }
+    internal bool InPlaceAnchor { get; private set; }
 
     internal RescuePlacement(RescueClient client) => this.client = client;
 
@@ -52,6 +53,7 @@ internal sealed class RescuePlacement
         trailScene = int.MinValue;
         support = null;
         AirAnchor = false;
+        InPlaceAnchor = false;
         anchorRequest = 0;
         anchorAccepted = 0;
         anchorPending = false;
@@ -73,6 +75,7 @@ internal sealed class RescuePlacement
         hazardDeath = isTerrainHazardDeath;
         support = null;
         AirAnchor = false;
+        InPlaceAnchor = false;
         anchorRequest = 0;
         anchorAccepted = 0;
         anchorPending = false;
@@ -80,6 +83,57 @@ internal sealed class RescuePlacement
         nextValidation = Time.unscaledTime + 0.5f;
         gateIsolationSince = -1f;
     }
+
+    internal Vector3? FindInitialRescuePosition(HeroController hero)
+    {
+        var origin = (Vector2)hero.transform.position;
+        Physics2D.SyncTransforms();
+        // A marker elsewhere in the scene is not an authored placement for this death.
+        // Keep ordinary deaths in place when the current area has no nearby native anchor.
+        if (!hazardDeath && !HasNearbyNativeMarker(origin) && TryKeepAnchorInPlace(hero, origin))
+            return origin;
+
+        var landing = FindRescuePosition(hero);
+        // The nearest native marker may only be reachable after respawning from a bench.
+        // Failure to find a reachable alternative does not make a clear death point unsafe.
+        return landing ?? (TryKeepAnchorInPlace(hero, origin) ? origin : (Vector3?)null);
+    }
+
+    private static bool HasNearbyNativeMarker(Vector2 origin)
+    {
+        var scene = UnitySceneManager.GetActiveScene();
+        var markers = UnityEngine.Object.FindObjectsByType<HeroCorpseMarker>(FindObjectsSortMode.None);
+        foreach (var marker in markers)
+        {
+            if (marker == null || marker.gameObject.scene.handle != scene.handle) continue;
+            var point = marker.transform.position;
+            if (RescuePlacementRules.IsWithinNativeMarkerRadius(origin.x, origin.y, point.x, point.y))
+                return true;
+        }
+        return false;
+    }
+
+    internal Vector3? FindNeedleRevivePosition(HeroController hero)
+    {
+        if (InPlaceAnchor)
+        {
+            Physics2D.SyncTransforms();
+            if (CanReviveAt(hero, client.DeathPosition)) return client.DeathPosition;
+        }
+        return FindRescuePosition(hero);
+    }
+
+    private bool TryKeepAnchorInPlace(HeroController hero, Vector2 point)
+    {
+        if (hazardDeath || !CanReviveAt(hero, point)) return false;
+        InPlaceAnchor = true;
+        AirAnchor = false;
+        support = null;
+        return true;
+    }
+
+    private bool CanReviveAt(HeroController hero, Vector2 point) =>
+        RescueParty.Finite(point.x) && RescueParty.Finite(point.y) && !IsOccupied(hero, point);
 
     internal void Tick()
     {
@@ -144,6 +198,8 @@ internal sealed class RescuePlacement
         }
         gateIsolationSince = -1f;
 
+        if (InPlaceAnchor) return;
+
         if (TryLanding(hero, client.DeathPosition, 0.25f, true, out var same, out _) &&
             Vector2.Distance(same, client.DeathPosition) < 0.3f)
         {
@@ -156,6 +212,11 @@ internal sealed class RescuePlacement
         var replacement = FindRescuePosition(hero);
         if (!replacement.HasValue)
         {
+            if (TryKeepAnchorInPlace(hero, client.DeathPosition))
+            {
+                client.Log("[rescue] placement.anchorUnavailable -> keeping current cocoon position");
+                return;
+            }
             client.Log("[rescue] placement.anchorUnavailable -> requesting personal return");
             client.RequestPersonalReturn("当前位置已无法安全救援，正在按原版死亡规则返回…");
             return;

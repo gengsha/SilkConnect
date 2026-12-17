@@ -47,6 +47,7 @@ internal sealed class WorldCombat
     private int nextAudioScope;
     private readonly List<WorldCombat> activeAudioScopes = new();
     private readonly Dictionary<ulong, Queue<CombatPacket>> presentationWork = new();
+    private readonly Dictionary<ulong, Queue<CombatPacket>> currencyDropWork = new();
     private const int SamplesPerFrame = 16, SnapshotsPerFrame = 2, UpdatesPerFrame = 16, BindsPerFrame = 4;
     private const float SampleInterval = .05f;
     private static readonly long PoseApplyBudgetTicks = Math.Max(1, Stopwatch.Frequency / 1000);
@@ -89,6 +90,15 @@ internal sealed class WorldCombat
     private static Actor? dispatchOwner;
     private static bool dispatchCombatSource;
     private static WorldCombat? dispatchRuntime;
+    private static bool applyingCurrencyDrop;
+    private static readonly AccessTools.FieldRef<HealthManager, Vector3> EffectOrigin =
+        AccessTools.FieldRefAccess<HealthManager, Vector3>("effectOrigin");
+    private delegate void SpawnCurrency(HealthManager instance, Transform? spawnPoint, float speedMin, float speedMax,
+        float angleMin, float angleMax, int smallGeo, int mediumGeo, int largeGeo, int largeSmoothGeo,
+        bool geoFlash, int shellShards, bool shardFlash);
+    private static readonly SpawnCurrency InvokeSpawnCurrency = AccessTools.MethodDelegate<SpawnCurrency>(
+        AccessTools.Method(typeof(HealthManager), "SpawnCurrency", new[] { typeof(Transform), typeof(float), typeof(float), typeof(float), typeof(float),
+            typeof(int), typeof(int), typeof(int), typeof(int), typeof(bool), typeof(int), typeof(bool) }));
     private GameObject? hitSource;
     private bool applying, replaying, owns, ready;
     private int visit;
@@ -125,6 +135,7 @@ internal sealed class WorldCombat
         internal readonly PlayMakerFSM? HiveDestruction;
         internal Rigidbody2D? Body;
         internal bool Frozen, Spawned, AdmissionDriver, LocalAftermath;
+        internal uint CurrencyDropLifecycle;
         internal readonly bool AuthoredBell, BossActor, PooledProjectile, SmoothTrobbioBody, Heatseeker;
         internal bool MayReturnReplica, ReusedReplica;
         internal int ReplicaInstance;
@@ -178,6 +189,9 @@ internal sealed class WorldCombat
                 prefix: new HarmonyMethod(typeof(WorldCombat), nameof(BeginDispatch)), finalizer: new HarmonyMethod(typeof(WorldCombat), nameof(EndDispatch)));
         harmony.Patch(AccessTools.Method(typeof(ObjectPool), nameof(ObjectPool.Spawn), new[] { typeof(GameObject), typeof(Transform), typeof(Vector3), typeof(Quaternion), typeof(bool) }),
             postfix: new HarmonyMethod(typeof(WorldCombat), nameof(AfterSpawn)));
+        harmony.Patch(AccessTools.Method(typeof(HealthManager), "SpawnCurrency", new[] { typeof(Transform), typeof(float), typeof(float), typeof(float), typeof(float),
+            typeof(int), typeof(int), typeof(int), typeof(int), typeof(bool), typeof(int), typeof(bool) }),
+            prefix: new HarmonyMethod(typeof(WorldCombat), nameof(ObserveCurrencyDrop)));
         NativeCombatActions.Install(harmony, log);
         NativeFsmCheckpoint.Install(harmony);
         BayEnvironmentSync.Install(harmony, room);
@@ -930,6 +944,9 @@ internal sealed class WorldCombat
                 DiscardInvalidUpdate(poseWork, packet);
                 DiscardInvalidUpdate(checkpointWork, packet);
                 break;
+            case CombatKind.WorldCurrencyDrop when !owns && CanReceiveRemotePresentation && packet.Lifecycle != 0:
+                ApplyCurrencyDrop(packet);
+                break;
             case CombatKind.WorldImpact or CombatKind.WorldDeathEffect when !owns && CanReceiveRemotePresentation && settlement.AcceptPresentation(packet):
                 if (actors.TryGetValue(packet.Entity, out var currentActor) && currentActor.Revision != 0 &&
                     currentActor.Lifecycle == packet.Lifecycle && currentActor.Life == EnemyLife.Alive && !currentActor.LocalAftermath &&
@@ -1006,6 +1023,32 @@ internal sealed class WorldCombat
             Publish(target);
         }
     }
+    private void ApplyCurrencyDrop(CombatPacket packet)
+    {
+        if (packet.SmallGeoCount + packet.MediumGeoCount + packet.LargeGeoCount + packet.LargeSmoothGeoCount + packet.ShellShardCount == 0) return;
+        if (!actors.TryGetValue(packet.Entity, out var actor) || actor.Lifecycle != packet.Lifecycle || actor.Health == null)
+        {
+            if (!currencyDropWork.TryGetValue(packet.Entity, out var queue)) currencyDropWork.Add(packet.Entity, queue = new Queue<CombatPacket>());
+            if (queue.Count < 2) queue.Enqueue(packet);
+            return;
+        }
+        applyingCurrencyDrop = true;
+        try
+        {
+            Vector3 prior = EffectOrigin(actor.Health);
+            try
+            {
+                EffectOrigin(actor.Health) = new Vector3(packet.DropX, packet.DropY, packet.DropZ);
+                InvokeSpawnCurrency(actor.Health, null, packet.DropSpeedMin, packet.DropSpeedMax, packet.DropAngleMin, packet.DropAngleMax,
+                    packet.SmallGeoCount, packet.MediumGeoCount, packet.LargeGeoCount, packet.LargeSmoothGeoCount,
+                    packet.DropGeoFlash, packet.ShellShardCount, packet.DropShardFlash);
+            }
+            finally { EffectOrigin(actor.Health) = prior; }
+            if (TestRuntime.IsRoomTest) log($"[combat] currency-drop.apply entity={packet.Entity} lifecycle={packet.Lifecycle} geo={packet.SmallGeoCount}/{packet.MediumGeoCount}/{packet.LargeGeoCount}/{packet.LargeSmoothGeoCount} shards={packet.ShellShardCount}");
+        }
+        finally { applyingCurrencyDrop = false; }
+    }
+
     private void Apply(CombatPacket packet)
     {
         using var measurement = CombatTiming.Measure("WorldCombat.ApplySnapshot");
@@ -1064,7 +1107,7 @@ internal sealed class WorldCombat
             actor.SentBoneRecovery = actor.StagedBoneRecovery = null;
             actor.CompactVisual?.ResetCadence();
             actor.CapturedNativeState = actor.RestoreError = "";
-            actor.RestoredNative = false; actor.NextNativeRestore = actor.NextNativeSample = actor.NextVisualSample = 0;
+            actor.RestoredNative = false; actor.NextNativeRestore = actor.NextNativeSample = actor.NextVisualSample = 0; actor.CurrencyDropLifecycle = 0;
             settlement.Synchronize(true, scopeId, epoch, attempt, actor.Id, actor.Lifecycle);
             actor.Pose = actor.Visual = actor.Audio = actor.SpineVolley = 0; actor.NextVisualSample = 0;
             actor.LastProjectileVisual = null;
@@ -1079,6 +1122,12 @@ internal sealed class WorldCombat
         }
         if (actor.Object != null) sampling.Track(actor, dormant: packet.Life != EnemyLife.Alive);
         else sampling.Remove(actor);
+        if (!owns && actor.Health != null && currencyDropWork.TryGetValue(actor.Id, out var currencyQueue))
+        {
+            currencyDropWork.Remove(actor.Id);
+            while (currencyQueue.TryDequeue(out var currency))
+                if (currency.Lifecycle == actor.Lifecycle) ApplyCurrencyDrop(currency);
+        }
         applying = true;
         try
         {
@@ -1468,7 +1517,7 @@ internal sealed class WorldCombat
         deferredHits.Clear();
         while (entryHits.Count != 0) settlement.ForgetUnsent(entryHits.Dequeue().Packet);
         batchedPoses.Clear(); nextPoseFlush = 0;
-        pending.Clear(); authoredTombstones.Clear(); snapshotWork.Clear(); poseWork.Clear(); visualWork.Clear(); checkpointWork.Clear(); audioWork.Clear(); presentationWork.Clear();
+        pending.Clear(); authoredTombstones.Clear(); snapshotWork.Clear(); poseWork.Clear(); visualWork.Clear(); checkpointWork.Clear(); audioWork.Clear(); presentationWork.Clear(); currencyDropWork.Clear();
     }
 
     private void ApplyQueued(ref int snapshots, ref int updates, ref long poseTicks)
@@ -2068,7 +2117,7 @@ internal sealed class WorldCombat
         actor.LastProjectileVisual = null;
         actor.SentBoneRecovery = actor.StagedBoneRecovery = null;
         actor.CapturedNativeState = actor.RestoreError = "";
-        actor.RestoredNative = false; actor.NextNativeRestore = actor.NextNativeSample = actor.NextVisualSample = 0; actor.LocalAftermath = false;
+        actor.RestoredNative = false; actor.NextNativeRestore = actor.NextNativeSample = actor.NextVisualSample = 0; actor.LocalAftermath = false; actor.CurrencyDropLifecycle = 0;
         if (actor.Object == null) return;
         NativeFsmCheckpoint.Forget(actor.Object.transform);
         ReplicaMotion.Release(actor.Object.transform);
@@ -2311,6 +2360,30 @@ internal sealed class WorldCombat
         __result = null;
         return false;
     }
+    private static void ObserveCurrencyDrop(HealthManager __instance, Transform spawnPoint, float dropFlingSpeedMin, float dropFlingSpeedMax,
+        float dropFlingAngleMin, float dropFlingAngleMax, int smallGeoCount, int mediumGeoCount, int largeGeoCount, int largeSmoothGeoCount,
+        bool shouldGeoFlash, int shellShardCount, bool shouldShardsFlash)
+    {
+        if (applyingCurrencyDrop || active is not { } root || !root.room.IsConnected ||
+            root.Owner(__instance.transform) is not { } actor || actor.Owner is not { owns: true, ready: true } ||
+            actor.CurrencyDropLifecycle == actor.Lifecycle) return;
+        // HealthManager.Die calls SpawnCurrency once for the base roll, then
+        // again for local charm modifiers. Only the base roll is shared.
+        actor.CurrencyDropLifecycle = actor.Lifecycle;
+        if (smallGeoCount + mediumGeoCount + largeGeoCount + largeSmoothGeoCount + shellShardCount == 0) return;
+        Vector3 origin = spawnPoint == null ? EffectOrigin(__instance) : spawnPoint.TransformPoint(EffectOrigin(__instance));
+        var packet = actor.Owner.Packet(actor, CombatKind.WorldCurrencyDrop);
+        packet.Revision = actor.Revision;
+        packet.DropX = origin.x; packet.DropY = origin.y; packet.DropZ = origin.z;
+        packet.DropSpeedMin = dropFlingSpeedMin; packet.DropSpeedMax = dropFlingSpeedMax;
+        packet.DropAngleMin = dropFlingAngleMin; packet.DropAngleMax = dropFlingAngleMax;
+        packet.SmallGeoCount = smallGeoCount; packet.MediumGeoCount = mediumGeoCount; packet.LargeGeoCount = largeGeoCount;
+        packet.LargeSmoothGeoCount = largeSmoothGeoCount; packet.ShellShardCount = shellShardCount;
+        packet.DropGeoFlash = shouldGeoFlash; packet.DropShardFlash = shouldShardsFlash;
+        root.room.SendCombat(packet);
+        if (TestRuntime.IsRoomTest) root.log($"[combat] currency-drop entity={packet.Entity} lifecycle={packet.Lifecycle} geo={smallGeoCount}/{mediumGeoCount}/{largeGeoCount}/{largeSmoothGeoCount} shards={shellShardCount}");
+    }
+
     private static bool BeginDispatch(Fsm __instance, out (Actor? Owner, bool Source, WorldCombat? Runtime) __state)
     {
         __state = (dispatchOwner, dispatchCombatSource, dispatchRuntime); dispatchOwner = null; dispatchCombatSource = false; dispatchRuntime = null;
