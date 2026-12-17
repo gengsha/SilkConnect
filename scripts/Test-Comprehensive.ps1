@@ -2,8 +2,8 @@
 .SYNOPSIS
     Unified Comprehensive Integration Test Suite orchestrator for SilkConnect.
 .DESCRIPTION
-    Executes the 6-stage comprehensive test plan defined in docs/PRE-INTEGRATION-20261202.md
-    and docs/COMPREHENSIVE-TEST-PLAN.md against a single pinned candidate build, verifies
+    Executes the 6-stage comprehensive test plan defined in docs/archive/PRE-INTEGRATION-20261202.md
+    and docs/archive/COMPREHENSIVE-TEST-PLAN.md against a single pinned candidate build, verifies
     game-target.json hashes, collects unified machine-readable reports (report.json) and
     a human-readable Markdown summary (summary.md), classifies BepInEx log anomalies, and
     enforces clean Silksong process shutdown after every suite.
@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Get-RepoRoot
 if (!$GamePath) { $GamePath = 'E:\SteamLibrary\steamapps\common\Hollow Knight Silksong' }
 
-# Ordered registry matching docs/PRE-INTEGRATION-20261202.md Stages 0-5.
+# Ordered registry matching docs/archive/PRE-INTEGRATION-20261202.md Stages 0-5.
 $suiteCatalog = @(
     # --- Stage 0: Build, Rules, Static Assets & DevTools Preflight ---
     [ordered]@{

@@ -1,32 +1,33 @@
 # SilkConnect
 
-《空洞骑士：丝之歌》的协作联机模组。本机双人房间使用 SSMP 传输、角色表现和聊天。SilkConnect 跟踪成员连接代数和场景访问。
+《空洞骑士：丝之歌》（Hollow Knight: Silksong，含 Sea of Sorrow DLC）的协作联机模组。基于 SSMP 传输、角色表现与聊天，提供房间访问同步、世界与 Boss 联机战斗、动态血量、灵活索敌、丝茧救援与主动观战、进度共享、皮肤与轻量特效同步以及原生风格菜单与一键安装包。
 
-## 本机开发入口
+## 当前开发基线
 
-| 资料 | 路径 |
+| 项 | 说明 |
 |---|---|
-| Windows Steam 安装 | `E:\SteamLibrary\steamapps\common\Hollow Knight Silksong` |
-| HollowConnect 参考仓库 | `E:\projects\hollowConnect` |
-| Legacy 0.3.3 源码基线 | `v0.3.3` · `ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd` |
-| 迁移交接 | [Legacy 0.3.3 → 丝之歌联机](../hollowConnect/docs/technical/SILKSONG-COOP-PORT.md) |
+| 目标游戏版本 | 以 [scripts/game-target.json](scripts/game-target.json) 为准（当前：`Silksong 1.1.33404` / Steam build `27374781` / Unity `6000.0.61f1`） |
+| 插件版本与协议 | 以 [SilkConnect.csproj](src/SilkConnect/SilkConnect.csproj) 与 [RoomPlugin.cs](src/SilkConnect/Room/RoomPlugin.cs) 为准（联机双方需保持相同主协议版本） |
+| 前置依赖 | BepInEx `5.4.22.0`（x64）+ SSMP `0.3.1`（随一键包内置） |
+| 参考仓库 | 兄弟目录 `E:\projects\hollowConnect`（基线 `v0.3.3` · `ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd`） |
 
-Steam 安装已具备 BepInEx 5.4.22.0 和 Unity 6000.0.50 的运行记录。开发构建可从游戏目录解析本机引用。实机调试使用独立启动环境和测试档位。闭源旧插件及专用配置已移到 Steam 安装目录旁的备份。
+## 核心联机能力
 
-当前开发候选使用协议 56，包含紧凑的敌人恢复状态和远端玩家动画。房间、进度、战斗及救援仍在进行双端回归。协议 45 的候选和专项记录见 [历史收尾交接](docs/PRE-INTEGRATION-20261202.md)。Boss 测试使用隔离档及原生场景入口。
+- **房间与菜单**：复用丝之歌原生菜单控件的「局域网联机」、F8 设置面板（房主规则开房后同步锁定）、皮肤管理器、开房前配置与进房选档摘要确认。
+- **战斗与遭遇战**：普通世界敌人（含念珠/甲壳碎片同步掉落）、多波 `BattleScene` 与原生 Boss 的权威同步、迟入续接、动态血量（房主规则）、灵活索敌（房主规则）、Boss 伤害占比榜（F1 开关）及本机手柄振动隔离。
+- **救援与观战**：丝茧救援与原生复活点避让、Boss 击败自动救起、主动观战 `/watch`、退出观战 `/unwatch`、队友传送 `/tp`。
+- **进度同步**：共享永久工具/道具、地图、钟道/管道/长椅、跳蚤、丝技能、基础纹章、关键能力（含 `StoryGateGuard` / `TimePasses` 护栏）、丝之心、可结算愿望任务，以及可由房主开关控制的 **Boss 与连战击败进度同步**（默认开启，自动排除记忆之心、结局与无斗篷抓捕等高危剧情战）。房间始终接收客机提交的合法进度。
 
-## 原生菜单测试版
+## 构建、规则测试与实机调试
 
-历史测试包 `0.1.0-test` 已打包到 `artifacts/releases/SilkConnect-0.1.0-test-windows.zip`。两端均使用协议 45，适配 Steam 版 `1.0.30000`（build `22479045`）。主菜单的「局域网联机」、游戏「选项」中的 SilkConnect 设置、皮肤管理器、开房前配置和加入确认复用丝之歌原生菜单控件。
-
-`Test-NativeUi.ps1` 检查菜单导航并保留实机截图。该包的 UI 定向门禁为 `artifacts/comprehensive/run-20261202-204255-918-d5e85afc/report.json`（预检、联机 UX、皮肤管理器）。同构建的真实选档回归见 `artifacts/save-join/20261202-203732-560/report.json`，正常局域网入口的确认截图见 `artifacts/native-ui-check/real-lan-join.png`。
-
-## 双端联机调试
-
-`Build.ps1 -WithSSMP` 构建联机版。`Test-Room.ps1` 用两个隔离档验证房间、聊天、原生转场和重连。`Test-Combat.ps1` 验证普通敌人的原生扣血、迟入和权威交接，加 `-Gloomfly` 可验证原生茧孵化，配合 `-Retirement` 可验证退役和旧消息处理。`Test-Projectiles.ps1` 验证池化弹丸的伤害、实例复用、权威交接和旧消息处理。加 `-NativeTrajectory` 可让弹丸沿原生弹道飞行并验证实际物理回调。主房间协议 56 需要两端同时更新。游戏构建不受支持或战斗初始化失败时，客户端会提示原因，且无法登记 SilkConnect 场景访问或担任战斗权威。房间始终接收客机提交的共享进度，旧配置中的 `Cooperation.TrustGuestProgress` 已失效。披风与针技仅共享资格，能力由各存档的原生流程授予。`Test-Progress.ps1` 验证按来源记账和按档保存。`Test-Fragments.ps1` 验证固定碎片并集、合成、原生提示和重启回读。`Test-SaveJoin.ps1` 验证客机选档确认。`Test-MossboneMother.ps1` 验证 Boss 开场、权威交接和原生退出。`Test-Room.ps1 -Hud -Pose` 通过隐藏、无声的实例验证队友状态、HUD 显示条件、位置和朝向。复现步骤、运行记录和移植阶段见 [联机移植验收](docs/COOP-VERIFICATION.md)。
-
-## 静默房间调试
-
-使用 [Test-DebugRoom.ps1](scripts/Test-DebugRoom.ps1) 一键启动隐藏、静音的隔离副本，读档、按指定房间和入口转场、截图并退出。默认安装并调用 QuickWarp。传入 `-StateFile` 可用 DebugMod 和游戏原生接口携带钥匙、能力、任务进度、资源及纹章装备进房。可直接使用 [状态样例](examples/debug-room-state.json)，参数、上游来源和实测记录见 [开发说明](docs/DEVELOPMENT.md)。
-
-日常构建与规则统一入口：`./scripts/SilkDebug.ps1 build` 默认执行全部九套规则。按范围使用 `-RuleSuite RoomRules,TargetingRules`；`-RuleFilter` 仅用于 RoomRules 的局部组。`-NoRules` 会明确标记规则为 skipped，规则数量不代表玩法覆盖率。详见 [开发说明](docs/DEVELOPMENT.md)。
+- **统一构建与 9 套规则单测**：
+  ```powershell
+  pwsh -NoProfile -File scripts/SilkDebug.ps1 build
+  ```
+  默认检查 PowerShell 语法、构建 Release 插件与测试工具并运行全部 9 套规则套件（`ProgressRules`、`RescueRules`、`RoomRules`、`ScalingRules`、`SkinRules`、`SpectateRules`、`TargetingRules`、`UxRules`、`VisualRules`）。按需可用 `-RuleSuite` 筛选套件。
+- **双机可见实机测试**：所有隔离实机测试使用 `test-runtime/Host`、`Guest`、`ThirdClient` 固定槽位，以**可见普通窗口（默认 `1280×720`）+ 进程内默认静音（聚焦窗口按 `F7` 单独切换声音）**运行；规范见 [双机玩法测试规范](docs/DUAL-CLIENT-GAMEPLAY-TESTING.md) 与 [测试运行环境](docs/TEST-RUNTIME.md)。
+- **打包发布**：
+  ```powershell
+  pwsh -NoProfile -File scripts/Package-Release.ps1 -Version 0.1.8 -Channel test -BuildOnly -Overwrite
+  ```
+- **文档索引**：日常开发见 [开发说明](docs/DEVELOPMENT.md)，核心帧同步设计见 [FRAME-FIRST-SYNC.md](docs/technical/FRAME-FIRST-SYNC.md)，早期 `1.0.30000` / 历史协议过程记录已归档至 [docs/archive/](docs/archive/README.md)。

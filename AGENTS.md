@@ -12,12 +12,12 @@ Validate with the smallest check first: build, plugin startup, then an isolated 
 
 ## Active workspace and context boundary
 
-- The active project root is `E:/projects/SilkConnect`; use it as the only project workspace. The merged source baseline is copied here from `E:/projects/SilkConnect-perf-fix` at commit `bc9fd0f3d7a35f3b45981d1a36e78a4e98c8b1ce`; do not reopen the retired sibling worktree unless recovery is explicitly requested.
+- The active project root is `E:/projects/SilkConnect`; use it as the only project workspace.
 - Keep only `test-runtime/Host`, `test-runtime/Guest`, and `test-runtime/ThirdClient` as local game slots. They are copied from Steam with `StreamingAssets` hard-linked; do not create per-profile full game copies under `artifacts/profiles`.
 - Disposable runtime profiles and bounded run logs belong under `artifacts/profiles`; retain at most the latest three run directories per profile. Never recursively inspect generated artifacts during issue triage.
-- The current runtime target is `scripts/game-target.json`: game version 1.1.33404 / Steam build 27374781. Use its hashes and the current Release DLL for validation. `artifacts/releases/SilkConnect-0.1.0-test-coop-performance-fix-windows.zip` (SHA-256 `0BB06959A614CB933CA7FE9D150BB5553BEAB4D7C940E138DDFF669B4F931261`) is a historical 1.0.30000 / Steam 22479045 / protocol 58 release; it is not the current test target. Historical docs and profile names must not override the installed target or block a current-version test.
+- The single source of truth for the active runtime target is `scripts/game-target.json` (currently Silksong `1.1.33404` / Steam build `27374781`), `src/SilkConnect/SilkConnect.csproj`, and `RoomPacket.Protocol` in `src/SilkConnect/Room/RoomPlugin.cs`. Historical reports under `docs/archive/` and legacy profile names are reference records only and must never override the installed target or block current-version work.
 - `bin/`, `obj/`, `__pycache__/`, test-runtime logs, and generated run folders are disposable outputs. Recreate only for the smallest focused build or test; do not treat them as source evidence.
-- Test budget: unless explicitly authorized, run only the reported scenario and at most one additional object/scenario using the same path. If runtime is blocked, stop retrying and use focused static/dry-run validation.
+- Test budget: unless the user requests broader coverage, run the relevant build + unit rule suites and only the reported scenario plus at most one additional scenario on the same path.
 
 ## Visible, default-muted runtime test policy
 
@@ -28,16 +28,12 @@ Use [the dual-client gameplay testing standard](docs/DUAL-CLIENT-GAMEPLAY-TESTIN
 - **Sharp, non-blurry test rendering**: Do not run tests at tiny blurred resolutions (e.g. `640x360`). `SilkConnect.TestHarness` (`DebugWarp`) clears residual `CameraBlurPlane` blur (`Spacing`/`Vibrancy`/`MaskLerp`), `ForceCameraAspect` FOV offset, and `AudioListener.pause` on debug warps, session resets, and `@state` (`bindCutscenePlayed=true`) so warping out of `Tut_01` (`Tutorial Intro Cutscene`) never leaves scenes blurred.
 - **Scenario reuse, isolation, and clean restoration**: Reuse existing scenario runners, fixed slots (`Host`, `Guest`, `ThirdClient`), isolated profiles that have completed first-run setup (never change game/system language or add language automation), test saves, RPC paths, and assertions. Isolated RoomTest harness commands work directly on visible windows without temporary source edits; never broaden harness exceptions to normal gameplay. Watch for PowerShell case-insensitive variable collisions (e.g. `$Visible` vs `$visible`; use distinct local names such as `$visibleObjects`). After runs that snapshot `before-test.dat`, quit clients cleanly via the normal command, restore each isolated save from `before-test.dat` to the storage path in `run.json`, verify the restored file, and retain logs/evidence.
 
+## Working discipline and subagent boundaries
 
-## Delegated implementation and verification limits
-
-- A delegated task must receive a bounded implementation contract: intended behavior, suspected code paths, allowed files or components, exact verification scenarios/commands, and observable pass criteria. If existing evidence cannot establish one of these, do static localization first and report the missing fact; do not fill the gap with broad exploratory implementation or extra testing.
-- Before editing, inspect working-tree status and preserve every existing change. Make the smallest change on the named path. Do not widen the architecture, add unrelated features, or change unrelated files. If evidence shows the proposed scope is insufficient, stop before expanding and report the specific evidence and smallest revised scope.
-- Run only verification named in the task contract and the project test budget: the reported scenario, then at most one additional object/scenario that uses the same path. State pass criteria before running. A build or test passes only when its exit status and required observable assertions pass; launching a game or producing a log alone is not a pass.
-- If a required local dependency, game state, save, or test slot is unavailable, make one focused availability check. Do not download, install, retry, or substitute a broader test unless the task explicitly authorizes it. Stop runtime attempts when blocked and use focused static/dry-run checks; list the blocker and untested criteria.
-- Do not run test suites, repeated builds, repeated playtests, or broad regression checks unless explicitly requested. After permitted checks, do one bounded review of the changed-file diff for scope and obvious omissions, then stop. Do not enter open-ended self-review or start new test cycles; report results and remaining risks.
-- Send a concise progress update when localization is complete, when the first implementation slice is ready, and immediately after any blocked verification. If no named milestone has been reached after 10 minutes of tool work, stop exploring and report the blocker and evidence gathered.
-- Do not commit, merge, clean generated data, or revert user changes unless explicitly requested.
+- Inspect working-tree status before editing and preserve unrelated existing changes. Keep changes focused on the task; if stale tests or outdated test-script defaults directly block the current task on the active DLC target, update them cleanly rather than stalling on historical docs.
+- Verify with the smallest meaningful proof first: Release build + relevant rule suites, then focused visible runtime checks with explicit observable pass criteria. A build or test passes only when exit status and required assertions pass.
+- Do not commit, merge, push, clean generated data, or revert user changes unless explicitly requested.
+- When delegating work to a subagent, give it a clear bounded scope (goal, files/components, verification command, pass criteria) so it does not run unrelated suites or widen the architecture unprompted.
 
 ## Global PowerShell invocation rule
 
