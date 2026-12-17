@@ -146,13 +146,12 @@ internal sealed partial class RoomServer
     // to SSMP without rebuilding its WorldEntityState and a second packet.
     private bool SendOwnedWorld(ushort id, Entry entry, WorldCombatLedger ledger, CombatPacket copy)
     {
-        if (Api?.NetServer.IsStarted != true) return false;
+        if (!CanSendTo(id)) return false;
         copy.Session = entry.Session; copy.Visit = entry.Visit.Visit; copy.Epoch = ledger.Epoch;
         copy.EncounterId = ledger.ScopeId; copy.Attempt = ledger.Attempt;
-        var sender = Api!.NetServer.GetNetworkSender<RoomMessage>(this);
-        if (copy.RequiresChunk) sender.SendChunkData(copy.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, copy, id);
-        else sender.SendCollectionData(copy.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, copy, id);
-        return true;
+        return copy.RequiresChunk
+            ? SafeSendChunk(copy.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, copy, id)
+            : SafeSendCollection(copy.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, copy, id);
     }
     private void RelayWorld(ushort sender, Entry entry, WorldCombatLedger ledger, CombatPacket packet)
     {

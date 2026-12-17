@@ -572,7 +572,10 @@ internal enum ProgressId : ushort
     ArenaBone18 = 785,
 
     // Standalone external-FSM-flag arena (790)
-    ArenaLavaChallenge = 790
+    ArenaLavaChallenge = 790,
+
+    // Protocol 72: Whiteward Surgeon's Key (Ward_07 -> Ward_02)
+    WardBossKey = 791
 }
 
 internal readonly struct PickupSource
@@ -852,6 +855,9 @@ internal static class ProgressCatalog
         new(ProgressId.BayIslandLabKey, "Bay_Island_Lab", "Collectable Item Pickup[0]", "Collectable Item Pickup", "Bay Island Lab Key"),
         new(ProgressId.FortCellKey, "Bay_Island_Test", "airship states[0]/present[0]/End Scene[0]/Collectable Item Pickup Brig Key[0]",
             "Collectable Item Pickup Brig Key", "Fort Cell Key", playerDataBool: "collectedFortCellKey"),
+        new(ProgressId.WardBossKey, "Ward_07", "Group[0]/Junk Hatch[0]/Collectable Item Pickup[0]",
+            "Collectable Item Pickup", "Ward Boss Key", playerDataBool: "collectedWardBossKey",
+            alternatePaths: new[] { "Group[0]/Junk Hatch[0]/Return Corpse[0]/Collectable Item Pickup[0]" }),
         new(ProgressId.CoralBellshrineKey, "Bellshrine_Coral", "Collectable Item Pickup[0]", "Collectable Item Pickup", "Simple Key"),
         new(ProgressId.SinnerRoadSimpleKey, "Dust_06", "Roachkeeper Key Control[0]/Collectable Item SimpleKey[0]", "Collectable Item SimpleKey", "Simple Key",
             canDetach: true, playerDataBool: "CollectedDustCageKey"),

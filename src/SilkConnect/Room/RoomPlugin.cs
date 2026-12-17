@@ -120,7 +120,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "71";
+    internal const string Protocol = "72";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -190,16 +190,28 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     internal uint PresentationAudienceRevision { get; private set; }
     internal bool HasSceneAudience { get; private set; }
 
+    private bool IsRemotePlayerOnline(ushort id) => Api?.ClientManager.GetPlayer(id) != null;
+
     private void RefreshSceneAudience()
     {
         HasSceneAudience = false;
         if (localParticipant is not { } self || localScene.Length == 0) return;
         foreach (var pair in members)
-            if (pair.Key != self.Player && pair.Value.IsInScene(localScene))
+            if (pair.Key != self.Player && pair.Value.IsInScene(localScene) && IsRemotePlayerOnline(pair.Key))
             {
                 HasSceneAudience = true;
                 break;
             }
+    }
+
+    private void MarkRemoteDisconnected(ushort id, string reason)
+    {
+        if (!members.TryGetValue(id, out var member) || !member.MarkDisconnectedLocally()) return;
+        PresentationAudienceRevision = unchecked(PresentationAudienceRevision + 1);
+        if (teammateStatus.TryGetValue(id, out var prior))
+            teammateStatus[id] = (prior.Name, null, Time.unscaledTime);
+        RefreshSceneAudience();
+        log($"[room] member.local-disconnect localConnection={localConnection} player={id} reason={reason}");
     }
     private CombatRuntime? combat;
     private ProgressRuntime? progress;
@@ -302,7 +314,12 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             log($"[room] avatar localConnection={localConnection} player={player.Id} scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name} visible=True");
         };
         api.ClientManager.PlayerLeaveSceneEvent += player => Native("leave", player);
-        api.ClientManager.PlayerDisconnectEvent += player => { if (player != null) Native("disconnect", player); };
+        api.ClientManager.PlayerDisconnectEvent += player =>
+        {
+            if (player == null) return;
+            Native("disconnect", player);
+            MarkRemoteDisconnected(player.Id, "native-disconnect");
+        };
         api.CommandManager.RegisterCommand(this);
         api.CommandManager.RegisterCommand(new TeammateTeleportCommand(this));
         api.CommandManager.RegisterCommand(new RoomHudCommand(this));
@@ -641,18 +658,18 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     }
 
     internal (ushort Id, string Name)[] OnlineTeammateNames() =>
-        teammateStatus.Where(pair => members.TryGetValue(pair.Key, out var member) && member.Connected)
+        teammateStatus.Where(pair => members.TryGetValue(pair.Key, out var member) && member.Connected && IsRemotePlayerOnline(pair.Key))
             .Select(pair => (pair.Key, pair.Value.Name)).ToArray();
 
     internal bool? TeammateSharesScene(ushort id, string scene) =>
-        members.TryGetValue(id, out var member) ? member.IsInScene(scene) : null;
+        members.TryGetValue(id, out var member) && IsRemotePlayerOnline(id) ? member.IsInScene(scene) : null;
 
     internal IEnumerable<TeammateMapEntry> TeammateMapEntries()
     {
         float now = Time.unscaledTime;
         foreach (var pair in teammateStatus)
         {
-            if (!members.TryGetValue(pair.Key, out var member) || !member.Connected) continue;
+            if (!members.TryGetValue(pair.Key, out var member) || !member.Connected || !IsRemotePlayerOnline(pair.Key)) continue;
             var (name, presence, received) = pair.Value;
             bool fresh = presence != null && now - received < PresenceCadence.FreshnessSeconds;
             yield return new TeammateMapEntry(pair.Key, name, member.Scene, fresh,
@@ -730,13 +747,14 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         {
             if (!members.TryGetValue(pair.Key, out var member)) continue;
             var (name, presence, received) = pair.Value;
-            if (!member.Connected && now - received > 8) continue;
+            bool online = member.Connected && IsRemotePlayerOnline(pair.Key);
+            if (!online && now - received > 8) continue;
             presence = now - received < PresenceCadence.FreshnessSeconds ? presence : null;
-            int? rtt = member.Connected && presence is { RttMs: >= 0 } ? presence.RttMs : null;
-            yield return new TeammateRow(name, member.Connected ? presence : null,
-                !member.Connected ? "Disconnected" : member.Scene.Length == 0 ? "Loading" :
+            int? rtt = online && presence is { RttMs: >= 0 } ? presence.RttMs : null;
+            yield return new TeammateRow(name, online ? presence : null,
+                !online ? "Disconnected" : member.Scene.Length == 0 ? "Loading" :
                 presence == null ? "No signal" : presence.Dead ? "Down" : member.IsInScene(localScene) ? "" : member.Scene,
-                own: false, rttMs: rtt, offline: !member.Connected);
+                own: false, rttMs: rtt, offline: !online);
         }
     }
 
@@ -772,6 +790,18 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         {
             PresentationAudienceRevision = unchecked(PresentationAudienceRevision + 1);
             teammateStatus[packet.Player] = (packet.Name, null, Time.unscaledTime);
+            if (packet.Connected && packet.Name.Length != 0)
+            {
+                List<ushort>? superseded = null;
+                foreach (var prior in teammateStatus)
+                {
+                    if (prior.Key == packet.Player || !string.Equals(prior.Value.Name, packet.Name, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (members.TryGetValue(prior.Key, out var stale) && stale.Connected && !IsRemotePlayerOnline(prior.Key))
+                        (superseded ??= new List<ushort>()).Add(prior.Key);
+                }
+                if (superseded != null)
+                    foreach (ushort staleId in superseded) MarkRemoteDisconnected(staleId, "superseded-name");
+            }
         }
         RefreshSceneAudience();
         log($"[room] member localConnection={localConnection} player={packet.Player} generation={packet.Connection} rev={packet.Revision} visit={packet.Visit} slot={packet.Slot} scene={packet.Scene} present={packet.Connected}");
@@ -813,6 +843,7 @@ internal sealed partial class RoomServer : ServerAddon
     private bool syncEncounterDefeats;
     private bool sessionActive;
     private bool? testRankingOverride;
+    private long nextMemberPrune;
     private bool? testSyncEncounterDefeatsOverride;
     private readonly SortedDictionary<uint, CombatPacket> pendingMotherUpdates = new();
     private ulong generation;
@@ -864,6 +895,11 @@ internal sealed partial class RoomServer : ServerAddon
             }
             if (running)
             {
+                if (Stopwatch.GetTimestamp() >= nextMemberPrune)
+                {
+                    nextMemberPrune = Stopwatch.GetTimestamp() + Stopwatch.Frequency;
+                    PruneDisconnectedEntries();
+                }
                 FlushPendingVisits();
                 FlushWorldReadyDeadlines();
                 FlushCombatReadyDeadlines();
@@ -929,6 +965,8 @@ internal sealed partial class RoomServer : ServerAddon
                     rankBoss = testRankingOverride ?? readRankBoss();
                     syncEncounterDefeats = testSyncEncounterDefeatsOverride ?? readSyncEncounterDefeats();
                 }
+                PruneDisconnectedEntries(excludeId: player.Id);
+                if (entries.ContainsKey(player.Id)) RemoveMember(player.Id);
                 entries[player.Id] = new Entry(++generation, player.Username);
             }
         };
@@ -1111,7 +1149,7 @@ internal sealed partial class RoomServer : ServerAddon
             if (now >= entry.NextPresenceEcho)
             {
                 entry.NextPresenceEcho = now + Stopwatch.Frequency;
-                Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendSingleData(RoomMessage.Presence, new PresencePacket
+                SafeSendSingle(RoomMessage.Presence, new PresencePacket
                 {
                     Session = entry.Session, Player = id, IsEcho = true, ClientStampMs = packet.ClientStampMs
                 }, id);
@@ -1137,7 +1175,7 @@ internal sealed partial class RoomServer : ServerAddon
     }
 
     private void SendPresenceRelay(ushort id, Entry entry, PresencePacket sample) =>
-        Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendSingleData(RoomMessage.Presence, sample.ForSession(entry.Session), id);
+        SafeSendSingle(RoomMessage.Presence, sample.ForSession(entry.Session), id);
 
     private void ReceiveTeleport(ushort id, TeleportPacket packet)
     {
@@ -1160,7 +1198,7 @@ internal sealed partial class RoomServer : ServerAddon
                 reply.X = target.HasPosition ? target.X : 0f;
                 reply.Y = target.HasPosition ? target.Y : 0f;
             }
-            Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(RoomMessage.Teleport, reply, id);
+            SafeSendCollection(RoomMessage.Teleport, reply, id);
             if (TestRuntime.IsRoomTest)
                 log($"[tp] server requester={id} target={packet.TargetPlayer} result={reply.Result} scene={reply.Scene}");
         }
@@ -1204,14 +1242,11 @@ internal sealed partial class RoomServer : ServerAddon
             if (recipient.Value.ProgressSlot > 0) SendProgress(recipient.Key, recipient.Value, packet.Id);
     }
 
-    private void SendProgress(ushort id, Entry entry, ProgressId claim)
-    {
-        if (Api?.NetServer.IsStarted != true) return;
-        Api.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(RoomMessage.Progress, new ProgressPacket
+    private void SendProgress(ushort id, Entry entry, ProgressId claim) =>
+        SafeSendCollection(RoomMessage.Progress, new ProgressPacket
         {
             Session = entry.Session, RoomRevision = entry.Visit.Stamp.Revision, Id = claim
         }, id);
-    }
 
     private void Gone(IServerPlayer player)
     {
@@ -1327,7 +1362,7 @@ internal sealed partial class RoomServer : ServerAddon
         }
         if (!entry.RankingPushes.TryGetValue(scope, out var push)) entry.RankingPushes.Add(scope, push = new RankingPush());
         if (!push.TrySend(Stopwatch.GetTimestamp(), (Stopwatch.Frequency + 1) / 2, epoch, attempt, changed, immediate)) return;
-        Api.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(RoomMessage.Ranking, new RankingPacket
+        SafeSendCollection(RoomMessage.Ranking, new RankingPacket
         {
             Session = entry.Session, Visit = entry.Visit.Visit, Epoch = epoch, Revision = revision, EncounterId = scope,
             Attempt = attempt, Enabled = true, Title = title, Finished = finished, Completed = completed, Rows = ranking.Snapshot()
@@ -1385,15 +1420,14 @@ internal sealed partial class RoomServer : ServerAddon
 
     private void SendEncounter(ushort id, Entry entry, EncounterLedger encounter, CombatPacket packet)
     {
-        if (Api?.NetServer.IsStarted != true) return;
+        if (!CanSendTo(id)) return;
         packet.EncounterId = encounter.Definition.Id;
         packet.Visit = entry.Visit.Visit;
         packet.Session = entry.Session;
         packet.Epoch = encounter.Epoch;
-        var sender = Api.NetServer.GetNetworkSender<RoomMessage>(this);
-        if (packet.RequiresChunk) sender.SendChunkData(packet.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, packet, id);
-        else if (packet.IsPose) sender.SendCollectionData(RoomMessage.CombatPose, packet, id);
-        else sender.SendCollectionData(RoomMessage.Combat, packet, id);
+        if (packet.RequiresChunk) SafeSendChunk(packet.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, packet, id);
+        else if (packet.IsPose) SafeSendCollection(RoomMessage.CombatPose, packet, id);
+        else SafeSendCollection(RoomMessage.Combat, packet, id);
     }
 
     private void BroadcastEncounter(EncounterLedger encounter, CombatKind kind, ushort? except = null)
@@ -1552,7 +1586,7 @@ internal sealed partial class RoomServer : ServerAddon
                     var copy = new CombatPacket { Kind = packet.Kind, Session = recipient.Value.Session, Visit = recipient.Value.Visit.Visit,
                         Attacker = id, AttackerConnection = entry.Generation, AttackerVisit = entry.Visit.Visit, Revision = packet.Revision };
                     copy.CopyPresentationFrom(packet);
-                    Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(RoomMessage.CombatPose, copy, recipient.Key);
+                    SafeSendCollection(RoomMessage.CombatPose, copy, recipient.Key);
                 }
                 return;
             }
@@ -1691,16 +1725,68 @@ internal sealed partial class RoomServer : ServerAddon
             log($"[projectile] server {disposition} kind={packet.Kind} visit={packet.Visit} epoch={packet.Epoch} shot={packet.Revision}");
     }
 
+    private bool CanSendTo(ushort id) => Api?.NetServer.IsStarted == true && Api.ServerManager.GetPlayer(id) != null;
+
+    private bool SafeSendSingle<TPacket>(RoomMessage message, TPacket packet, ushort id)
+        where TPacket : IPacketData
+    {
+        if (!CanSendTo(id)) return false;
+        try { Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendSingleData(message, packet, id); return true; }
+        catch (Exception error)
+        {
+            log($"[room] server.send-failed kind={message} to={id}: {error.GetType().Name}: {error.Message}");
+            return false;
+        }
+    }
+
+    private bool SafeSendCollection<TPacket>(RoomMessage message, TPacket packet, ushort id)
+        where TPacket : IPacketData, new()
+    {
+        if (!CanSendTo(id)) return false;
+        try { Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(message, packet, id); return true; }
+        catch (Exception error)
+        {
+            log($"[room] server.send-failed kind={message} to={id}: {error.GetType().Name}: {error.Message}");
+            return false;
+        }
+    }
+
+    private bool SafeSendChunk<TPacket>(RoomMessage message, TPacket packet, ushort id)
+        where TPacket : IPacketData, new()
+    {
+        if (!CanSendTo(id)) return false;
+        try { Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendChunkData(message, packet, id); return true; }
+        catch (Exception error)
+        {
+            log($"[room] server.send-failed kind={message} to={id}: {error.GetType().Name}: {error.Message}");
+            return false;
+        }
+    }
+
+    private void PruneDisconnectedEntries(ushort? excludeId = null)
+    {
+        if (Api?.NetServer.IsStarted != true || entries.Count == 0) return;
+        List<ushort>? stale = null;
+        foreach (ushort id in entries.Keys)
+            if (id != excludeId && Api.ServerManager.GetPlayer(id) == null)
+                (stale ??= new List<ushort>()).Add(id);
+        if (stale == null) return;
+        foreach (ushort id in stale)
+        {
+            log($"[room] server.prune-orphan player={id}");
+            RemoveMember(id);
+        }
+    }
+
     private void SendCombat(ushort id, Entry entry, SceneCombatLedger combat, CombatPacket packet)
     {
-        if (Api?.NetServer.IsStarted != true) return;
+        if (!CanSendTo(id)) return;
         packet.Session = entry.Session;
         packet.Visit = entry.Visit.Visit;
         packet.Epoch = combat.Epoch;
-        var sender = Api.NetServer.GetNetworkSender<RoomMessage>(this);
-        if (packet.RequiresChunk) sender.SendChunkData(packet.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, packet, id);
-        else if (packet.IsPose) sender.SendCollectionData(RoomMessage.CombatPose, packet, id);
-        else sender.SendCollectionData(RoomMessage.Combat, packet, id);
+        if (packet.RequiresChunk) SafeSendChunk(packet.IsPose ? RoomMessage.CombatPose : RoomMessage.Combat, packet, id);
+        else if (packet.IsPose) SafeSendCollection(RoomMessage.CombatPose, packet, id);
+        else SafeSendCollection(RoomMessage.Combat, packet, id);
     }
 
     private void Broadcast(ushort id, Entry entry)
@@ -1712,9 +1798,8 @@ internal sealed partial class RoomServer : ServerAddon
 
     private void Send(ushort to, Entry recipient, ushort from, Entry entry)
     {
-        if (Api?.NetServer.IsStarted != true) return;
         var visit = entry.Visit;
-        Api.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(RoomMessage.Member, new RoomPacket
+        SafeSendCollection(RoomMessage.Member, new RoomPacket
         {
             Session = recipient.Session, Player = from, Connection = entry.Generation, Revision = visit.Stamp.Revision,
             Visit = visit.Visit, Scene = visit.Scene, Slot = visit.Slot, Connected = visit.Connected, IsSelf = to == from,

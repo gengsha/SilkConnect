@@ -59,7 +59,7 @@ internal sealed class BattleEncounter
     private readonly int[] sampledHp;
     private List<BattleWave>? waves;
     private BattleScene? battle, awaitingActivation;
-    private Collider2D? wakeTrigger;
+    private Collider2D? wakeTrigger, childStartTrigger;
     private bool hasOwnTriggerCollider, townCaptainDefeated;
     private PlayMakerFSM? entryAlertMachine, controllerWakeMachine, kelpInspectMachine;
     private PlayMakerNPC? kelpInspectPrompt;
@@ -77,6 +77,7 @@ internal sealed class BattleEncounter
     private uint poseSequence, attackSequence;
     private uint? poseAudienceRevision;
     private float nextPose, nextRequest, nextPromotionDiagnostic;
+    private float promotionStartedAt = -1f;
     private int visualCursor, receivedVisualCursor;
     private bool preferCheckpoint = true;
     private bool hasBaseline, entryRequested, admitted, dead, authority, pendingOwner, sentReady;
@@ -258,7 +259,11 @@ internal sealed class BattleEncounter
         controllerWakeMachine = wakeMachine;
         gateColliders = gates != null ? gates.GetComponentsInChildren<Collider2D>(true).Where(collider => !collider.isTrigger).ToArray() : Array.Empty<Collider2D>();
         hasOwnTriggerCollider = controller.GetComponents<Collider2D>().Any(area => area != null && area.isActiveAndEnabled && area.isTrigger);
-        bool hasNativeTriggerCollider = hasOwnTriggerCollider || trigger != null && trigger.isActiveAndEnabled && trigger.isTrigger;
+        childStartTrigger = !hasOwnTriggerCollider && trigger == null
+            ? controller.transform.Find("Start Range")?.GetComponents<Collider2D>().FirstOrDefault(area => area != null && area.isActiveAndEnabled && area.isTrigger)
+            : null;
+        bool hasNativeTriggerCollider = hasOwnTriggerCollider || trigger != null && trigger.isActiveAndEnabled && trigger.isTrigger ||
+            childStartTrigger != null;
         var subscribedEvents = CollectControllerEvents(controller);
         Array.Clear(nativeEntryActors, 0, nativeEntryActors.Length);
         List<string>? autoDetectedActors = null;
@@ -415,7 +420,8 @@ internal sealed class BattleEncounter
         foreach (var body in hero.GetComponents<Collider2D>())
         {
             if (!body.isActiveAndEnabled || body.isTrigger) continue;
-            if (Touches(wakeTrigger, body) || battle!.GetComponents<Collider2D>().Any(area => area.isTrigger && Touches(area, body)))
+            if (Touches(wakeTrigger, body) || Touches(childStartTrigger, body) ||
+                battle!.GetComponents<Collider2D>().Any(area => area.isTrigger && Touches(area, body)))
                 return true;
         }
         return false;
@@ -685,6 +691,7 @@ internal sealed class BattleEncounter
                 epoch = packet.Epoch;
                 authority = sentReady = false;
                 pendingOwner = packet.Authority;
+                promotionStartedAt = pendingOwner ? Time.unscaledTime : -1f;
                 hits.Clear();
                 poseSequence = 0;
                 Array.Clear(poses, 0, poses.Length);
@@ -725,6 +732,7 @@ internal sealed class BattleEncounter
             case CombatKind.EncounterReady when pendingOwner && sentReady:
                 authority = true;
                 pendingOwner = false;
+                promotionStartedAt = -1f;
                 RefreshActors();
                 log($"[encounter] local.authority visit={visit} epoch={epoch} attempt={state.Attempt} encounter={Definition.Id}");
                 break;
@@ -1401,22 +1409,61 @@ internal sealed class BattleEncounter
     {
         if (state == null) return false;
         bool complete = true;
+        float elapsed = promotionStartedAt >= 0f ? Math.Max(0f, Time.unscaledTime - promotionStartedAt) : 0f;
+        bool fallbackMissing = PromotionBarrierRules.CanFallbackMissingCheckpoint(elapsed, hasPendingWork: false);
+        bool fallbackFailure = PromotionBarrierRules.CanFallbackRestoreFailure(elapsed);
         for (int i = 0; i < enemies.Length; i++)
         {
             var actor = enemies[i];
             if (state.Hp[i] <= 0 || actor.RestoredNative) continue;
             // A live ledger slot cannot be silently omitted from the promotion
             // barrier while its native instance is still loading or activating.
-            if (actor.Health == null || !actor.Health.gameObject.activeInHierarchy) { complete = false; continue; }
-            if (poses[i] == null) { complete = false; continue; }
+            if (actor.Health == null || !actor.Health.gameObject.activeInHierarchy)
+            {
+                if (fallbackFailure)
+                {
+                    if (actor.RestoreError != "fallback")
+                    {
+                        log($"[encounter] checkpoint-fallback id={Definition.Id} entity={i + 1} epoch={epoch} reason=Inactive actor.");
+                        actor.RestoreError = "fallback";
+                    }
+                    continue;
+                }
+                complete = false;
+                continue;
+            }
+            if (poses[i] == null)
+            {
+                if (fallbackMissing)
+                {
+                    if (actor.RestoreError != "fallback")
+                    {
+                        log($"[encounter] checkpoint-fallback id={Definition.Id} entity={i + 1} epoch={epoch} reason=Missing encounter pose.");
+                        actor.RestoreError = "fallback";
+                    }
+                    continue;
+                }
+                complete = false;
+                continue;
+            }
             if (Time.unscaledTime < actor.NextNativeRestore) { complete = false; continue; }
             actor.NextNativeRestore = Time.unscaledTime + .2f;
             string error = "";
             if (actor.NativeState.Length == 0 || !NativeFsmCheckpoint.Restore(actor.Health.transform,
                 actor.NativeState, out error))
             {
+                bool missing = actor.NativeState.Length == 0;
+                string reason = missing ? "Missing encounter native checkpoint." : error;
+                if (missing ? fallbackMissing : fallbackFailure)
+                {
+                    if (actor.RestoreError != "fallback")
+                    {
+                        log($"[encounter] checkpoint-fallback id={Definition.Id} entity={i + 1} epoch={epoch} reason={reason}");
+                        actor.RestoreError = "fallback";
+                    }
+                    continue;
+                }
                 complete = false;
-                string reason = actor.NativeState.Length == 0 ? "Missing encounter native checkpoint." : error;
                 if (actor.RestoreError != reason) log($"[encounter] checkpoint-wait id={Definition.Id} entity={i + 1} reason={reason}");
                 actor.RestoreError = reason;
                 continue;
@@ -1473,7 +1520,7 @@ internal sealed class BattleEncounter
         hitSource = null;
         battle = null;
         waves = null;
-        wakeTrigger = null;
+        wakeTrigger = childStartTrigger = null;
         hasOwnTriggerCollider = townCaptainDefeated = false;
         awaitingActivation = null;
         entryAlertMachine = null;
@@ -1505,6 +1552,7 @@ internal sealed class BattleEncounter
         visualCursor = receivedVisualCursor = 0;
         preferCheckpoint = true;
         nextPose = nextRequest = 0;
+        promotionStartedAt = -1f;
     }
 }
 #endif

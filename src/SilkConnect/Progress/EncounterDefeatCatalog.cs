@@ -178,7 +178,7 @@ internal static class EncounterDefeatCatalog
         new(ProgressId.ArenaDust11AbyssCores, "silkFarmAbyssCoresCleared", new[] { "Dust_11" },
             requiresBlackThreadWorld: true),
         new(ProgressId.ArenaGreymoor04, "greymoor_04_battleCompleted", new[] { "Greymoor_04" }),
-        new(ProgressId.ArenaHang04Forum, "hang04Battle", new[] { "Hang_04_boss" }),
+        new(ProgressId.ArenaHang04Forum, "hang04Battle", new[] { "Hang_04", "Hang_04_boss" }),
         new(ProgressId.ArenaLibrary02Entry, "completedLibraryEntryBattle", new[] { "Library_02" }),
         new(ProgressId.ArenaLibrary02Acolyte, "completedLibraryAcolyteBattle", new[] { "Library_02" }),
         new(ProgressId.ArenaShellgravePlinney, "savedPlinney", new[] { "Shellgrave" },

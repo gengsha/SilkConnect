@@ -110,7 +110,10 @@ internal sealed partial class RoomServer
             }
             if (packet.Kind == WorldAuxKind.StageState)
             {
-                if (!ledger.Owns(Participant(id, entry), packet.Epoch)) return;
+                bool memberAllowed = packet.Outcome == NativeStageSync.Subtype &&
+                    NativeStageSync.AllowsAnySceneMember(packet.Scene, packet.Scope, packet.Prefab) &&
+                    packet.Scene == entry.Visit.Scene && packet.Epoch == ledger.Epoch && ledger.Epoch != 0;
+                if (!memberAllowed && !ledger.Owns(Participant(id, entry), packet.Epoch)) return;
                 if (packet.Outcome == NativeStageSync.Subtype)
                 {
                     if (packet.Scene != entry.Visit.Scene || packet.SemiPersistent ||
@@ -176,9 +179,9 @@ internal sealed partial class RoomServer
     }
     private void SendAuxiliary(ushort id, Entry entry, WorldAuxPacket fact)
     {
-        if (Api?.NetServer.IsStarted != true) return;
+        if (!CanSendTo(id)) return;
         var packet = fact.Copy(); packet.Session = entry.Session; packet.Visit = entry.Visit.Visit;
-        Api.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(RoomMessage.WorldAuxiliary, packet, id);
+        SafeSendCollection(RoomMessage.WorldAuxiliary, packet, id);
     }
     private void ReplayAuxiliary(ushort id, Entry entry)
     {

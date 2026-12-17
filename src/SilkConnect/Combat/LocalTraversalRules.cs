@@ -2,10 +2,13 @@ using System;
 
 namespace SilkConnect.Combat;
 
-internal static class LocalTraversalRules
+internal static partial class LocalTraversalRules
 {
+    internal const int IndestructibleTrapHpThreshold = 999999;
+
     // Authored names from the local game scene bundles. These objects are part of
-    // a jumping, bouncing, updraft, or Clawline route, so their interactions are per player.
+    // a jumping, bouncing, updraft, Clawline, or environmental trap route, so their
+    // interactions are strictly per player.
     internal static bool IsLocal(string name)
     {
         name = AuthoredName(name);
@@ -14,9 +17,13 @@ internal static class LocalTraversalRules
             "Swamp Barnacle" or "Swamp Bounce Pod" or "Abyss Bounce Pod" or "Clover Bounce Pod" or "Shellwood Bounce Bloom" or
             "Bone Goomba Bounce Fly" or "White Palace Fly" or "White Palace Fly Red Memory" or
             "red_memory_silk_pod" or "red_memory_silk_pod0007" or
-            "greymoor_balloon_small" or "greymoor_balloon_mid" or "greymoor_balloon_large" ||
-            name.StartsWith("Coral Crust Tree Plat ", StringComparison.Ordinal);
+            "greymoor_balloon_small" or "greymoor_balloon_mid" or "greymoor_balloon_large" or
+            "Centipede Trap" or "Spike Lazy Flyer" or "Pierce Dmg Receiver" or "Music Box Bell" ||
+            name.StartsWith("Coral Crust Tree Plat ", StringComparison.Ordinal) ||
+            name.StartsWith("Music Box Bell ", StringComparison.Ordinal);
     }
+
+    internal static bool IsIndestructibleTrapHp(int hp) => hp >= IndestructibleTrapHpThreshold;
 
     internal static bool IsBarnacle(string name) => AuthoredName(name) == "Swamp Barnacle";
 

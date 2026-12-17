@@ -1,8 +1,11 @@
 #if WITH_SSMP
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using HutongGames.PlayMaker;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SilkConnect.Combat;
 
@@ -27,11 +30,29 @@ internal static class NativeStageSync
     internal const string LeftGear = CogRoot + "Wind Up Cogs L[0]", RightGear = CogRoot + "Wind Up Cogs R[0]";
     internal const string LeftGearsName = "Wind Up Cogs L", RightGearsName = "Wind Up Cogs R";
     internal const string StartGears = "StartAnimation", StopGears = "StopAtCurrentPoint";
+    internal const string WardScene = "Ward_02", WardBossScene = "Ward_02_boss";
+    internal const string WardBossStagePath = "Boss Scene Parent[0]";
+    private const string WardBossControllerPath = "$scene:Ward_02_boss/Boss Scene[0]";
+    internal const string WardSlideHatch = "Boss Scene Parent[0]/ward_slide_hatch[0]";
+    private const string WardSlideHatchBottom = "Boss Scene Parent[0]/ward_slide_hatch bottom[0]";
+    private const string WardPipeVentHatch = "Boss Scene Parent[0]/Pipe_Vent_Hatch[0]";
+    private const float WardPitCeilingY = 22f;
+    private const float WardPitCloseY = 18.5f;
+
+    private static readonly FieldInfo? GateActivatedField = AccessTools.Field(typeof(Gate), "activated");
+    private static readonly FieldInfo? GateClosedField = AccessTools.Field(typeof(Gate), "isClosed");
+    private static readonly FieldInfo? ReceptacleActivatedField = AccessTools.Field(typeof(ItemReceptacle), "isActivated");
 
     private static readonly Dictionary<string, (WorldAuxPacket Packet, Transform Target)> applied = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (ulong Epoch, ulong Attempt, bool State, int Phase)> sent = new(StringComparer.Ordinal);
 
     private static PlayMakerFSM? blueAngelStarted;
+    private static int appliedWardPhase;
+    private static ulong appliedWardEpoch;
+    private static bool applyingWardDarkness;
+
+    internal static bool AllowsAnySceneMember(string scene, ushort scope, string path) =>
+        scene == WardScene && scope == 0 && path == WardSlideHatch;
 
     internal static bool IsBinding(string scene, ushort scope, string path, bool state) => (scene, scope, path) switch
     {
@@ -41,12 +62,87 @@ internal static class NativeStageSync
         (BellEaterScene, 0, BellEaterController) => true,
         (CombatCatalog.BlueAngelScene, 0, CombatCatalog.BlueAngelPath or CombatCatalog.BlueAngelWater) => state,
         (SilkMotherIntro.Scene, 0, SilkMotherIntro.ChallengePath or SilkMotherIntro.TitlePath) => state,
+        (WardScene, 0, WardBossStagePath or WardSlideHatch) => state,
         _ => false
     };
+
+    internal static bool IsWardControlState(string state) => WardPhaseForState(state) != 0;
+
+    internal static int WardPhaseForState(string state) => state switch
+    {
+        "Arena Start" or "Boss Title" or "Shuffle R" or "Encountered Start" or "Encountered Pause" or "First Slasher" => 1,
+        "P2 Pause" or "P2 Setup" or "P2 Start" or "P2" => 2,
+        "P3 Pause" or "P3 Shake" or "Headpiece Antic" or "Headpiece Pause" or "Headpiece Suck" or
+            "Boss Phase 1" or "Twin Slammers" or "P3 Shake 2" or "Boss Phase 2" or "Slammer, Slasher" or "Boss Phase 3" => 3,
+        "Death Steam" or "Death Explode" or "Silk Heart" or "Battle End" or "Open Gate" => 4,
+        _ => 0
+    };
+
+    internal static int WardDarknessForPhase(int phase) => phase <= 1 ? 2 : phase == 2 ? 1 : 0;
+
+    internal static void ObserveGateOpen(Gate gate)
+    {
+        if (gate == null || gate.gameObject.scene.name != WardScene ||
+            CombatSceneObjects.PathOf(gate.transform) != WardSlideHatch) return;
+        Publish(WardScene, 0, WardSlideHatch, true, requireAuthority: false);
+    }
+
+    internal static void TryOverrideWardDarkness(ref int level)
+    {
+        if (applyingWardDarkness || appliedWardPhase <= 0 || SceneManager.GetActiveScene().name != WardScene ||
+            WorldCombat.IsSceneAuthority(WardScene) || HeroController.UnsafeInstance is not { } hero ||
+            hero.transform.position.y >= WardPitCeilingY) return;
+        level = WardDarknessForPhase(appliedWardPhase);
+    }
+
+    internal static void ReapplySceneStageLighting(string scene)
+    {
+        if (scene != WardScene || appliedWardPhase <= 0 || WorldCombat.IsSceneAuthority(WardScene)) return;
+        ApplyWardStageEffects(appliedWardPhase);
+    }
+
+    private static void ApplyWardStageEffects(int phase)
+    {
+        var hero = HeroController.UnsafeInstance;
+        if (hero != null && hero.transform.position.y < WardPitCeilingY)
+        {
+            applyingWardDarkness = true;
+            try { DarknessRegion.SetDarknessLevel(WardDarknessForPhase(phase)); }
+            finally { applyingWardDarkness = false; }
+        }
+        EnforceWardContainment(phase, hero);
+    }
+
+    private static void EnforceWardContainment(int phase, HeroController? hero)
+    {
+        if (phase is < 1 or > 3) return;
+        if (PlayerData.instance is { } pd && (pd.GetBool("wardBossDefeated") || pd.GetBool("wardBossHatchOpened"))) return;
+        if (BossStageSync.ResolveTarget(WardPipeVentHatch) is { } ventTransform)
+        {
+            if (ventTransform.GetComponent<Trapdoor>() is { IsOpen: true } trapdoor)
+                trapdoor.CloseDoorCustom();
+            if (ventTransform.Find("mask_beam") is { } beam && beam.gameObject.activeSelf)
+                beam.gameObject.SetActive(false);
+        }
+        if (hero != null && hero.transform.position.y < WardPitCloseY &&
+            BossStageSync.ResolveTarget(WardSlideHatchBottom) is { } bottomTransform &&
+            bottomTransform.GetComponent<Gate>() is { } bottomGate &&
+            GateClosedField?.GetValue(bottomGate) is false)
+        {
+            bottomGate.Close();
+        }
+    }
 
     internal static void ObserveStateEntry(Fsm machine, FsmState state)
     {
         if (machine.Owner is not PlayMakerFSM owner) return;
+        if (owner.gameObject.scene.name == WardBossScene)
+        {
+            if (owner.FsmName == "Control" && CombatSceneObjects.PathOf(owner.transform) == WardBossControllerPath &&
+                WardPhaseForState(state.Name) is > 0 and var wardPhase)
+                Publish(WardScene, 0, WardBossStagePath, true, wardPhase);
+            return;
+        }
         if (owner.gameObject.scene.name == CombatCatalog.BlueAngelScene)
         {
             ObserveBlueAngelStage(owner, state.Name);
@@ -121,9 +217,9 @@ internal static class NativeStageSync
         hero.GetComponent<HeroAnimationController>()?.StartControlToIdle();
     }
 
-    internal static void Publish(string scene, ushort scope, string path, bool state, int phase = 0)
+    internal static void Publish(string scene, ushort scope, string path, bool state, int phase = 0, bool requireAuthority = true)
     {
-        if (!IsBinding(scene, scope, path, state) || !WorldCombat.TryNativeStageContext(scene, scope, out var packet)) return;
+        if (!IsBinding(scene, scope, path, state) || !WorldCombat.TryNativeStageContext(scene, scope, out var packet, requireAuthority)) return;
         var revision = (packet.Epoch, packet.Attempt, state, phase);
         if (sent.TryGetValue(path, out var previous) && previous == revision) return;
         sent[path] = revision;
@@ -209,6 +305,31 @@ internal static class NativeStageSync
                 signal = $"Phase {phase}";
             }
         }
+        else if (packet.Scene == WardScene)
+        {
+            if (packet.Prefab == WardSlideHatch)
+            {
+                if (target.Find("lock_machine")?.GetComponent<ItemReceptacle>() is { } receptacle &&
+                    ReceptacleActivatedField?.GetValue(receptacle) is false)
+                {
+                    ReceptacleActivatedField.SetValue(receptacle, true);
+                    receptacle.Deactivate(false);
+                }
+                if (target.GetComponent<Gate>() is { } hatch && GateActivatedField?.GetValue(hatch) is false)
+                    hatch.Open();
+                signal = "WARD HATCH OPEN";
+            }
+            else if (packet.Prefab == WardBossStagePath)
+            {
+                int phase = (int)packet.X;
+                if (phase is < 1 or > 4) return;
+                if (appliedWardEpoch != packet.Epoch) { appliedWardEpoch = packet.Epoch; appliedWardPhase = 0; }
+                if (phase > appliedWardPhase) appliedWardPhase = phase;
+                ApplyWardStageEffects(appliedWardPhase);
+                signal = $"WARD PHASE {appliedWardPhase}";
+            }
+            else return;
+        }
         else if (packet.Scene == SilkMotherIntro.Scene)
         {
             SilkMotherIntro.Receive(packet.Prefab, target);
@@ -230,6 +351,9 @@ internal static class NativeStageSync
         ResetScope(CogScope);
         SilkMotherIntro.Reset();
         blueAngelStarted = null;
+        appliedWardPhase = 0;
+        appliedWardEpoch = 0;
+        applyingWardDarkness = false;
         applied.Clear();
         sent.Clear();
     }

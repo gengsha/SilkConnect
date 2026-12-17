@@ -58,7 +58,8 @@ internal sealed class EncounterRuntime
             foreach (var boss in bosses) boss.Sample(visit, machines);
         }
         if (Time.unscaledTime < nextBattleScan || controllers.All(controller => controller.BindingChecked)) return;
-        nextBattleScan = Time.unscaledTime + 1f;
+        nextBattleScan = Time.unscaledTime + (controllers.Any(controller => !controller.BindingChecked &&
+            controller.Definition.SimulationScene != controller.Definition.Scene) ? .25f : 1f);
         var native = ControllerRoots(controllers.Select(controller => controller.Definition.SimulationScene))
             .SelectMany(root => root.GetComponentsInChildren<BattleScene>(true)).ToArray();
         foreach (var controller in controllers) controller.Sample(visit, native);

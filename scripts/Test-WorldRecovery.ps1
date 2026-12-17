@@ -99,22 +99,14 @@ try {
             if ($count -gt 0) { $count }
         }
         Enter-Scene 1 'Tut_02'
-        $blocked = Await 'promoted visitor remains frozen and unready without native state' {
+        $promoted = Await 'sole successor recovers cleanly without a native checkpoint after the grace window' {
             $actor = Enemy (World 0) $initial.entity
-            if ($actor.authority -and $actor.epoch -gt $initial.epoch -and !$actor.ready -and $actor.frozen -and
-                $actor.life -eq 'Alive' -and $actor.hp -eq $initial.hp -and !$actor.nativeCheckpoint -and
-                !$actor.nativeRestored -and $actor.restoreError -eq 'Missing world native checkpoint.') { $actor }
+            if ($actor.authority -and $actor.epoch -gt $initial.epoch -and $actor.ready -and !$actor.frozen -and
+                $actor.life -eq 'Alive' -and $actor.hp -eq $initial.hp -and !$actor.nativeRestored) { $actor }
         }
-        # Observe the new epoch again after it has had multiple chances to acknowledge readiness.
-        Start-Sleep -Milliseconds 1000
-        $actor = Enemy (World 0) $initial.entity
-        if ($actor.epoch -ne $blocked.epoch -or !$actor.authority -or $actor.ready -or !$actor.frozen -or
-            $actor.hp -ne $blocked.hp -or $actor.restoreError -ne $blocked.restoreError) {
-            throw 'The successor did not stay gated in the epoch missing its native checkpoint.'
-        }
-        $evidence.blockedAfterOneSecond = $actor
+        $evidence.recoveredWithoutCheckpoint = $promoted
         $evidence.status = 'passed'
-        Write-Host "World authority missing checkpoint passed. Evidence $($case.CaseDirs[0])"
+        Write-Host "World authority missing-checkpoint fallback passed. Evidence $($case.CaseDirs[0])"
         return
     }
     # Guest is the scene authority. The dedicated room process stays up in the host client during the forced exit.

@@ -446,7 +446,7 @@ internal static partial class EncounterCatalog
                 "Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]/Wave 1[0]/Song Heavy Sentry[0]",
                 "Black Thread States[0]/Black Thread World[0]/Battle Scene Act3[0]/Wave 1[0]/Song Administrator[0]"
             }, scannedLayout: true);
-        yield return new EncounterDefinition(130, "Hang_04_boss", "Battle Scene[0]", "hang04Battle", null, -1,
+        yield return new EncounterDefinition(130, "Hang_04", "Battle Scene[0]", "hang04Battle", null, -1,
             new byte[] { 0, 0, 2, 0, 1, 0, 0, 0, 0, 2, 0, 0, 0, 0 }, new (byte, string, int)[] {
                 (1, "Song Reed", 55),
                 (1, "Song Pilgrim 01", 38),
@@ -505,7 +505,7 @@ internal static partial class EncounterCatalog
                 "Battle Scene[0]/Wave 13 - Maestro[0]/Song Reed[0]",
                 "Battle Scene[0]/Wave 14 - Finale[0]/Song Heavy Sentry (2)[0]",
                 "Battle Scene[0]/Wave 14 - Finale[0]/Song Heavy Sentry (3)[0]"
-            }, scannedLayout: true);
+            }, scannedLayout: true, simulationScene: "Hang_04_boss");
         yield return new EncounterDefinition(131, "Memory_Ant_Queen", "Boss Scene[0]/Battle Scene[0]", "", null, -1,
             new byte[] { 1, 1, 0, 0 }, new (byte, string, int)[] {
                 (1, "Bone Hunter", 75),

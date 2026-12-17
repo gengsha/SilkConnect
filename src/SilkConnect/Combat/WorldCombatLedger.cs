@@ -3,6 +3,25 @@ using System.Collections.Generic;
 using System.Linq;
 namespace SilkConnect.Combat;
 
+internal static class PromotionBarrierRules
+{
+    internal const float MissingCheckpointGraceSeconds = 1.5f;
+    internal const float RestoreFailureGraceSeconds = 2.0f;
+
+    // Reliable baseline snapshots are delivered before WorldBaseline/EncounterBaseline.
+    // Wait briefly for any in-flight chunked checkpoints, then fall back to synced pose+HP
+    // so a sole successor never deadlocks when the departed authority left before capturing
+    // every enemy (for example during solo cadence).
+    internal static bool CanFallbackMissingCheckpoint(float elapsedSeconds, bool hasPendingWork) =>
+        !hasPendingWork && elapsedSeconds >= MissingCheckpointGraceSeconds;
+
+    internal static bool CanFallbackRestoreFailure(float elapsedSeconds) =>
+        elapsedSeconds >= RestoreFailureGraceSeconds;
+
+    internal static bool CanDropStuckPending(float elapsedSeconds) =>
+        elapsedSeconds >= RestoreFailureGraceSeconds;
+}
+
 // A scene contains independent entity incarnations. A phase HP refill is not a
 // victory; only the native controller can complete an encounter.
 internal sealed class WorldCombatLedger
