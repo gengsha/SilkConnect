@@ -20,7 +20,7 @@ internal sealed class DebugTraversalContact : IDisposable
 
     internal DebugTraversalContact(HeroController hero, string scene, JObject fixture)
     {
-        if (!TestRuntime.IsRoomTest || scene is not ("Peak_01" or "Coral_24" or "Shadow_19") ||
+        if (!TestRuntime.IsRoomTest || scene is not ("Peak_01" or "Coral_24" or "Shadow_19" or "Bay_Island_Clam") ||
             !hero.CanInput() || hero.cState.dead)
             throw new InvalidOperationException("The traversal probe requires a ready client in an isolated traversal scene.");
 
@@ -35,7 +35,8 @@ internal sealed class DebugTraversalContact : IDisposable
         var tree = scene == "Coral_24" && targetPath == "coral_crust_tree (5)[0]/Coral Crust Tree Activator[0]"
             ? target.GetComponent<TimedActivator>() : null;
         var pod = scene == "Shadow_19" && target.name == "Swamp Bounce Pod (7)" ? target.GetComponent<BouncePod>() : null;
-        if (hook == null && tree == null && pod == null)
+        bool clam = scene == "Bay_Island_Clam" && targetPath == "Clam Ground[0]";
+        if (hook == null && tree == null && pod == null && !clam)
             throw new InvalidOperationException($"Unsupported traversal target {targetPath}.");
 
         if (fixture.Value<bool>("approach"))
@@ -45,6 +46,14 @@ internal sealed class DebugTraversalContact : IDisposable
             var offset = hook != null ? new Vector2(-3.5f, 0) : tree != null ? new Vector2(-2.2f, 0.25f) : new Vector2(0, 2.8f);
             var position = center + offset;
             const int terrain = 1 << 8;
+            if (clam)
+            {
+                // Stage the player on the same ledge as the first ground clam.
+                var floor = Physics2D.Raycast(center + new Vector2(-1.65f, 2f), Vector2.down, 4f, terrain);
+                if (floor.collider == null || floor.normal.y < 0.7f)
+                    throw new InvalidOperationException("No floor beside the first ground clam.");
+                position = floor.point + Vector2.up * 0.85f;
+            }
             if (Physics2D.OverlapBox(position, new Vector2(0.7f, 1.45f), 0, terrain) != null ||
                 Physics2D.Linecast(position, center, terrain).collider != null)
                 throw new InvalidOperationException($"Terrain blocks the traversal approach from {position} to {center}.");
@@ -71,11 +80,12 @@ internal sealed class DebugTraversalContact : IDisposable
             tree.OnActivated.AddListener(listener);
             detach = () => { if (tree != null) tree.OnActivated.RemoveListener(listener); };
         }
-        else
+        else if (pod != null)
         {
-            pod!.BounceHit += OnContact;
+            pod.BounceHit += OnContact;
             detach = () => { if (pod != null) pod.BounceHit -= OnContact; };
         }
+        else detach = () => { };
     }
 
     private void OnContact()
@@ -100,6 +110,7 @@ internal sealed class DebugTraversalContact : IDisposable
     {
         ["hits"] = hits,
         ["forwardTravel"] = furthestX - start.x,
+        ["peakRise"] = highestY - start.y,
         ["riseAfterContact"] = contact.HasValue ? highestY - contact.Value.y : 0,
         ["healthBefore"] = healthBefore,
         ["healthAfter"] = PlayerData.instance.health

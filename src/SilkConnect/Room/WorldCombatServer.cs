@@ -18,6 +18,7 @@ internal sealed partial class RoomServer
     private readonly Dictionary<(string Scene, ushort Scope, ulong Entity), CombatPacket> worldFrames = new();
     private readonly Dictionary<(string Scene, ushort Scope, ulong Entity), (ulong Epoch, uint Life, uint Revision)> worldVisuals = new();
     private readonly Dictionary<(string Scene, ushort Scope, ulong Entity), (ulong Epoch, uint Life, uint Revision)> worldCheckpoints = new();
+    private readonly HashSet<(string Scene, ushort Scope, ulong Entity, uint Life)> worldCurrencyDrops = new();
     private WorldCombatLedger FollowEncounterObjects(EncounterLedger encounter)
     {
         ushort scope = encounter.Definition.Id;
@@ -25,7 +26,7 @@ internal sealed partial class RoomServer
         ulong attempt = encounter.Snapshot?.Attempt ?? 0;
         if (ledger.Attempt != attempt)
             foreach (var key in new List<(string Scene, ushort Scope, ulong Entity)>(worldFrames.Keys))
-                if (key.Scene == encounter.Definition.Scene && key.Scope == scope) { worldFrames.Remove(key); worldCheckpoints.Remove(key); worldVisuals.Remove(key); }
+                if (key.Scene == encounter.Definition.Scene && key.Scope == scope) { worldFrames.Remove(key); worldCheckpoints.Remove(key); worldVisuals.Remove(key); worldCurrencyDrops.RemoveWhere(drop => drop.Scene == key.Scene && drop.Scope == key.Scope && drop.Entity == key.Entity); }
         ledger.FollowEncounter(encounter.Authority, encounter.Epoch, attempt, encounter.Ready);
         return ledger;
     }
@@ -48,7 +49,7 @@ internal sealed partial class RoomServer
             worlds.Remove(scene);
             worldReadyDeadlines.Remove(scene);
             foreach (var key in new List<(string Scene, ushort Scope, ulong Entity)>(worldFrames.Keys))
-                if (key.Scene == scene && key.Scope == 0) { worldFrames.Remove(key); worldCheckpoints.Remove(key); worldVisuals.Remove(key); }
+                if (key.Scene == scene && key.Scope == 0) { worldFrames.Remove(key); worldCheckpoints.Remove(key); worldVisuals.Remove(key); worldCurrencyDrops.RemoveWhere(drop => drop.Scene == key.Scene && drop.Scope == key.Scope && drop.Entity == key.Entity); }
             ClearAuxiliaryScene(scene);
             return;
         }
@@ -133,6 +134,12 @@ internal sealed partial class RoomServer
         copy.AttackerVisit = packet.AttackerVisit; copy.AttackSequence = packet.AttackSequence; copy.Damage = packet.Damage;
         copy.Direction = packet.Direction; copy.SilkAllowed = packet.SilkAllowed; copy.NailAllowed = packet.NailAllowed; copy.ReaperAllowed = packet.ReaperAllowed; copy.CopyAttack(packet); CopyWorldPose(copy, packet);
         copy.WorldPoses = packet.WorldPoses;
+        copy.DropX = packet.DropX; copy.DropY = packet.DropY; copy.DropZ = packet.DropZ;
+        copy.DropSpeedMin = packet.DropSpeedMin; copy.DropSpeedMax = packet.DropSpeedMax;
+        copy.DropAngleMin = packet.DropAngleMin; copy.DropAngleMax = packet.DropAngleMax;
+        copy.SmallGeoCount = packet.SmallGeoCount; copy.MediumGeoCount = packet.MediumGeoCount;
+        copy.LargeGeoCount = packet.LargeGeoCount; copy.LargeSmoothGeoCount = packet.LargeSmoothGeoCount;
+        copy.ShellShardCount = packet.ShellShardCount; copy.DropGeoFlash = packet.DropGeoFlash; copy.DropShardFlash = packet.DropShardFlash;
         SendOwnedWorld(id, entry, ledger, copy);
     }
     // A baseline constructs one fresh snapshot per recipient. Transfer it directly
@@ -271,6 +278,14 @@ internal sealed partial class RoomServer
                     if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
                         SendWorld(recipient.Key, recipient.Value, ledger, packet);
                 break;
+            case CombatKind.WorldCurrencyDrop when ledger.Ready && ledger.Owns(member, packet.Epoch) &&
+                packet.Lifecycle != 0 && ValidCurrencyDrop(packet):
+                if (!ledger.TryGet(packet.Entity, out var currencyState) || currencyState.Lifecycle != packet.Lifecycle ||
+                    !worldCurrencyDrops.Add((entry.Visit.Scene, ledger.ScopeId, packet.Entity, packet.Lifecycle))) break;
+                foreach (var recipient in entries)
+                    if (recipient.Key != id && recipient.Value.Visit.Scene == entry.Visit.Scene)
+                        SendWorld(recipient.Key, recipient.Value, ledger, packet);
+                break;
             case CombatKind.WorldAudio when ledger.Ready && ledger.Owns(member, packet.Epoch) && ledger.IsLive(packet.Entity, packet.Lifecycle):
                 if (packet.Revision == 0 || packet.HasNativeState || packet.HasPresentation || !ValidWorldAudioPose(packet) ||
                     !NativeCombatActions.ValidAudio(packet)) break;
@@ -317,6 +332,20 @@ internal sealed partial class RoomServer
         Math.Abs(packet.VelocityX) < 10000 && Math.Abs(packet.VelocityY) < 10000 && Math.Abs(packet.Facing) == 1;
     private static bool ValidWorldAudioPose(CombatPacket packet) => IsFinite(packet.X) && IsFinite(packet.Y) &&
         Math.Abs(packet.X) < 65536 && Math.Abs(packet.Y) < 65536;
+    private static bool ValidCurrencyDrop(CombatPacket packet)
+    {
+        if (packet.SmallGeoCount < 0 || packet.MediumGeoCount < 0 || packet.LargeGeoCount < 0 ||
+            packet.LargeSmoothGeoCount < 0 || packet.ShellShardCount < 0 ||
+            packet.SmallGeoCount + packet.MediumGeoCount + packet.LargeGeoCount + packet.LargeSmoothGeoCount + packet.ShellShardCount == 0 ||
+            packet.SmallGeoCount > 1000 || packet.MediumGeoCount > 1000 || packet.LargeGeoCount > 1000 ||
+            packet.LargeSmoothGeoCount > 1000 || packet.ShellShardCount > 1000 ||
+            !IsFinite(packet.DropX) || !IsFinite(packet.DropY) || !IsFinite(packet.DropZ) ||
+            !IsFinite(packet.DropSpeedMin) || !IsFinite(packet.DropSpeedMax) ||
+            !IsFinite(packet.DropAngleMin) || !IsFinite(packet.DropAngleMax)) return false;
+        return Math.Abs(packet.DropX) < 65536 && Math.Abs(packet.DropY) < 65536 && Math.Abs(packet.DropZ) < 65536 &&
+            packet.DropSpeedMin is >= 0 and <= 10000 && packet.DropSpeedMax is >= 0 and <= 10000 &&
+            packet.DropAngleMin is >= -3600 and <= 3600 && packet.DropAngleMax is >= -3600 and <= 3600;
+    }
     private void RetainWorldFrame(string scene, CombatPacket packet, WorldEntityState state)
     {
         // Compact poses omit reliable identity/HP. Retain those from the ledger,

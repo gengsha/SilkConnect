@@ -55,9 +55,11 @@ internal static class BossCueSync
     private static Action<string>? log;
     private static bool installed, replaying;
     private static GameObject? shakeCancelSource;
+    private static GameObject? audioActionOwner;
     private static uint sequence;
     private static float lastShakeSent, lastFlashSent;
     private static string lastMusicCue = "", lastSnapshot = "";
+    private static int localAudioSceneHandle = int.MinValue;
     private static string lastAtmosCue = "", lastMusicCuePacket = "", lastSnapshotPacket = "", lastAtmosCuePacket = "";
     private static float nextMusicSample, nextMusicOutputSample;
     private static string lastMusicOutput = "";
@@ -71,6 +73,12 @@ internal static class BossCueSync
             (Outcome, Scene, Name, Delay, Transition, Mixer) = (outcome, scene, name, delay, transition, mixer);
     }
     private static readonly Dictionary<byte, AudioState> pendingAudioStates = new();
+    private static readonly System.Reflection.FieldInfo? NativeMusicCueRoutine =
+        AccessTools.Field(typeof(AudioManager), "applyMusicCueRoutine");
+    private static readonly System.Reflection.FieldInfo? NativeMusicSnapshotRoutine =
+        AccessTools.Field(typeof(AudioManager), "applyMusicSnapshotRoutine");
+    private static readonly System.Reflection.MethodInfo? NativeStopAndClearMusic =
+        AccessTools.Method(typeof(AudioManager), "StopAndClearMusic");
 
     private static readonly Dictionary<string, MusicCue?> musicCues = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, AtmosCue?> atmosCues = new(StringComparer.Ordinal);
@@ -87,6 +95,8 @@ internal static class BossCueSync
         sendPacket = send; log = logger;
         if (installed) return;
         installed = true;
+        GameManager.SceneTransitionBegan += BeforeNativeSceneTransition;
+        SceneManager.activeSceneChanged += OnActiveSceneChanged;
 
         CogDancerStage.Install(harmony);
         SongGolemRocks.Install(harmony);
@@ -97,6 +107,8 @@ internal static class BossCueSync
                 new[] { typeof(MusicCue), typeof(float), typeof(float), typeof(bool) }) is { } applyMusicCue)
             harmony.Patch(applyMusicCue, prefix: new HarmonyMethod(typeof(BossCueSync), nameof(BeforeApplyMusicCue)),
                 postfix: new HarmonyMethod(typeof(BossCueSync), nameof(AfterApplyMusicCue)));
+        TrackAudioActionOwner(harmony, typeof(ApplyMusicCue));
+        TrackAudioActionOwner(harmony, typeof(TransitionToAudioSnapshot));
         if (AccessTools.Method(typeof(AudioManager), nameof(AudioManager.ApplyAtmosCue),
                 new[] { typeof(AtmosCue), typeof(float), typeof(bool) }) is { } applyAtmosCue)
             harmony.Patch(applyAtmosCue, postfix: new HarmonyMethod(typeof(BossCueSync), nameof(AfterApplyAtmosCue)));
@@ -149,10 +161,92 @@ internal static class BossCueSync
 
     private static void PopShakeCancelSource(GameObject? __state) => shakeCancelSource = __state;
 
+    private static void TrackAudioActionOwner(Harmony harmony, Type actionType)
+    {
+        if (AccessTools.Method(actionType, "OnEnter", Type.EmptyTypes) is not { } method) return;
+        harmony.Patch(method,
+            prefix: new HarmonyMethod(typeof(BossCueSync), nameof(PushAudioActionOwner)),
+            finalizer: new HarmonyMethod(typeof(BossCueSync), nameof(PopAudioActionOwner)));
+    }
+
+    private static void PushAudioActionOwner(FsmStateAction __instance, out GameObject? __state)
+    {
+        __state = audioActionOwner;
+        audioActionOwner = __instance.Owner;
+    }
+
+    private static Exception? PopAudioActionOwner(GameObject? __state, Exception? __exception)
+    {
+        audioActionOwner = __state;
+        return __exception;
+    }
+
     private static void PatchOnEnter(Harmony harmony, Type type, string postfixName)
     {
         if (AccessTools.Method(type, "OnEnter", Type.EmptyTypes) is { } method)
             harmony.Patch(method, postfix: new HarmonyMethod(typeof(BossCueSync), postfixName));
+    }
+
+    private static void BeforeNativeSceneTransition(SceneLoad _) => ResetForSceneChange("transition-began");
+
+    private static void OnActiveSceneChanged(Scene prior, Scene next)
+    {
+        if (!prior.IsValid() || !next.IsValid() || prior.handle == next.handle) return;
+        ResetForSceneChange($"active-scene-changed:{prior.name}->{next.name}");
+    }
+
+    private static void ResetForSceneChange(string reason)
+    {
+        StopNativeAudioRoutines(reason);
+        ClearNativeMusic(reason);
+        localAudioSceneHandle = int.MinValue;
+        pendingAudioStates.Clear();
+        lastMusicCue = lastSnapshot = lastAtmosCue = "";
+        lastMusicCuePacket = lastSnapshotPacket = lastAtmosCuePacket = "";
+        nextMusicSample = nextMusicOutputSample = 0;
+        lastMusicOutput = "";
+        audioActionOwner = null;
+        BossMusicProtection.Reset();
+        if (TestRuntime.IsRoomTest)
+            log?.Invoke($"[audio-state] scene-reset reason={reason} prior={SceneManager.GetActiveScene().name}");
+    }
+
+    private static void ClearNativeMusic(string reason)
+    {
+        var audio = GameManager.instance?.AudioManager;
+        if (audio == null || NativeStopAndClearMusic == null) return;
+        try
+        {
+            NativeStopAndClearMusic.Invoke(audio, null);
+            if (TestRuntime.IsRoomTest)
+                log?.Invoke($"[audio-state] scene-reset-cleared-music reason={reason}");
+        }
+        catch (Exception error)
+        {
+            log?.Invoke($"[audio-state] scene-reset-clear-failed reason={reason} error={error.GetBaseException().Message}");
+        }
+    }
+    private static void StopNativeAudioRoutines(string reason)
+    {
+        var audio = GameManager.instance?.AudioManager;
+        if (audio == null) return;
+        int stopped = 0;
+        foreach (var field in new[] { NativeMusicCueRoutine, NativeMusicSnapshotRoutine })
+        {
+            if (field?.GetValue(audio) is not Coroutine routine || routine == null) continue;
+            try
+            {
+                audio.StopCoroutine(routine);
+                field.SetValue(audio, null);
+                stopped++;
+            }
+            catch (Exception error)
+            {
+                log?.Invoke($"[audio-state] scene-reset-stop-failed reason={reason} field={field.Name} error={error.GetBaseException().Message}");
+            }
+        }
+        if (stopped > 0 && TestRuntime.IsRoomTest)
+            log?.Invoke($"[audio-state] scene-reset-stopped reason={reason} routines={stopped}");
     }
 
     internal static void Reset()
@@ -171,7 +265,10 @@ internal static class BossCueSync
         SilkMotherPresentation.Reset();
         lastMusicCue = "";
         lastSnapshot = "";
+        // A reconnect resets room packets, but the native personal finale keeps
+        // running in the same scene. Its ownership ends when that scene unloads.
         lastAtmosCue = "";
+        audioActionOwner = null;
         lastMusicCuePacket = lastSnapshotPacket = lastAtmosCuePacket = "";
         lastShakeSent = lastFlashSent = 0;
         nextMusicSample = 0;
@@ -416,7 +513,7 @@ internal static class BossCueSync
     }
 
     private static void AfterApplyMusicCue(MusicCue __0, float __1, float __2) =>
-        CaptureAudioState(CueMusic, __0 != null ? __0.name : "", __1, __2);
+        CaptureAudioState(CueMusic, __0 != null ? __0.name : "", __1, __2, source: audioActionOwner);
 
     private static void AfterApplyAtmosCue(AudioManager __instance, float __1)
     {
@@ -425,28 +522,56 @@ internal static class BossCueSync
     }
 
     private static void AfterApplyMusicSnapshot(AudioMixerSnapshot __0, float __1, float __2) =>
-        CaptureAudioState(CueSnapshot, __0 != null ? __0.name : "", 0f, __2, __0 != null ? __0.audioMixer?.name : null);
+        CaptureAudioState(CueSnapshot, __0 != null ? __0.name : "", 0f, __2,
+            __0 != null ? __0.audioMixer?.name : null, audioActionOwner);
 
     private static void AfterTransitionSnapshot(TransitionToAudioSnapshot __instance)
     {
         if (replaying || __instance.snapshot?.Value is not AudioMixerSnapshot snap || snap == null) return;
-        CaptureAudioState(CueSnapshot, snap.name, 0f, __instance.transitionTime?.Value ?? 0f, snap.audioMixer?.name);
+        CaptureAudioState(CueSnapshot, snap.name, 0f, __instance.transitionTime?.Value ?? 0f,
+            snap.audioMixer?.name, __instance.Owner);
     }
 
-    private static void CaptureAudioState(byte outcome, string name, float delay, float transition, string? mixer = null)
+    private static void CaptureAudioState(byte outcome, string name, float delay, float transition,
+        string? mixer = null, GameObject? source = null)
     {
         if (replaying || sendPacket == null || outcome is not (CueMusic or CueSnapshot or CueAtmos) ||
             string.IsNullOrEmpty(name) || name.Length > 256) return;
-        if (outcome == CueMusic) lastMusicCue = name;
-        else if (outcome == CueSnapshot) lastSnapshot = name;
-        else lastAtmosCue = name;
         string scene = SceneManager.GetActiveScene().name;
         if (string.IsNullOrEmpty(scene)) return;
+        if (source != null && source.scene.name == scene)
+        {
+            using var pathSnapshot = TransformPath.ReadSnapshot();
+            string sourcePath = CombatSceneObjects.PathOf(source.transform);
+            if (BossAudioScopeRules.IsLocalAudioSource(scene, sourcePath))
+            {
+                localAudioSceneHandle = SceneManager.GetActiveScene().handle;
+                pendingAudioStates.Remove(CueMusic);
+                pendingAudioStates.Remove(CueSnapshot);
+                if (TestRuntime.IsRoomTest)
+                    log?.Invoke($"[audio-state] suppressed local scene={scene} source={sourcePath} cue={name}");
+                return;
+            }
+        }
+        // MusicCue applies its channels after a delay. Once a personal finale
+        // owns audio, neither that deferred callback nor sampling may publish it.
+        if (LocalFinaleOwnsAudio && outcome is CueMusic or CueSnapshot) return;
+        if (outcome == CueMusic)
+        {
+            lastMusicCue = name;
+        }
+        else if (outcome == CueSnapshot)
+        {
+            lastSnapshot = name;
+        }
+        else lastAtmosCue = name;
         // Snapshot names are local to a mixer. Preserve the owner wherever the game applies a snapshot.
         string mixerKey = mixer is { Length: > 0 and <= 128 } ? mixer : "";
         pendingAudioStates[outcome] = new AudioState(outcome, scene, name, delay, transition, mixerKey);
         FlushPendingAudioStates();
     }
+
+    private static bool LocalFinaleOwnsAudio => localAudioSceneHandle == SceneManager.GetActiveScene().handle;
 
     private static void SampleCurrentAudioCues()
     {
@@ -454,7 +579,7 @@ internal static class BossCueSync
         nextMusicSample = Time.unscaledTime + .5f;
         if (GameManager.instance?.AudioManager is not { } audio) return;
         TraceMusicOutput(audio);
-        if (audio.CurrentMusicCue is { } music && music != null && music.name != lastMusicCue)
+        if (!LocalFinaleOwnsAudio && audio.CurrentMusicCue is { } music && music != null && music.name != lastMusicCue)
             CaptureAudioState(CueMusic, music.name, 0f, .25f);
         if (audio.CurrentAtmosCue is { } atmos && atmos != null && atmos.name != lastAtmosCue)
             CaptureAudioState(CueAtmos, atmos.name, 0f, .25f);
@@ -946,6 +1071,13 @@ internal static class BossCueSync
     internal static bool Replay(WorldAuxPacket packet)
     {
         if (packet.Kind != WorldAuxKind.SceneCue || string.IsNullOrEmpty(packet.Prefab)) return true;
+        if (LocalFinaleOwnsAudio && packet.Scene == SceneManager.GetActiveScene().name &&
+            packet.Outcome is CueMusic or CueSnapshot)
+        {
+            if (TestRuntime.IsRoomTest)
+                log?.Invoke($"[audio-state] skipped during local finale scene={packet.Scene} cue={packet.Prefab}");
+            return true;
+        }
         bool applied = true;
         replaying = true;
         try

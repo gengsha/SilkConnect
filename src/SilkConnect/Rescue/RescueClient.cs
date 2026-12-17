@@ -1071,7 +1071,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             }
             else
             {
-                landing = placement.FindRescuePosition(hero);
+                landing = placement.FindNeedleRevivePosition(hero);
             }
 
             if (!landing.HasValue)
@@ -1113,7 +1113,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             postCutsceneClearSince = -1f;
             externalCutsceneControlHeld = false;
 
-            if (bossRecovery || benchRecovery || placement.AirAnchor)
+            if (bossRecovery || benchRecovery || placement.AirAnchor || placement.InPlaceAnchor)
             {
                 hero.ResetAirMoves();
                 hero.AffectedByGravity(true);
@@ -1262,7 +1262,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         // Preserve the pre-relocation position on the same ordered channel as Down.
         SendPresence(reliablePresence: true);
         placement.BeginDown(hero, isTerrainHazard);
-        var landing = placement.FindRescuePosition(hero);
+        var landing = placement.FindInitialRescuePosition(hero);
         DeathPosition = landing ?? hero.transform.position;
 
         hero.SetHeroParent(null);
@@ -1317,7 +1317,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             Flag = inBoss
         });
 
-        log($"[rescue] client.down serial={downSerial} scene={DeathScene} pos=({DeathPosition.x:F2},{DeathPosition.y:F2}) landing={landing.HasValue} spectating={Spectating} inBoss={inBoss} sameRoomPeer={sameRoomPeer} terrainHazard={isTerrainHazard}");
+        log($"[rescue] client.down serial={downSerial} scene={DeathScene} pos=({DeathPosition.x:F2},{DeathPosition.y:F2}) landing={landing.HasValue} spectating={Spectating} inBoss={inBoss} sameRoomPeer={sameRoomPeer} terrainHazard={isTerrainHazard} inPlace={placement.InPlaceAnchor}");
 
         if (Spectating)
         {

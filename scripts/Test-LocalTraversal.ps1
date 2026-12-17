@@ -1,8 +1,8 @@
 [CmdletBinding()]
 param(
-    [string]$HostProfile = 'native-bell-a',
-    [ValidateSet('Peak_01', 'Coral_24', 'Shadow_19')][string]$Scene,
-    [string]$GuestProfile = 'native-bell-b',
+    [string]$HostProfile = 'lace-current-a',
+    [ValidateSet('Peak_01', 'Coral_24', 'Shadow_19', 'Bay_Island_Clam')][string]$Scene,
+    [string]$GuestProfile = 'lace-current-b',
     [switch]$UsePrebuilt
 )
 $ErrorActionPreference = 'Stop'
@@ -21,8 +21,68 @@ function Call-Side([int]$side, [string]$method, [hashtable]$parameters) {
 
 try {
     $fixture = @{ crest = @{ id = 'Hunter' }; cheats = @{ invincible = $false }; abilities = @{ Clawline = $true }; playerFlags = @{ bindCutscenePlayed = $true } }
+    if ($Scene -ceq 'Bay_Island_Clam') {
+        $fixture.abilities['Drifter''s Cloak'] = $true
+    }
     $roomCase = Initialize-RoomTestCase $profiles $fixtures (Get-FreeUdpPort) 'local-traversal' $fixture $false $started `
         -SkipBuild ([bool]$UsePrebuilt) -SequentialJoin $true
+
+    if ($Scene -ceq 'Bay_Island_Clam') {
+        $clamNames = '^Clam (Air|Ground)(?: \(\d+\))?$'
+        $query = @{ nameRegex = $clamNames; limit = 20 }
+        foreach ($side in 0,1) {
+            $arrival = Invoke-RoomRpc $roomCase.Runs[$side].Data 'legacy' @{
+                target = $Scene; argument = 'door_arriveByBoat'; slot = $side + 1
+            } 30
+            $arrival | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $roomCase.CaseDirs[$side] 'clam-entry.json')
+            if ($arrival.status -cne 'arrived' -or $arrival.reply -cnotmatch 'actualGate="door_arriveByBoat"') {
+                throw "Side $side did not enter the clam island through its boat gate. $($arrival | ConvertTo-Json -Compress)"
+            }
+            $ready = Call-Side $side 'wait.until' @{
+                scene = $Scene; connected = $true; roomReady = $true; heroCanInput = $true; timeoutMs = 12000
+            }
+            if (!$ready.matched) { throw "Side $side is not ready to traverse $Scene." }
+            $native = Call-Side $side 'scene.query' $query
+            $world = Call-Side $side 'legacy' @{ target = '@combat'; slot = $side + 1 }
+            @{ native = $native; world = $world.worldObjects } | ConvertTo-Json -Depth 16 |
+                Set-Content -LiteralPath (Join-Path $roomCase.CaseDirs[$side] 'clam-objects.json')
+            if (@($native.objects | Where-Object { $_.active -and $_.health.enabled }).Count -ne 10 -or
+                @($world.worldObjects | Where-Object { $_.prefab -cmatch $clamNames }).Count -ne 0) {
+                throw "Side $side did not preserve all ten local clam updraft actors."
+            }
+        }
+
+        $clamPath = 'Clam Ground[0]'
+        $approach = Call-Side 1 'input.route' @{
+            scene = $Scene; traversal = @{ path = $clamPath; approach = $true }
+            steps = @(@{ ms = 350; keys = @() })
+        }
+        $approach | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $roomCase.CaseDirs[1] 'clam-approach.json')
+        if ($approach.x -lt 356.6 -or $approach.x -ge 358.8) { throw "Guest did not reach Clam Ground. x=$($approach.x), y=$($approach.y)" }
+
+        $strike = Call-Side 1 'input.route' @{ scene = $Scene; steps = @(@{ ms = 160; keys = @('Attack') }, @{ ms = 180; keys = @() }) }
+        $guest = Call-Side 1 'scene.query' $query
+        $hostClams = Call-Side 0 'scene.query' $query
+        $guestState = (($guest.objects | Where-Object name -CEQ 'Clam Ground').fsms | Where-Object name -CEQ 'Behaviour').state
+        $hostState = (($hostClams.objects | Where-Object name -CEQ 'Clam Ground').fsms | Where-Object name -CEQ 'Behaviour').state
+        @{ strike = $strike; guestState = $guestState; hostState = $hostState } | ConvertTo-Json -Depth 12 |
+            Set-Content -LiteralPath (Join-Path $roomCase.CaseDirs[1] 'clam-trigger.json')
+        if ($guestState -notin @('Open', 'Start Updraft', 'Opened', 'Close Wait', 'Sing') -or $hostState -cne 'Closed') {
+            throw "Guest should open its local clam while Host stays closed. Host=$hostState Guest=$guestState"
+        }
+
+        $rise = Call-Side 1 'input.route' @{
+            scene = $Scene; traversal = @{ path = $clamPath }; steps = @(
+                @{ ms = 160; keys = @('Jump') },
+                @{ ms = 440; keys = @('Right', 'Jump'); stopWhen = @{ xGte = 358.8 } },
+                @{ ms = 140; keys = @() }, @{ ms = 2200; keys = @('Jump') }
+            )
+        }
+        $rise | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $roomCase.CaseDirs[1] 'clam-rise.json')
+        if ($rise.traversal.peakRise -lt 7) { throw "Guest did not ride Clam Ground's updraft. Rise=$($rise.traversal.peakRise)" }
+        Write-Host "$Scene Guest opened a local clam and rode its updraft. Rise=$($rise.traversal.peakRise)"
+        return
+    }
 
     $routes = @(
         @{ scene = 'Peak_01'; gate = 'left1'; names = '^Peaks Drifter(?: \(\d+\))?$'
