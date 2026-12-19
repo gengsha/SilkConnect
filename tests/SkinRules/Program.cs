@@ -58,13 +58,14 @@ CheckEq(SkinCatalogRules.ClassifyCollection("Lost Lace Cln"), SkinCollectionTier
 CheckEq(SkinCatalogRules.NormalizeSkinDisplayName("05.吸血鬼"), "吸血鬼", "strip numeric ordering prefix");
 CheckEq(SkinCatalogRules.NormalizeSkinDisplayName("Vampire Hornet Skin 1.1"), "Vampire Hornet Skin 1.1", "keep regular name");
 
-// 4. Real-world read-only sample verification (runs whenever user sample files exist on disk)
-string vampireZh = @"C:\Users\STARA\Downloads\05.吸血鬼.zip";
-string vampireEn = @"C:\Users\STARA\Downloads\Vampire Hornet Skin 1.1-856-1-1-1766003069.zip";
-string pureVessel = @"C:\Users\STARA\Downloads\Fiendlords PureVessle.zip";
-string miyabiDir = @"E:\Downloads\丝之歌x星见雅皮肤2.0";
+// 4. Optional local skin-pack sample verification (enabled when SILKCONNECT_SKIN_SAMPLE_DIR is set)
+string sampleDir = Environment.GetEnvironmentVariable("SILKCONNECT_SKIN_SAMPLE_DIR") ?? "";
+string vampireZh = string.IsNullOrWhiteSpace(sampleDir) ? "" : Path.Combine(sampleDir, "05.吸血鬼.zip");
+string vampireEn = string.IsNullOrWhiteSpace(sampleDir) ? "" : Path.Combine(sampleDir, "Vampire Hornet Skin 1.1-856-1-1-1766003069.zip");
+string pureVessel = string.IsNullOrWhiteSpace(sampleDir) ? "" : Path.Combine(sampleDir, "Fiendlords PureVessle.zip");
+string miyabiDir = string.IsNullOrWhiteSpace(sampleDir) ? "" : Path.Combine(sampleDir, "丝之歌x星见雅皮肤2.0");
 
-if (File.Exists(vampireZh) && File.Exists(vampireEn) && File.Exists(pureVessel) && Directory.Exists(miyabiDir))
+if (sampleDir.Length > 0 && File.Exists(vampireZh) && File.Exists(vampireEn) && File.Exists(pureVessel) && Directory.Exists(miyabiDir))
 {
     var discovered = SkinCatalogRules.DiscoverFromRoots(new[] { vampireZh, vampireEn, pureVessel, miyabiDir });
     CheckEq(discovered.Count, 4, "all 4 real skin samples discovered cleanly");

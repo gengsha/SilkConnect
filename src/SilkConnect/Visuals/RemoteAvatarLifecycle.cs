@@ -77,13 +77,23 @@ internal static class RemoteAvatarLifecycle
     internal static void RepairClipMaterials(tk2dSpriteAnimationClip? clip)
     {
         if (clip?.frames == null) return;
-        tk2dSpriteCollectionData? last = null;
+        tk2dSpriteCollectionData? lastRepaired = null;
         foreach (var frame in clip.frames)
         {
-            var source = frame?.spriteCollection;
-            if (source == null || ReferenceEquals(source, last)) continue;
-            last = source;
-            RepairCollection(source.inst);
+            if (frame == null) continue;
+            var source = frame.spriteCollection;
+            if (source == null || ReferenceEquals(source, lastRepaired)) continue;
+            var instance = source.inst;
+            if (instance == null) continue;
+            var definitions = instance.spriteDefinitions;
+            if (definitions != null && (uint)frame.spriteId < (uint)definitions.Length)
+            {
+                var def = definitions[frame.spriteId];
+                // Use Unity's overloaded != operator so destroyed Material instances still trigger repair.
+                if (def != null && def.materialInst != null) continue;
+            }
+            lastRepaired = source;
+            RepairCollection(instance);
         }
     }
 
@@ -91,19 +101,20 @@ internal static class RemoteAvatarLifecycle
     {
         if (collection == null) return;
         var definitions = collection.spriteDefinitions;
+        if (definitions == null) return;
         var instances = collection.materialInsts;
-        if (definitions == null || instances == null || instances.Length == 0) return;
+        bool hasInstances = instances != null && instances.Length > 0;
         foreach (var definition in definitions)
         {
             if (definition == null || definition.materialInst != null) continue;
             Material? resolved = null;
-            if (collection.materialIdsValid && definition.materialId >= 0 && definition.materialId < instances.Length)
+            if (hasInstances && collection.materialIdsValid && definition.materialId >= 0 && definition.materialId < instances!.Length)
                 resolved = instances[definition.materialId];
             resolved ??= definition.material;
-            if (resolved == null)
+            if (resolved == null && hasInstances)
             {
-                int fallbackId = definition.materialId >= 0 && definition.materialId < instances.Length ? definition.materialId : 0;
-                resolved = instances[fallbackId] ?? instances[0];
+                int fallbackId = definition.materialId >= 0 && definition.materialId < instances!.Length ? definition.materialId : 0;
+                resolved = instances![fallbackId] ?? instances[0];
             }
             if (resolved != null) definition.materialInst = resolved;
         }

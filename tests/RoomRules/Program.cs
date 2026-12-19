@@ -2330,6 +2330,23 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             TeleportCommandParser.SelectEntryGate(null) == null,
             "null or empty gate lists return null");
 
+        // Server target evaluation never falls back to scene origin (0, 0) when coordinates are missing.
+        Expect(TeleportCommandParser.EvaluateServerTarget(1, 2, false, "Peak_04", true, 128f, 20f) == TeleportResult.TargetMissing,
+            "disconnected or missing target returns TargetMissing");
+        Expect(TeleportCommandParser.EvaluateServerTarget(1, 1, true, "Peak_04", true, 128f, 20f) == TeleportResult.SameTarget,
+            "self teleport request returns SameTarget");
+        Expect(TeleportCommandParser.EvaluateServerTarget(1, 2, true, "", true, 128f, 20f) == TeleportResult.TargetBusy &&
+            TeleportCommandParser.EvaluateServerTarget(1, 2, true, null, true, 128f, 20f) == TeleportResult.TargetBusy,
+            "target without an active scene returns TargetBusy");
+        Expect(TeleportCommandParser.EvaluateServerTarget(1, 2, true, "Peak_05d", false, 0f, 0f) == TeleportResult.TargetBusy,
+            "target without reported scene position returns TargetBusy instead of granting (0, 0) void origin");
+        Expect(TeleportCommandParser.EvaluateServerTarget(1, 2, true, "Peak_05d", true, float.NaN, 190f) == TeleportResult.TargetBusy &&
+            TeleportCommandParser.EvaluateServerTarget(1, 2, true, "Peak_05d", true, 190f, float.PositiveInfinity) == TeleportResult.TargetBusy &&
+            TeleportCommandParser.EvaluateServerTarget(1, 2, true, "Peak_05d", true, 5000f, 190f) == TeleportResult.TargetBusy,
+            "non-finite or out-of-range coordinates return TargetBusy");
+        Expect(TeleportCommandParser.EvaluateServerTarget(1, 2, true, "Peak_05d", true, 180.5f, 192.2f) == TeleportResult.Granted,
+            "connected teammate with valid scene coordinates is Granted");
+
         var enc = new EncounterLedger(EncounterCatalog.Song04);
         var host = new SceneParticipant(1, 10, 5);
         var guest = new SceneParticipant(2, 11, 6);
@@ -2344,6 +2361,95 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             "authority handoff preserves encounter damage ranking across waves");
         Expect(enc.Withdraw(guest, enc.Epoch, enc.Snapshot!.Attempt) && enc.Ranking.Snapshot().Length == 0,
             "encounter retry clears prior attempt ranking");
+    }),
+    ("TeammateTeleportSequence", Expect =>
+    {
+        // 2-player room (1 teammate): always targets that sole teammate.
+        var solo = new TeammateTeleportSequence(new Random(7));
+        solo.Prepare(new ushort[] { 42 });
+        Expect(solo.Count == 1 && solo.CurrentTarget == 42, "two-player room targets the sole online teammate");
+        Expect(!solo.Complete(41) && solo.Count == 1 && solo.CurrentTarget == 42, "wrong target completion does not advance sequence");
+        Expect(solo.Complete(42) && solo.Count == 0, "completing the current target advances sequence");
+        solo.Prepare(new ushort[] { 42, 42 });
+        Expect(solo.Count == 1 && solo.CurrentTarget == 42, "two-player room wraps cleanly and deduplicates IDs");
+
+        // 3-player room (2 teammates): visits both once per round, appends newcomers, avoids back-to-back wrap repeat.
+        var trio = new TeammateTeleportSequence(new Random(11));
+        trio.Prepare(new ushort[] { 2, 3 });
+        var firstRound = trio.Targets.ToArray();
+        Expect(firstRound.Length == 2 && firstRound.Distinct().Count() == 2 &&
+            firstRound.Contains((ushort)2) && firstRound.Contains((ushort)3),
+            "three-player room queues both teammates once in random order");
+        Expect(trio.Complete(firstRound[0]), "completing first target pops it");
+        // Calling Prepare before completing the second target preserves the remaining target and appends newcomers.
+        trio.Prepare(new ushort[] { 3, 2, 4 });
+        Expect(trio.Targets.SequenceEqual(new[] { firstRound[1], (ushort)4 }),
+            "newly joined teammate is appended to the active round without disturbing remaining targets");
+        Expect(trio.Complete(firstRound[1]) && trio.Complete(4) && trio.Count == 0,
+            "remaining and newly joined teammates complete in sequence");
+        trio.Prepare(new ushort[] { 2, 3, 4 });
+        Expect(trio.Count == 3 && trio.Targets.Distinct().Count() == 3 && trio.CurrentTarget != 4,
+            "next round covers all teammates once and avoids repeating the immediately preceding target");
+
+        // Departed teammates are removed without skipping remaining targets.
+        var depart = new TeammateTeleportSequence(new Random(13));
+        depart.Prepare(new ushort[] { 2, 3, 4 });
+        Expect(depart.Complete(depart.CurrentTarget), "first target completes");
+        var remaining = depart.Targets.ToArray();
+        ushort departed = remaining[0];
+        depart.Prepare(remaining.Skip(1));
+        Expect(depart.Targets.SequenceEqual(remaining.Skip(1)) && !depart.Targets.Contains(departed),
+            "departed teammate is removed without skipping remaining queued targets");
+
+        // All remaining targets departing while earlier targets stay online starts a fresh round.
+        var reshuffle = new TeammateTeleportSequence(new Random(17));
+        reshuffle.Prepare(new ushort[] { 2, 3 });
+        ushort visited = reshuffle.CurrentTarget;
+        Expect(reshuffle.Complete(visited), "visited target completes");
+        reshuffle.Prepare(new[] { visited });
+        Expect(reshuffle.Count == 1 && reshuffle.CurrentTarget == visited,
+            "when all unvisited teammates leave, remaining online teammate starts a fresh round");
+
+        // Empty room clears sequence state completely.
+        reshuffle.Prepare(Array.Empty<ushort>());
+        Expect(reshuffle.Count == 0, "empty room clears sequence");
+
+        // Multi-seed check: 3-player room never repeats back-to-back on round wrap and covers both initial orders.
+        var seenFirst = new HashSet<ushort>();
+        for (int seed = 0; seed < 40; seed++)
+        {
+            var seq = new TeammateTeleportSequence(new Random(seed));
+            seq.Prepare(new ushort[] { 10, 20 });
+            ushort a = seq.CurrentTarget;
+            seenFirst.Add(a);
+            Expect(seq.Complete(a), "seed round1 first");
+            seq.Prepare(new ushort[] { 10, 20 });
+            ushort b = seq.CurrentTarget;
+            Expect(b != a && seq.Complete(b), "seed round1 second visits the other teammate");
+            seq.Prepare(new ushort[] { 10, 20 });
+            Expect(seq.CurrentTarget != b, "round2 start avoids repeating the just-completed teammate");
+        }
+        Expect(seenFirst.Count == 2, "initial round randomizes which teammate comes first across seeds");
+
+        // 4-player room wrap visits all non-repeating starts across seeds.
+        var seenWrapStarts = new HashSet<ushort>();
+        for (int seed = 0; seed < 60; seed++)
+        {
+            var seq = new TeammateTeleportSequence(new Random(seed));
+            seq.Prepare(new ushort[] { 1, 2, 3 });
+            ushort last = 0;
+            while (seq.Count > 0)
+            {
+                last = seq.CurrentTarget;
+                Expect(seq.Complete(last), "complete 4-player round1 target");
+            }
+            seq.Prepare(new ushort[] { 1, 2, 3 });
+            Expect(seq.Count == 3 && seq.Targets.Distinct().Count() == 3 && seq.CurrentTarget != last,
+                "4-player wrap stays a full permutation without back-to-back repeat");
+            if (last == 3) seenWrapStarts.Add(seq.CurrentTarget);
+        }
+        Expect(seenWrapStarts.Contains(1) && seenWrapStarts.Contains(2),
+            "4-player round wrap randomizes across all other teammates");
     }),
     ("Playtest018Regressions", Expect =>
     {
@@ -2381,6 +2487,44 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(LocalTraversalRules.IsIndestructibleTrapHp(999999) && LocalTraversalRules.IsIndestructibleTrapHp(9999999) &&
             !LocalTraversalRules.IsIndestructibleTrapHp(5000),
             "indestructible trap HP threshold isolates traps without catching normal bosses");
+        Expect(LocalTraversalRules.IsHeroCorpseName("Hornet Cocoon Corpse") &&
+            LocalTraversalRules.IsHeroCorpseName("Hornet Cocoon Corpse(Clone)") &&
+            LocalTraversalRules.IsHeroCorpseName("Hornet Cocoon Corpse (1)") &&
+            !LocalTraversalRules.IsHeroCorpseName("SilkConnectRescueCocoon_1") &&
+            !LocalTraversalRules.IsHeroCorpseName("Gloomfly Cocoon S (3)") &&
+            !LocalTraversalRules.IsHeroCorpseName("") &&
+            !LocalTraversalRules.IsHeroCorpseName(null),
+            "hero death cocoon name matching covers native clones without matching rescue or enemy cocoons");
+        Expect(LocalTraversalRules.IsLocal("Hornet Cocoon Corpse") && LocalTraversalRules.IsLocal("Hornet Cocoon Corpse(Clone)"),
+            "native death cocoon is always classified as strictly local");
+        Expect(LocalTraversalRules.CanLocalHeroHitDeathCocoon(
+            isHeroCorpse: true, isRemoteReplay: false, isLocalHeroAttack: true,
+            localHeroDead: false, localRescueInactive: false, localSpectating: false),
+            "living playable local hero attack can break own death cocoon");
+        Expect(!LocalTraversalRules.CanLocalHeroHitDeathCocoon(
+            isHeroCorpse: true, isRemoteReplay: false, isLocalHeroAttack: false,
+            localHeroDead: false, localRescueInactive: false, localSpectating: false),
+            "remote player attack or detached remote effect cannot break local death cocoon");
+        Expect(!LocalTraversalRules.CanLocalHeroHitDeathCocoon(
+            isHeroCorpse: true, isRemoteReplay: true, isLocalHeroAttack: true,
+            localHeroDead: false, localRescueInactive: false, localSpectating: false),
+            "forwarded authority hit replay cannot break local death cocoon");
+        Expect(!LocalTraversalRules.CanLocalHeroHitDeathCocoon(
+            isHeroCorpse: true, isRemoteReplay: false, isLocalHeroAttack: true,
+            localHeroDead: true, localRescueInactive: false, localSpectating: false),
+            "dead local hero state blocks death cocoon break so rosaries cannot be lost");
+        Expect(!LocalTraversalRules.CanLocalHeroHitDeathCocoon(
+            isHeroCorpse: true, isRemoteReplay: false, isLocalHeroAttack: true,
+            localHeroDead: false, localRescueInactive: true, localSpectating: false),
+            "downed or bench-returning rescue state blocks death cocoon break");
+        Expect(!LocalTraversalRules.CanLocalHeroHitDeathCocoon(
+            isHeroCorpse: true, isRemoteReplay: false, isLocalHeroAttack: true,
+            localHeroDead: false, localRescueInactive: false, localSpectating: true),
+            "spectating state blocks death cocoon break");
+        Expect(LocalTraversalRules.CanLocalHeroHitDeathCocoon(
+            isHeroCorpse: false, isRemoteReplay: true, isLocalHeroAttack: false,
+            localHeroDead: true, localRescueInactive: true, localSpectating: true),
+            "non-corpse HitResponse targets remain unaffected by death cocoon guard");
 
         // #5 Local disconnect cleanup prevents stale duplicate teammate entries across reconnects
         var visit = new MemberVisit();

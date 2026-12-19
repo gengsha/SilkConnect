@@ -5,13 +5,16 @@ param(
     [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$HostFixture,
     [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$GuestFixture,
     [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$PluginPath,
-    [string]$HostSkinRoots = 'C:\Users\STARA\Downloads\05.吸血鬼.zip;E:\Downloads\丝之歌x星见雅皮肤2.0;C:\Users\STARA\Downloads\Fiendlords PureVessle.zip',
-    [string]$GuestSkinRoots = 'C:\Users\STARA\Downloads\Vampire Hornet Skin 1.1-856-1-1-1766003069.zip;E:\Downloads\丝之歌x星见雅皮肤2.0',
+    [string]$HostSkinRoots = $env:SILKCONNECT_HOST_SKIN_ROOTS,
+    [string]$GuestSkinRoots = $env:SILKCONNECT_GUEST_SKIN_ROOTS,
     [ValidateRange(0, 65534)][int]$Port = 0
 )
 
 $ErrorActionPreference = 'Stop'
 if ($HostProfile -eq $GuestProfile) { throw 'Skins test requires two isolated profiles.' }
+if ([string]::IsNullOrWhiteSpace($HostSkinRoots) -or [string]::IsNullOrWhiteSpace($GuestSkinRoots)) {
+    throw 'Pass -HostSkinRoots and -GuestSkinRoots (or set SILKCONNECT_HOST_SKIN_ROOTS / SILKCONNECT_GUEST_SKIN_ROOTS).'
+}
 
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
 

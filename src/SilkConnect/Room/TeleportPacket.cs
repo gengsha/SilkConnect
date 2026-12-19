@@ -198,6 +198,23 @@ internal static class TeleportCommandParser
 
     private static bool ContainsIgnoreCase(string value, string token) =>
         value.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
+
+    /// <summary>
+    /// Validates whether the server can grant a teleport request to a teammate.
+    /// Never grants a teleport with missing or uninitialized coordinates (which would
+    /// drop the traveler at scene origin (0, 0) outside offset maps such as Mount Fay).
+    /// </summary>
+    internal static TeleportResult EvaluateServerTarget(ushort requesterId, ushort targetId,
+        bool targetConnected, string? targetScene, bool hasPosition, float x, float y)
+    {
+        if (!targetConnected) return TeleportResult.TargetMissing;
+        if (targetId == requesterId) return TeleportResult.SameTarget;
+        if (string.IsNullOrEmpty(targetScene)) return TeleportResult.TargetBusy;
+        if (!hasPosition || float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y) ||
+            Math.Abs(x) >= 4096f || Math.Abs(y) >= 4096f)
+            return TeleportResult.TargetBusy;
+        return TeleportResult.Granted;
+    }
 }
 
 #if WITH_SSMP

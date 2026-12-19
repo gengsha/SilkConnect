@@ -2808,6 +2808,7 @@ internal sealed class WorldCombat
             (source == hero.gameObject || source.transform.IsChildOf(hero.transform)))
             return false;
         if (IsPerPlayerAftermathNode(source.transform)) return false;
+        if (LocalAttackOwnership.IsHeroCorpse(source)) return false;
         if (source.GetComponent<TransitionPoint>() != null) return false;
         if (source.name.IndexOf("Bench", StringComparison.OrdinalIgnoreCase) >= 0) return false;
         return true;

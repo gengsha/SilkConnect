@@ -140,7 +140,11 @@ internal static class PlayerMotion
     {
         if (clipName.Length == 0) return null;
         var baseClip = animator.GetClipByName(clipName);
-        if (!preferOverride && baseClip != null) return baseClip;
+        if (!preferOverride && baseClip != null)
+        {
+            RemoteAvatarLifecycle.RepairClipMaterials(baseClip);
+            return baseClip;
+        }
 
         var resolved = TryResolveCrestClip(player.CrestType, clipName)
             ?? TryResolveWindyClip(clipName)
@@ -150,6 +154,7 @@ internal static class PlayerMotion
             RemoteAvatarLifecycle.RepairClipMaterials(resolved);
             return resolved;
         }
+        if (baseClip != null) RemoteAvatarLifecycle.RepairClipMaterials(baseClip);
         return baseClip;
     }
 
