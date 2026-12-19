@@ -436,7 +436,7 @@ public static class SkinCatalogRules
                 }
 
                 // 3. Single wrapped release download passed directly as a scan root (e.g.
-                //    E:\Downloads\丝之歌x星见雅皮肤2.0 containing Customizer/ + XJY-Zycl_dhth/):
+                //    a release folder containing Customizer/ + <SkinPackDir>/):
                 //    preserve the outer release folder name when it is not a generic library folder like "Skins".
                 if (childPacks.Count == 1 &&
                     childPacks[0].SourceKind == SkinSourceKind.Directory &&

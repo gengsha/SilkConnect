@@ -104,6 +104,11 @@ internal sealed class CombatRuntime
                 new[] { typeof(HealthManager), typeof(HitInstance) }),
                 prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeNailImbuement)));
             var remoteDamageGate = new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeRemoteDamageEnemies)) { priority = Priority.First };
+            var remoteDamageColliderGate = new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeRemoteDamageCollider)) { priority = Priority.First };
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(DamageEnemies), "OnTriggerEnter2D",
+                new[] { typeof(Collider2D) }), prefix: remoteDamageColliderGate);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(DamageEnemies), "OnCollisionEnter2D",
+                new[] { typeof(Collision2D) }), prefix: remoteDamageColliderGate);
             harmony.Patch(AccessTools.DeclaredMethod(typeof(DamageEnemies), nameof(DamageEnemies.DoDamage),
                 new[] { typeof(Collider2D), typeof(bool) }), prefix: remoteDamageGate);
             harmony.Patch(AccessTools.DeclaredMethod(typeof(DamageEnemies), nameof(DamageEnemies.DoDamage),
@@ -111,6 +116,10 @@ internal sealed class CombatRuntime
             harmony.Patch(AccessTools.DeclaredMethod(typeof(HitTaker), nameof(HitTaker.Hit),
                 new[] { typeof(GameObject), typeof(HitInstance), typeof(int), typeof(HashSet<IHitResponder>) }),
                 prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeRemoteHitTaker)) { priority = Priority.First });
+            if (AccessTools.DeclaredMethod(typeof(HitResponse), nameof(HitResponse.Hit), new[] { typeof(HitInstance) }) is { } hitResponseHit)
+                harmony.Patch(hitResponseHit,
+                    prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeHitResponseHit)) { priority = Priority.First });
+            InstallSsmpRemoteEffectIsolation(harmony, log);
             var remoteTriggerGate = new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeLocalTriggerCollider)) { priority = Priority.First };
             harmony.Patch(AccessTools.DeclaredMethod(typeof(TriggerEvent), "OnTriggerEnter2D", new[] { typeof(Collider2D) }), prefix: remoteTriggerGate);
             harmony.Patch(AccessTools.DeclaredMethod(typeof(TriggerEvent), "OnTriggerExit2D", new[] { typeof(Collider2D) }), prefix: remoteTriggerGate);
@@ -789,10 +798,85 @@ internal sealed class CombatRuntime
             runtime.barnacle.BeforeChomp(__instance, runtime.log);
     }
 
+    private static void InstallSsmpRemoteEffectIsolation(Harmony harmony, Action<string> log)
+    {
+        try
+        {
+            var ssmpAssembly = typeof(SSMP.Api.Client.IClientApi).Assembly;
+            int hooks = 0;
+
+            var effectUtils = ssmpAssembly.GetType("SSMP.Animation.Effects.EffectUtils");
+            if (effectUtils != null)
+            {
+                var beforeSpawn = new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeSsmpEffectSpawn));
+                var afterSpawn = new HarmonyMethod(typeof(CombatRuntime), nameof(AfterSsmpEffectSpawn));
+                var finishSpawn = new HarmonyMethod(typeof(CombatRuntime), nameof(FinishSsmpEffectSpawn));
+                foreach (var method in effectUtils.GetMethods(
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static))
+                {
+                    if (method.Name == "SpawnGlobalPoolObject" && method.ReturnType == typeof(GameObject))
+                    {
+                        harmony.Patch(method, prefix: beforeSpawn, postfix: afterSpawn, finalizer: finishSpawn);
+                        hooks++;
+                    }
+                }
+            }
+
+            var damageEffect = ssmpAssembly.GetType("SSMP.Animation.DamageAnimationEffect");
+            if (damageEffect != null)
+            {
+                var tagParam = new HarmonyMethod(typeof(CombatRuntime), nameof(AfterSsmpDamageEffect));
+                var fixDamage = AccessTools.DeclaredMethod(damageEffect, "FixDamageEnemies", new[] { typeof(GameObject) });
+                if (fixDamage != null) { harmony.Patch(fixDamage, postfix: tagParam); hooks++; }
+                var setDamage = AccessTools.DeclaredMethod(damageEffect, "SetDamageHeroState",
+                    new[] { typeof(GameObject), typeof(bool), typeof(int) });
+                if (setDamage != null) { harmony.Patch(setDamage, postfix: tagParam); hooks++; }
+                var addDamage = AccessTools.DeclaredMethod(damageEffect, "AddDamageHeroComponent",
+                    new[] { typeof(GameObject), typeof(int) });
+                if (addDamage != null) { harmony.Patch(addDamage, postfix: tagParam); hooks++; }
+            }
+
+            var deathEffect = ssmpAssembly.GetType("SSMP.Animation.Effects.Death");
+            var spawnCocoonParticles = deathEffect != null
+                ? AccessTools.DeclaredMethod(deathEffect, "SpawnCocoonParticles", new[] { typeof(GameObject) })
+                : null;
+            if (spawnCocoonParticles != null)
+            {
+                harmony.Patch(spawnCocoonParticles,
+                    prefix: new HarmonyMethod(typeof(CombatRuntime), nameof(BeforeSsmpDeathCocoonParticles)));
+                hooks++;
+            }
+
+            if (TestRuntime.IsRoomTest)
+                log($"[combat] ssmp-remote-effect-isolation hooks={hooks}");
+        }
+        catch (Exception ex)
+        {
+            log($"[combat] ssmp-remote-effect-isolation.failed error={ex.GetType().Name}:{ex.Message}");
+        }
+    }
+
+    private static void BeforeSsmpEffectSpawn() => LocalAttackOwnership.EnterRemoteEffectSpawn();
+
+    private static void AfterSsmpEffectSpawn(GameObject? __result) => LocalAttackOwnership.TagRemoteEffect(__result);
+
+    private static Exception? FinishSsmpEffectSpawn(Exception? __exception)
+    {
+        LocalAttackOwnership.ExitRemoteEffectSpawn();
+        return __exception;
+    }
+
+    private static void AfterSsmpDamageEffect(GameObject? __0) => LocalAttackOwnership.TagRemoteEffect(__0);
+
+    // Keep native death cocoons and their cocoon-specific formation particles purely local.
+    private static bool BeforeSsmpDeathCocoonParticles() => false;
+
+    private static bool BeforeRemoteDamageCollider(DamageEnemies __instance) =>
+        NativeHitSettlement.RemoteAttacker != null || !LocalAttackOwnership.IsRemote(__instance.gameObject);
+
     private static bool BeforeRemoteDamageEnemies(DamageEnemies __instance, ref bool __result)
     {
-        if (active is { room.IsConnected: true } && NativeHitSettlement.RemoteAttacker == null &&
-            LocalAttackOwnership.IsRemote(__instance.gameObject))
+        if (NativeHitSettlement.RemoteAttacker == null && LocalAttackOwnership.IsRemote(__instance.gameObject))
         {
             __result = false;
             return false;
@@ -801,8 +885,25 @@ internal sealed class CombatRuntime
     }
 
     private static bool BeforeRemoteHitTaker(HitInstance __1) =>
-        active is not { room.IsConnected: true } || NativeHitSettlement.RemoteAttacker != null ||
-        !LocalAttackOwnership.IsRemote(__1.Source);
+        NativeHitSettlement.RemoteAttacker != null || !LocalAttackOwnership.IsRemote(__1.Source);
+
+    private static bool BeforeHitResponseHit(HitResponse __instance, HitInstance __0, ref IHitResponder.HitResponse __result)
+    {
+        if (__instance == null || !LocalAttackOwnership.IsHeroCorpse(__instance.gameObject)) return true;
+        var hero = HeroController.UnsafeInstance;
+        bool allowed = LocalTraversalRules.CanLocalHeroHitDeathCocoon(
+            isHeroCorpse: true,
+            isRemoteReplay: NativeHitSettlement.RemoteAttacker != null,
+            isLocalHeroAttack: LocalAttackOwnership.IsLocal(__0.Source),
+            localHeroDead: hero == null || hero.cState == null || hero.cState.dead,
+            localRescueInactive: SilkConnect.Rescue.RescueClient.IsLocalHeroUnavailableForDeathCocoon,
+            localSpectating: Spectate.SpectateRuntime.IsActive);
+        if (allowed) return true;
+        __result = IHitResponder.Response.None;
+        if (TestRuntime.IsRoomTest)
+            active?.log($"[death-cocoon] blocked hit target={__instance.name} source={__0.Source?.name ?? "null"} remote={LocalAttackOwnership.IsRemote(__0.Source)} local={LocalAttackOwnership.IsLocal(__0.Source)} dead={hero?.cState?.dead} rescueInactive={SilkConnect.Rescue.RescueClient.IsLocalHeroUnavailableForDeathCocoon} spectating={Spectate.SpectateRuntime.IsActive}");
+        return false;
+    }
 
     private static bool BeforeLocalTriggerCollider(Collider2D __0) =>
         active is not { room.IsConnected: true } || !LocalAttackOwnership.IsRemotePlayerAvatar(__0?.gameObject);

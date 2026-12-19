@@ -188,6 +188,7 @@ internal sealed class WorldAuxRuntime
     internal static void ObserveVisual(GameObject obj, GameObject source, WorldCombat runtime)
     {
         if (restoring || active is not { } self || obj == null || source == null) return;
+        if (LocalAttackOwnership.IsHeroCorpse(obj) || LocalAttackOwnership.IsHeroCorpse(source)) return;
         if (BossCueSync.UsesExtraRoarCue(source, obj) || BossCueSync.TryPublishCogDeathEffect(source, obj)) return;
         if (self.objects.ContainsKey(obj) || self.entities.Count >= 256) return;
         // Outside boss scopes, skip tracking pure transient visual VFX when nobody else is in the scene,

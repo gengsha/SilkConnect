@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 using Stopwatch = System.Diagnostics.Stopwatch;
 using BepInEx;
 using BepInEx.Bootstrap;
+using BepInEx.Configuration;
 using SilkConnect.Combat;
 using SilkConnect.Progress;
 using SilkConnect.Rescue;
@@ -27,11 +28,31 @@ public sealed class RoomPlugin : BaseUnityPlugin
 {
     internal static RoomClient? Client { get; private set; }
     internal static RoomServer? Server { get; private set; }
+    private ConfigEntry<KeyCode>? randomTeleportKey;
 
     private void Update()
     {
         ChatComposition.Observe();
         Server?.TickLifecycle();
+        CheckRandomTeleportHotkey();
+    }
+
+    private void CheckRandomTeleportHotkey()
+    {
+        var key = randomTeleportKey?.Value ?? KeyCode.F3;
+        if (key == KeyCode.None || !Input.GetKeyDown(key)) return;
+        if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
+            Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) ||
+            Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+            return;
+        TriggerRandomTeleportHotkey();
+    }
+
+    internal static bool TriggerRandomTeleportHotkey()
+    {
+        if (Client is not { } client || client.Teleport is not { } teleport) return false;
+        if (RoomHud.TeleportHotkeySuppressionReason(client, ChatComposition.Active) != null) return false;
+        return teleport.ExecuteRandomSequence();
     }
 
     internal const string SupportedGameVersion = "1.1.33404";
@@ -101,6 +122,8 @@ public sealed class RoomPlugin : BaseUnityPlugin
         SsmpSlashCompatibility.Install(ssmp, message => Logger.LogWarning(message));
         Client = new RoomClient(LogRoom);
         var status = Config.Bind("Interface", "TeammateStatus", false, "Show read-only health and connection state for teammates.");
+        randomTeleportKey = Config.Bind("Interface", "RandomTeleportKey", KeyCode.F3,
+            "Hotkey to teleport to online teammates in a random sequence.");
         bool statusProbe = TestRuntime.IsRoomTest && TestRuntime.HasArgument("--silkconnect-teammate-status");
         Hud = new RoomHud(() => status.Value || statusProbe);
         var ranking = Config.Bind("Cooperation", "BossDamageRanking", false, "Show the room's Boss and encounter damage ranking.");
@@ -120,7 +143,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "74";
+    internal const string Protocol = "75";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -661,6 +684,20 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         teammateStatus.Where(pair => members.TryGetValue(pair.Key, out var member) && member.Connected && IsRemotePlayerOnline(pair.Key))
             .Select(pair => (pair.Key, pair.Value.Name)).ToArray();
 
+    private static bool IsPeerSpectating(ushort id) =>
+        Spectate.SpectateRuntime.IsPeerObserving(id) ||
+        RescuePlugin.Client is { } rescue && rescue.Peers.TryGetValue(id, out var peer) && peer.Life == RescueLife.Spectating;
+
+    internal (ushort Id, string Name)[] OnlineTeleportTeammates() =>
+        teammateStatus.Where(pair =>
+                members.TryGetValue(pair.Key, out var member) &&
+                member.Connected &&
+                member.Scene.Length > 0 &&
+                IsRemotePlayerOnline(pair.Key) &&
+                !IsPeerSpectating(pair.Key))
+            .Select(pair => (pair.Key, pair.Value.Name))
+            .ToArray();
+
     internal bool? TeammateSharesScene(ushort id, string scene) =>
         members.TryGetValue(id, out var member) && IsRemotePlayerOnline(id) ? member.IsInScene(scene) : null;
 
@@ -1187,16 +1224,21 @@ internal sealed partial class RoomServer : ServerAddon
             {
                 Session = requester.Session, Serial = packet.Serial, TargetPlayer = packet.TargetPlayer
             };
-            if (!entries.TryGetValue(packet.TargetPlayer, out var target) || target.Session.Length == 0 || !target.Visit.Connected)
-                reply.Result = TeleportResult.TargetMissing;
-            else
+            bool targetConnected = entries.TryGetValue(packet.TargetPlayer, out var target) &&
+                target.Session.Length != 0 && target.Visit.Connected;
+            reply.Result = TeleportCommandParser.EvaluateServerTarget(
+                id,
+                packet.TargetPlayer,
+                targetConnected,
+                targetConnected ? target!.Visit.Scene : null,
+                targetConnected && target!.HasPosition,
+                targetConnected ? target!.X : 0f,
+                targetConnected ? target!.Y : 0f);
+            if (reply.Result == TeleportResult.Granted && target != null)
             {
-                reply.Result = TeleportResult.Granted;
                 reply.Scene = target.Visit.Scene;
-                // Missing/stale coordinates are the traveler's risk; default to
-                // the scene origin rather than rejecting the teleport request.
-                reply.X = target.HasPosition ? target.X : 0f;
-                reply.Y = target.HasPosition ? target.Y : 0f;
+                reply.X = target.X;
+                reply.Y = target.Y;
             }
             SafeSendCollection(RoomMessage.Teleport, reply, id);
             if (TestRuntime.IsRoomTest)

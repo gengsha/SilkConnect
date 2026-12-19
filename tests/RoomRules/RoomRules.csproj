@@ -34,6 +34,7 @@
     <Compile Include="../../src/SilkConnect/Room/RoomSendCadence.cs" Link="RoomSendCadence.cs" />
     <Compile Include="../../src/SilkConnect/Room/SaveJoinSummaryRules.cs" Link="SaveJoinSummaryRules.cs" />
     <Compile Include="../../src/SilkConnect/Room/TeleportPacket.cs" Link="TeleportPacket.cs" />
+    <Compile Include="../../src/SilkConnect/Room/TeammateTeleportSequence.cs" Link="TeammateTeleportSequence.cs" />
     <Compile Include="../../src/SilkConnect/Combat/DamageRanking.cs" Link="DamageRanking.cs" />
     <Compile Include="../../src/SilkConnect/Combat/DamageObservation.cs" Link="DamageObservation.cs" />
     <Compile Include="../../src/SilkConnect/Combat/RankingOrder.cs" Link="RankingOrder.cs" />

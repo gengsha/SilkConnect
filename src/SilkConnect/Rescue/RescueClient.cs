@@ -71,6 +71,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     private PersonalDeathContext? disconnectDeath;
 
     internal static bool DisconnectDeathPending => current?.disconnectDeath is { } death && death.IsPending;
+    internal static bool IsLocalHeroUnavailableForDeathCocoon => current is { } rt && (rt.Down || rt.Returning || rt.Resetting);
 
     private readonly Action<string> log;
     private readonly MonoBehaviour coroutineHost;

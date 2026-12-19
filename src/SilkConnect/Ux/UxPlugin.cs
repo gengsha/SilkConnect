@@ -361,6 +361,7 @@ public sealed class UxPlugin : BaseUnityPlugin
 
     internal string ActiveLanguageCode => localization?.ActiveLanguage ?? "ZH";
     internal bool IsChatInputOpen => IsChatOpen();
+    internal bool IsSettingsOpen => settings?.IsOpen == true;
     internal bool IsLanMenuOpen => lanMenu?.IsOpen == true;
     internal bool IsEmergencyRecoveryActive => diagnostics?.EmergencyActive == true;
     internal Font? ResolveUiFont(bool isTitle = false) => localization?.ResolveUiFont(isTitle);

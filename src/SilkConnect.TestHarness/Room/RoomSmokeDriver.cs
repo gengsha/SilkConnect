@@ -271,12 +271,16 @@ internal static class RoomSmokeDriver
         if (client == null || chat == null || manager == null || RoomPlugin.Hud is not { } hud) return null;
         var selected = EventSystem.current?.currentSelectedGameObject;
         var field = selected != null ? selected.GetComponent<InputField>() : null;
+        bool? teleportTriggered = null;
         switch (action)
         {
             case "hud":
                 break;
             case "hud-ranking-key":
                 hud.HandleRankingKey(client, new Event { type = EventType.KeyDown, keyCode = KeyCode.F1 });
+                break;
+            case "hud-random-tp-key":
+                teleportTriggered = RoomPlugin.TriggerRandomTeleportHotkey();
                 break;
             case "hud-status-on":
                 hud.SetStatusOverride(true);
@@ -385,6 +389,10 @@ internal static class RoomSmokeDriver
             })),
             ["teleportStatus"] = client.Teleport?.LastStatus,
             ["teleportTargetScene"] = client.Teleport?.LastTargetScene,
+            ["teleportTargetPlayer"] = client.Teleport?.LastTargetPlayer ?? 0,
+            ["teleportTargetName"] = client.Teleport?.LastTargetName ?? "",
+            ["teleportSequence"] = new JArray(client.Teleport?.SequenceSnapshot().Select(id => (int)id) ?? Array.Empty<int>()),
+            ["teleportTriggered"] = teleportTriggered,
             ["teammates"] = new JArray(client.Teammates().Select(row => new JObject
             {
                 ["name"] = row.Name,

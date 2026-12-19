@@ -50,6 +50,7 @@ internal sealed class TeammateTeleportRuntime
 {
     private const float RequestTimeoutSeconds = 4f;
     private const float LandingTimeoutSeconds = 15f;
+    private const float BusyNoticeCooldownSeconds = 0.8f;
     private static readonly FieldInfo? DarknessInsideRegionsField = AccessTools.Field(typeof(DarknessRegion), "_insideRegions");
     private static readonly FieldInfo? DarknessLevelField = AccessTools.Field(typeof(DarknessRegion), "darknessLevel");
     private static readonly FieldInfo? DarknessPriorityField = AccessTools.Field(typeof(DarknessRegion), "priority");
@@ -60,16 +61,27 @@ internal sealed class TeammateTeleportRuntime
     private static readonly FieldInfo? RemaskerExitQueuedField = AccessTools.Field(typeof(Remasker), "exitQueued");
     private static readonly MethodInfo? RemaskerEnteredMethod = AccessTools.Method(typeof(Remasker), "Entered", Type.EmptyTypes);
     private static readonly MethodInfo? RemaskerExitedMethod = AccessTools.Method(typeof(Remasker), "Exited", new[] { typeof(bool) });
+    private static readonly FieldInfo? SlideSurfacesField = AccessTools.Field(typeof(SlideSurface), "_slideSurfaces");
+    private static readonly FieldInfo? SlideHeroAttachedField = AccessTools.Field(typeof(SlideSurface), "isHeroAttached");
+    private static readonly MethodInfo? SlideCancelMethod = AccessTools.Method(typeof(SlideSurface), "Cancel", Type.EmptyTypes);
+    private static readonly MethodInfo? SlideSetHeroSlidingMethod = AccessTools.PropertySetter(typeof(SlideSurface), nameof(SlideSurface.IsHeroSliding));
+    private static readonly FieldInfo? HeroCol2dField = AccessTools.Field(typeof(HeroController), "col2d");
+    private static readonly FieldInfo? HeroWaterCtrlField = AccessTools.Field(typeof(HeroController), "waterCtrl");
 
     private readonly RoomClient client;
     private readonly Action<string> log;
+    private readonly TeammateTeleportSequence sequence = new(new System.Random());
     private uint serial;
-    private (uint Serial, ushort Target, string Name, float Deadline)? pendingRequest;
-    private (string Scene, string Name, float X, float Y, float Deadline)? pendingLanding;
+    private (uint Serial, ushort Target, string Name, float Deadline, bool FromSequence, bool MultiTarget)? pendingRequest;
+    private (string Scene, ushort Target, string Name, float X, float Y, float Deadline, bool FromSequence)? pendingLanding;
+    private float nextBusyNoticeAt;
 
     internal string LastStatus { get; private set; } = "idle";
     internal string LastTargetScene { get; private set; } = "";
+    internal ushort LastTargetPlayer { get; private set; }
+    internal string LastTargetName { get; private set; } = "";
     internal bool HasPendingLanding => pendingLanding.HasValue;
+    internal ushort[] SequenceSnapshot() => sequence.Targets.ToArray();
 
     internal TeammateTeleportRuntime(RoomClient client, Action<string> log) => (this.client, this.log) = (client, log);
 
@@ -77,39 +89,113 @@ internal sealed class TeammateTeleportRuntime
     {
         pendingRequest = null;
         pendingLanding = null;
+        sequence.Clear();
+        nextBusyNoticeAt = 0f;
         LastStatus = "idle";
         LastTargetScene = "";
+        LastTargetPlayer = 0;
+        LastTargetName = "";
     }
 
     internal void ExecuteCommand(string[] arguments)
     {
         if (!client.IsConnected || !client.HasLocalGameplay)
         {
-            Say("SilkConnect: 请先加入房间并进入游戏存档");
+            Say(T("请先加入房间并进入游戏存档"));
             return;
         }
         if (pendingLanding.HasValue)
         {
-            Say("SilkConnect: 上一次传送仍在进行");
+            Say(T("上一次传送仍在进行"));
             return;
         }
         if (!TeleportCommandParser.TryParseTarget(arguments, out var query, out var parseError))
         {
-            Say(parseError);
+            Say(T(parseError));
             return;
         }
         var teammates = client.OnlineTeammateNames();
         if (!TeleportCommandParser.TryResolveTarget(query, teammates, out var targetId, out var matchedName, out var resolveError))
         {
-            Say(resolveError);
+            Say(T(resolveError));
             return;
         }
 
         uint nextSerial = ++serial;
-        pendingRequest = (nextSerial, targetId, matchedName, Time.unscaledTime + RequestTimeoutSeconds);
+        pendingRequest = (nextSerial, targetId, matchedName, Time.unscaledTime + RequestTimeoutSeconds, false, false);
         LastStatus = "requested";
+        LastTargetPlayer = targetId;
+        LastTargetName = matchedName;
         client.SendTeleportRequest(nextSerial, targetId);
         log($"[tp] request serial={nextSerial} target={targetId} name={matchedName}");
+    }
+
+    internal bool ExecuteRandomSequence()
+    {
+        if (!client.IsConnected || !client.HasLocalGameplay)
+        {
+            Say(T("请先加入房间并进入游戏存档"));
+            return false;
+        }
+        if (pendingRequest.HasValue || pendingLanding.HasValue)
+        {
+            if (Time.unscaledTime >= nextBusyNoticeAt)
+            {
+                nextBusyNoticeAt = Time.unscaledTime + BusyNoticeCooldownSeconds;
+                Say(T("上一次传送仍在进行"));
+            }
+            return false;
+        }
+        if (HeroController.instance is not { } hero || GameManager.instance is not { } manager || !CanPlaceHero(manager, hero))
+        {
+            LastStatus = "denied:RequesterBusy";
+            log($"[tp] random denied result=RequesterBusy scene={SceneManager.GetActiveScene().name}");
+            Say(T("当前状态无法传送，请在恢复操作后重试"));
+            return false;
+        }
+
+        var teammates = client.OnlineTeleportTeammates();
+        if (teammates.Length == 0)
+        {
+            int onlineCount = client.OnlineTeammateNames().Length;
+            if (onlineCount == 0)
+            {
+                sequence.Clear();
+                LastStatus = "empty";
+                Say(T("房间里没有其他在线队友"));
+            }
+            else
+            {
+                LastStatus = "unavailable";
+                Say(T("没有可传送的在线队友"));
+            }
+            log($"[tp] random empty eligible=0 online={onlineCount}");
+            return false;
+        }
+
+        var ids = new ushort[teammates.Length];
+        for (int i = 0; i < teammates.Length; i++) ids[i] = teammates[i].Id;
+        sequence.Prepare(ids);
+        ushort targetId = sequence.CurrentTarget;
+        string matchedName = "";
+        for (int i = 0; i < teammates.Length; i++)
+        {
+            if (teammates[i].Id == targetId)
+            {
+                matchedName = teammates[i].Name;
+                break;
+            }
+        }
+        if (string.IsNullOrEmpty(matchedName)) matchedName = $"#{targetId}";
+
+        uint nextSerial = ++serial;
+        pendingRequest = (nextSerial, targetId, matchedName, Time.unscaledTime + RequestTimeoutSeconds, true, teammates.Length > 1);
+        LastStatus = "requested";
+        LastTargetPlayer = targetId;
+        LastTargetName = matchedName;
+        client.SendTeleportRequest(nextSerial, targetId);
+        log($"[tp] random request serial={nextSerial} target={targetId} name={matchedName} pool={teammates.Length} order=[{string.Join(",", sequence.Targets)}]");
+        return true;
     }
 
     internal void ReceiveReply(TeleportPacket reply)
@@ -121,15 +207,15 @@ internal sealed class TeammateTeleportRuntime
             LastStatus = $"denied:{reply.Result}";
             string reason = reply.Result switch
             {
-                TeleportResult.TargetMissing => "目标队友已不在房间",
-                TeleportResult.TargetBusy => "目标队友正在转场或暂未就位",
-                TeleportResult.RequesterBusy => "当前状态无法传送",
-                TeleportResult.SameTarget => "不能传送到自己",
-                TeleportResult.InvalidScene => "目标所在场景不可传送",
-                _ => "当前无法传送"
+                TeleportResult.TargetMissing => T("目标队友已不在房间"),
+                TeleportResult.TargetBusy => T("目标队友正在转场或暂未就位"),
+                TeleportResult.RequesterBusy => T("当前状态无法传送"),
+                TeleportResult.SameTarget => T("不能传送到自己"),
+                TeleportResult.InvalidScene => T("目标所在场景不可传送"),
+                _ => T("当前无法传送")
             };
             log($"[tp] denied serial={reply.Serial} result={reply.Result}");
-            Say($"SilkConnect: {reason}");
+            Say(reason);
             return;
         }
 
@@ -137,7 +223,7 @@ internal sealed class TeammateTeleportRuntime
             HeroController.instance is not { } hero || GameManager.instance is not { } manager)
         {
             LastStatus = "denied:InvalidTarget";
-            Say("SilkConnect: 队友位置暂不可用");
+            Say(T("队友位置暂不可用"));
             return;
         }
 
@@ -148,13 +234,13 @@ internal sealed class TeammateTeleportRuntime
         {
             LastStatus = "denied:RequesterBusy";
             log($"[tp] denied serial={reply.Serial} result=RequesterBusy scene={activeScene}");
-            Say("SilkConnect: 当前状态无法传送，请在恢复操作后重试");
+            Say(T("当前状态无法传送，请在恢复操作后重试"));
             return;
         }
 
         if (reply.Scene == activeScene)
         {
-            FinishLanding(hero, activeScene, req.Name, reply.X, reply.Y, "same-scene");
+            FinishLanding(hero, activeScene, req.Target, req.Name, reply.X, reply.Y, "same-scene", req.FromSequence);
             return;
         }
 
@@ -162,12 +248,16 @@ internal sealed class TeammateTeleportRuntime
         // this save has no map entry. The caller accepts the destination risk.
         string gate = ResolveEntryGate(reply.Scene) ?? string.Empty;
 
-        pendingLanding = (reply.Scene, req.Name, reply.X, reply.Y, Time.unscaledTime + LandingTimeoutSeconds);
+        pendingLanding = (reply.Scene, req.Target, req.Name, reply.X, reply.Y, Time.unscaledTime + LandingTimeoutSeconds, req.FromSequence);
         LastStatus = "transitioning";
         log(string.Format(CultureInfo.InvariantCulture,
-            "[tp] begin mode=cross-scene targetScene={0} gate={1} x={2:F2} y={3:F2}", reply.Scene, gate, reply.X, reply.Y));
+            "[tp] begin mode=cross-scene targetScene={0} gate={1} x={2:F2} y={3:F2} target={4} source={5}",
+            reply.Scene, gate, reply.X, reply.Y, req.Target, req.FromSequence ? "random" : "command"));
+        if (req.FromSequence)
+            Say(Tf(req.MultiTarget ? "正在按随机顺序传送到 {0}…" : "正在传送到 {0}…", req.Name));
         try
         {
+            ReleaseEnvironmentalTraversalLocks(hero, log);
             hero.RecordLeaveSceneCState();
             manager.BeginSceneTransition(new GameManager.SceneLoadInfo
             {
@@ -181,7 +271,7 @@ internal sealed class TeammateTeleportRuntime
             pendingLanding = null;
             LastStatus = "error";
             log($"[tp] failed scene={reply.Scene} error={ex.GetBaseException().Message}");
-            Say("SilkConnect: 跨场传送失败，请稍后重试");
+            Say(T("跨场传送失败，请稍后重试"));
         }
     }
 
@@ -193,7 +283,7 @@ internal sealed class TeammateTeleportRuntime
             pendingRequest = null;
             LastStatus = "timeout";
             log($"[tp] timeout serial={req.Serial} target={req.Target}");
-            Say("SilkConnect: 传送请求超时，请重试");
+            Say(T("传送请求超时，请重试"));
         }
 
         if (pendingLanding is not { } landing) return;
@@ -202,7 +292,7 @@ internal sealed class TeammateTeleportRuntime
             pendingLanding = null;
             LastStatus = "landing-timeout";
             log($"[tp] landing-timeout scene={landing.Scene}");
-            Say("SilkConnect: 目标场景未准备好，传送落地超时");
+            Say(T("目标场景未准备好，传送落地超时"));
             return;
         }
 
@@ -212,7 +302,7 @@ internal sealed class TeammateTeleportRuntime
             !CanPlaceHero(manager, hero)) return;
 
         pendingLanding = null;
-        FinishLanding(hero, landing.Scene, landing.Name, landing.X, landing.Y, "cross-scene");
+        FinishLanding(hero, landing.Scene, landing.Target, landing.Name, landing.X, landing.Y, "cross-scene", landing.FromSequence);
     }
 
     private static bool CanPlaceHero(GameManager manager, HeroController hero) =>
@@ -220,10 +310,12 @@ internal sealed class TeammateTeleportRuntime
         !manager.IsInSceneTransition && manager.HasFinishedEnteringScene && !manager.RespawningHero &&
         hero.isActiveAndEnabled && hero.isHeroInPosition && !hero.cState.dead && !hero.cState.hazardDeath &&
         !hero.cState.hazardRespawning && !hero.IsInputBlocked() && PlayerData.instance is { atBench: false } &&
-        !Spectate.SpectateRuntime.IsActive && Rescue.RescuePlugin.Client is not ({ Down: true } or { Returning: true });
+        !Spectate.SpectateRuntime.IsActive && Rescue.RescuePlugin.Client is not ({ Down: true } or { Returning: true }) &&
+        Ux.UxPlugin.Instance?.IsEmergencyRecoveryActive != true;
 
-    private void FinishLanding(HeroController hero, string scene, string name, float x, float y, string mode)
+    private void FinishLanding(HeroController hero, string scene, ushort targetId, string name, float x, float y, string mode, bool fromSequence)
     {
+        ReleaseEnvironmentalTraversalLocks(hero, log);
         // Native regain checks these per-hero flags even after the scene loader has finished.
         hero.SetLockStates(HeroLockStates.None);
         hero.RelinquishControl();
@@ -234,6 +326,7 @@ internal sealed class TeammateTeleportRuntime
         var transform = hero.transform;
         hero.SetHeroParent(null);
         transform.position = new Vector3(x, y, transform.position.z);
+        if (fromSequence) sequence.Complete(targetId);
         var body = hero.GetComponent<Rigidbody2D>();
         if (body != null)
         {
@@ -256,14 +349,15 @@ internal sealed class TeammateTeleportRuntime
         if (!hero.CanInput() || hero.controlReqlinquished || hero.IsInputBlocked())
         {
             LastStatus = "landing-blocked";
-            log($"[tp] landing-blocked mode={mode} scene={scene}");
-            Say("SilkConnect: 已移动到队友附近，角色控制仍被锁定");
+            log($"[tp] landing-blocked mode={mode} scene={scene} target={targetId} source={(fromSequence ? "random" : "command")}");
+            Say(T("已移动到队友附近，角色控制仍被锁定"));
             return;
         }
         LastStatus = $"arrived:{mode}";
         log(string.Format(CultureInfo.InvariantCulture,
-            "[tp] arrived mode={0} scene={1} x={2:F2} y={3:F2}", mode, scene, x, y));
-        Say($"SilkConnect: 已传送到 {name} 附近");
+            "[tp] arrived mode={0} scene={1} x={2:F2} y={3:F2} target={4} name={5} source={6}",
+            mode, scene, x, y, targetId, name, fromSequence ? "random" : "command"));
+        Say(Tf("已传送到 {0} 附近", name));
     }
 
     private void ReconcileLightingAndMasks(HeroController hero, string scene)
@@ -337,6 +431,88 @@ internal sealed class TeammateTeleportRuntime
     }
 
     private static bool IsFinite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+
+    // SlideSurface disables HeroController's BoxCollider2D while attached and does not
+    // call Cancel() in OnDisable/OnDestroy when a scene unloads mid-slide; HeroWaterController
+    // similarly relinquishes control without blocking input during same-scene teleports.
+    internal static void ReleaseEnvironmentalTraversalLocks(HeroController hero, Action<string>? log = null)
+    {
+        bool cancelledSlide = false;
+        bool clearedStaleSlide = false;
+        bool exitedWater = false;
+        bool restoredCollider = false;
+
+        try
+        {
+            if (SlideSurfacesField?.GetValue(null) is List<SlideSurface> surfaces)
+            {
+                for (int i = surfaces.Count - 1; i >= 0; i--)
+                {
+                    var surface = surfaces[i];
+                    if (surface == null) continue;
+                    if (SlideHeroAttachedField?.GetValue(surface) is true)
+                    {
+                        SlideCancelMethod?.Invoke(surface, null);
+                        cancelledSlide = true;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke($"[tp] slide-cancel failed: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        if (SlideSurface.IsHeroSliding)
+        {
+            try
+            {
+                SlideSetHeroSlidingMethod?.Invoke(null, new object[] { false });
+                GameCameras.SilentInstance?.cameraTarget?.SetSliding(false);
+                clearedStaleSlide = true;
+            }
+            catch (Exception ex)
+            {
+                log?.Invoke($"[tp] slide-flag-reset failed: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        try
+        {
+            var waterCtrl = HeroWaterCtrlField?.GetValue(hero) as HeroWaterController ?? hero.GetComponent<HeroWaterController>();
+            if (waterCtrl != null && waterCtrl.IsInWater)
+            {
+                waterCtrl.ExitWaterRegionIfInside();
+                exitedWater = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke($"[tp] water-exit failed: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        var rootCol = HeroCol2dField?.GetValue(hero) as Collider2D;
+        if (rootCol != null && !rootCol.enabled)
+        {
+            rootCol.enabled = true;
+            restoredCollider = true;
+        }
+        if (hero.GetComponent<BoxCollider2D>() is { } boxCol && !boxCol.enabled)
+        {
+            boxCol.enabled = true;
+            restoredCollider = true;
+        }
+
+        if (cancelledSlide || clearedStaleSlide || exitedWater || restoredCollider)
+        {
+            log?.Invoke($"[tp] release-traversal slide={cancelledSlide} staleSlide={clearedStaleSlide} water={exitedWater} collider={restoredCollider}");
+        }
+    }
+
+    private static string T(string zh) => Ux.UxPlugin.Instance?.Translate(zh) ?? zh;
+
+    private static string Tf(string zh, params object[] args) =>
+        Ux.UxPlugin.Instance?.TranslateFormat(zh, args) ?? string.Format(CultureInfo.InvariantCulture, zh, args);
 
     private void Say(string message) =>
         client.Api?.UiManager.ChatBox?.AddMessage(

@@ -285,6 +285,7 @@ internal static class BossCueSync
         float z = 0, float angle = 0, bool flag = false)
     {
         if (replaying || sendPacket == null || string.IsNullOrEmpty(assetName) || assetName.Length > 256) return;
+        if (LocalAttackOwnership.IsHeroCorpse(source)) return;
         if (subtype is CueCameraShake or CueCameraShakeCancel or CueScreenFlash or CueScreenFlashBomb &&
             BossOutcomeSync.IsLocalAftermathEffect(source)) return;
         if (WorldCombat.TrySceneCueContext(source, out var packet))

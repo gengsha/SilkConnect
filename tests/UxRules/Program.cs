@@ -350,4 +350,26 @@ CheckEq(SafeDiagnosticsFormatter.Redact("player=Bob ip=10.0.0.42 token=abc"), "p
 CheckEq(SafeDiagnosticsFormatter.Redact("connect to 192.168.12.34:7777"), "connect to <redacted>:7777",
     "redactor scrubs bare IPv4");
 
+// 7. F3 random-sequence teleport localization
+CheckEq(
+    UxLocalization.Get("快捷键：F3 传送队友 · F8 设置 · F9 诊断 · Ctrl+Alt+F12 紧急回椅", "EN"),
+    "Hotkeys: F3 Teleport · F8 Settings · F9 Diagnostics · Ctrl+Alt+F12 Emergency Bench",
+    "F3 hotkey footer EN");
+CheckEq(
+    UxLocalization.Get("快捷键：F3 传送队友 · F8 设置 · F9 诊断 · Ctrl+Alt+F12 紧急回椅", "JA"),
+    "ショートカット：F3 仲間へ転送 · F8 設定 · F9 診断 · Ctrl+Alt+F12 緊急ベンチ帰還",
+    "F3 hotkey footer JA");
+CheckEq(
+    UxLocalization.Format("正在按随机顺序传送到 {0}…", "EN", "SilkGuest"),
+    "Teleporting to SilkGuest (random order)...",
+    "F3 random-order teleport notice EN");
+CheckEq(
+    UxLocalization.Format("正在传送到 {0}…", "JA", "SilkHost"),
+    "SilkHost へ転送中…",
+    "F3 single-target teleport notice JA");
+CheckEq(
+    UxLocalization.Format("已传送到 {0} 附近", "EN", "SilkHost"),
+    "Teleported near SilkHost.",
+    "teleport arrival notice EN");
+
 Console.WriteLine($"UxRules passed: {passed} assertions.");

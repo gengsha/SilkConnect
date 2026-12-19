@@ -677,7 +677,7 @@ internal sealed class SettingsOverlay
             {
                 backButton.gameObject.SetActive(true);
                 helpResolvers[backButton.gameObject] = () =>
-                    localization.T("快捷键：F8 设置 · F9 诊断 · Ctrl+Alt+F12 紧急回椅");
+                    localization.T("快捷键：F3 传送队友 · F8 设置 · F9 诊断 · Ctrl+Alt+F12 紧急回椅");
             }
         }
 
@@ -1111,7 +1111,7 @@ internal sealed class SettingsOverlay
             }
             else
             {
-                text = localization.T("快捷键：F8 设置 · F9 诊断 · Ctrl+Alt+F12 紧急回椅");
+                text = localization.T("快捷键：F3 传送队友 · F8 设置 · F9 诊断 · Ctrl+Alt+F12 紧急回椅");
             }
             if (helpLabel.text != text) helpLabel.text = text;
         }

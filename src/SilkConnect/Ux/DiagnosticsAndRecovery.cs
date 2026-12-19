@@ -307,6 +307,7 @@ internal sealed class DiagnosticsAndRecovery
         var hero = HeroController.UnsafeInstance;
         if (!inRescueLock && hero != null && hero.cState != null && !hero.cState.dead)
         {
+            Room.TeammateTeleportRuntime.ReleaseEnvironmentalTraversalLocks(hero, log);
             HeroBox.Inactive = false;
             if (hero.GetComponent<Rigidbody2D>() is { } rb)
             {
@@ -438,6 +439,7 @@ internal sealed class DiagnosticsAndRecovery
 
         hero.gameObject.SetActive(true);
         hero.enabled = true;
+        Room.TeammateTeleportRuntime.ReleaseEnvironmentalTraversalLocks(hero, log);
         hero.ResetState();
         hero.SetHeroParent(null);
         hero.transitionState = HeroTransitionState.WAITING_TO_TRANSITION;

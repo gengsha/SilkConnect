@@ -395,6 +395,21 @@ internal sealed class RoomHud
             selected.GetComponent<TMP_InputField>()?.isFocused == true) ? "textField" : null;
     }
 
+    internal static string? TeleportHotkeySuppressionReason(RoomClient client, bool composing)
+    {
+        if (!client.IsConnected || !client.HasLocalGameplay) return "session";
+        var manager = GameManager.instance;
+        if (manager == null || manager.isPaused || manager.GameState != GameState.PLAYING ||
+            manager.ui == null || manager.ui.uiState != UIState.PLAYING) return "menu";
+        if (Ux.UxPlugin.Instance is { IsSettingsOpen: true } or { IsLanMenuOpen: true } or { IsSkinManagerOpen: true })
+            return "menu";
+        if (client.Api?.UiManager.ChatBox.IsOpen == true) return "chat";
+        if (composing) return "composition";
+        var selected = EventSystem.current?.currentSelectedGameObject;
+        return selected != null && (selected.GetComponent<InputField>()?.isFocused == true ||
+            selected.GetComponent<TMP_InputField>()?.isFocused == true) ? "textField" : null;
+    }
+
     private static RectTransform Rect(string name, Transform parent, float x, float top, float width, float height)
     {
         var child = new GameObject(name, typeof(RectTransform)) { layer = 5 };
