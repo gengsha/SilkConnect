@@ -120,7 +120,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "73";
+    internal const string Protocol = "74";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;

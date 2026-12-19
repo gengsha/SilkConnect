@@ -4,6 +4,7 @@
 // Adapted for Hollow Knight: Silksong (1.0.30000, Steam build 22479045).
 
 using System;
+using System.Collections.Generic;
 
 namespace SilkConnect.Rescue;
 
@@ -216,5 +217,153 @@ public static class RescueCutsceneRules
             restoreHeroControlNow: true,
             restoreCameraToHeroNow: !cameraExternallyControlled,
             deferPostCutsceneControlWatch: false);
+    }
+}
+
+/// <summary>
+/// Thread-safe server inbox that preserves early packets received after NetServer starts
+/// (before the first Unity Update tick) while synchronously fencing off packets from
+/// prior stopped sessions, including same-frame stop/restart transitions.
+/// </summary>
+public sealed class RescueServerQueue
+{
+    private readonly object gate = new();
+    private readonly Queue<(int Generation, Action Action)> items = new();
+    private int generation;
+    private bool running;
+    private bool resetRequired;
+
+    public int CurrentGeneration
+    {
+        get { lock (gate) return generation; }
+    }
+
+    public void Enqueue(Action action)
+    {
+        if (action == null) return;
+        lock (gate)
+            items.Enqueue((generation, action));
+    }
+
+    public void MarkShutdown()
+    {
+        lock (gate)
+        {
+            generation++;
+            items.Clear();
+            resetRequired = true;
+        }
+    }
+
+    public void SyncLifecycle(bool isStarted, out bool needsStartReset, out bool needsStopReset)
+    {
+        lock (gate)
+        {
+            needsStartReset = false;
+            needsStopReset = false;
+            if (!isStarted)
+            {
+                if (running || resetRequired || items.Count > 0)
+                {
+                    generation++;
+                    items.Clear();
+                    running = false;
+                    resetRequired = false;
+                    needsStopReset = true;
+                }
+                return;
+            }
+
+            if (!running || resetRequired)
+            {
+                running = true;
+                resetRequired = false;
+                needsStartReset = true;
+            }
+        }
+    }
+
+    public int DrainCurrent(List<Action> destination, int maxItems = 2048)
+    {
+        destination.Clear();
+        lock (gate)
+        {
+            if (items.Count == 0) return 0;
+            int currentGen = generation;
+            int processed = 0;
+            while (processed < maxItems && items.Count > 0)
+            {
+                var item = items.Dequeue();
+                processed++;
+                if (item.Generation == currentGen)
+                    destination.Add(item.Action);
+            }
+            return destination.Count;
+        }
+    }
+}
+
+/// <summary>
+/// Bounded retry cadence for the initial Rescue Hello handshake and unacknowledged Down packets.
+/// </summary>
+public static class RescueRetryPolicy
+{
+    public const float HelloInitialDelaySeconds = 0.5f;
+    public const float HelloSecondDelaySeconds = 1.0f;
+    public const float HelloMaxDelaySeconds = 2.0f;
+
+    public const float DownAckTimeoutSeconds = 5.0f;
+    public const float DownFirstRetrySeconds = 0.75f;
+    public const float DownRetryIntervalSeconds = 1.25f;
+
+    public static float ComputeHelloDelay(int attempt) => attempt switch
+    {
+        <= 1 => HelloInitialDelaySeconds,
+        2 => HelloSecondDelaySeconds,
+        _ => HelloMaxDelaySeconds
+    };
+}
+
+/// <summary>
+/// Normalizes Silksong checkpoint metadata for rescue protocol validation without mutating
+/// native PlayerData fields (e.g. third-party or native tempRespawnScene with tempRespawnType == -1).
+/// </summary>
+public static class RescueCheckpointRules
+{
+    public static int NormalizeRespawnType(int respawnType) =>
+        respawnType is >= 0 and <= 2 ? respawnType : 0;
+
+    public static void ResolveCheckpoint(
+        bool isMemoryScene,
+        string? dreamReturnScene,
+        string? tempRespawnScene,
+        string? tempRespawnMarker,
+        int tempRespawnType,
+        string? respawnScene,
+        string? respawnMarkerName,
+        int respawnType,
+        out string destination,
+        out string marker,
+        out int normalizedRespawnType)
+    {
+        if (isMemoryScene && !string.IsNullOrEmpty(dreamReturnScene))
+        {
+            destination = dreamReturnScene!;
+            marker = "door_dreamReturn";
+            normalizedRespawnType = 2;
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(tempRespawnScene))
+        {
+            destination = tempRespawnScene!;
+            marker = tempRespawnMarker ?? "";
+            normalizedRespawnType = NormalizeRespawnType(tempRespawnType);
+            return;
+        }
+
+        destination = respawnScene ?? "";
+        marker = respawnMarkerName ?? "";
+        normalizedRespawnType = NormalizeRespawnType(respawnType);
     }
 }

@@ -67,8 +67,11 @@ internal sealed class RescuePacket : IPacketData
     internal string Name = "";
     internal float X;
     internal float Y;
+    // Sender-only flag (not serialized on the wire) so pre-Down / pre-CocoonHit
+    // Presence packets sent on RescueChannel.Event stay genuinely reliable in SSMP.
+    internal bool ForceReliable;
 
-    public bool IsReliable => Kind is not (RescueKind.Presence or RescueKind.Roster);
+    public bool IsReliable => ForceReliable || Kind is not (RescueKind.Presence or RescueKind.Roster);
     public bool DropReliableDataIfNewerExists => false;
 
     public void WriteData(IPacket packet)

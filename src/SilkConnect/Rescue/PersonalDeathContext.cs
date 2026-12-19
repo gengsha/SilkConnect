@@ -70,24 +70,21 @@ internal sealed class PersonalDeathContext
         bossGate = pd?.bossReturnEntryGate ?? "";
 
         bool memory = GameManager.instance != null && GameManager.instance.IsMemoryScene();
-        if (memory && !string.IsNullOrEmpty(dreamScene))
-        {
-            Destination = dreamScene;
-            Marker = "door_dreamReturn";
-            RespawnType = 2;
-        }
-        else if (!string.IsNullOrEmpty(tempScene))
-        {
-            Destination = tempScene;
-            Marker = tempMarker;
-            RespawnType = tempType;
-        }
-        else
-        {
-            Destination = benchScene;
-            Marker = benchMarker;
-            RespawnType = benchType;
-        }
+        RescueCheckpointRules.ResolveCheckpoint(
+            memory,
+            dreamScene,
+            tempScene,
+            tempMarker,
+            tempType,
+            benchScene,
+            benchMarker,
+            benchType,
+            out string dest,
+            out string marker,
+            out int respawnType);
+        Destination = dest;
+        Marker = marker;
+        RespawnType = respawnType;
 
         Position = hero.transform.position;
         OriginHandle = UnitySceneManager.GetActiveScene().handle;

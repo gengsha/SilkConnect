@@ -333,7 +333,7 @@ internal sealed class TeammateTeleportRuntime
     {
         var map = SceneTeleportMap.GetTeleportMap();
         if (map == null || !map.TryGetValue(sceneName, out var info) || info == null) return null;
-        return info.TransitionGates?.FirstOrDefault(g => !string.IsNullOrEmpty(g));
+        return TeleportCommandParser.SelectEntryGate(info.TransitionGates);
     }
 
     private static bool IsFinite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);

@@ -1368,9 +1368,7 @@ internal sealed class SpectateRuntime
         {
             var map = SceneTeleportMap.GetTeleportMap();
             if (map == null || !map.TryGetValue(sceneName, out var info) || info == null) return null;
-            if (info.TransitionGates != null && info.TransitionGates.Count > 0)
-                return info.TransitionGates.FirstOrDefault(g => !string.IsNullOrEmpty(g)) ?? "left1";
-            return "left1";
+            return TeleportCommandParser.SelectEntryGate(info.TransitionGates) ?? "left1";
         }
         catch { return null; }
     }

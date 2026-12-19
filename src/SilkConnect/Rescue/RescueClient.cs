@@ -81,6 +81,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     private readonly EntryProtectionWindow entryProtection = new();
     private readonly RescueVisualHide spectatorHide = new();
     private readonly Dictionary<ushort, RescueVisualHide> spectatorPeers = new();
+    private readonly List<ushort> obsoleteSpectatorPeers = new();
     private readonly Dictionary<int, bool> battleSceneCompleted = new();
     private readonly HashSet<int> reportedBossDefeats = new();
 
@@ -103,6 +104,13 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     private uint downSerial;
     private uint localDownLifeVersion;
     private float downAcknowledgementDeadline;
+    private float nextDownRetryAt;
+    private Vector3 downPresencePosition;
+    private bool downPresenceReady;
+    private bool downInBoss;
+    private uint downVisit;
+    private float nextHelloRetry;
+    private int helloAttempts;
     private uint restSerial;
     private uint rescueStatusSerial;
     private uint rescueStatusRest;
@@ -331,6 +339,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         sequence = 0;
         downSerial = 0;
         localDownLifeVersion = 0;
+        downAcknowledgementDeadline = 0f;
+        nextDownRetryAt = 0f;
         restSerial = 0;
         rescueStatusSerial = 0;
         rescueStatusRest = 0;
@@ -354,6 +364,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         placement.Reset();
         benchOccupied = PlayerData.instance != null && PlayerData.instance.atBench;
         nextPresence = 0f;
+        helloAttempts = 1;
+        nextHelloRetry = Time.unscaledTime + RescueRetryPolicy.ComputeHelloDelay(helloAttempts);
         SendRaw(new RescuePacket { Kind = RescueKind.Hello });
         log("[rescue] client.connected");
     }
@@ -376,6 +388,10 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         retryScene = null;
         personalDeath = null;
         session = "";
+        helloAttempts = 0;
+        nextHelloRetry = 0f;
+        downAcknowledgementDeadline = 0f;
+        nextDownRetryAt = 0f;
         Peers.Clear();
         placement.Reset();
         reportedBossDefeats.Clear();
@@ -413,13 +429,53 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             reportedBossDefeats.Clear();
         }
 
-        if (!Connected) return;
-        if (Down && localDownLifeVersion == 0 && downAcknowledgementDeadline != 0 && Time.unscaledTime >= downAcknowledgementDeadline)
+        if (!Connected)
         {
-            downAcknowledgementDeadline = 0;
-            log("[rescue] Down could not be confirmed, continuing with native death");
-            api?.ClientManager.Disconnect();
+            if (patched && api?.NetClient.IsConnected == true && session.Length == 0 &&
+                nextHelloRetry > 0f && Time.unscaledTime >= nextHelloRetry)
+            {
+                helloAttempts++;
+                nextHelloRetry = Time.unscaledTime + RescueRetryPolicy.ComputeHelloDelay(helloAttempts);
+                SendRaw(new RescuePacket { Kind = RescueKind.Hello });
+                if (helloAttempts <= 3 || helloAttempts % 5 == 0)
+                    log($"[rescue] client.helloRetry attempt={helloAttempts}");
+            }
             return;
+        }
+        if (Down && localDownLifeVersion == 0 && downAcknowledgementDeadline != 0f)
+        {
+            float now = Time.unscaledTime;
+            if (now >= downAcknowledgementDeadline)
+            {
+                downAcknowledgementDeadline = 0f;
+                nextDownRetryAt = 0f;
+                log("[rescue] Down could not be confirmed, continuing with native death");
+                api?.ClientManager.Disconnect();
+                return;
+            }
+            if (nextDownRetryAt > 0f && now >= nextDownRetryAt)
+            {
+                nextDownRetryAt = now + RescueRetryPolicy.DownRetryIntervalSeconds;
+                if (personalDeath != null && LocalScene == DeathScene && localVisit == downVisit)
+                {
+                    SendPresence(reliablePresence: true, positionOverride: downPresencePosition,
+                        readyOverride: downPresenceReady, visitOverride: downVisit);
+                    Send(new RescuePacket
+                    {
+                        Kind = RescueKind.Down,
+                        Serial = downSerial,
+                        Visit = downVisit,
+                        Scene = DeathScene,
+                        X = DeathPosition.x,
+                        Y = DeathPosition.y,
+                        Key = personalDeath.Destination,
+                        Name = personalDeath.Marker,
+                        Value = personalDeath.RespawnType,
+                        Flag = downInBoss
+                    });
+                    log($"[rescue] client.downRetry serial={downSerial} scene={DeathScene}");
+                }
+            }
         }
 
         using var measureTick = CombatTiming.MeasureWindow("RescueClient.Tick");
@@ -563,10 +619,17 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
 
         if (Spectating && Down) HideLocalSpectator();
 
-        foreach (var id in spectatorPeers.Keys.ToArray())
+        if (spectatorPeers.Count > 0)
         {
-            if (!Peers.TryGetValue(id, out var peer) || peer.Life != RescueLife.Spectating || peer.Scene != LocalScene)
-                RestoreSpectatorPeer(id);
+            obsoleteSpectatorPeers.Clear();
+            foreach (var id in spectatorPeers.Keys)
+            {
+                if (!Peers.TryGetValue(id, out var peer) || peer.Life != RescueLife.Spectating || peer.Scene != LocalScene)
+                    obsoleteSpectatorPeers.Add(id);
+            }
+            for (int i = 0; i < obsoleteSpectatorPeers.Count; i++)
+                RestoreSpectatorPeer(obsoleteSpectatorPeers[i]);
+            obsoleteSpectatorPeers.Clear();
         }
 
         foreach (var pair in Peers)
@@ -802,30 +865,49 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         });
     }
 
-    private void SendPresence(bool reliablePresence = false)
+    private void SendPresence(
+        bool reliablePresence = false,
+        Vector3? positionOverride = null,
+        bool? readyOverride = null,
+        uint? visitOverride = null)
     {
         var hero = HeroController.instance;
         var pd = PlayerData.instance;
         if (hero == null || pd == null) return;
 
-        var pos = hero.transform.position;
-        bool ready = Playable && !ChangingScene && !Down && !Resetting && !Returning &&
+        var pos = positionOverride ?? hero.transform.position;
+        bool ready = readyOverride ?? (Playable && !ChangingScene && !Down && !Resetting && !Returning &&
             hero.acceptingInput && !hero.controlReqlinquished && !hero.cState.dead &&
-            !hero.cState.hazardDeath && !hero.cState.hazardRespawning && !hero.cState.transitioning;
+            !hero.cState.hazardDeath && !hero.cState.hazardRespawning && !hero.cState.transitioning);
+
+        bool memory = GameManager.instance != null && GameManager.instance.IsMemoryScene();
+        RescueCheckpointRules.ResolveCheckpoint(
+            memory,
+            pd.dreamReturnScene,
+            pd.tempRespawnScene,
+            pd.tempRespawnMarker,
+            pd.tempRespawnType,
+            pd.respawnScene,
+            pd.respawnMarkerName,
+            pd.respawnType,
+            out string cpScene,
+            out string cpMarker,
+            out int cpType);
 
         Send(new RescuePacket
         {
             Kind = RescueKind.Presence,
+            ForceReliable = reliablePresence,
             Serial = ++sequence,
             Aux = bossActiveForPresence ? 1u : 0u,
-            Visit = localVisit,
+            Visit = visitOverride ?? localVisit,
             Scene = LocalScene,
             X = pos.x,
             Y = pos.y,
             Flag = ready,
-            Key = pd.respawnScene ?? "",
-            Name = pd.respawnMarkerName ?? "",
-            Value = pd.respawnType
+            Key = cpScene,
+            Name = cpMarker,
+            Value = cpType
         }, reliablePresence);
     }
 
@@ -837,6 +919,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             session = m.Session;
             LocalId = m.Id;
             Round = m.Round;
+            helloAttempts = 0;
+            nextHelloRetry = 0f;
             var settings = RescueSettings.Unpack(m.Value, (int)m.Aux);
             RescueEnabled = settings.RescueEnabled;
             RescueLimit = settings.RescueLimit;
@@ -863,6 +947,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             Down = false;
             Returning = false;
             GiveUpRequested = false;
+            downAcknowledgementDeadline = 0f;
+            nextDownRetryAt = 0f;
             readySent = false;
             Peers.Clear();
             log($"[rescue] client.wipe round={Round}");
@@ -999,6 +1085,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             if (Down && m.Serial == downSerial && m.Aux >= localDownLifeVersion)
             {
                 localDownLifeVersion = m.Aux;
+                downAcknowledgementDeadline = 0f;
+                nextDownRetryAt = 0f;
                 if (Spectating && downLife != RescueLife.Spectating) StopSpectating();
                 Spectating = downLife == RescueLife.Spectating;
                 if (Spectating)
@@ -1036,6 +1124,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             if (!Down || Returning || m.Serial != downSerial || m.Scene != DeathScene || m.Aux <= localDownLifeVersion)
                 return;
             localDownLifeVersion = m.Aux;
+            downAcknowledgementDeadline = 0f;
+            nextDownRetryAt = 0f;
             GiveUpRequested = false;
             Spectating = true;
             cocoons.Remove(LocalId);
@@ -1110,6 +1200,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             hero.transform.position = landing.Value;
             Physics2D.SyncTransforms();
             localDownLifeVersion = m.Aux;
+            downAcknowledgementDeadline = 0f;
+            nextDownRetryAt = 0f;
             GiveUpRequested = false;
             StopSpectating();
             cocoons.Remove(LocalId);
@@ -1220,6 +1312,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             StopSpectating();
             encounterEnded = m.Name is "boss-failed" or "boss-victory";
             GiveUpRequested = false;
+            downAcknowledgementDeadline = 0f;
+            nextDownRetryAt = 0f;
             Returning = true;
             Down = false;
             cocoons.Remove(LocalId);
@@ -1264,13 +1358,15 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     private void HandleInterceptedDeath(HeroController hero, bool nonLethal, bool frostDeath)
     {
         bool isTerrainHazard = takingDamage && RescueHazardRules.IsTerrainHazard(damageHazard);
+        var preDeathPos = hero.transform.position;
+        bool preDeathReady = Playable && !ChangingScene && !Down && !Resetting && !Returning &&
+            hero.acceptingInput && !hero.controlReqlinquished && !hero.cState.dead &&
+            !hero.cState.hazardDeath && !hero.cState.hazardRespawning && !hero.cState.transitioning;
         personalDeath = new PersonalDeathContext(hero, nonLethal, frostDeath, v => bypassDieHook = v);
         DeathScene = LocalScene;
-        // Preserve the pre-relocation position on the same ordered channel as Down.
-        SendPresence(reliablePresence: true);
         placement.BeginDown(hero, isTerrainHazard);
         var landing = placement.FindInitialRescuePosition(hero);
-        DeathPosition = landing ?? hero.transform.position;
+        DeathPosition = landing ?? preDeathPos;
 
         hero.SetHeroParent(null);
         hero.transform.position = DeathPosition;
@@ -1300,7 +1396,13 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         Spectating = !RescueAvailable && SpectateAfterExhaustion && (inBoss || sameRoomPeer);
         downSerial++;
         localDownLifeVersion = 0;
-        downAcknowledgementDeadline = Time.unscaledTime + 5f;
+        float now = Time.unscaledTime;
+        downAcknowledgementDeadline = now + RescueRetryPolicy.DownAckTimeoutSeconds;
+        nextDownRetryAt = now + RescueRetryPolicy.DownFirstRetrySeconds;
+        downPresencePosition = preDeathPos;
+        downPresenceReady = preDeathReady;
+        downInBoss = inBoss;
+        downVisit = localVisit;
         GiveUpRequested = false;
         externalCutsceneControlHeld = false;
         deferPostCutsceneControlWatch = false;
@@ -1311,6 +1413,9 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         if (Spectating) HideLocalSpectator();
         cocoons.Synchronize();
 
+        // Send pre-relocation Presence (forced reliable) back-to-back with Down on the
+        // ordered event channel so SSMP's background SendLoop packs them together cleanly.
+        SendPresence(reliablePresence: true, positionOverride: preDeathPos, readyOverride: preDeathReady, visitOverride: localVisit);
         Send(new RescuePacket
         {
             Kind = RescueKind.Down,
@@ -1494,7 +1599,26 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         {
             while (Connected && session == activeSession && !Playable) yield return null;
             if (!Connected || session != activeSession) yield break;
-            retryScene = PlayerData.instance?.respawnScene ?? "";
+            if (PlayerData.instance is { } pd)
+            {
+                RescueCheckpointRules.ResolveCheckpoint(
+                    GameManager.instance != null && GameManager.instance.IsMemoryScene(),
+                    pd.dreamReturnScene,
+                    pd.tempRespawnScene,
+                    pd.tempRespawnMarker,
+                    pd.tempRespawnType,
+                    pd.respawnScene,
+                    pd.respawnMarkerName,
+                    pd.respawnType,
+                    out string dest,
+                    out _,
+                    out _);
+                retryScene = dest;
+            }
+            else
+            {
+                retryScene = "";
+            }
             GameManager.instance?.ReadyForRespawn(false);
         }
 

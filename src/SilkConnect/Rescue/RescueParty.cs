@@ -143,9 +143,14 @@ public sealed class RescueParty
         return true;
     }
 
-    public bool HasSameSceneLivingTeammate(ushort id, string scene) =>
-        !string.IsNullOrEmpty(scene) &&
-        Members.Values.Any(p => p.Id != id && p.Scene == scene && p.Life is RescueLife.Alive or RescueLife.Loading);
+    public bool HasSameSceneLivingTeammate(ushort id, string scene)
+    {
+        if (string.IsNullOrEmpty(scene)) return false;
+        foreach (var p in Members.Values)
+            if (p.Id != id && p.Scene == scene && p.Life is RescueLife.Alive or RescueLife.Loading)
+                return true;
+        return false;
+    }
 
     public bool CanRescue(ushort rescuer, ushort target, uint round, uint targetSerial, double now)
     {
@@ -225,9 +230,12 @@ public sealed class RescueParty
     {
         if (Resetting || round != Round || !Members.TryGetValue(id, out var m) ||
             !IsDefeated(m.Life) || m.DownSerial != serial ||
-            Members.Values.All(p => IsDefeated(p.Life)) ||
             !ValidCheckpoint(m.CheckpointScene, m.CheckpointMarker, m.CheckpointRespawnType))
             return false;
+        bool anyAlive = false;
+        foreach (var p in Members.Values)
+            if (!IsDefeated(p.Life)) { anyAlive = true; break; }
+        if (!anyAlive) return false;
         BeginReturn(m);
         return true;
     }
@@ -275,34 +283,82 @@ public sealed class RescueParty
     /// <summary>
     /// Only defeated occupants of a failed boss room return to their personal benches;
     /// players outside the room or travelling keep their own native scene transitions.
+    /// Zero-allocation fast path when no member is defeated inside a boss encounter.
     /// </summary>
-    public RescueMember[] FailBossRooms(Func<ushort, string, bool>? occupiesScene = null)
+    public RescueMember[] FailBossRooms(
+        Func<ushort, string, bool>? occupiesScene = null,
+        Func<string, bool>? hasExternalOccupant = null)
     {
-        if (Resetting) return Array.Empty<RescueMember>();
-        var failedScenes = Members.Values
-            .Where(m => IsDefeated(m.Life) && m.InBossBattle)
-            .Select(m => m.Scene)
-            .Distinct(StringComparer.Ordinal)
-            .Where(scene => !Members.Values.Any(m =>
-                m.Life is RescueLife.Alive or RescueLife.Loading &&
-                (occupiesScene != null ? occupiesScene(m.Id, scene) : m.Scene == scene)))
-            .ToHashSet(StringComparer.Ordinal);
+        if (Resetting || Members.Count == 0) return Array.Empty<RescueMember>();
 
-        if (failedScenes.Count == 0) return Array.Empty<RescueMember>();
+        bool anyDefeatedInBoss = false;
+        foreach (var m in Members.Values)
+        {
+            if (IsDefeated(m.Life) && m.InBossBattle)
+            {
+                anyDefeatedInBoss = true;
+                break;
+            }
+        }
+        if (!anyDefeatedInBoss) return Array.Empty<RescueMember>();
 
-        var returning = Members.Values
-            .Where(m => failedScenes.Contains(m.Scene) && IsDefeated(m.Life) &&
-                ValidCheckpoint(m.CheckpointScene, m.CheckpointMarker, m.CheckpointRespawnType))
-            .ToArray();
+        List<string>? failedScenes = null;
+        List<string>? checkedScenes = null;
+        foreach (var m in Members.Values)
+        {
+            if (!IsDefeated(m.Life) || !m.InBossBattle) continue;
+            string scene = m.Scene;
+            if (checkedScenes != null && ContainsOrdinal(checkedScenes, scene)) continue;
+            (checkedScenes ??= new List<string>(2)).Add(scene);
 
-        foreach (var member in returning) BeginReturn(member);
-        return returning;
+            if (hasExternalOccupant != null && hasExternalOccupant(scene)) continue;
+
+            bool hasLivingOccupant = false;
+            foreach (var other in Members.Values)
+            {
+                if (other.Life is not (RescueLife.Alive or RescueLife.Loading)) continue;
+                bool inScene = occupiesScene != null ? occupiesScene(other.Id, scene) : other.Scene == scene;
+                if (inScene)
+                {
+                    hasLivingOccupant = true;
+                    break;
+                }
+            }
+            if (!hasLivingOccupant)
+                (failedScenes ??= new List<string>(2)).Add(scene);
+        }
+
+        if (failedScenes == null) return Array.Empty<RescueMember>();
+
+        List<RescueMember>? returning = null;
+        foreach (var m in Members.Values)
+        {
+            if (!IsDefeated(m.Life) || !ContainsOrdinal(failedScenes, m.Scene) ||
+                !ValidCheckpoint(m.CheckpointScene, m.CheckpointMarker, m.CheckpointRespawnType))
+                continue;
+            (returning ??= new List<RescueMember>(4)).Add(m);
+        }
+
+        if (returning == null) return Array.Empty<RescueMember>();
+
+        var result = returning.ToArray();
+        for (int i = 0; i < result.Length; i++) BeginReturn(result[i]);
+        return result;
+    }
+
+    private static bool ContainsOrdinal(List<string> list, string value)
+    {
+        for (int i = 0; i < list.Count; i++)
+            if (string.Equals(list[i], value, StringComparison.Ordinal))
+                return true;
+        return false;
     }
 
     public bool BeginWipe()
     {
-        if (Resetting || !Members.Values.Any(m => IsDefeated(m.Life)) || Members.Values.Any(m => !IsDefeated(m.Life)))
-            return false;
+        if (Resetting || Members.Count == 0) return false;
+        foreach (var m in Members.Values)
+            if (!IsDefeated(m.Life)) return false;
 
         Round++;
         Resetting = true;
@@ -334,8 +390,9 @@ public sealed class RescueParty
 
     public bool TryRelease()
     {
-        if (!Resetting || Members.Count == 0 || Members.Values.Any(m => !m.ResetReady))
-            return false;
+        if (!Resetting || Members.Count == 0) return false;
+        foreach (var m in Members.Values)
+            if (!m.ResetReady) return false;
 
         Resetting = false;
         foreach (var m in Members.Values)
