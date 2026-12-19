@@ -119,6 +119,85 @@ internal static class TeleportCommandParser
         error = $"找不到在线队友：{query}";
         return false;
     }
+
+    private static readonly string[] HazardousGateTokens =
+    {
+        "caravan", "travel", "cutscene", "cinematic", "wake", "memory", "curse",
+        "ritual", "caged", "capture", "first", "tube", "arrive", "centipede",
+        "gameend", "act3", "tiedup", "startgame", "test", "escape"
+    };
+
+    /// <summary>
+    /// Selects a neutral room-entry gate from SceneTeleportMap.SceneInfo.TransitionGates for
+    /// cross-scene `/tp` and `/watch` transitions. Silksong's SceneTeleportMap often places
+    /// event/cutscene/caravan/cage/fast-travel gates at index 0 (for example Coral_Judge_Arena
+    /// lists "door_caravanTravelEnd" first, whose Travel End FSM overwrites PlayerData.respawnScene
+    /// to Coral_Judge_Arena and queues a save; Slab_03 lists "door_slabCaged" first).
+    /// Ranking (single-pass, zero allocation, preserving authored order within each tier):
+    ///   0: plain cardinal edge gate (leftN / rightN / topN / botN)
+    ///   1: plain numbered doorway (doorN)
+    ///   2: other directional gate without cutscene/first-entry markers (e.g. bot_sub)
+    ///   3: generic non-special gate (no hazardous event token)
+    ///   4: first non-empty gate fallback (for scenes that only author a special gate)
+    /// </summary>
+    internal static string? SelectEntryGate(IReadOnlyList<string>? gates)
+    {
+        if (gates == null || gates.Count == 0) return null;
+        string? best = null;
+        int bestRank = int.MaxValue;
+        for (int i = 0; i < gates.Count; i++)
+        {
+            string? gate = gates[i];
+            if (string.IsNullOrEmpty(gate)) continue;
+            int rank = RankEntryGate(gate);
+            if (rank < bestRank)
+            {
+                best = gate;
+                bestRank = rank;
+                if (bestRank == 0) break;
+            }
+        }
+        return best;
+    }
+
+    private static int RankEntryGate(string gate)
+    {
+        if (IsPrefixPlusDigits(gate, "left") || IsPrefixPlusDigits(gate, "right") ||
+            IsPrefixPlusDigits(gate, "top") || IsPrefixPlusDigits(gate, "bot"))
+            return 0;
+
+        if (IsPrefixPlusDigits(gate, "door"))
+            return 1;
+
+        if ((gate.StartsWith("left", StringComparison.OrdinalIgnoreCase) ||
+             gate.StartsWith("right", StringComparison.OrdinalIgnoreCase) ||
+             gate.StartsWith("top", StringComparison.OrdinalIgnoreCase) ||
+             gate.StartsWith("bot", StringComparison.OrdinalIgnoreCase)) &&
+            !ContainsIgnoreCase(gate, "first") &&
+            !ContainsIgnoreCase(gate, "cutscene"))
+            return 2;
+
+        for (int i = 0; i < HazardousGateTokens.Length; i++)
+            if (ContainsIgnoreCase(gate, HazardousGateTokens[i]))
+                return 4;
+
+        return 3;
+    }
+
+    private static bool IsPrefixPlusDigits(string value, string prefix)
+    {
+        if (value.Length <= prefix.Length || !value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+        for (int i = prefix.Length; i < value.Length; i++)
+        {
+            char c = value[i];
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+
+    private static bool ContainsIgnoreCase(string value, string token) =>
+        value.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
 }
 
 #if WITH_SSMP

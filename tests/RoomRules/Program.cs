@@ -2301,6 +2301,35 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(!TeleportCommandParser.TryResolveTarget("Missing", roster, out _, out _, out _), "unknown teammate is rejected");
         Expect(!TeleportCommandParser.TryResolveTarget("SilkHost", Array.Empty<(ushort, string)>(), out _, out _, out _), "empty room is rejected");
 
+        // Entry-gate ranking avoids special/cutscene/respawn-mutating index-0 gates in SceneTeleportMap.
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_caravanTravelEnd", "right1", "left1", "door2" }) == "right1",
+            "Coral_Judge_Arena skips door_caravanTravelEnd (which overwrites respawnScene) in favor of a plain cardinal gate");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_slabCaged", "right8", "left1" }) == "right8",
+            "Slab_03 skips door_slabCaged in favor of a plain cardinal gate");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_curseSequenceEnd", "left1" }) == "left1",
+            "Shellwood_25b skips door_curseSequenceEnd in favor of left1");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_wakeTiedUp", "bot1" }) == "bot1",
+            "Bay_Pirate_Intro skips door_wakeTiedUp in favor of bot1");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_arriveFromTower", "door1", "top1", "left1" }) == "top1",
+            "Cog_Dancers skips door_arriveFromTower and door1 in favor of plain cardinal top1");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_fastTravelExit", "left1", "right1" }) == "left1",
+            "Bellway scenes skip door_fastTravelExit in favor of plain cardinal left1");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_caravanTravelEnd", "door1", "door2" }) == "door1",
+            "scenes without cardinal gates prefer plain doorN over door_caravanTravelEnd");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_memoryEnd", "bot_sub", "door_fastTravelExit" }) == "bot_sub",
+            "Bay_Treasure_Island prefers directional bot_sub over door_memoryEnd");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "bot1 firstEntry", "left_firstEntrance", "right_cutsceneEntry", "door1" }) == "door1",
+            "firstEntry/firstEntrance/cutsceneEntry directional variants do not beat a plain doorN");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_test", "door_entry" }) == "door_entry",
+            "Abyss_Cocoon prefers generic door_entry over door_test");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "door_wakeOnGround" }) == "door_wakeOnGround",
+            "scenes with only a special gate fall back to it cleanly");
+        Expect(TeleportCommandParser.SelectEntryGate(new[] { "", "left1" }) == "left1",
+            "empty gate entries are skipped");
+        Expect(TeleportCommandParser.SelectEntryGate(Array.Empty<string>()) == null &&
+            TeleportCommandParser.SelectEntryGate(null) == null,
+            "null or empty gate lists return null");
+
         var enc = new EncounterLedger(EncounterCatalog.Song04);
         var host = new SceneParticipant(1, 10, 5);
         var guest = new SceneParticipant(2, 11, 6);

@@ -4,9 +4,7 @@
 // personal return, anchor relocation, and party-wipe barrier).
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using SSMP.Api.Server;
 using SSMP.Api.Server.Networking;
 using SSMP.Networking.Packet.Data;
@@ -24,17 +22,19 @@ internal sealed class RescueServer : ServerAddon
 
     private readonly Action<string> log;
     private readonly Func<RescueSettings> readSettings;
-    private readonly ConcurrentQueue<(int Generation, Action Action)> pending = new();
+    private readonly RescueServerQueue queue = new();
+    private readonly List<Action> drainBatch = new(64);
+    private readonly List<uint> completedSettlements = new(4);
     private readonly Dictionary<uint, BossSettlement> bossSettlements = new();
     private readonly Dictionary<ushort, uint> lastBossReport = new();
+    private readonly Func<ushort, string, bool> occupiesBossScene;
+    private readonly Func<string, bool> hasExternalBossOccupant;
 
     private IServerApi? api;
     private IServerAddonNetworkSender<RescueChannel>? sender;
     private RescueParty party = new();
     private BossVictoryRecovery bossVictories = new();
     private RescueSettings activeSettings = RescueSettings.Default;
-    private bool wasStarted;
-    private int generation;
     private double nextRoster;
 
     private static readonly DateTime EpochUtc = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -44,6 +44,8 @@ internal sealed class RescueServer : ServerAddon
     {
         this.log = log;
         this.readSettings = readSettings;
+        occupiesBossScene = OccupiesBossScene;
+        hasExternalBossOccupant = HasExternalBossOccupant;
     }
 
     protected override string Name => RescuePacket.AddonId;
@@ -71,7 +73,7 @@ internal sealed class RescueServer : ServerAddon
         {
             if (player != null) Enqueue(() => Leave(player.Id));
         };
-        serverApi.ServerManager.ServerShutdownEvent += () => Enqueue(ResetOnStop);
+        serverApi.ServerManager.ServerShutdownEvent += queue.MarkShutdown;
         log("[rescue] server.ready");
     }
 
@@ -81,7 +83,7 @@ internal sealed class RescueServer : ServerAddon
     /// </summary>
     internal void ApplyTestSettings(RescueSettings settings)
     {
-        if (!TestRuntime.IsRoomTest || !wasStarted) return;
+        if (!TestRuntime.IsRoomTest || !IsRunning) return;
         Enqueue(() =>
         {
             activeSettings = settings;
@@ -89,7 +91,7 @@ internal sealed class RescueServer : ServerAddon
             party.RescueLimit = settings.RescueLimit;
             party.SpectateAfterExhaustion = settings.SpectateAfterExhaustion;
             log($"[rescue] server.settings enabled={settings.RescueEnabled} limit={settings.RescueLimit} boss={settings.BossVictoryRescue} spectate={settings.SpectateAfterExhaustion} entry={settings.EntryProtection}");
-            foreach (var member in party.Members.Values.ToArray())
+            foreach (var member in party.Members.Values)
             {
                 SendWelcome(member);
                 SendRescueStatus(member);
@@ -97,134 +99,192 @@ internal sealed class RescueServer : ServerAddon
         });
     }
 
-    private void Enqueue(Action action) => pending.Enqueue((generation, action));
+    private void Enqueue(Action action) => queue.Enqueue(action);
 
-    private void ResetOnStop()
+    private void ResetSessionState()
     {
-        wasStarted = false;
-        generation++;
         party = new RescueParty();
         bossVictories.Clear();
         bossSettlements.Clear();
         lastBossReport.Clear();
-        while (pending.TryDequeue(out _)) { }
+        nextRoster = 0;
+    }
+
+    private void BeginFreshSession()
+    {
+        party = new RescueParty();
+        bossVictories = new BossVictoryRecovery();
+        bossSettlements.Clear();
+        lastBossReport.Clear();
+        nextRoster = 0;
+
+        activeSettings = readSettings();
+        party.RescueEnabled = activeSettings.RescueEnabled;
+        party.RescueLimit = activeSettings.RescueLimit;
+        party.SpectateAfterExhaustion = activeSettings.SpectateAfterExhaustion;
+        log($"[rescue] server.started session={party.Session} enabled={activeSettings.RescueEnabled} limit={activeSettings.RescueLimit} boss={activeSettings.BossVictoryRescue} spectate={activeSettings.SpectateAfterExhaustion} entry={activeSettings.EntryProtection}");
     }
 
     internal void Tick()
     {
         if (api == null || sender == null) return;
         bool started = api.NetServer.IsStarted;
-        if (!started)
+        queue.SyncLifecycle(started, out bool needsStartReset, out bool needsStopReset);
+        if (needsStopReset)
         {
-            if (wasStarted) ResetOnStop();
+            ResetSessionState();
             return;
         }
-
-        if (!wasStarted)
-        {
-            wasStarted = true;
-            generation++;
-            party = new RescueParty();
-            bossVictories = new BossVictoryRecovery();
-            bossSettlements.Clear();
-            lastBossReport.Clear();
-            nextRoster = 0;
-
-            activeSettings = readSettings();
-            party.RescueEnabled = activeSettings.RescueEnabled;
-            party.RescueLimit = activeSettings.RescueLimit;
-            party.SpectateAfterExhaustion = activeSettings.SpectateAfterExhaustion;
-            log($"[rescue] server.started session={party.Session} enabled={activeSettings.RescueEnabled} limit={activeSettings.RescueLimit} boss={activeSettings.BossVictoryRescue} spectate={activeSettings.SpectateAfterExhaustion} entry={activeSettings.EntryProtection}");
-        }
+        if (!started) return;
+        if (needsStartReset) BeginFreshSession();
 
         // Exact HC server tick ordering:
-        // 1. Process all pending packets and disconnects
-        for (int i = 0; i < 2048 && pending.TryDequeue(out var item); i++)
+        // 1. Process all pending packets and disconnects for the active session generation
+        int drained = queue.DrainCurrent(drainBatch, 2048);
+        if (drained > 0)
         {
-            if (item.Generation != generation) continue;
-            try { item.Action(); }
-            catch (Exception ex) { log($"[rescue] warning: server packet error: {ex}"); }
+            try
+            {
+                for (int i = 0; i < drained; i++)
+                {
+                    if (!api.NetServer.IsStarted) break;
+                    try { drainBatch[i](); }
+                    catch (Exception ex) { log($"[rescue] warning: server packet error: {ex}"); }
+                }
+            }
+            finally { drainBatch.Clear(); }
+            if (!api.NetServer.IsStarted) return;
         }
 
         // 2. Flush boss victory settlements before evaluating wipe / room failure
-        Guard("boss-settlement", FlushBossSettlements);
+        if (bossSettlements.Count > 0)
+        {
+            try { FlushBossSettlements(); }
+            catch (Exception ex) { log($"[rescue] warning: server boss-settlement error: {ex}"); }
+        }
 
         // 3. Evaluate whole-party wipe
-        Guard("wipe", () =>
-        {
-            if (!(activeSettings.RescueEnabled || party.SpectateAfterExhaustion) || !party.BeginWipe()) return;
-            bossVictories.Clear();
-            bossSettlements.Clear();
-            log($"[rescue] server.wipe round={party.Round} members={party.Members.Count}");
-            Broadcast(new RescuePacket { Kind = RescueKind.Wipe });
-        });
+        try { EvaluateWipe(); }
+        catch (Exception ex) { log($"[rescue] warning: server wipe error: {ex}"); }
 
         // 4. Evaluate boss-room failure (defeated occupants return; outsiders untouched)
-        Guard("boss-rooms", () =>
-        {
-            foreach (var failed in party.FailBossRooms())
-            {
-                log($"[rescue] server.bossFailed player={failed.Id} scene={failed.Scene} return={failed.ReturnScene}");
-                SendReturning(failed, "boss-failed");
-            }
-        });
+        try { EvaluateBossRooms(); }
+        catch (Exception ex) { log($"[rescue] warning: server boss-rooms error: {ex}"); }
 
         // 5. Evaluate Wipe -> Ready -> Release barrier
-        Guard("release", () =>
-        {
-            if (!party.TryRelease()) return;
-            log($"[rescue] server.release round={party.Round} members={party.Members.Count}");
-            Broadcast(new RescuePacket { Kind = RescueKind.Release });
-        });
+        try { EvaluateRelease(); }
+        catch (Exception ex) { log($"[rescue] warning: server release error: {ex}"); }
 
         // 6. Broadcast unreliable roster snapshot (10 Hz)
-        Guard("roster", () =>
-        {
-            double now = Now;
-            if (now < nextRoster) return;
-            nextRoster = now + 0.1;
-            foreach (var m in party.Members.Values.ToArray())
-            {
-                Broadcast(new RescuePacket
-                {
-                    Kind = RescueKind.Roster,
-                    Id = m.Id,
-                    Serial = m.Sequence,
-                    Aux = m.LifeVersion,
-                    Visit = m.Visit,
-                    Target = (ushort)Math.Min(65535u, m.DownSerial),
-                    Value = (int)m.Life,
-                    Flag = now - m.Seen < RescueParty.FreshnessSeconds,
-                    Name = m.Name,
-                    Scene = m.Scene,
-                    Key = m.DownSerial.ToString(),
-                    X = m.X,
-                    Y = m.Y
-                });
-            }
-        });
+        try { BroadcastRoster(); }
+        catch (Exception ex) { log($"[rescue] warning: server roster error: {ex}"); }
     }
 
-    private void Guard(string phase, Action action)
+    private void EvaluateWipe()
     {
-        try { action(); }
-        catch (Exception ex) { log($"[rescue] warning: server {phase} error: {ex}"); }
+        if (!(activeSettings.RescueEnabled || party.SpectateAfterExhaustion) || !party.BeginWipe()) return;
+        bossVictories.Clear();
+        bossSettlements.Clear();
+        log($"[rescue] server.wipe round={party.Round} members={party.Members.Count}");
+        Broadcast(new RescuePacket { Kind = RescueKind.Wipe });
+    }
+
+    private void EvaluateBossRooms()
+    {
+        var failedMembers = party.FailBossRooms(occupiesBossScene, hasExternalBossOccupant);
+        for (int i = 0; i < failedMembers.Length; i++)
+        {
+            var failed = failedMembers[i];
+            log($"[rescue] server.bossFailed player={failed.Id} scene={failed.Scene} return={failed.ReturnScene}");
+            SendReturning(failed, "boss-failed");
+        }
+    }
+
+    private void EvaluateRelease()
+    {
+        if (!party.TryRelease()) return;
+        log($"[rescue] server.release round={party.Round} members={party.Members.Count}");
+        Broadcast(new RescuePacket { Kind = RescueKind.Release });
+    }
+
+    private void BroadcastRoster()
+    {
+        double now = Now;
+        if (now < nextRoster) return;
+        nextRoster = now + 0.1;
+        foreach (var m in party.Members.Values)
+        {
+            Broadcast(new RescuePacket
+            {
+                Kind = RescueKind.Roster,
+                Id = m.Id,
+                Serial = m.Sequence,
+                Aux = m.LifeVersion,
+                Visit = m.Visit,
+                Target = (ushort)Math.Min(65535u, m.DownSerial),
+                Value = (int)m.Life,
+                Flag = now - m.Seen < RescueParty.FreshnessSeconds,
+                Name = m.Name,
+                Scene = m.Scene,
+                Key = m.DownSerial == 0 ? "" : m.DownSerial.ToString(),
+                X = m.X,
+                Y = m.Y
+            });
+        }
+    }
+
+    private bool OccupiesBossScene(ushort memberId, string scene)
+    {
+        if (api?.ServerManager.GetPlayer(memberId) is { CurrentScene: { Length: > 0 } nativeScene })
+            return GameManager.GetBaseSceneName(nativeScene) == scene;
+        return party.Members.TryGetValue(memberId, out var member) && member.Scene == scene;
+    }
+
+    private bool HasExternalBossOccupant(string scene)
+    {
+        if (api == null) return false;
+        foreach (var player in api.ServerManager.Players)
+        {
+            if (player == null || party.Members.ContainsKey(player.Id)) continue;
+            if (!string.IsNullOrEmpty(player.CurrentScene) &&
+                GameManager.GetBaseSceneName(player.CurrentScene) == scene)
+                return true;
+        }
+        return false;
     }
 
     private void FlushBossSettlements()
     {
-        foreach (var pair in bossSettlements.ToArray())
+        if (bossSettlements.Count == 0) return;
+        double now = Now;
+        completedSettlements.Clear();
+        foreach (var pair in bossSettlements)
         {
             uint token = pair.Key;
             var settlement = pair.Value;
-            bool waiting = Now < settlement.Expires && settlement.Visits.Any(p =>
-                !bossVictories.IsSettled(token, p.Key) &&
-                party.Members.TryGetValue(p.Key, out var occupant) &&
-                occupant.Life is not (RescueLife.Returning or RescueLife.Resetting) &&
-                occupant.Scene == settlement.Scene &&
-                occupant.Visit == p.Value);
-            if (waiting) continue;
+            bool waiting = false;
+            if (now < settlement.Expires)
+            {
+                foreach (var p in settlement.Visits)
+                {
+                    if (!bossVictories.IsSettled(token, p.Key) &&
+                        party.Members.TryGetValue(p.Key, out var occupant) &&
+                        occupant.Life is not (RescueLife.Returning or RescueLife.Resetting) &&
+                        occupant.Scene == settlement.Scene &&
+                        occupant.Visit == p.Value)
+                    {
+                        waiting = true;
+                        break;
+                    }
+                }
+            }
+            if (!waiting) completedSettlements.Add(token);
+        }
 
+        for (int i = 0; i < completedSettlements.Count; i++)
+        {
+            uint token = completedSettlements[i];
+            if (!bossSettlements.TryGetValue(token, out var settlement)) continue;
             bossSettlements.Remove(token);
             foreach (var participant in settlement.Visits)
             {
@@ -238,6 +298,7 @@ internal sealed class RescueServer : ServerAddon
                 });
             }
         }
+        completedSettlements.Clear();
     }
 
     private void Receive(ushort id, RescuePacket m)
@@ -293,37 +354,65 @@ internal sealed class RescueServer : ServerAddon
                 break;
 
             case RescueKind.Down:
-                if (sameNativeScene && (activeSettings.RescueEnabled || party.SpectateAfterExhaustion) &&
-                    RescueParty.MatchesDownPresence(member, m.Scene, m.Visit, m.X, m.Y, Now) &&
-                    (player.Position is not { } observed || RescueParty.InAnchorRange(observed.X, observed.Y, m.X, m.Y)) &&
-                    RescueParty.ValidCheckpoint(m.Key, m.Name, m.Value) &&
-                    party.Down(id, m.Round, m.Serial, m.Scene, m.Visit, m.X, m.Y, Now, m.Flag))
+            {
+                double now = Now;
+                if (!sameNativeScene)
                 {
-                    member.CheckpointScene = m.Key;
-                    member.CheckpointMarker = m.Name;
-                    member.CheckpointRespawnType = m.Value;
-                    log($"[rescue] server.down player={id} serial={m.Serial} scene={member.Scene} life={member.Life} pos=({member.X:F2},{member.Y:F2}) boss={member.InBossBattle}");
-                    Broadcast(new RescuePacket
-                    {
-                        Kind = RescueKind.Down,
-                        Id = id,
-                        Serial = m.Serial,
-                        Aux = member.LifeVersion,
-                        Visit = member.Visit,
-                        Value = (int)member.Life,
-                        Name = member.Name,
-                        Scene = member.Scene,
-                        X = member.X,
-                        Y = member.Y
-                    });
-                    SendRescueStatus(member);
-                    if (party.ReturnWithoutRescue(id))
-                    {
-                        log($"[rescue] server.returnWithoutRescue player={id} used={member.RescuesUsed}/{party.RescueLimit}");
-                        SendReturning(member, "exhausted");
-                    }
+                    log($"[rescue] server.downRejected player={id} serial={m.Serial} reason=scene-mismatch packetScene={m.Scene} nativeScene={player.CurrentScene}");
+                    break;
+                }
+                if (!(activeSettings.RescueEnabled || party.SpectateAfterExhaustion))
+                {
+                    log($"[rescue] server.downRejected player={id} serial={m.Serial} reason=rescue-disabled");
+                    break;
+                }
+                if (!RescueParty.MatchesDownPresence(member, m.Scene, m.Visit, m.X, m.Y, now))
+                {
+                    log($"[rescue] server.downRejected player={id} serial={m.Serial} reason=presence-mismatch scene={m.Scene} visit={m.Visit} memberScene={member.Scene} memberVisit={member.Visit} seq={member.Sequence} age={now - member.Seen:F2}s pos=({m.X:F2},{m.Y:F2}) memberPos=({member.X:F2},{member.Y:F2})");
+                    break;
+                }
+                if (player.Position is { } observed && !RescueParty.InAnchorRange(observed.X, observed.Y, m.X, m.Y))
+                {
+                    log($"[rescue] server.downRejected player={id} serial={m.Serial} reason=observed-pos-range pos=({m.X:F2},{m.Y:F2}) observed=({observed.X:F2},{observed.Y:F2})");
+                    break;
+                }
+                if (!RescueParty.ValidCheckpoint(m.Key, m.Name, m.Value))
+                {
+                    log($"[rescue] server.downRejected player={id} serial={m.Serial} reason=invalid-checkpoint cpScene={m.Key} cpMarker={m.Name} cpType={m.Value}");
+                    break;
+                }
+                if (!party.Down(id, m.Round, m.Serial, m.Scene, m.Visit, m.X, m.Y, now, m.Flag))
+                {
+                    if (m.Serial > member.DownSerial)
+                        log($"[rescue] server.downRejected player={id} serial={m.Serial} reason=party-state life={member.Life} curSerial={member.DownSerial} resetting={party.Resetting}");
+                    break;
+                }
+
+                member.CheckpointScene = m.Key;
+                member.CheckpointMarker = m.Name;
+                member.CheckpointRespawnType = m.Value;
+                log($"[rescue] server.down player={id} serial={m.Serial} scene={member.Scene} life={member.Life} pos=({member.X:F2},{member.Y:F2}) boss={member.InBossBattle}");
+                Broadcast(new RescuePacket
+                {
+                    Kind = RescueKind.Down,
+                    Id = id,
+                    Serial = m.Serial,
+                    Aux = member.LifeVersion,
+                    Visit = member.Visit,
+                    Value = (int)member.Life,
+                    Name = member.Name,
+                    Scene = member.Scene,
+                    X = member.X,
+                    Y = member.Y
+                });
+                SendRescueStatus(member);
+                if (party.ReturnWithoutRescue(id))
+                {
+                    log($"[rescue] server.returnWithoutRescue player={id} used={member.RescuesUsed}/{party.RescueLimit}");
+                    SendReturning(member, "exhausted");
                 }
                 break;
+            }
 
             case RescueKind.CocoonHit:
                 if (!activeSettings.RescueEnabled || !sameNativeScene || m.Scene != member.Scene ||
@@ -586,11 +675,17 @@ internal sealed class RescueServer : ServerAddon
         party.Leave(id);
         lastBossReport.Remove(id);
         bossVictories.RemoveParticipant(id);
-        foreach (var key in bossSettlements.Keys.ToArray())
+        if (bossSettlements.Count > 0)
         {
-            var s = bossSettlements[key];
-            s.Visits.Remove(id);
-            if (s.Visits.Count == 0) bossSettlements.Remove(key);
+            completedSettlements.Clear();
+            foreach (var pair in bossSettlements)
+            {
+                pair.Value.Visits.Remove(id);
+                if (pair.Value.Visits.Count == 0) completedSettlements.Add(pair.Key);
+            }
+            for (int i = 0; i < completedSettlements.Count; i++)
+                bossSettlements.Remove(completedSettlements[i]);
+            completedSettlements.Clear();
         }
         if (api?.NetServer.IsStarted == true)
             Broadcast(new RescuePacket { Kind = RescueKind.Left, Id = id });
@@ -653,17 +748,8 @@ internal sealed class RescueServer : ServerAddon
         if (api?.NetServer.IsStarted != true || sender == null) return;
         packet.Session = party.Session;
         packet.Round = party.Round;
-        try
-        {
-            if (packet.IsReliable)
-                sender.BroadcastCollectionData(RescueChannel.Event, packet);
-            else
-                sender.BroadcastCollectionData(RescueChannel.Presence, packet);
-        }
-        catch (Exception ex)
-        {
-            log($"[rescue] warning: server broadcast failed kind={packet.Kind}: {ex.Message}");
-        }
+        foreach (ushort targetId in party.Members.Keys)
+            Send(targetId, packet);
     }
 }
 #endif

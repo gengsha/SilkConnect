@@ -365,6 +365,132 @@ var extCamPlan = RescueCutsceneRules.EvaluateBossReviveRestore(false, false, fal
 Check("External camera ownership preserves camera while restoring hero control",
     extCamPlan.RestoreHeroControlNow && !extCamPlan.RestoreCameraToHeroNow && !extCamPlan.DeferPostCutsceneControlWatch);
 
+// 13. RescueServerQueue startup generation preservation & same-frame restart fencing
+{
+    var q = new RescueServerQueue();
+    var batch = new List<Action>();
+    int earlyHelloRan = 0;
+    int stalePacketRan = 0;
+    int restartHelloRan = 0;
+
+    // Early Hello arrives after NetServer starts but before first Tick()
+    q.Enqueue(() => earlyHelloRan++);
+    q.SyncLifecycle(isStarted: true, out bool startReset, out bool stopReset);
+    Check("First start triggers startReset without dropping early Hello",
+        startReset && !stopReset && q.DrainCurrent(batch) == 1);
+    foreach (var a in batch) a();
+    Check("Early Hello executed on first Tick", earlyHelloRan == 1);
+
+    // Steady-state tick does not reset
+    q.SyncLifecycle(isStarted: true, out startReset, out stopReset);
+    Check("Steady-state tick needs neither start nor stop reset", !startReset && !stopReset);
+
+    // Stale packet queued -> synchronous shutdown -> same-frame restart + new Hello before next Tick
+    q.Enqueue(() => stalePacketRan++);
+    q.MarkShutdown();
+    q.Enqueue(() => restartHelloRan++);
+    q.SyncLifecycle(isStarted: true, out startReset, out stopReset);
+    Check("Same-frame restart triggers startReset, fences stale packet, and preserves new Hello",
+        startReset && !stopReset && q.DrainCurrent(batch) == 1);
+    foreach (var a in batch) a();
+    Check("Only new-session Hello ran after same-frame restart", stalePacketRan == 0 && restartHelloRan == 1);
+
+    // Server stop without shutdown event clears queued items and requests stop reset
+    q.Enqueue(() => stalePacketRan++);
+    q.SyncLifecycle(isStarted: false, out startReset, out stopReset);
+    Check("Stopping server triggers stopReset and drains stale items",
+        !startReset && stopReset && q.DrainCurrent(batch) == 0 && stalePacketRan == 0);
+}
+
+// 14. RescueRetryPolicy backoff and ack windows
+Check("Hello retry backoff ramps 0.5s -> 1.0s -> 2.0s",
+    RescueRetryPolicy.ComputeHelloDelay(1) == 0.5f &&
+    RescueRetryPolicy.ComputeHelloDelay(2) == 1.0f &&
+    RescueRetryPolicy.ComputeHelloDelay(3) == 2.0f &&
+    RescueRetryPolicy.ComputeHelloDelay(10) == 2.0f);
+Check("Down retry schedule fits inside ack timeout",
+    RescueRetryPolicy.DownFirstRetrySeconds > 0f &&
+    RescueRetryPolicy.DownRetryIntervalSeconds > 0f &&
+    RescueRetryPolicy.DownFirstRetrySeconds + RescueRetryPolicy.DownRetryIntervalSeconds < RescueRetryPolicy.DownAckTimeoutSeconds);
+
+// 15. RescueCheckpointRules normalization (including tempRespawnType == -1 compatibility)
+{
+    RescueCheckpointRules.ResolveCheckpoint(
+        isMemoryScene: true, dreamReturnScene: "Coral_02",
+        tempRespawnScene: "Coral_Judge_Arena", tempRespawnMarker: "left1", tempRespawnType: -1,
+        respawnScene: "Bellway_08", respawnMarkerName: "RestBench", respawnType: 1,
+        out string dest, out string marker, out int type);
+    Check("Memory scene resolves to dreamReturnScene with type 2",
+        dest == "Coral_02" && marker == "door_dreamReturn" && type == 2 &&
+        RescueParty.ValidCheckpoint(dest, marker, type));
+
+    RescueCheckpointRules.ResolveCheckpoint(
+        isMemoryScene: false, dreamReturnScene: "",
+        tempRespawnScene: "Coral_Judge_Arena", tempRespawnMarker: "left1", tempRespawnType: -1,
+        respawnScene: "Bellway_08", respawnMarkerName: "RestBench", respawnType: 1,
+        out dest, out marker, out type);
+    Check("tempRespawnScene with tempRespawnType=-1 normalizes type to 0 and passes ValidCheckpoint",
+        dest == "Coral_Judge_Arena" && marker == "left1" && type == 0 &&
+        RescueParty.ValidCheckpoint(dest, marker, type));
+
+    RescueCheckpointRules.ResolveCheckpoint(
+        isMemoryScene: false, dreamReturnScene: "",
+        tempRespawnScene: "", tempRespawnMarker: "", tempRespawnType: -1,
+        respawnScene: "Bellway_08", respawnMarkerName: "RestBench", respawnType: 99,
+        out dest, out marker, out type);
+    Check("Bench fallback normalizes out-of-range respawnType to 0 and passes ValidCheckpoint",
+        dest == "Bellway_08" && marker == "RestBench" && type == 0 &&
+        RescueParty.ValidCheckpoint(dest, marker, type));
+}
+
+// 16. FailBossRooms SSMP occupancy, external occupant, mixed InBossBattle, and fast path
+{
+    var jp = new RescueParty { RescueEnabled = true };
+    jp.Join(1, "Host");
+    jp.Join(2, "GuestA");
+    jp.Join(3, "GuestB");
+    foreach (var m in jp.Members.Values) { m.CheckpointScene = "Bellway_08"; m.CheckpointMarker = "RestBench"; m.CheckpointRespawnType = 1; }
+
+    // Fast path: nobody defeated -> zero delegate calls
+    int callbackCount = 0;
+    jp.Presence(1, 0, 1, "Coral_Judge_Arena", 1, 20f, 25f, true, 700.0, inBossBattle: true);
+    jp.Presence(2, 0, 1, "Coral_32", 1, 165f, 89f, true, 700.0, inBossBattle: false);
+    jp.Presence(3, 0, 1, "Coral_Judge_Arena", 1, 22f, 25f, true, 700.0, inBossBattle: false);
+    var fastEmpty = jp.FailBossRooms(
+        (id, sc) => { callbackCount++; return false; },
+        sc => { callbackCount++; return false; });
+    Check("FailBossRooms fast path skips callbacks when no member is defeated in boss",
+        fastEmpty.Length == 0 && callbackCount == 0);
+
+    // Host goes Down in Coral_Judge_Arena while GuestB is also Down (with InBossBattle=false)
+    // and GuestA's Rescue Presence still says Coral_32, but SSMP reports GuestA already in Coral_Judge_Arena.
+    Check("Host and GuestB go Down in Coral_Judge_Arena",
+        jp.Down(1, 0, 1, "Coral_Judge_Arena", 1, 20f, 25f, 700.2, inBossBattle: true) &&
+        jp.Down(3, 0, 1, "Coral_Judge_Arena", 1, 22f, 25f, 700.2, inBossBattle: false));
+
+    var heldBySsmp = jp.FailBossRooms(
+        occupiesScene: (id, sc) => id == 2 && sc == "Coral_Judge_Arena");
+    Check("FailBossRooms does NOT fail boss room when SSMP confirms living teammate in scene",
+        heldBySsmp.Length == 0 && jp.Members[1].Life == RescueLife.Down && jp.Members[3].Life == RescueLife.Down);
+
+    // Even if GuestA is outside, an external connected SSMP player (pre-Hello) inside Coral_Judge_Arena holds the room
+    var heldByExternal = jp.FailBossRooms(
+        occupiesScene: (id, sc) => false,
+        hasExternalOccupant: sc => sc == "Coral_Judge_Arena");
+    Check("FailBossRooms does NOT fail boss room when an unjoined SSMP player occupies the boss scene",
+        heldByExternal.Length == 0 && jp.Members[1].Life == RescueLife.Down);
+
+    // Once no living or external occupant remains in Coral_Judge_Arena, BOTH defeated occupants return
+    var failedBoth = jp.FailBossRooms(
+        occupiesScene: (id, sc) => false,
+        hasExternalOccupant: sc => false);
+    Check("FailBossRooms returns ALL defeated occupants in the failed boss scene (even if one had InBossBattle=false)",
+        failedBoth.Length == 2 &&
+        jp.Members[1].Life == RescueLife.Returning &&
+        jp.Members[3].Life == RescueLife.Returning &&
+        jp.Members[2].Life == RescueLife.Alive);
+}
+
 Console.WriteLine($"RescueRules: {passed} checks passed.");
 return 0;
 
