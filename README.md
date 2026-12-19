@@ -28,8 +28,8 @@
 1. 从 Releases 下载对应版本的 `SilkConnect-<version>-test-windows.zip` 并**完整解压**（不要在压缩包内直接双击），同时关闭正在运行的游戏。
 2. 双击运行「`一键安装.exe`」（或 `SilkConnectInstaller.exe`），按提示选择或自动识别 Steam 游戏目录即可完成安装（内置 BepInEx `5.4.22.0` 与 SSMP `0.3.1`）；卸载与恢复同样通过该程序一键完成。
 3. 常用快捷键与聊天命令：
-   - `F8`：打开 SilkConnect 设置面板（语言、房规、救援/观战、皮肤、快捷键等）
-   - `F3`：按随机序列传送到在线队友
+   - `F8`：打开 SilkConnect 设置面板（语言、房规、救援/观战、皮肤等）
+   - `F3`：按随机序列传送到在线队友（可在 BepInEx 配置 `RandomTeleportKey` 中修改）
    - `F1`：开关本地 Boss 伤害排行面板（需房主开启排行开关）
    - `/tp <队友名>`、`/watch <队友名>`、`/unwatch`、`/scopacity <0|25|50|75|100>`、`/sctools <on|off>`
 
@@ -46,7 +46,7 @@
   ```powershell
   pwsh -NoProfile -File scripts/Package-Release.ps1 -Version 0.2.3 -Channel test -BuildOnly -Overwrite
   ```
-- **文档索引**：日常开发见 [开发说明](docs/DEVELOPMENT.md)，核心帧同步设计见 [FRAME-FIRST-SYNC.md](docs/technical/FRAME-FIRST-SYNC.md)，早期 `1.0.30000` / 历史协议过程记录已归档至 [docs/archive/](docs/archive/README.md)。
+- **文档索引**：版本更新见 [CHANGELOG.md](CHANGELOG.md)，日常开发见 [开发说明](docs/DEVELOPMENT.md)，核心帧同步设计见 [FRAME-FIRST-SYNC.md](docs/technical/FRAME-FIRST-SYNC.md)。
 
 ## 开源许可与致谢
 

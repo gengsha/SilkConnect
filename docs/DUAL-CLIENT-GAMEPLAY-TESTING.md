@@ -2,7 +2,7 @@
 
 ## 开跑前
 
-- 先写明换到哪张图、哪个对象、主机和副机各做什么，以及每端的通过条件。按 [AGENTS.md](../AGENTS.md) 的测试预算，只跑报告场景和已获授权的抽查对象。
+- 先写明换到哪张图、哪个对象、主机和副机各做什么，以及每端的通过条件。按项目测试预算，只跑报告场景和已获授权的抽查对象。
 - 优先复用 `RoomTestSession.ps1`、同类 `Test-*.ps1`、固定的 `Host` 和 `Guest` 槽位、已初始化的隔离档及现有 RPC。记录 `run.json` 中的游戏版本、Steam build、插件和测试工具 SHA-256。仅修改测试脚本时，可复用经核对的同一构建。[测试运行环境](TEST-RUNTIME.md)
 - 在可见的标准窗口中运行，默认 `1280×720`、进程内静音。聚焦窗口后按 `F7` 切换该窗口音频。优先使用 `silkconnect-debug` 的 `run_test_script`，并为有存档快照的用例启用 `restoreSaves`。
 - 确认双方各自 `connected=true`、`roomReady=true` 后再推进。回放需要明确的加入顺序，或日志显示同时加入时出现握手错误，可用 `Initialize-RoomTestCase -SequentialJoin $true`，按主机就绪、客机加入、客机就绪推进。保留具体握手错误和超时快照。
