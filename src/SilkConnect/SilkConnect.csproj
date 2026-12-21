@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>0.2.3</Version>
+    <Version>0.2.4</Version>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -39,6 +39,7 @@
     <Reference Include="Unity.InputSystem" HintPath="$(ManagedDirectory)/Unity.InputSystem.dll" Private="false" />
     <Reference Include="UnityEngine.UIModule" HintPath="$(ManagedDirectory)/UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="UnityEngine.UI" HintPath="$(ManagedDirectory)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.TextCoreFontEngineModule" HintPath="$(ManagedDirectory)/UnityEngine.TextCoreFontEngineModule.dll" Private="false" />
     <Reference Include="Unity.TextMeshPro" HintPath="$(ManagedDirectory)/Unity.TextMeshPro.dll" Private="false" />
     <Reference Include="TeamCherry.Localization" HintPath="$(ManagedDirectory)/TeamCherry.Localization.dll" Private="false" />
     <Reference Include="TeamCherry.TK2D" HintPath="$(ManagedDirectory)/TeamCherry.TK2D.dll" Private="false" />

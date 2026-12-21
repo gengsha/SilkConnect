@@ -41,6 +41,7 @@ namespace SilkConnect.Tests
             {
                 if (kind == CombatKind.WorldPoseBatch) continue; // The batch has its own round-trip assertions below.
                 var source = Source(kind);
+                if (kind == CombatKind.PlayerClash) source.SmallClash = true;
                 if (kind == CombatKind.WorldCurrencyDrop)
                 {
                     source.DropX = 12.5f; source.DropY = -2.25f; source.DropZ = 0.75f;
@@ -53,6 +54,19 @@ namespace SilkConnect.Tests
                 var reader = Packet(Bytes(wire)); var restored = new CombatPacket(); restored.ReadData(reader);
                 expect(reader.ReadUInt() == 0x1234abcdu, kind + " consumes its exact wire frame");
                 expect(restored.Kind == kind && restored.Session == source.Session && restored.Visit == source.Visit && restored.Revision == source.Revision, kind + " routing and ordering round trip");
+                if (kind == CombatKind.PlayerClash)
+                {
+                    expect(restored.ValidClash && restored.IsReliable && !restored.IsPose && restored.SmallClash &&
+                        restored.X == source.X && restored.Y == source.Y && restored.Attacker == source.Attacker &&
+                        restored.AttackerConnection == source.AttackerConnection && restored.AttackerVisit == source.AttackerVisit,
+                        "clash is a distinct reliable event with contact point and sender");
+                    expect(!restored.HasPresentation && !restored.HasNativeState && restored.Damage == 0 && restored.Entity == 0,
+                        "clash cannot carry damage or native actor state");
+                    restored.X = float.NaN; expect(!restored.ValidClash, "reject invalid clash point");
+                    restored.X = 0; restored.Y = float.PositiveInfinity; expect(!restored.ValidClash, "reject infinite clash point");
+                    restored.Y = 0; restored.Revision = 0; expect(!restored.ValidClash, "reject unsequenced clash");
+                    continue;
+                }
                 expect(restored.Presentation == source.Presentation, kind + " compressed presentation round trip");
                 if (kind == CombatKind.WorldPose)
                 {

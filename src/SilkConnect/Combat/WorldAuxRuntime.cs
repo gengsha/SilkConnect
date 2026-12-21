@@ -370,7 +370,7 @@ internal sealed class WorldAuxRuntime
         }
         BossCueSync.Tick();
         SilkMotherIntro.Tick();
-        SilkMotherPresentation.RefreshAftermathAvatars(room, log);
+        BossOutcomeSync.TickPhantom();
         BossOutcomeSync.RetryLocalCorpses();
         PublishOutcomes();
         ApplyReceivedOutcomes(data);

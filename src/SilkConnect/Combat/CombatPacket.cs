@@ -8,7 +8,7 @@ using SilkConnect.Room;
 namespace SilkConnect.Combat;
 
 internal enum CombatKind : byte { Baseline, Ready, Publish, Snapshot, HitRequest, Hit, Pose, ProjectileLaunch, ProjectileRetire,
-    EncounterBaseline, EncounterEnter, EncounterReady, EncounterPublish, EncounterSnapshot, EncounterHitRequest, EncounterHit, EncounterWithdraw, EncounterPose, HitResult, EncounterHitResult, WorldBaseline, WorldReady, WorldPublish, WorldSnapshot, WorldPose, WorldHitRequest, WorldHit, WorldHitResult, EncounterPoseBaseline, WorldCheckpoint, EncounterCheckpoint, PlayerPresentation, ProjectilePose, WorldVisual, WorldAudio, Impact, WorldImpact, EncounterImpact, DeathEffect, WorldDeathEffect, EncounterDeathEffect, BossPresentation, WorldPoseBatch, WorldCurrencyDrop }
+    EncounterBaseline, EncounterEnter, EncounterReady, EncounterPublish, EncounterSnapshot, EncounterHitRequest, EncounterHit, EncounterWithdraw, EncounterPose, HitResult, EncounterHitResult, WorldBaseline, WorldReady, WorldPublish, WorldSnapshot, WorldPose, WorldHitRequest, WorldHit, WorldHitResult, EncounterPoseBaseline, WorldCheckpoint, EncounterCheckpoint, PlayerPresentation, ProjectilePose, WorldVisual, WorldAudio, Impact, WorldImpact, EncounterImpact, DeathEffect, WorldDeathEffect, EncounterDeathEffect, BossPresentation, WorldPoseBatch, WorldCurrencyDrop, PlayerClash }
 
 // Protocol 65 carries the route once. No per-entity strings, payloads or packet objects.
 internal readonly struct WorldPoseSample
@@ -86,6 +86,9 @@ internal sealed class CombatPacket : IPacketData
     internal int Damage;
     internal string HitData = "";
     internal float Direction;
+    internal bool SmallClash;
+    internal bool ValidClash => Kind == CombatKind.PlayerClash && Revision != 0 &&
+        Math.Abs(X) <= 100000f && Math.Abs(Y) <= 100000f;
     internal string ObjectPath = "", Prefab = "";
     private string? presentation = "";
     private byte[] encodedPresentation = System.Array.Empty<byte>();
@@ -375,10 +378,11 @@ internal sealed class CombatPacket : IPacketData
 
     private bool WriteCompact(IPacket packet)
     {
-        if (Kind == CombatKind.PlayerPresentation)
+        if (Kind is CombatKind.PlayerPresentation or CombatKind.PlayerClash)
         {
             packet.Write(Attacker); packet.Write(AttackerConnection); packet.Write(AttackerVisit); packet.Write(Revision);
-            packet.Write(encodedPresentation.Length); packet.Write(encodedPresentation);
+            if (Kind == CombatKind.PlayerClash) { packet.Write(X); packet.Write(Y); packet.Write(SmallClash); }
+            else { packet.Write(encodedPresentation.Length); packet.Write(encodedPresentation); }
             return true;
         }
         return false;
@@ -399,12 +403,18 @@ internal sealed class CombatPacket : IPacketData
 
     private bool ReadCompact(IPacket packet)
     {
-        if (Kind != CombatKind.PlayerPresentation) return false;
+        if (Kind is not (CombatKind.PlayerPresentation or CombatKind.PlayerClash)) return false;
         ResetCompactMetadata();
         Epoch = Entity = Attempt = 0; EncounterId = 0; Lifecycle = 1;
         Attacker = packet.ReadUShort(); AttackerConnection = packet.ReadULong(); AttackerVisit = packet.ReadInt(); Revision = packet.ReadUInt();
-        encodedPresentation = ReadPayload(packet); presentation = null;
         X = Y = VelocityX = VelocityY = Facing = 0;
+        SmallClash = false;
+        if (Kind == CombatKind.PlayerClash)
+        {
+            encodedPresentation = Array.Empty<byte>(); presentation = "";
+            X = packet.ReadFloat(); Y = packet.ReadFloat(); SmallClash = packet.ReadBool();
+        }
+        else { encodedPresentation = ReadPayload(packet); presentation = null; }
         return true;
     }
 

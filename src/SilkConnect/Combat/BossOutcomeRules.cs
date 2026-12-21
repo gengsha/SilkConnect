@@ -10,7 +10,8 @@ internal enum LocalAftermathAction : byte
     CoralKingHeartDeath = 2,
     WardConductorSilkHeart = 3,
     FirstWeaverSpireNpc = 4,
-    LostLaceSuperjump = 5
+    LostLaceSuperjump = 5,
+    PhantomFinalParry = 6
 }
 
 // Pure scene/event routing rules for per-player Boss aftermath (H5) and endings.
@@ -18,6 +19,10 @@ internal enum LocalAftermathAction : byte
 // teammate finishes their own Heart Death / Bind / NPC / Superjump sequence.
 internal static class BossOutcomeRules
 {
+    internal const string PhantomScene = "Organ_01";
+    internal const string PhantomPath = "Boss Scene[0]/Phantom[0]";
+    // Private aftermath cue, never broadcast as a global PlayMaker event.
+    internal const string PhantomFinale = "PHANTOM FINAL BLOCK";
     internal const string MoorwingEndEvent = "VAMPIRE GNAT END";
     internal const string BellBeastPath = "$scene:Bone_05_boss/Boss Scene[0]/Bone Beast[0]";
     internal const string SplinterQueenPath = "Boss Scene Parent[0]/Boss Scene[0]/Splinter Queen[0]";
@@ -136,6 +141,7 @@ internal static class BossOutcomeRules
     internal static bool ShouldRelayAftermathEvent(string scene, string eventName)
     {
         if (string.IsNullOrEmpty(scene) || string.IsNullOrEmpty(eventName)) return false;
+        if (eventName == PhantomFinale) return scene == PhantomScene;
         if (GeneralAftermathSet.Contains(eventName))
         {
             // Song_Tower_01 spawns a local Corpse Lace2/NPC per player; that local
@@ -160,6 +166,7 @@ internal static class BossOutcomeRules
     internal static LocalAftermathAction GetSceneAftermathAction(string scene, string eventName)
     {
         if (string.IsNullOrEmpty(scene) || string.IsNullOrEmpty(eventName)) return LocalAftermathAction.None;
+        if (scene == PhantomScene && eventName == PhantomFinale) return LocalAftermathAction.PhantomFinalParry;
         if (eventName == CradleClearEffectsEvent && string.Equals(scene, "Cradle_03", StringComparison.OrdinalIgnoreCase))
             return LocalAftermathAction.CradleDeathSequence;
         if (eventName == "BOSS DEFEATED" && string.Equals(scene, "Memory_Coral_Tower", StringComparison.OrdinalIgnoreCase))

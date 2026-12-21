@@ -430,6 +430,66 @@ internal sealed class DebugCombatProbe : IDisposable
         };
     }
 
+    // Exercise the real coroutine on an inert source, never the boss or its FSM.
+    internal static JObject Clash(HeroController hero, string variant)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Organ_01" || hero.sceneEntryGate?.name != "left1" ||
+            !hero.CanInput() || variant is not ("normal" or "small") ||
+            scene.GetRootGameObjects().Single(root => root.name == "Boss Scene").GetComponents<PlayMakerFSM>()
+                .Single(f => f.FsmName == "Control").ActiveStateName != "Init")
+            throw new InvalidOperationException("Expected isolated pre-battle Organ_01/left1.");
+        var source = new GameObject("Clash probe");
+        source.SetActive(false);
+        UnityEngine.Object.Destroy(source, 1f);
+        var damage = source.AddComponent<DamageHero>();
+        bool small = variant == "small";
+        AccessTools.Field(typeof(DamageHero), "noClashFreeze").SetValue(damage, small);
+        var field = AccessTools.Field(typeof(DamageHero), "ClashEvents");
+        var events = Activator.CreateInstance(field.FieldType, true);
+        AccessTools.Field(field.FieldType, "OnClashRight").SetValue(events, new UnityEngine.Events.UnityEvent());
+        field.SetValue(damage, events);
+        var point = source.transform.position = new Vector3(hero.transform.position.x, hero.transform.position.y + 1, 0);
+        var routine = (System.Collections.IEnumerator)AccessTools.Method(typeof(DamageHero), "NailClash")
+            .Invoke(damage, new object[] { 0f, small ? "Nail Attack" : "Untagged", point });
+        hero.StartCoroutine(routine);
+        return new JObject { ["small"] = small, ["x"] = point.x, ["y"] = point.y,
+            ["audioLimitMs"] = Mathf.CeilToInt(GlobalSettings.Audio.AudioEventFrequencyLimit * 1000f) };
+    }
+
+    internal static JObject ApproachPhantom(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Organ_01" || hero.sceneEntryGate == null ||
+            hero.sceneEntryGate.name != "left1" || !hero.CanInput() || PlayerData.instance.GetBool("defeatedPhantom"))
+            throw new InvalidOperationException("Expected an isolated, undefeated Organ_01/left1 visit.");
+
+        var stage = scene.GetRootGameObjects().Single(root => root.name == "Boss Scene");
+        var trigger = stage.GetComponent<BoxCollider2D>();
+        if (!trigger.isActiveAndEnabled || !trigger.isTrigger || stage.GetComponents<PlayMakerFSM>()
+                .Single(f => f.FsmName == "Control").ActiveStateName != "Init")
+            throw new InvalidOperationException("Phantom entry trigger is not waiting for the hero.");
+
+        // Land between the east gate and the trigger. Only the subsequent walk starts the organ sequence.
+        float east = trigger.bounds.max.x;
+        float x = east + 2f;
+        var floor = Physics2D.Raycast(new Vector2(x, trigger.bounds.center.y), Vector2.down, 14f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || floor.normal.y < 0.8f || floor.point.y < trigger.bounds.min.y)
+            throw new InvalidOperationException("No safe floor east of the Phantom trigger.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.9f, from.z);
+        var body = hero.GetComponent<Rigidbody2D>();
+        hero.SetHeroParent(null);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        if (GameCameras.instance != null && GameCameras.instance.cameraController != null)
+            GameCameras.instance.cameraController.SnapTo(position.x, position.y);
+        return new JObject { ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = x, ["y"] = position.y,
+            ["floorY"] = floor.point.y, ["east"] = east };
+    }
+
     internal static JObject ApproachGiantGull(HeroController hero)
     {
         var scene = SceneManager.GetActiveScene();

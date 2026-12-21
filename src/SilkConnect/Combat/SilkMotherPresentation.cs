@@ -16,9 +16,8 @@ internal static class SilkMotherPresentation
     private const string DeathSequence = "Death Sequence";
     private const string ShortAttack = "Set Attack", LongAttack = "Set Attack Long";
     private static readonly Dictionary<string, PlayMakerFSM> activeRubble = new(StringComparer.Ordinal);
-    private static readonly Dictionary<ushort, RescueVisualHide> aftermathAvatars = new();
     private static readonly Dictionary<PlayMakerFSM, RescueVisualHide> idleRubble = new();
-    private static bool inAftermath;
+    private static PlayMakerFSM? aftermath;
 
     private static bool IsRubbleField(string name) => name is "Rubble Field L" or "Rubble Field M" or "Rubble Field R";
 
@@ -43,11 +42,12 @@ internal static class SilkMotherPresentation
             // Let the authored controller animate, damage, fade and stop its own field on each machine.
             BossCueSync.SendSilkRubble(owner.name, state == LongAttack);
         }
-        else if (owner.name == DeathSequence && owner.FsmName == "Control" &&
+        else if (owner.name is DeathSequence or "Death Sequence Cursed" && owner.FsmName == "Control" &&
             owner.transform.parent is { name: BossScene } root)
         {
-            if (state is "Death Slashes Up" or "Death Slashes Up E") inAftermath = true;
-            if (state is "Death Start" or "Death Start E" && inAftermath &&
+            if (aftermath == owner && state is "Idle" or "Init") aftermath = null;
+            if (state is "Death Slashes Up" or "Death Slashes Up E") aftermath = owner;
+            if (state is "Death Start" or "Death Start E" && aftermath == owner &&
                 RoomPlugin.Client?.IsConnected == true && root.Find("Silk Boss") is { } boss)
                 RetireFingerBlades(boss);
         }
@@ -102,28 +102,11 @@ internal static class SilkMotherPresentation
                 field.SendEvent("ATTACK CLEAR");
     }
 
-    internal static void RefreshAftermathAvatars(RoomClient room, Action<string>? log)
-    {
-        if (!inAftermath || room.Api?.ClientManager is not { } manager) return;
-        // The native death sequence stages one Hornet. The remote avatar may still
-        // be in its arena pose while each player runs the sequence at their own pace.
-        foreach (var player in manager.Players)
-        {
-            if (!player.IsInLocalScene || player.PlayerContainer is not { } avatar || avatar == null) continue;
-            if (!aftermathAvatars.TryGetValue(player.Id, out var hide))
-            {
-                aftermathAvatars[player.Id] = hide = new RescueVisualHide();
-                if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-outcome] hid silk aftermath avatar player={player.Id}");
-            }
-            hide.Hide(avatar);
-        }
-    }
+    internal static bool InAftermath => aftermath != null && aftermath.isActiveAndEnabled;
 
     internal static void Reset()
     {
-        inAftermath = false;
-        foreach (var hide in aftermathAvatars.Values) hide.Restore();
-        aftermathAvatars.Clear();
+        aftermath = null;
         foreach (var hide in idleRubble.Values) hide.Restore();
         idleRubble.Clear();
         activeRubble.Clear();

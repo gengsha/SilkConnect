@@ -74,7 +74,7 @@ internal static class BossOutcomeSync
         "defeatedSeth",
         "defeatedBroodMother",
         "defeatedMossMother",
-        "defeatedPhantom",
+        // Phantom awards Cross Stitch and the defeat flag together in each local UI Msg.
         "defeatedCrowCourt",
         "defeatedRoachkeeperChef",
         "defeatedSongChevalierBoss",
@@ -97,6 +97,8 @@ internal static class BossOutcomeSync
     private static GameObject? localBellCorpse, localMoorwingCorpse, localGiantConchflyCorpse;
     private static GameObject? localBlueAngelCorpse;
     private static bool giantConchflyMourningPending;
+    private static PlayMakerFSM? phantom, phantomStage;
+    private static bool phantomPending, phantomLocal;
 
     // Visitors who fought the boss get their own authored pickup on the corpse.
     // Keep the ledger fact pending until they collect it or leave the room.
@@ -168,6 +170,8 @@ internal static class BossOutcomeSync
 
     internal static void Reset()
     {
+        phantom = phantomStage = null;
+        phantomPending = phantomLocal = false;
         sentInVisit.Clear();
         appliedInVisit.Clear();
         localCorpseTemplates.Clear();
@@ -243,6 +247,8 @@ internal static class BossOutcomeSync
             EncounterCatalog.ForScene(packet.Scene).FirstOrDefault(definition => definition.Id == packet.Scope)?.NativeBoss is { } profile &&
             profile.MatchesLocalJournalKill(machine.gameObject.scene.name, TransformPath.PathOf(machine.transform),
                 machine.FsmName, action.State.Name, record.name)) return;
+        // Each Phantom control runs its own Death Explode / RecordJournalKill.
+        if (packet.Scene == BossOutcomeRules.PhantomScene && record.name == "Phantom") return;
         bool popup = !hasPopupOption || AccessTools.Field(action.GetType(), "ShowPopup")?.GetValue(action) is not FsmBool fb || fb.Value;
         Publish(packet, AwardJournalKill, record.name, popup);
     }
@@ -370,6 +376,9 @@ internal static class BossOutcomeSync
                         localMoorwingCorpse.activeInHierarchy) return;
                     switch (BossOutcomeRules.GetSceneAftermathAction(packet.Scene, packet.Prefab))
                     {
+                        case LocalAftermathAction.PhantomFinalParry:
+                            phantomPending = !phantomLocal;
+                            break;
                         case LocalAftermathAction.CradleDeathSequence:
                             TriggerCradleDeathAftermath();
                             break;
@@ -395,6 +404,37 @@ internal static class BossOutcomeSync
         }
         finally { replaying = false; }
     }
+
+    // HP reaches zero before the last exchange. Only the native Final Parry is
+    // a handoff, not a lethal hit, a completed quest, or a remote gate release.
+    internal static void TickPhantom()
+    {
+        if (SceneManager.GetActiveScene().name != BossOutcomeRules.PhantomScene) return;
+        if (phantomStage == null) phantomStage = FindSceneFsm("Boss Scene[0]", "Control");
+        if (phantomStage == null || phantomStage.ActiveStateName != "Start Battle")
+            return;
+        if (phantom == null) phantom = FindSceneFsm(BossOutcomeRules.PhantomPath, "Control");
+        if (phantom == null) return;
+        if (!phantomLocal)
+        {
+            if (PlayerData.instance.defeatedPhantom || HeroController.UnsafeInstance is not { } hero || hero.cState.dead) return;
+            WorldAuxPacket? cue = null;
+            if (!phantomPending && (phantom.ActiveStateName != "Final Parry" ||
+                !WorldCombat.TryBossOutcomeContext(phantom.gameObject, out cue))) return;
+            // Wait for both the native arena trigger and the authored actor binding.
+            // Releasing the replica also drops queued visual poses and restores its FSM.
+            var control = WorldCombat.BeginSceneAftermath(BossOutcomeRules.PhantomPath, "Control");
+            if (control == null) return;
+            phantomLocal = true;
+            phantomPending = false;
+            if (cue != null) Publish(cue, AwardAftermathEvent, BossOutcomeRules.PhantomFinale, false);
+            else control.SendEvent("FINAL BLOCK");
+            log?.Invoke($"[boss-outcome] Phantom local finale authority={cue != null} state={control.ActiveStateName}");
+        }
+    }
+
+    internal static bool InPhantomFinale => phantomLocal && phantomStage != null &&
+        phantomStage.ActiveStateName == "Start Battle";
 
     internal static void RetryLocalCorpses()
     {

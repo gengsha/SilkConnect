@@ -33,6 +33,8 @@ internal static partial class LocalTraversalRules
     {
         name = AuthoredName(name);
         return name is HeroCorpsePrefabName or
+            // The EX variant is a combat wave enemy, not a Clawline foothold.
+            "Understore Automaton" or
             "Peaks Drifter" or "Crystal Drifter" or "Crystal Drifter Giant" or "Clam Air" or "Clam Ground" or
             "Coral Crust Tree Activator" or "Coral Crust Tree Spike Grey" or "Coral Crust Tree Spike Red" or
             "Swamp Barnacle" or "Swamp Bounce Pod" or "Abyss Bounce Pod" or "Clover Bounce Pod" or "Shellwood Bounce Bloom" or

@@ -7,7 +7,7 @@
 | 项 | 说明 |
 |---|---|
 | 目标游戏版本 | 以 [scripts/game-target.json](scripts/game-target.json) 为准（当前：`Silksong 1.1.33404` / Steam build `27374781` / Unity `6000.0.61f1`） |
-| 插件版本与协议 | 以 [SilkConnect.csproj](src/SilkConnect/SilkConnect.csproj) 与 [RoomPlugin.cs](src/SilkConnect/Room/RoomPlugin.cs) 为准（当前：`0.2.3` / 房间协议 `v75`，联机双方需保持相同版本） |
+| 插件版本与协议 | 以 [SilkConnect.csproj](src/SilkConnect/SilkConnect.csproj) 与 [RoomPlugin.cs](src/SilkConnect/Room/RoomPlugin.cs) 为准（当前：`0.2.4` / 房间协议 `v76`，联机双方需保持相同版本） |
 | 前置依赖 | BepInEx `5.4.22.0`（Windows x64）+ SSMP `0.3.1`（随一键安装包内置） |
 | 开源协议 | GNU GPL v3.0（见 [LICENSE](LICENSE) 与 [docs/licenses/](docs/licenses/)） |
 
@@ -25,7 +25,7 @@
 
 ## 安装与使用（玩家）
 
-1. 从 Releases 下载对应版本的 `SilkConnect-<version>-test-windows.zip` 并**完整解压**（不要在压缩包内直接双击），同时关闭正在运行的游戏。
+1. 从 Releases 下载对应版本的 `SilkConnect-<version>-windows.zip` 并**完整解压**（不要在压缩包内直接双击），同时关闭正在运行的游戏。
 2. 双击运行「`一键安装.exe`」（或 `SilkConnectInstaller.exe`），按提示选择或自动识别 Steam 游戏目录即可完成安装（内置 BepInEx `5.4.22.0` 与 SSMP `0.3.1`）；卸载与恢复同样通过该程序一键完成。
 3. 常用快捷键与聊天命令：
    - `F8`：打开 SilkConnect 设置面板（语言、房规、救援/观战、皮肤等）
@@ -44,7 +44,7 @@
 - **双机可见实机测试**：所有隔离实机测试使用 `test-runtime/Host`、`Guest`、`ThirdClient` 固定槽位，以**可见普通窗口（默认 `1280×720`）+ 进程内默认静音（聚焦窗口按 `F7` 单独切换声音）**运行；规范见 [双机玩法测试规范](docs/DUAL-CLIENT-GAMEPLAY-TESTING.md) 与 [测试运行环境](docs/TEST-RUNTIME.md)。
 - **打包发布**：
   ```powershell
-  pwsh -NoProfile -File scripts/Package-Release.ps1 -Version 0.2.3 -Channel test -BuildOnly -Overwrite
+  pwsh -NoProfile -File scripts/Package-Release.ps1 -Version 0.2.4 -Channel test -BuildOnly -Overwrite
   ```
 - **文档索引**：版本更新见 [CHANGELOG.md](CHANGELOG.md)，日常开发见 [开发说明](docs/DEVELOPMENT.md)，核心帧同步设计见 [FRAME-FIRST-SYNC.md](docs/technical/FRAME-FIRST-SYNC.md)。
 

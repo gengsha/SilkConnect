@@ -62,7 +62,14 @@ public sealed class RoomPlugin : BaseUnityPlugin
     internal static bool SupportedGameBuild => Application.version == SupportedGameVersion &&
         typeof(HealthManager).Module.ModuleVersionId == SupportedGameAssemblyMvid;
 
-    private void OnDestroy() => DisconnectReturn.Reset();
+    private readonly CutsceneAvatarVisibility cutsceneAvatars = new();
+    private void OnDisable() => cutsceneAvatars.Restore();
+    private void OnDestroy()
+    {
+        cutsceneAvatars.Restore();
+        SsmpLocalNameplate.ReleaseMaterials();
+        DisconnectReturn.Reset();
+    }
 
     private void OnApplicationFocus(bool focused)
     {
@@ -77,6 +84,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
         long traceStarted = PerformanceTrace.Enabled ? Stopwatch.GetTimestamp() : 0;
         Client?.DrainIncoming();
         Client?.TickCombat();
+        cutsceneAvatars.Tick(Client);
         Client?.TickMapPurchase();
         Client?.TickPresence();
         Client?.TickMap();
@@ -143,7 +151,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "75";
+    internal const string Protocol = "76";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -967,6 +975,7 @@ internal sealed partial class RoomServer : ServerAddon
         internal long PendingVisitDeadline;
         internal string Session = "";
         internal AttackSequenceWindow Attacks = new();
+        internal AttackSequenceWindow Clashes = new();
         internal AttackSequenceWindow CombatPresentations = new();
         internal uint PoseRevision;
         internal uint PresenceSequence;
@@ -1132,6 +1141,7 @@ internal sealed partial class RoomServer : ServerAddon
             if (combatScenes.ContainsKey(previousScene)) LeaveCombat(previousScene, prior);
             entry.Attacks = new AttackSequenceWindow();
             entry.CombatPresentations = new AttackSequenceWindow();
+            entry.Clashes = new AttackSequenceWindow();
             entry.PoseRevision = 0;
             foreach (var definition in EncounterCatalog.ForScene(entry.Visit.Scene))
             {
@@ -1619,16 +1629,19 @@ internal sealed partial class RoomServer : ServerAddon
         {
             if (!entries.TryGetValue(id, out var entry) || entry.Session.Length == 0 || entry.Session != packet.Session ||
                 !IsSsmpScene(id, entry.Visit.Scene)) return;
-            if (packet.Kind == CombatKind.PlayerPresentation)
+            if (packet.Kind is CombatKind.PlayerPresentation or CombatKind.PlayerClash)
             {
                 if (packet.Visit != entry.Visit.Visit || entry.Visit.Scene.Length == 0 || packet.Revision == 0 || !packet.ValidPayloads || packet.HasNativeState) return;
+                bool clash = packet.Kind == CombatKind.PlayerClash;
+                if (clash && (!packet.ValidClash || !entry.Clashes.TryAccept(packet.Revision))) return;
                 foreach (var recipient in entries)
                 {
                     if (recipient.Key == id || recipient.Value.Visit.Scene != entry.Visit.Scene) continue;
                     var copy = new CombatPacket { Kind = packet.Kind, Session = recipient.Value.Session, Visit = recipient.Value.Visit.Visit,
                         Attacker = id, AttackerConnection = entry.Generation, AttackerVisit = entry.Visit.Visit, Revision = packet.Revision };
-                    copy.CopyPresentationFrom(packet);
-                    SafeSendCollection(RoomMessage.CombatPose, copy, recipient.Key);
+                    if (clash) { copy.X = packet.X; copy.Y = packet.Y; copy.SmallClash = packet.SmallClash; }
+                    else copy.CopyPresentationFrom(packet);
+                    SafeSendCollection(clash ? RoomMessage.Combat : RoomMessage.CombatPose, copy, recipient.Key);
                 }
                 return;
             }
