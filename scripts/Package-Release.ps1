@@ -58,7 +58,7 @@ if ($BuildOnly) {
     }
     $candidate = $report.candidate
     $verification = [ordered]@{
-        comprehensiveReportPath   = $reportPath
+        comprehensiveReportPath   = Split-Path -Leaf $reportPath
         comprehensiveReportSha256 = $reportHash
         tier                      = $report.tier
         status                    = $report.status
@@ -213,6 +213,7 @@ SilkConnect $Version ($Channel) - Third-Party Provenance & License Notices
 
 1. HollowConnect (design reference, adapted subsystems & installer baseline v0.3.3,
    commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd)
+   Nameplate presets: HollowConnect 0.3.4, commit cea887fdc88f9a132ce1bad31a38a73061316de2.
    License: GPL-3.0-only
    Note: Adapted designs/rules for dynamic health scaling, flexible targeting,
    teammate map pins, voluntary observation (/watch), rescue flow, skins

@@ -55,6 +55,7 @@ internal sealed class CombatRuntime
     private int visit;
     private int presentationVisit;
     private CombatReplicaTimeline timeline = new();
+    private readonly ClashPresentationSync clashes = new();
     private readonly Dictionary<(ulong Connection, int Visit), AttackSequenceWindow> forwardedHits = new();
     private ulong Epoch => timeline.Epoch;
     private uint Revision => timeline.State.Revision;
@@ -375,6 +376,7 @@ internal sealed class CombatRuntime
 
     internal void Receive(CombatPacket packet)
     {
+        if (packet.Kind == CombatKind.PlayerClash) { clashes.Receive(room, packet); return; }
         if (packet.Kind == CombatKind.PlayerPresentation) { PlayerMotion.Receive(room, packet); return; }
         if (packet.Kind is CombatKind.HitResult or CombatKind.EncounterHitResult or CombatKind.WorldHitResult)
         {

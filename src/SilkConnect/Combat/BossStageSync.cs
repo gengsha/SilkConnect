@@ -548,6 +548,8 @@ internal static class BossStageSync
     private static bool IsLocalPresentation(string scene, string path) =>
         SilkMotherIntro.OwnsPresentation(scene, path) || SilkMotherWeb.OwnsPresentation(scene, path) ||
         SilkMotherPresentation.OwnsRubble(scene, path) || CarmelitaPresentation.OwnsChallenge(scene, path) ||
+        // The clash doubles and skill sequence belong to the local player.
+        (scene == BossOutcomeRules.PhantomScene && path.StartsWith("Boss Scene[0]/DC Parent[0]", StringComparison.Ordinal)) ||
         // The safety platform follows this player's lava death and recovery.
         (scene == SongGolemRocks.Scene && path == SongGolemLavaPlatforms + "Hazard Saver[0]") ||
         // Bind hides this actor before the same-scene reload. Replaying that state strands the return animation.

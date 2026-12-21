@@ -185,6 +185,7 @@ internal sealed class NativeHitSettlement
         harmony.Patch(AccessTools.Method(typeof(VibrationManager), nameof(VibrationManager.PlayVibrationClipOneShot),
             new[] { typeof(VibrationEmission) }), prefix: beforeVibration);
         NativeAttackerEffects.Install(harmony);
+        ClashPresentationSync.Install(harmony);
     }
 
     // Both the authority's remote hit and replica impact can start native haptics.

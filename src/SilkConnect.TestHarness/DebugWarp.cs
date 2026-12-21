@@ -510,7 +510,7 @@ internal sealed class DebugWarp
 #if WITH_SSMP
         if (target == "@native-ui" && silent && (menuReady || ready) && HasArgument("--silkconnect-room-test"))
         {
-            try { WriteStateResult(id, "nativeUi", Room.NativeMenuProbe.Run(gate)); }
+            try { WriteStateResult(id, "nativeUi", menuReady && gate == "nameplates" ? Room.NameplateProbe.Run() : Room.NativeMenuProbe.Run(gate)); }
             catch (Exception error) { WriteStateResult(id, "nativeUiError", new JObject { ["error"] = error.GetBaseException().ToString() }); }
             return;
         }
@@ -827,7 +827,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blue-whale" or "@combat-approach-blueblood" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-approach-slab-battle" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-clash" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blue-whale" or "@combat-approach-blueblood" or "@combat-approach-phantom" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-approach-slab-battle" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -878,6 +878,10 @@ internal sealed class DebugWarp
                         ? DebugCombatProbe.StageBlueWhaleEscape(hero) : DebugCombatProbe.ApproachBlueWhale(hero));
                 else if (target == "@combat-approach-blueblood" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBlueblood(hero));
+                else if (target == "@combat-clash" && silent && TestRuntime.IsRoomTest)
+                    WriteStateResult(id, "combatClash", DebugCombatProbe.Clash(hero, gate));
+                else if (target == "@combat-approach-phantom" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachPhantom(hero));
                 else if (target == "@combat-approach-giant-gull" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachGiantGull(hero));
                 else if (target == "@combat-approach-armada" && silent)
@@ -1534,7 +1538,7 @@ internal sealed class DebugWarp
     private static bool IsSuccessStatus(string status) => status is
         "arrived" or "listed" or "captured" or "loaded" or "saved" or "quitting" or "skippedOpening" or
         "stateVerified" or "catalog" or "inventory" or "abilityProbePassed" or "roomAccepted" or "roomJoin" or
-        "roomHud" or "roomPose" or "roomProjectiles" or "combatInventory" or "combatAttack" or "combatApproach" or "combatSpine" or "collectorExtraDamage" or "healthAction" or
+        "roomHud" or "roomPose" or "roomProjectiles" or "combatInventory" or "combatClash" or "combatAttack" or "combatApproach" or "combatSpine" or "collectorExtraDamage" or "healthAction" or
         "progressProbe" or "returningToTitle" or "nativeUi" or "rescueWipeFixture" or "cameraFixture" or "testStatus" or "inputRoute" or "capabilities" or "sceneQuery" or
         "fsmAct" or "waitMatched" or "faultStatus" or "sessionReset" or "hitOptions" or "nativeProfile" or "nativeCheckpoint" or "motionTrace" or "roomEventTrace" or "sceneIndexCheck" or "shrinePresentation" or "syncTrace";
 

@@ -1,4 +1,3 @@
-#if WITH_SSMP
 namespace SilkConnect.Combat;
 
 internal static class CombatCatalog
@@ -47,4 +46,3 @@ internal static class CombatCatalog
         _ => 0
     };
 }
-#endif

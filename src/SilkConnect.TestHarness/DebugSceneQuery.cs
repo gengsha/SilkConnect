@@ -155,6 +155,24 @@ internal static class DebugSceneQuery
             };
         }
 
+#if WITH_SSMP
+        if (args.Value<bool>("includeRemoteVisibility") && Room.RoomPlugin.Client?.Api is { } api)
+        {
+            var peers = new JArray();
+            foreach (var player in api.ClientManager.Players)
+            {
+                if (!player.IsInLocalScene || player.PlayerContainer is not { } root || root == null) continue;
+                var renderers = root.GetComponentsInChildren<Renderer>(true);
+                peers.Add(new JObject
+                {
+                    ["id"] = player.Id, ["active"] = root.activeInHierarchy,
+                    ["total"] = renderers.Length, ["hidden"] = renderers.Count(r => r.forceRenderingOff),
+                    ["visible"] = renderers.Count(r => r.enabled && r.gameObject.activeInHierarchy && !r.forceRenderingOff)
+                });
+            }
+            result["remoteVisibility"] = peers;
+        }
+#endif
         if (args.Value<bool?>("includeDialogue") == true)
         {
             var box = AccessTools.Field(typeof(DialogueBox), "_instance").GetValue(null) as DialogueBox;

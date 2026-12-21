@@ -16,11 +16,14 @@ internal sealed class DebugTraversalContact : IDisposable
     private readonly int healthBefore;
     private Vector2? contact;
     private int hits;
+    private readonly HealthManager? automaton;
+    private bool observedDeath;
+    private readonly System.Collections.Generic.List<string> clawlineStates = new();
     private float furthestX, highestY;
 
     internal DebugTraversalContact(HeroController hero, string scene, JObject fixture)
     {
-        if (!TestRuntime.IsRoomTest || scene is not ("Peak_01" or "Coral_24" or "Shadow_19" or "Bay_Island_Clam") ||
+        if (!TestRuntime.IsRoomTest || scene is not ("Under_19" or "Peak_01" or "Coral_24" or "Shadow_19" or "Bay_Island_Clam") ||
             !hero.CanInput() || hero.cState.dead)
             throw new InvalidOperationException("The traversal probe requires a ready client in an isolated traversal scene.");
 
@@ -31,7 +34,15 @@ internal sealed class DebugTraversalContact : IDisposable
             .Single(tr => TransformPath.PathOf(tr) == targetPath);
         var collider = target.GetComponents<Collider2D>().FirstOrDefault(c => c.isActiveAndEnabled)
             ?? throw new InvalidOperationException("The traversal target has no active collider.");
-        var hook = scene == "Peak_01" && target.name == "Peaks Drifter (21)" ? target.GetComponent<HarpoonHook>() : null;
+        bool underworks = scene == "Under_19" && targetPath == "Understore Automaton[0]";
+        if (underworks)
+        {
+            automaton = target.GetComponent<HealthManager>();
+            if (automaton == null || automaton.isDead || automaton.hp <= 0)
+                throw new InvalidOperationException("Expected a live Underworks Clawline target.");
+        }
+        var hook = underworks || (scene == "Peak_01" && target.name == "Peaks Drifter (21)")
+            ? target.GetComponent<HarpoonHook>() : null;
         var tree = scene == "Coral_24" && targetPath == "coral_crust_tree (5)[0]/Coral Crust Tree Activator[0]"
             ? target.GetComponent<TimedActivator>() : null;
         var pod = scene == "Shadow_19" && target.name == "Swamp Bounce Pod (7)" ? target.GetComponent<BouncePod>() : null;
@@ -44,6 +55,8 @@ internal sealed class DebugTraversalContact : IDisposable
             var center = (Vector2)collider.bounds.center;
             // Begin the real attack just west of the target, or above it for a downstrike.
             var offset = hook != null ? new Vector2(-3.5f, 0) : tree != null ? new Vector2(-2.2f, 0.25f) : new Vector2(0, 2.8f);
+            // Allow for the initial airborne drop while the needle extends.
+            if (underworks) offset = new Vector2(-4.5f, 0.85f);
             var position = center + offset;
             const int terrain = 1 << 8;
             if (clam)
@@ -100,7 +113,13 @@ internal sealed class DebugTraversalContact : IDisposable
 
     internal void Observe()
     {
+        if (automaton != null && (automaton.isDead || automaton.hp <= 0)) observedDeath = true;
         if (hero == null) return;
+        if (automaton != null && hero.harpoonDashFSM != null)
+        {
+            string state = hero.harpoonDashFSM.ActiveStateName;
+            if (clawlineStates.Count == 0 || clawlineStates[clawlineStates.Count - 1] != state) clawlineStates.Add(state);
+        }
         var position = hero.transform.position;
         furthestX = Mathf.Max(furthestX, position.x);
         highestY = Mathf.Max(highestY, position.y);
@@ -109,6 +128,10 @@ internal sealed class DebugTraversalContact : IDisposable
     internal JObject Report() => new()
     {
         ["hits"] = hits,
+        ["clawlineStates"] = new JArray(clawlineStates),
+        ["hasClawline"] = hero.HasHarpoonDash(),
+        ["observedDeath"] = observedDeath,
+        ["targetAlive"] = automaton != null && !automaton.isDead && automaton.hp > 0 && automaton.gameObject.activeInHierarchy,
         ["forwardTravel"] = furthestX - start.x,
         ["peakRise"] = highestY - start.y,
         ["riseAfterContact"] = contact.HasValue ? highestY - contact.Value.y : 0,

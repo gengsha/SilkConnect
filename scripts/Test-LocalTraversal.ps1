@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$HostProfile = 'lace-current-a',
-    [ValidateSet('Peak_01', 'Coral_24', 'Shadow_19', 'Bay_Island_Clam')][string]$Scene,
+    [ValidateSet('Under_19', 'Peak_01', 'Coral_24', 'Shadow_19', 'Bay_Island_Clam')][string]$Scene,
     [string]$GuestProfile = 'lace-current-b',
     [switch]$UsePrebuilt
 )
@@ -24,6 +24,7 @@ try {
     if ($Scene -ceq 'Bay_Island_Clam') {
         $fixture.abilities['Drifter''s Cloak'] = $true
     }
+    if (!$Scene -or $Scene -ceq 'Under_19') { $fixture.stats = @{ silk = 9; silkHearts = 1 } }
     $roomCase = Initialize-RoomTestCase $profiles $fixtures (Get-FreeUdpPort) 'local-traversal' $fixture $false $started `
         -SkipBuild ([bool]$UsePrebuilt) -SequentialJoin $true
 
@@ -85,6 +86,8 @@ try {
     }
 
     $routes = @(
+        @{ scene = 'Under_19'; gate = 'left1'; names = '^Understore Automaton(?: \(\d+\))?$'
+           path = 'Understore Automaton[0]'; keys = @('SuperDash') },
         @{ scene = 'Peak_01'; gate = 'left1'; names = '^Peaks Drifter(?: \(\d+\))?$'
            path = 'Peaks Drifter (21)[0]'; keys = @('SuperDash') },
         @{ scene = 'Coral_24'; gate = 'left1'; names = '^Coral Crust Tree (?:(?:Activator|Spike Grey|Spike Red)(?: \(\d+\))?|Plat .+)$'
@@ -143,10 +146,16 @@ try {
         }
         $idle = $pair[0].data.traversal
         $acted = $pair[1].data.traversal
-        if (!$idle -or !$acted -or $idle.hits -ne 0 -or $acted.hits -ne 1) {
+        if ($route.scene -ceq 'Under_19') {
+            # A lethal hook can destroy the target before OnHookStart; check the native hero FSM and target HP instead.
+            if (!$idle -or !$acted -or $idle.hits -ne 0 -or !$idle.targetAlive -or $idle.observedDeath -or
+                !$acted.observedDeath -or @($acted.clawlineStates -ceq 'Hook Bounce').Count -ne 1 -or $acted.peakRise -lt 1) {
+                throw "Expected Guest-only Clawline kill and bounce. Host=$($idle | ConvertTo-Json -Compress) Guest=$($acted | ConvertTo-Json -Compress)"
+            }
+        } elseif (!$idle -or !$acted -or $idle.hits -ne 0 -or $acted.hits -ne 1) {
             throw "$($route.scene) expected one native contact on Guest and zero on Host. $($pair | ConvertTo-Json -Depth 5 -Compress)"
         }
-        if ($route.scene -ceq 'Peak_01' -and ($acted.forwardTravel -lt 2.5 -or $acted.healthAfter -ne $acted.healthBefore)) {
+        if ($route.scene -in @('Under_19', 'Peak_01') -and ($acted.forwardTravel -lt 2.5 -or $acted.healthAfter -ne $acted.healthBefore)) {
             throw "Guest Clawline did not travel forward safely. $($acted | ConvertTo-Json -Compress)"
         }
         if ($route.scene -ceq 'Shadow_19' -and $acted.riseAfterContact -lt 1) {

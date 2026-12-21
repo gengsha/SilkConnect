@@ -35,6 +35,9 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
 {
     ("LocalTraversal", Expect =>
     {
+        Expect(LocalTraversalRules.IsLocal("Understore Automaton") && LocalTraversalRules.IsLocal("Understore Automaton (10)(Clone)") &&
+            !LocalTraversalRules.IsLocal("Understore Automaton EX (1)(Clone)"),
+            "Underworks Clawline targets stay local without excluding EX battle waves");
         Expect(LocalTraversalRules.IsLocal("Peaks Drifter (21)") && LocalTraversalRules.IsLocal("Crystal Drifter Giant(Clone)"),
             "Mount Fay route enemies are local for authored and pooled instances");
         Expect(LocalTraversalRules.IsLocal("Coral Crust Tree Activator") && LocalTraversalRules.IsLocal("Coral Crust Tree Spike Grey (1)") &&
@@ -766,8 +769,36 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             Expect(cache.Store($"Scene_{s}", "Obj", 1, s), $"tracks scene {s} within max scene cap");
         Expect(!cache.Store("Scene_Overflow", "Obj", 1, 0), "max scene cap prevents unbounded cross-scene growth");
     }),
+    ("Nameplate", Expect =>
+    {
+        int index = 0;
+        Expect(NameplateRules.ReadScalar("𠮷A", ref index) == 0x20bb7 && index == 1, "one supplementary glyph, not two surrogates");
+        index = 0;
+        Expect(NameplateRules.ReadScalar("\ud800木", ref index) == -1 && index == 0, "ignore malformed surrogate only");
+        Expect(NameplateRules.ReadScalar("□", ref index) == 0x25a1, "literal square stays a real character");
+        foreach (var name in new[] { "樱羽艾玛", "さくらの騎士", "Sora桜", "𠮷", "カナ", "ｻｸﾗ", "\ud800木" })
+            Expect(NameplateRules.NeedsCjkPreset(name), "CJK name: " + name);
+        foreach (var name in new[] { "Knight", "STARA", "", "123", "🌸", "\ud800" })
+            Expect(!NameplateRules.NeedsCjkPreset(name), "default name: " + name);
+    }),
+    ("CutsceneVisibility", Expect =>
+    {
+        bool Hide(bool unavailable = false, bool sequence = false, bool cutscene = false, bool movement = false,
+            bool locked = false, bool pause = false, bool replaced = false) =>
+            CutsceneVisibilityRules.ShouldHide(unavailable, sequence, cutscene, movement, locked, pause, replaced);
+        Expect(Hide(sequence: true) && Hide(cutscene: true) && Hide(movement: true), "native and authored sequences hide peers");
+        Expect(Hide(locked: true, pause: true) && Hide(locked: true, replaced: true), "local cinematic control hides peers");
+        Expect(!Hide() && !Hide(locked: true) && !Hide(pause: true) && !Hide(replaced: true), "ordinary gameplay and isolated locks leave peers visible");
+        Expect(!Hide(unavailable: true, sequence: true, cutscene: true, movement: true), "rescue and spectating retain their own visibility policy");
+    }),
     ("BossOutcomeRules", Expect =>
     {
+        Expect(BossOutcomeRules.ShouldRelayAftermathEvent("Organ_01", BossOutcomeRules.PhantomFinale) &&
+            BossOutcomeRules.GetSceneAftermathAction("Organ_01", BossOutcomeRules.PhantomFinale) == LocalAftermathAction.PhantomFinalParry &&
+            !BossOutcomeRules.ShouldRelayAftermathEvent("Dust_09", BossOutcomeRules.PhantomFinale) &&
+            BossOutcomeRules.GetSceneAftermathAction("Dust_09", BossOutcomeRules.PhantomFinale) == LocalAftermathAction.None &&
+            !BossOutcomeRules.ShouldRelayAftermathEvent("Organ_01", "BATTLE END"),
+            "Phantom hands off the final block only in Organ_01, never a global battle end");
         const string bellBeast = "$scene:Bone_05_boss/Boss Scene[0]/Bone Beast[0]";
         const string moorwing = "$scene:Greymoor_08_boss/Vampire Gnat Scene[0]/Vampire Gnat[0]";
         Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Bone_05", bellBeast, out var bellCompanion) && bellCompanion == null &&
