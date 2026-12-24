@@ -897,6 +897,8 @@ internal static class TargetingRuntime
         return false;
     }
 
+    internal static bool IsBossHealth(HealthManager? hm) => hm != null && IsBossObject(hm.gameObject, hm);
+
     private static bool IsBossObject(GameObject obj, HealthManager? hm)
     {
         if (hm != null)

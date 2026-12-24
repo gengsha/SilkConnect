@@ -130,20 +130,25 @@ public static class SettingsCatalog
 
         new("scaling.dynamicBossHealth", ScalingPluginGuid, "Scaling", "DynamicBossHealth",
             SettingCategory.HostRoomRule, SettingKind.Toggle,
-            "动态血量（房主）",
-            "默认关闭，房主开房前设置。按同场景活跃人数以 1+p+p²+…+p^(N-1) 缩放 Boss 等效血量（最高 10 倍，默认 60% 时两人 160%、三人 196%）；开启后普通敌人子选项仍默认关闭。"),
+            "Boss 动态血量（房主）",
+            "默认关闭。按同场活跃人数增加 Boss 等效血量，不影响普通敌人。"),
 
         new("scaling.extraHealthPercent", ScalingPluginGuid, "Scaling", "ExtraHealthPerPlayer",
             SettingCategory.HostRoomRule, SettingKind.PercentInput,
-            "增血参数（%，房主）",
-            "每多一名同场景活跃队友的递减增血参数 p（0–400%，默认 60%）；支持点击 ‹ › 切换预设或直接输入数字。",
+            "Boss 血量加成（%）",
+            "输入 0–400，默认 60。设为 60 时，双人 Boss 血量为 160%，三人为 196%，最高 10 倍。",
             parentId: "scaling.dynamicBossHealth"),
 
         new("scaling.ordinaryEnemyHealth", ScalingPluginGuid, "Scaling", "DynamicOrdinaryEnemyHealth",
             SettingCategory.HostRoomRule, SettingKind.Toggle,
             "普通敌人动态血量（房主）",
-            "动态血量可选子选项，默认关闭；即使开启动态血量也会保持关闭，需手动打开后才会按相同倍率缩放普通敌人与杂兵。",
-            parentId: "scaling.dynamicBossHealth"),
+            "默认关闭。按同场活跃人数增加普通敌人等效血量，不影响 Boss。"),
+
+        new("scaling.ordinaryExtraHealthPercent", ScalingPluginGuid, "Scaling", "OrdinaryExtraHealthPerPlayer",
+            SettingCategory.HostRoomRule, SettingKind.PercentInput,
+            "普通敌人血量加成（%）",
+            "输入 0–400，默认 60。设为 20 时，双人普通敌人血量为 120%，三人为 124%，最高 10 倍。",
+            parentId: "scaling.ordinaryEnemyHealth"),
 
         new("room.bossRanking", RoomPluginGuid, "Cooperation", "BossDamageRanking",
             SettingCategory.HostRoomRule, SettingKind.Toggle,

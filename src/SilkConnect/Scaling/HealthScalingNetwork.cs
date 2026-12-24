@@ -22,10 +22,11 @@ internal enum ScalingChannel : byte
 internal sealed class HealthScalingPacket : IPacketData
 {
     internal const string AddonId = "SilkConnectScaling";
-    internal const string Protocol = "1";
+    internal const string Protocol = "2";
 
     internal byte Flags;
     internal float ExtraHealthPerPlayer = HealthScalingSettings.DefaultExtraHealthPerPlayer;
+    internal float OrdinaryExtraHealthPerPlayer = HealthScalingSettings.DefaultExtraHealthPerPlayer;
 
     public bool IsReliable => true;
     public bool DropReliableDataIfNewerExists => false;
@@ -33,24 +34,28 @@ internal sealed class HealthScalingPacket : IPacketData
     internal static HealthScalingPacket FromSettings(HealthScalingSettings settings) => new()
     {
         Flags = (byte)((settings.DynamicBossHealth ? 1 : 0) | (settings.EffectiveOrdinaryEnemyHealth ? 2 : 0)),
-        ExtraHealthPerPlayer = settings.ExtraHealthPerPlayer
+        ExtraHealthPerPlayer = settings.ExtraHealthPerPlayer,
+        OrdinaryExtraHealthPerPlayer = settings.OrdinaryExtraHealthPerPlayer
     };
 
     internal HealthScalingSettings ToSettings() => new(
         dynamicBossHealth: (Flags & 1) != 0,
         dynamicOrdinaryEnemyHealth: (Flags & 2) != 0,
-        extraHealthPerPlayer: ExtraHealthPerPlayer);
+        extraHealthPerPlayer: ExtraHealthPerPlayer,
+        ordinaryExtraHealthPerPlayer: OrdinaryExtraHealthPerPlayer);
 
     public void WriteData(IPacket packet)
     {
         packet.Write(Flags);
         packet.Write(ExtraHealthPerPlayer);
+        packet.Write(OrdinaryExtraHealthPerPlayer);
     }
 
     public void ReadData(IPacket packet)
     {
         Flags = packet.ReadByte();
         ExtraHealthPerPlayer = packet.ReadFloat();
+        OrdinaryExtraHealthPerPlayer = packet.ReadFloat();
     }
 }
 
@@ -116,7 +121,7 @@ internal sealed class HealthScalingServer : ServerAddon
             started = true;
             // Read fresh host settings right when hosting starts (e.g. immediately after Host Launch Config Prompt).
             activeSettings = readHostSettings();
-            log($"[scaling] server.started boss={activeSettings.DynamicBossHealth} ordinary={activeSettings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(activeSettings.ExtraHealthPerPlayer)}");
+            log($"[scaling] server.started boss={activeSettings.DynamicBossHealth} ordinary={activeSettings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(activeSettings.ExtraHealthPerPlayer)} ordinaryParam={HealthScalingRules.FormatPercentLabel(activeSettings.OrdinaryExtraHealthPerPlayer)}");
             BroadcastAll();
         }
         else if (!running && started)
@@ -139,7 +144,7 @@ internal sealed class HealthScalingServer : ServerAddon
         if (!TestRuntime.IsRoomTest) return;
         activeSettings = settings;
         BroadcastAll();
-        log($"[scaling] server.testSet boss={activeSettings.DynamicBossHealth} ordinary={activeSettings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(activeSettings.ExtraHealthPerPlayer)}");
+        log($"[scaling] server.testSet boss={activeSettings.DynamicBossHealth} ordinary={activeSettings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(activeSettings.ExtraHealthPerPlayer)} ordinaryParam={HealthScalingRules.FormatPercentLabel(activeSettings.OrdinaryExtraHealthPerPlayer)}");
     }
 
     private void SendSettingsTo(ushort playerId)
@@ -149,13 +154,13 @@ internal sealed class HealthScalingServer : ServerAddon
         {
             started = true;
             activeSettings = readHostSettings();
-            log($"[scaling] server.started boss={activeSettings.DynamicBossHealth} ordinary={activeSettings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(activeSettings.ExtraHealthPerPlayer)}");
+            log($"[scaling] server.started boss={activeSettings.DynamicBossHealth} ordinary={activeSettings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(activeSettings.ExtraHealthPerPlayer)} ordinaryParam={HealthScalingRules.FormatPercentLabel(activeSettings.OrdinaryExtraHealthPerPlayer)}");
         }
         if (!started)
         {
             started = true;
             activeSettings = readHostSettings();
-            log($"[scaling] server.started boss={activeSettings.DynamicBossHealth} ordinary={activeSettings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(activeSettings.ExtraHealthPerPlayer)}");
+            log($"[scaling] server.started boss={activeSettings.DynamicBossHealth} ordinary={activeSettings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(activeSettings.ExtraHealthPerPlayer)} ordinaryParam={HealthScalingRules.FormatPercentLabel(activeSettings.OrdinaryExtraHealthPerPlayer)}");
         }
         sender.SendCollectionData(ScalingChannel.Control, HealthScalingPacket.FromSettings(activeSettings), playerId);
     }
@@ -256,7 +261,7 @@ internal sealed class HealthScalingClient : ClientAddon
             activeSettings = next;
             receivedRoomSettings = true;
             DynamicHealthRuntime.ClearBudgets();
-            log($"[scaling] client.settings boss={next.DynamicBossHealth} ordinary={next.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(next.ExtraHealthPerPlayer)}");
+            log($"[scaling] client.settings boss={next.DynamicBossHealth} ordinary={next.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(next.ExtraHealthPerPlayer)} ordinaryParam={HealthScalingRules.FormatPercentLabel(next.OrdinaryExtraHealthPerPlayer)}");
         }
     }
 }

@@ -7,8 +7,8 @@
 // - Clones Silksong's native MenuScreen (TopFleur, serif Title, native MenuButtons,
 //   LeftCursor/RightCursor silk pointers, FlashEffect, MenuAudioController sounds, and
 //   full mouse/keyboard/controller navigation).
-// - Hides SSMP's English Steam / Matchmaking tabs by default; when explicitly enabled in
-//   Mod Config (experimental), reveals a native button to open SSMP's original Steam lobby UI.
+// - Inserts SilkConnect Steam Multiplayer directly below LAN on the title menu.
+// - Keeps the explicitly enabled legacy SSMP UI inside the LAN screen.
 
 using System;
 using System.Collections.Generic;
@@ -40,6 +40,14 @@ internal sealed class LanMultiplayerMenu : IDisposable
     private MethodInfo? onConnectRequestedMethod;
     private MethodInfo? onStartHostRequestedMethod;
     private MethodInfo? findMultiplayerButtonMethod;
+    private MethodInfo? returnToMainMenuMethod;
+    private FieldInfo? slotActiveField;
+    private FieldInfo? netClientField;
+    private PropertyInfo? clientStatusProperty;
+    private MethodInfo? cancelClientConnect;
+    private Func<string>? steamTitle;
+    private Action? openSteam;
+    private MenuButton? titleSteamButton, titleLanButton, titleOptionsButton;
     private MethodInfo? switchTabMethod;
     private Type? connectTabEnumType;
 
@@ -77,6 +85,106 @@ internal sealed class LanMultiplayerMenu : IDisposable
     internal bool IsShowingNativeSsmpMenu => allowNativeSsmpMenu;
     internal bool IsSteamEntryVisible => showExperimentalSteamEntry();
     internal string CurrentFeedback => feedbackText;
+    internal bool SteamClientFailed { get; private set; }
+    internal bool SteamSaveSelectionActive => ssmpUiManager != null && slotActiveField?.GetValue(ssmpUiManager) is true;
+    internal bool CanStartSteamFlow => ssmpUiManager != null && onStartHostRequestedMethod != null &&
+        onConnectRequestedMethod != null && returnToMainMenuMethod != null && slotActiveField != null &&
+        !SteamSaveSelectionActive && !connecting && !allowNativeSsmpMenu &&
+        netClientField?.GetValue(ssmpUiManager) is { } client &&
+        clientStatusProperty?.GetValue(client)?.ToString() == "NotConnected";
+
+    internal void AttachSteamMenu(Func<string> title, Action show)
+    {
+        steamTitle = title;
+        openSteam = show;
+        var options = UIManager.instance?.mainMenuButtons?.optionsButton;
+        var lan = options != null ? options.transform.parent.Find("StartMultiplayerButton") : null;
+        if (lan != null) EnsureTitleSteamEntry(lan.gameObject);
+    }
+
+    private void EnsureTitleSteamEntry(GameObject lanObject)
+    {
+        var ui = UIManager.instance;
+        var options = ui?.mainMenuButtons?.optionsButton;
+        var lan = lanObject.GetComponent<MenuButton>();
+        if (openSteam == null || steamTitle == null || lan == null || options == null) return;
+        if (titleSteamButton == null || titleLanButton != lan)
+        {
+            RemoveTitleSteamEntry();
+            var row = UnityEngine.Object.Instantiate(lan.gameObject, lan.transform.parent, false);
+            row.name = "SilkConnectSteamButton";
+            titleLanButton = lan;
+            titleOptionsButton = options;
+            titleSteamButton = row.GetComponent<MenuButton>();
+            NativeMenuHost.ConfigureClonedMenuButton(titleSteamButton, steamTitle(),
+                localization.ResolveUiFont(), openSteam, onCancel: null, keepSelectedOnSubmit: false,
+                useCustomCancel: false);
+        }
+
+        // SSMP fixes LAN navigation again when controller input initializes. Re-link
+        // the Steam row after each fix without cloning it twice.
+        titleSteamButton.transform.SetSiblingIndex(lan.transform.GetSiblingIndex() + 1);
+        SetTitleNavigation(lan, down: titleSteamButton);
+        SetTitleNavigation(titleSteamButton, up: lan, down: options);
+        SetTitleNavigation(options, up: titleSteamButton);
+    }
+
+    private static void SetTitleNavigation(MenuButton button, Selectable? up = null, Selectable? down = null)
+    {
+        var nav = button.navigation;
+        nav.mode = Navigation.Mode.Explicit;
+        if (up != null) nav.selectOnUp = up;
+        if (down != null) nav.selectOnDown = down;
+        button.navigation = nav;
+    }
+
+    private void RemoveTitleSteamEntry()
+    {
+        if (titleSteamButton != null)
+        {
+            if (titleLanButton != null && titleOptionsButton != null)
+            {
+                if (titleLanButton.navigation.selectOnDown == titleSteamButton)
+                    SetTitleNavigation(titleLanButton, down: titleOptionsButton);
+                if (titleOptionsButton.navigation.selectOnUp == titleSteamButton)
+                    SetTitleNavigation(titleOptionsButton, up: titleLanButton);
+            }
+            UnityEngine.Object.Destroy(titleSteamButton.gameObject);
+        }
+        titleSteamButton = titleLanButton = titleOptionsButton = null;
+    }
+
+    internal void StartSteamHost(int port, string username)
+    {
+        if (!CanStartSteamFlow) throw new InvalidOperationException("SSMP host menu is busy");
+        SteamClientFailed = false;
+        menuHost.CloseAllSilently();
+        HideNativeScreenOnly();
+        onStartHostRequestedMethod!.Invoke(ssmpUiManager, new object?[] { "", port, username, TransportType.Udp, null });
+        if (!SteamSaveSelectionActive) throw new InvalidOperationException("SSMP did not open host save selection");
+    }
+
+    internal void ConnectSteamGuest(int port, string username)
+    {
+        if (!CanStartSteamFlow) throw new InvalidOperationException("SSMP connection is busy");
+        SteamClientFailed = false;
+        onConnectRequestedMethod!.Invoke(ssmpUiManager, new object?[] { "127.0.0.1", port, username, TransportType.Udp, null });
+    }
+
+    internal void CloseForSteamSaveSelection()
+    {
+        menuHost.CloseAllSilently();
+        HideNativeScreenOnly();
+    }
+
+    internal void StopSteamSession()
+    {
+        returnToMainMenuMethod?.Invoke(ssmpUiManager, Array.Empty<object>());
+        // SSMP's UI disconnect calls ClientManager.Disconnect, which only handles established clients.
+        if (ssmpUiManager != null && netClientField?.GetValue(ssmpUiManager) is { } client &&
+            clientStatusProperty?.GetValue(client)?.ToString() == "Connecting")
+            cancelClientConnect?.Invoke(client, Array.Empty<object>());
+    }
 
     internal LanMultiplayerMenu(
         UxLocalizationRuntime localization,
@@ -116,6 +224,14 @@ internal sealed class LanMultiplayerMenu : IDisposable
             onConnectRequestedMethod = AccessTools.Method(uiType, "OnConnectRequested");
             onStartHostRequestedMethod = AccessTools.Method(uiType, "OnStartHostRequested");
             findMultiplayerButtonMethod = AccessTools.Method(uiType, "FindMultiplayerButton");
+            returnToMainMenuMethod = AccessTools.Method(uiType, "OnReturnToMainMenu");
+            slotActiveField = AccessTools.Field(uiType, "_isSlotSelectionActive");
+            netClientField = AccessTools.Field(uiType, "_netClient");
+            if (netClientField != null)
+            {
+                clientStatusProperty = AccessTools.Property(netClientField.FieldType, "ConnectionStatus");
+                cancelClientConnect = AccessTools.Method(netClientField.FieldType, "Disconnect", Type.EmptyTypes);
+            }
 
             var onLangGet = AccessTools.Method(uiType, "OnLanguageGet");
             var onSuccess = AccessTools.Method(uiType, "OnSuccessfulConnect");
@@ -149,6 +265,10 @@ internal sealed class LanMultiplayerMenu : IDisposable
             if (tryAdd != null)
                 harmony.Patch(tryAdd, postfix: new HarmonyMethod(typeof(LanMultiplayerMenu), nameof(AfterTryAddMultiplayerScreen)));
 
+            var fixTitleNavigation = AccessTools.Method(uiType, "FixMultiplayerButtonNavigation");
+            if (fixTitleNavigation != null)
+                harmony.Patch(fixTitleNavigation, postfix: new HarmonyMethod(typeof(LanMultiplayerMenu), nameof(AfterFixTitleNavigation)));
+
             log("[ux] lan-menu.installed");
         }
         catch (Exception ex)
@@ -172,6 +292,8 @@ internal sealed class LanMultiplayerMenu : IDisposable
 
             var loc = btn.GetComponentInChildren<AutoLocalizeTextUI>(true);
             if (loc != null) loc.RefreshTextFromLocalization();
+            if (steamTitle != null)
+                NativeMenuHost.SetButtonLabel(titleSteamButton, steamTitle(), localization.ResolveUiFont());
         }
         catch { }
 
@@ -277,6 +399,7 @@ internal sealed class LanMultiplayerMenu : IDisposable
 
     public void Dispose()
     {
+        RemoveTitleSteamEntry();
         HideNativeScreenOnly();
         if (screen != null)
         {
@@ -308,6 +431,11 @@ internal sealed class LanMultiplayerMenu : IDisposable
         instance.log($"[ux] lan-menu.button text=\"{instance.ReadMainMenuButtonLabel()}\"");
     }
 
+    private static void AfterFixTitleNavigation(GameObject __0)
+    {
+        if (__0 != null) instance?.EnsureTitleSteamEntry(__0);
+    }
+
     private static bool BeforeShowMultiplayerMenu(object __instance)
     {
         if (instance == null) return true;
@@ -326,6 +454,7 @@ internal sealed class LanMultiplayerMenu : IDisposable
     {
         if (instance == null) return;
         instance.connecting = false;
+        instance.SteamClientFailed = false;
         instance.SetFeedback(instance.localization.T("已连接"), isError: false);
         instance.HideNativeScreenOnly();
     }
@@ -334,6 +463,7 @@ internal sealed class LanMultiplayerMenu : IDisposable
     {
         if (instance == null) return;
         instance.connecting = false;
+        instance.SteamClientFailed = true;
         string detail = FormatConnectionFailure(__0, instance.localization);
         instance.SetFeedback(detail, isError: true);
         instance.RefreshScreenVisuals();
@@ -464,7 +594,7 @@ internal sealed class LanMultiplayerMenu : IDisposable
 
         steamButton = NativeMenuHost.CreateMenuButton(
             content,
-            "LanSteamExperimentalButton",
+            "LanSteamButton",
             localization.T("Steam / 大厅联机（实验性 · 风险自担）"),
             new Vector2(0f, -280f),
             font,

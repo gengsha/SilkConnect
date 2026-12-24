@@ -33,14 +33,20 @@ function Wait-Ui([string]$Screen = '') {
         $state = Invoke-Ui 'status'
         $visible = @($state.screens | Where-Object { $_.groups[0].alpha -gt 0.01 })
         $ready = !$state.fading -and @($visible | Where-Object { $_.groups[0].alpha -lt 0.99 }).Count -eq 0
-        if ($Screen) {
+        if ($Screen -eq 'Title') {
+            $ready = $ready -and $state.menuState -eq 'MAIN_MENU' -and $state.mainMenuAlpha -ge 0.99 -and $visible.Count -eq 0
+        } elseif ($Screen) {
             $target = @($visible | Where-Object name -EQ $Screen)
             $ready = $ready -and $target.Count -eq 1 -and @($target[0].selectables | Where-Object name -EQ $state.selected).Count -gt 0
         }
         if ($ready) { return $state }
         Start-Sleep -Milliseconds 100
     } while ([DateTime]::UtcNow -lt $deadline)
+    $state | ConvertTo-Json -Depth 40 | Set-Content -LiteralPath (Join-Path $outDir "settle-failed.json") -Encoding UTF8
     throw "Native menu failed to settle: $Screen, selected=$($state.selected), fading=$($state.fading)"
+}
+function Get-SettingsScroll($State) {
+    @($State.scrolls | Where-Object name -EQ 'ScrollViewport')[0]
 }
 function Submit-Ui([string]$Name) {
     $null = Invoke-Ui "select:$Name"
@@ -69,15 +75,62 @@ try {
     $runData = (Get-RoomTestRun $Profile $identity.pluginSha256 $identity.testHarnessSha256).Data
     $report.run = $runData
     Start-Sleep -Seconds 3
-    $null = Capture-Ui '01-main-menu'
-
+    $state = Capture-Ui '01-main-menu'
+    $lanRows = @($state.titleButtons | Where-Object name -EQ 'StartMultiplayerButton')
+    $steamRows = @($state.titleButtons | Where-Object name -EQ 'SilkConnectSteamButton')
+    Assert-Ui ($lanRows.Count -eq 1 -and $steamRows.Count -eq 1 -and $steamRows[0].text -match '^Steam') 'Title menu shows one LAN entry and one labeled Steam entry'
+    $optionsRow = @($state.titleButtons | Where-Object name -EQ 'OptionsButton')
+    Assert-Ui ($optionsRow.Count -eq 1 -and $lanRows[0].y -gt $steamRows[0].y -and $steamRows[0].y -gt $optionsRow[0].y) 'Steam is visually between LAN and Options'
+    $null = Invoke-Ui 'select:StartMultiplayerButton'
+    $state = Invoke-Ui 'move:Down'
+    Assert-Ui ($state.selected -eq 'SilkConnectSteamButton') 'Down from LAN focuses Steam'
+    $state = Invoke-Ui 'move:Down'
+    Assert-Ui ($state.selected -eq $optionsRow[0].name) 'Down from Steam focuses Options'
+    $state = Invoke-Ui 'move:Up'
+    Assert-Ui ($state.selected -eq 'SilkConnectSteamButton') 'Up from Options focuses Steam'
+    $null = Invoke-Ui 'submit'
+    $state = Capture-Ui '02b-steam-offline' 'SilkConnectSteamRoom'
+    $steamControls = @($state.screens | Where-Object name -EQ 'SilkConnectSteamRoom')[0].selectables
+    $steamActions = @($steamControls | Where-Object name -In @('SteamHost', 'SteamJoinInvite'))
+    Assert-Ui ($steamActions.Count -eq 2 -and @($steamActions | Where-Object interactable).Count -eq 0) 'Offline Steam Host and Join are disabled'
+    Assert-Ui (@($steamControls | Where-Object name -In @('SteamPublicTab', 'SteamFriendsTab', 'SteamRefresh')).Count -eq 3) 'Lobby browser shows public, friends and refresh'
+    $null = Invoke-Ui 'steam-preview'
+    $state = Capture-Ui '02c-steam-browser' 'SilkConnectSteamRoom'
+    $steamControls = @($state.screens | Where-Object name -EQ 'SilkConnectSteamRoom')[0].selectables
+    Assert-Ui (@($steamControls | Where-Object name -EQ 'SteamRoomRow').Count -eq 14) 'Lobby scroll list contains all fixture rows'
+    Assert-Ui (@($steamControls | Where-Object { $_.name -eq 'SteamRoomRow' -and !$_.interactable }).Count -eq 2) 'Full and incompatible lobby buttons are disabled'
+    Submit-Ui 'SteamHost'
+    $state = Capture-Ui '02d-steam-create' 'SilkConnectSteamRoom'
+    $steamControls = @($state.screens | Where-Object name -EQ 'SilkConnectSteamRoom')[0].selectables
+    Assert-Ui (@($steamControls | Where-Object name -In @('SteamRoomName', 'SteamCreatePassword', 'SteamCreatePublic', 'SteamCreateFriends')).Count -eq 4) 'Inline form exposes name, masked password and both lobby scopes'
+    Submit-Ui 'SteamCollapseForm'
+    Submit-Ui 'SteamRoomRow'
+    $state = Capture-Ui '02e-steam-password' 'SilkConnectSteamRoom'
+    $steamControls = @($state.screens | Where-Object name -EQ 'SilkConnectSteamRoom')[0].selectables
+    Assert-Ui (@($steamControls | Where-Object interactable).Count -eq 3 -and 'SteamJoinPassword' -in $steamControls.name) 'Password dialog exclusively owns input and does not expose create inputs'
+    $null = Invoke-Ui 'cancel'
+    $state = Wait-Ui 'SilkConnectSteamRoom'
+    Assert-Ui ('SteamJoinPassword' -notin $state.screens.selectables.name) 'Password cancel restores the lobby list'
+    $null = Invoke-Ui 'steam-preview-end'
+    $null = Wait-Ui 'SilkConnectSteamRoom'
+    Submit-Ui 'SteamBack'
+    $state = Wait-Ui 'Title'
+    Assert-Ui ('SilkConnectSteamRoom' -notin $state.screens.name) 'Steam Back returns directly to the title menu'
+    $null = Invoke-Ui 'click:SilkConnectSteamButton'
+    $null = Wait-Ui 'SilkConnectSteamRoom'
+    $null = Invoke-Ui 'cancel'
+    $null = Wait-Ui 'Title'
     Submit-Ui 'StartMultiplayerButton'
-    $null = Capture-Ui '02-lan-menu' 'SilkConnectLanMenuScreen'
+    $state = Capture-Ui '02-lan-menu' 'SilkConnectLanMenuScreen'
+    Assert-Ui ('LanSteamButton' -notin $state.screens.selectables.name) 'LAN only shows its Steam entry when explicitly enabled'
     Submit-Ui 'LanJoinButton'
     $state = Wait-Ui 'SilkConnectLanMenuScreen'
     Assert-Ui (@($state.screens.labels | Where-Object { $_.name -eq 'LanFeedbackText' -and $_.text -match '玩家名|name' }).Count -gt 0) 'LAN validates empty username'
     $null = Invoke-Ui 'click:LanSettingsButton'
     $null = Capture-Ui '03-settings-zh' 'SilkConnectSettingsMenuScreen'
+    $null = Invoke-Ui 'select:SkinManagerEntry'
+    $state = Invoke-Ui 'move:Up'
+    Assert-Ui ($state.selected -eq 'SkinManagerEntry') 'Settings first row does not wrap upward'
 
     $null = Invoke-Ui 'select:Setting_room.teammateStatus'
     $state = Invoke-Ui 'status'
@@ -86,6 +139,8 @@ try {
     $after = @($state.screens.options | Where-Object name -EQ 'Setting_room.teammateStatus')[0].valueText
     Assert-Ui ($before -ne $after) 'Native right-arrow changes a setting'
     $null = Invoke-Ui 'move:Left'
+    $state = Capture-Ui '03b-settings-ornament' 'SilkConnectSettingsMenuScreen'
+    Assert-Ui (@($state.ornaments | Where-Object { $_.outsideText -and [Math]::Abs($_.y) -lt 1 }).Count -eq 2 -and $state.ornaments[0].x -lt 0 -and $state.ornaments[1].x -gt 0) 'Both native ornaments are centered in the side gutters'
 
     $null = Invoke-Ui 'select:SkinManagerEntry'
     $null = Invoke-Ui 'click:SkinManagerEntry'
@@ -94,9 +149,38 @@ try {
     $state = Wait-Ui 'SilkConnectSettingsMenuScreen'
     Assert-Ui ($state.settingsOpen) 'Skin Back preserves Settings open state'
     Assert-Ui ('SilkConnectSkinsMenuScreen' -notin $state.screens.name) 'Closed Skin Manager is inactive after mouse Back'
+    $null = Invoke-Ui 'select:SkinManagerEntry'
+    $start = Get-SettingsScroll (Invoke-Ui 'status')
+    $null = Invoke-Ui 'settings-pointer:wheel-down'
+    $wheel = Get-SettingsScroll (Invoke-Ui 'status')
+    Assert-Ui ($wheel.offset -gt $start.offset -and $wheel.offset -lt $start.offset + 100 -and $wheel.selectedVisible) "Wheel moves a short distance and keeps focus in view (start=$($start.offset), after=$($wheel.offset), visible=$($wheel.selectedVisible))"
+    $null = Invoke-Ui 'settings-pointer:hover-top'
+    $top = Invoke-Ui 'status'
+    $null = Invoke-Ui 'settings-pointer:hover-bottom'
+    $bottom = Invoke-Ui 'status'
+    $topOffset = (Get-SettingsScroll $top).offset
+    $bottomOffset = (Get-SettingsScroll $bottom).offset
+    Assert-Ui ($top.selected -ne $bottom.selected -and [Math]::Abs($wheel.offset - $topOffset) -lt 1 -and [Math]::Abs($wheel.offset - $bottomOffset) -lt 1) 'Hovering top and bottom rows changes focus without scrolling'
+    $down = @($bottom.screens.selectables | Where-Object name -EQ $bottom.selected)[0].down
+    $state = Invoke-Ui 'move:Down'
+    $next = Get-SettingsScroll $state
+    Assert-Ui ($state.selected -eq $down -and $next.selectedVisible -and $next.offset -gt $wheel.offset -and $next.offset -lt $wheel.offset + 155) 'Down moves one row and scrolls only enough to reveal it'
+    $up = @($state.screens.selectables | Where-Object name -EQ $state.selected)[0].up
+    $state = Invoke-Ui 'move:Up'
+    Assert-Ui ($state.selected -eq $up) 'Up moves back by one row'
+    $null = Invoke-Ui 'settings-pointer:content-drag'
+    $afterDrag = Get-SettingsScroll (Invoke-Ui 'status')
+    Assert-Ui ([Math]::Abs($next.offset - $afterDrag.offset) -lt 1) 'Dragging the list itself does not scroll'
+    $null = Invoke-Ui 'settings-pointer:track-press'
+    $thumb = Get-SettingsScroll (Invoke-Ui 'settings-pointer:thumb-drag')
+    Assert-Ui ($thumb.normalizedY -lt 0.05 -and $thumb.offset -gt $next.offset + $next.height) 'Dragging the scrollbar thumb reaches the bottom'
     $null = Invoke-Ui 'select:AuthorGithubButton'
     $state = Capture-Ui '05-settings-bottom' 'SilkConnectSettingsMenuScreen'
-    Assert-Ui (@($state.scrolls | Where-Object { $_.selectedInContent -and $_.selectedVisible -and $_.normalizedY -lt 0.1 }).Count -eq 1) 'Keyboard focus scrolls the final row into view'
+    $final = Get-SettingsScroll $state
+    Assert-Ui ($final.selectedInContent -and $final.selectedVisible -and $final.normalizedY -lt 0.1) 'Final row is fully visible after dragging to the bottom'
+    $null = Invoke-Ui 'move:Down'
+    $state = Invoke-Ui 'move:Down'
+    Assert-Ui ($state.selected -eq 'BackButton' -and (Get-SettingsScroll $state).normalizedY -lt 0.05) 'Settings footer does not wrap to the top'
     $null = Invoke-Ui 'cancel'
     $null = Wait-Ui 'SilkConnectLanMenuScreen'
     Submit-Ui 'BackButton'
@@ -136,6 +220,7 @@ try {
     $state = Wait-Ui
     Assert-Ui (!$state.settingsOpen) 'Host Cancel closes the configuration prompt'
 
+    Assert-Ui ([bool](Select-String -LiteralPath $runData.liveBepInExLog -Pattern '\[steam\] installed')) 'Steam hooks install without starting native Steam in isolation'
     $bad = @(Select-String -LiteralPath $runData.liveBepInExLog -Pattern 'native-menu\..*Failed|NullReferenceException|CancelAction not implemented|IndexOutOfRangeException')
     Assert-Ui ($bad.Count -eq 0) 'No native menu initialization, cancel or runtime exceptions'
     $report.status = 'passed'

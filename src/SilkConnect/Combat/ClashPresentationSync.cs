@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using SilkConnect.Api;
 using SilkConnect.Room;
 using UnityEngine;
 
@@ -54,6 +55,8 @@ internal sealed class ClashPresentationSync
             if (!small && prefab != GlobalSettings.Effects.NailClashParryEffect) return spark;
             room.SendCombat(new CombatPacket { Kind = CombatKind.PlayerClash, Visit = room.CurrentVisit,
                 Revision = ++sequence, X = point.x, Y = point.y, SmallClash = small });
+            ushort localId = room.TryGetLocalParticipant(out var id, out _) ? id : (ushort)0;
+            SilkConnectApiBridge.NotifyLocalClash(localId, point.x, point.y, small);
             if (TestRuntime.IsRoomTest) Debug.Log($"[clash] sent seq={sequence} small={small} point={point}");
         }
         catch (Exception error) { Debug.LogWarning($"[clash] publish failed: {error}"); }
@@ -75,6 +78,7 @@ internal sealed class ClashPresentationSync
         var prefab = packet.SmallClash ? GlobalSettings.Effects.NailClashParryEffectSmall : GlobalSettings.Effects.NailClashParryEffect;
         var spark = ObjectPoolExtensions.Spawn(prefab, point);
         var sound = GlobalSettings.Effects.NailClashParrySound.SpawnAndPlayOneShot(point, null);
+        SilkConnectApiBridge.NotifyRemoteClash(packet.Attacker, packet.X, packet.Y, packet.SmallClash);
         if (TestRuntime.IsRoomTest) Debug.Log($"[clash] replay seq={packet.Revision} small={packet.SmallClash} point={point} spark={spark != null && spark.activeInHierarchy} audio={sound != null}");
     }
 }

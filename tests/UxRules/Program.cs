@@ -117,7 +117,13 @@ Check(settingIds.Contains("scaling.extraHealthPercent"), "contains scaling.extra
 Check(settingIds.Contains("scaling.ordinaryEnemyHealth"), "contains scaling.ordinaryEnemyHealth");
 var ordDesc = SettingsCatalog.All.Single(s => s.Id == "scaling.ordinaryEnemyHealth");
 var pctDesc = SettingsCatalog.All.Single(s => s.Id == "scaling.extraHealthPercent");
-CheckEq(ordDesc.ParentId, "scaling.dynamicBossHealth", "ordinaryEnemyHealth is child of dynamicBossHealth");
+Check(ordDesc.ParentId == null, "Ordinary toggle independent of boss");
+var ordPct = SettingsCatalog.All.Single(s => s.Id == "scaling.ordinaryExtraHealthPercent");
+CheckEq(ordPct.ParentId, ordDesc.Id, "Ordinary percent grouped with ordinary toggle");
+CheckEq(ordPct.Kind, SettingKind.PercentInput, "Ordinary percent is editable");
+CheckEq(ordPct.Key, "OrdinaryExtraHealthPerPlayer", "Separate ordinary config key");
+CheckEq(pctDesc.Key, "ExtraHealthPerPlayer", "Preserve legacy boss config key");
+Check(ordPct.IsLocked(true) && !ordPct.IsLocked(false), "Ordinary percent is a host rule");
 CheckEq(pctDesc.ParentId, "scaling.dynamicBossHealth", "extraHealthPercent is child of dynamicBossHealth");
 CheckEq(pctDesc.Kind, SettingKind.PercentInput, "extraHealthPercent uses PercentInput");
 CheckEq(UxLocalization.Get("确认配置并进入游戏", "EN"), "Confirm & Enter Game", "host launch CTA EN");

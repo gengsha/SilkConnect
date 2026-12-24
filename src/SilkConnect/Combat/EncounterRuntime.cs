@@ -188,6 +188,14 @@ internal sealed class EncounterRuntime
         return null;
     }
     internal ushort BossScope => bosses.Length == 1 ? bosses[0].Id : (ushort)0;
+    internal bool HasActiveEncounter()
+    {
+        for (int i = 0; i < controllers.Length; i++)
+            if (controllers[i].Phase is EncounterPhase.Fighting or EncounterPhase.Settling) return true;
+        for (int i = 0; i < bosses.Length; i++)
+            if (bosses[i].Phase is EncounterPhase.Fighting or EncounterPhase.Settling) return true;
+        return false;
+    }
     internal bool IsBossAdmissionController(ushort id, Transform target)
     {
         for (int i = 0; i < bosses.Length; i++)

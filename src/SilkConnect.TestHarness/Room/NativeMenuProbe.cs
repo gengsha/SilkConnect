@@ -15,6 +15,8 @@ namespace SilkConnect.Room;
 // It uses the production menu callbacks and native EventSystem without starting a network session.
 internal static class NativeMenuProbe
 {
+    private static string? ObjectName(UnityEngine.Object? obj) => obj != null ? obj.name : null;
+
     internal static JObject Run(string action)
     {
         var ux = UxPlugin.Instance ?? throw new InvalidOperationException("UX plugin is not ready.");
@@ -23,6 +25,8 @@ internal static class NativeMenuProbe
         switch (action)
         {
             case "status": break;
+            case "steam-preview": ux.ProbeSteamBrowser(true); break;
+            case "steam-preview-end": ux.ProbeSteamBrowser(false); break;
             case "options-config":
                 ui.optionsMenuScreen.GetComponentsInChildren<MenuButton>(true).First(b => b.name == "SilkConnectOptionsButton").OnSubmitPressed.Invoke();
                 break;
@@ -46,7 +50,12 @@ internal static class NativeMenuProbe
                 else ExecuteEvents.Execute(selected, new BaseEventData(EventSystem.current), ExecuteEvents.cancelHandler);
                 break;
             default:
-                if (action.StartsWith("select:"))
+                if (action.StartsWith("settings-pointer:"))
+                {
+                    var scroll = ui.UICanvas.GetComponentsInChildren<NativeSettingsScroll>(false).Single();
+                    SettingsPointer(scroll, action.Substring("settings-pointer:".Length));
+                }
+                else if (action.StartsWith("select:"))
                 {
                     var control = ui.UICanvas.GetComponentsInChildren<Selectable>(true).First(s => s.name == action.Substring(7) && s.gameObject.activeInHierarchy);
                     EventSystem.current.SetSelectedGameObject(control.gameObject);
@@ -164,23 +173,126 @@ internal static class NativeMenuProbe
                 ["selectables"] = new JArray(screen.GetComponentsInChildren<Selectable>(true)
                     .Where(s => s.gameObject.activeInHierarchy).Select(s => new JObject {
                         ["name"] = s.name, ["type"] = s.GetType().Name, ["interactable"] = s.IsInteractable(),
-                        ["up"] = s.navigation.selectOnUp?.name, ["down"] = s.navigation.selectOnDown?.name })) });
+                        ["up"] = ObjectName(s.navigation.selectOnUp), ["down"] = ObjectName(s.navigation.selectOnDown) })) });
+        }
+        var titleButtons = new JArray();
+        if (ui.mainMenuScreen.alpha > .01f)
+        {
+            foreach (var button in ui.mainMenuButtons.GetComponentsInChildren<MenuButton>(false))
+            {
+                var label = button.GetComponentInChildren<Text>();
+                var rect = (RectTransform)button.transform;
+                var y = rect.TransformPoint(rect.rect.center).y;
+                titleButtons.Add(new JObject { ["name"] = button.name, ["text"] = label?.text, ["y"] = y,
+                    ["up"] = ObjectName(button.navigation.selectOnUp), ["down"] = ObjectName(button.navigation.selectOnDown) });
+            }
         }
         var scrolls = new JArray();
-        var focused = EventSystem.current?.currentSelectedGameObject?.GetComponent<RectTransform>();
+        var selectedForScroll = EventSystem.current?.currentSelectedGameObject;
+        var focused = selectedForScroll != null ? selectedForScroll.GetComponent<RectTransform>() : null;
         foreach (var scroll in ui.UICanvas.GetComponentsInChildren<ScrollRect>(true).Where(s => s.gameObject.activeInHierarchy && s.content != null && s.viewport != null))
         {
             bool inside = focused != null && focused.IsChildOf(scroll.content);
-            var item = inside ? RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, focused) : default;
+            var item = inside ? RowBounds(scroll.viewport, focused!) : default;
             var viewport = scroll.viewport.rect;
             scrolls.Add(new JObject { ["name"] = scroll.name, ["normalizedY"] = scroll.verticalNormalizedPosition,
+                ["offset"] = scroll.content.anchoredPosition.y, ["height"] = viewport.height,
                 ["selectedInContent"] = inside, ["selectedVisible"] = !inside || item.min.y >= viewport.yMin - 1 && item.max.y <= viewport.yMax + 1 });
         }
-        return new JObject { ["scrolls"] = scrolls, ["action"] = action, ["mainMenuAlpha"] = ui.mainMenuScreen.alpha, ["settingsOpen"] = ux.GetType().GetField("settings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(ux) is SettingsOverlay settings && settings.IsOpen, ["fading"] = (bool)(AccessTools.Field(typeof(UIManager), "isFadingMenu").GetValue(ui) ?? false), ["menuState"] = ui.menuState.ToString(),
+        var ornaments = new JArray();
+        if (focused != null && focused.TryGetComponent<NativeSettingsScrollRow>(out _) && focused.TryGetComponent<MenuOptionHorizontal>(out var option))
+        {
+            foreach (var animator in new[] { option.leftCursor, option.rightCursor })
+            {
+                if (animator == null) continue;
+                foreach (var graphic in animator.GetComponentsInChildren<Image>(true))
+                {
+                    var bounds = RowBounds(focused, graphic.rectTransform);
+                    ornaments.Add(new JObject { ["name"] = animator.name,
+                        ["x"] = bounds.center.x, ["y"] = bounds.center.y,
+                        ["outsideText"] = bounds.center.x < focused.rect.xMin - 24f || bounds.center.x > focused.rect.xMax + 24f });
+                }
+            }
+        }
+        return new JObject { ["ornaments"] = ornaments, ["scrolls"] = scrolls, ["titleButtons"] = titleButtons, ["action"] = action, ["mainMenuAlpha"] = ui.mainMenuScreen.alpha, ["settingsOpen"] = ux.GetType().GetField("settings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(ux) is SettingsOverlay settings && settings.IsOpen, ["fading"] = (bool)(AccessTools.Field(typeof(UIManager), "isFadingMenu").GetValue(ui) ?? false), ["menuState"] = ui.menuState.ToString(),
             ["skinFrames"] = skinFrames, ["cursorVisible"] = Cursor.visible,
             ["gameState"] = GameManager.instance.GameState.ToString(), ["paused"] = GameManager.instance.isPaused,
-            ["selected"] = EventSystem.current?.currentSelectedGameObject?.name, ["screens"] = screens };
+            ["selected"] = selectedForScroll != null ? selectedForScroll.name : null, ["screens"] = screens };
     }
+    private static Bounds RowBounds(RectTransform space, RectTransform rect)
+    {
+        var corners = new Vector3[4];
+        rect.GetWorldCorners(corners);
+        var bounds = new Bounds(space.InverseTransformPoint(corners[0]), Vector3.zero);
+        for (int i = 1; i < 4; i++) bounds.Encapsulate(space.InverseTransformPoint(corners[i]));
+        return bounds;
+    }
+
+    private static void SettingsPointer(NativeSettingsScroll scroll, string gesture)
+    {
+        var events = EventSystem.current;
+        var viewport = scroll.viewport;
+        var camera = scroll.GetComponentInParent<GraphicRaycaster>().eventCamera;
+        var pointer = new PointerEventData(events) { button = PointerEventData.InputButton.Left };
+        var hits = new List<RaycastResult>();
+        RectTransform space = gesture switch
+        {
+            "thumb-drag" => scroll.verticalScrollbar.handleRect,
+            "track-press" => (RectTransform)scroll.verticalScrollbar.transform,
+            _ => viewport
+        };
+        var point = space.rect.center;
+        if (gesture is "hover-top" or "hover-bottom")
+        {
+            var rows = scroll.content.GetComponentsInChildren<NativeSettingsScrollRow>(false).Where(r => r.Control.IsInteractable())
+                .Select(r => RowBounds(viewport, (RectTransform)r.transform))
+                .Where(b => b.min.y < viewport.rect.yMax && b.max.y > viewport.rect.yMin);
+            var edge = gesture == "hover-top" ? rows.First() : rows.Last();
+            point.y = Mathf.Clamp(edge.center.y, viewport.rect.yMin + 2f, viewport.rect.yMax - 2f);
+        }
+        pointer.position = pointer.pressPosition = RectTransformUtility.WorldToScreenPoint(camera, space.TransformPoint(point));
+        events.RaycastAll(pointer, hits);
+        pointer.pointerCurrentRaycast = pointer.pointerPressRaycast = hits.FirstOrDefault();
+        var hit = pointer.pointerCurrentRaycast.gameObject;
+        if (gesture == "track-press")
+        {
+            if (hit != null && hit.transform.IsChildOf(scroll.verticalScrollbar.transform))
+                throw new InvalidOperationException("Scrollbar track outside thumb intercepted the pointer.");
+            return;
+        }
+        if (hit == null) throw new InvalidOperationException("Settings pointer missed " + gesture);
+        if (gesture is "hover-top" or "hover-bottom")
+        {
+            var row = hit.GetComponentInParent<NativeSettingsScrollRow>();
+            if (row == null) throw new InvalidOperationException("Hover missed a settings row.");
+            ExecuteEvents.Execute(row.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+        }
+        else if (gesture is "wheel-down" or "wheel-up")
+        {
+            pointer.scrollDelta = new Vector2(0, gesture == "wheel-down" ? -1 : 1);
+            ExecuteEvents.ExecuteHierarchy(hit, pointer, ExecuteEvents.scrollHandler);
+        }
+        else
+        {
+            var drag = ExecuteEvents.GetEventHandler<IDragHandler>(hit);
+            var expected = gesture switch
+            {
+                "thumb-drag" => scroll.verticalScrollbar.gameObject,
+                "content-drag" => drag != null && drag.transform.IsChildOf(viewport) ? drag : scroll.gameObject,
+                _ => throw new ArgumentException("Unknown settings gesture: " + gesture)
+            };
+            if (drag != expected) throw new InvalidOperationException("Unexpected drag target for " + gesture + ": " + ObjectName(drag));
+            var press = ExecuteEvents.ExecuteHierarchy(hit, pointer, ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.Execute(drag, pointer, ExecuteEvents.initializePotentialDrag);
+            ExecuteEvents.Execute(drag, pointer, ExecuteEvents.beginDragHandler);
+            pointer.delta = new Vector2(0, -Screen.height * .6f);
+            pointer.position += pointer.delta;
+            ExecuteEvents.Execute(drag, pointer, ExecuteEvents.dragHandler);
+            ExecuteEvents.Execute(drag, pointer, ExecuteEvents.endDragHandler);
+            if (press != null) ExecuteEvents.Execute(press, pointer, ExecuteEvents.pointerUpHandler);
+        }
+    }
+
 }
 
 internal sealed class NativeMouseProbeInput : BaseInput

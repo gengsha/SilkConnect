@@ -12,7 +12,9 @@ using System;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
+using SilkConnect.Api;
 using SilkConnect.Room;
+using SilkConnect.Steam;
 using SSMP.Api.Client;
 using SSMP.Api.Command.Client;
 using UnityEngine;
@@ -38,6 +40,8 @@ public sealed class UxPlugin : BaseUnityPlugin
     private SettingsOverlay? settings;
     private HostLaunchPrompt? hostLaunchPrompt;
     private LanMultiplayerMenu? lanMenu;
+    private SteamRoom? steamRoom;
+    private SteamRoomMenu? steamMenu;
     private ChatEnhancer? chatEnhancer;
     private TeammateLocatorOverlay? locator;
     private DiagnosticsAndRecovery? diagnostics;
@@ -101,12 +105,19 @@ public sealed class UxPlugin : BaseUnityPlugin
             chatEnhancer.Install(ssmpAsm);
             hostLaunchPrompt.Install(ssmpAsm);
             lanMenu.Install(ssmpAsm);
+            steamRoom = new SteamRoom(lanMenu, () => addon?.Api?.NetClient.IsConnected == true,
+                () => RoomPlugin.Server?.Api?.NetServer.IsStarted == true,
+                () => showSsmpSteamLobbyEntry.Value, IsChatOpen, LogUx);
+            steamRoom.Install(ssmpAsm);
+            steamMenu = new SteamRoomMenu(steamRoom, menuHost, localization);
+            lanMenu.AttachSteamMenu(() => steamMenu.Title, steamMenu.Open);
         }
 
         diagnostics.Install();
 
         addon = new UxClientAddon(this);
         ClientAddon.RegisterAddon(addon);
+        SilkConnectApiBridge.AttachSettings(localization, IsConnectedOrHosting, () => settings?.OnExtensionsChanged());
 
         LogUx($"[ux] ready lang={localization.ActiveLanguage} offscreen={offscreenIndicators.Value} chat={chatHistoryAndCompletion.Value} steamEntry={showSsmpSteamLobbyEntry.Value}");
     }
@@ -116,6 +127,8 @@ public sealed class UxPlugin : BaseUnityPlugin
         menuHost?.Tick();
         settings?.Tick(settingsKey?.Value ?? KeyCode.F8);
         hostLaunchPrompt?.Tick();
+        steamRoom?.Tick();
+        steamMenu?.Tick();
         lanMenu?.Tick();
         chatEnhancer?.Tick();
         diagnostics?.Tick();
@@ -140,6 +153,8 @@ public sealed class UxPlugin : BaseUnityPlugin
 
     private void OnDestroy()
     {
+        steamMenu?.Dispose();
+        steamRoom?.Dispose();
         lanMenu?.Dispose();
         hostLaunchPrompt?.Dispose();
         chatEnhancer?.Dispose();
@@ -149,6 +164,11 @@ public sealed class UxPlugin : BaseUnityPlugin
         diagnostics?.Dispose();
         SilksongUiTheme.Dispose();
         if (ReferenceEquals(Instance, this)) Instance = null;
+    }
+
+    internal void ProbeSteamBrowser(bool active)
+    {
+        if (TestRuntime.IsRoomTest) steamMenu?.PreviewBrowser(active);
     }
 
     internal void OnClientApiReady(IClientApi clientApi)

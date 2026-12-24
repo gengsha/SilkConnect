@@ -6,8 +6,7 @@
 // - src/HKMP/Game/Client/Entity/BossHealthScale.cs (BossHealthScale.Multiplier & BossDamageBudget)
 // - src/HollowConnect/BossHealthParameterRow.cs (0-400% normalization, parsing & formatting)
 // - src/HollowConnect/CoopRuntime.cs (CurrentBossHealthMultiplier 2s freshness & participant rules)
-// Extended for SilkConnect with an explicit opt-in child toggle for ordinary enemies
-// (always defaults to OFF and stays OFF when Dynamic Boss Health is enabled until manually toggled).
+// SilkConnect uses separate opt-in switches and coefficients for bosses and ordinary enemies.
 
 using System;
 using System.Collections.Generic;
@@ -54,49 +53,53 @@ public readonly struct HealthScalingSettings : IEquatable<HealthScalingSettings>
 
     public bool DynamicBossHealth { get; }
     public bool DynamicOrdinaryEnemyHealth { get; }
+    // Retain the original public property and config key for the boss coefficient.
     public float ExtraHealthPerPlayer { get; }
-
-    public bool EffectiveOrdinaryEnemyHealth => DynamicBossHealth && DynamicOrdinaryEnemyHealth;
+    public float OrdinaryExtraHealthPerPlayer { get; }
+    public bool EffectiveOrdinaryEnemyHealth => DynamicOrdinaryEnemyHealth;
 
     public static HealthScalingSettings Default => new(false, false, DefaultExtraHealthPerPlayer);
 
     public HealthScalingSettings(bool dynamicBossHealth, bool dynamicOrdinaryEnemyHealth, float extraHealthPerPlayer)
+        : this(dynamicBossHealth, dynamicOrdinaryEnemyHealth, extraHealthPerPlayer, extraHealthPerPlayer) { }
+
+    public HealthScalingSettings(bool dynamicBossHealth, bool dynamicOrdinaryEnemyHealth,
+        float extraHealthPerPlayer, float ordinaryExtraHealthPerPlayer)
     {
         DynamicBossHealth = dynamicBossHealth;
-        // Ordinary enemy scaling is a strict child option: inactive unless master dynamic health is enabled.
-        DynamicOrdinaryEnemyHealth = dynamicBossHealth && dynamicOrdinaryEnemyHealth;
+        DynamicOrdinaryEnemyHealth = dynamicOrdinaryEnemyHealth;
         ExtraHealthPerPlayer = HealthScalingRules.NormalizeParameter(extraHealthPerPlayer);
+        OrdinaryExtraHealthPerPlayer = HealthScalingRules.NormalizeParameter(ordinaryExtraHealthPerPlayer);
     }
 
     public bool AppliesTo(EnemyScalingKind kind) => kind switch
     {
         EnemyScalingKind.Boss => DynamicBossHealth,
-        EnemyScalingKind.Ordinary => EffectiveOrdinaryEnemyHealth,
+        EnemyScalingKind.Ordinary => DynamicOrdinaryEnemyHealth,
         _ => false
     };
 
-    /// <summary>
-    /// Toggling master Dynamic Health ON from OFF always leaves Ordinary Enemy Dynamic Health OFF
-    /// (requires explicit manual opt-in). Toggling master OFF clears the child option as well.
-    /// </summary>
     public HealthScalingSettings WithBossEnabled(bool enabled) =>
-        enabled
-            ? new HealthScalingSettings(true, DynamicBossHealth && DynamicOrdinaryEnemyHealth, ExtraHealthPerPlayer)
-            : new HealthScalingSettings(false, false, ExtraHealthPerPlayer);
+        new(enabled, DynamicOrdinaryEnemyHealth, ExtraHealthPerPlayer, OrdinaryExtraHealthPerPlayer);
 
     public HealthScalingSettings WithOrdinaryEnabled(bool enabled) =>
-        new(DynamicBossHealth, DynamicBossHealth && enabled, ExtraHealthPerPlayer);
+        new(DynamicBossHealth, enabled, ExtraHealthPerPlayer, OrdinaryExtraHealthPerPlayer);
 
     public HealthScalingSettings WithExtraHealth(float parameter) =>
-        new(DynamicBossHealth, DynamicOrdinaryEnemyHealth, parameter);
+        new(DynamicBossHealth, DynamicOrdinaryEnemyHealth, parameter, OrdinaryExtraHealthPerPlayer);
+
+    public HealthScalingSettings WithOrdinaryExtraHealth(float parameter) =>
+        new(DynamicBossHealth, DynamicOrdinaryEnemyHealth, ExtraHealthPerPlayer, parameter);
 
     public bool Equals(HealthScalingSettings other) =>
         DynamicBossHealth == other.DynamicBossHealth &&
         DynamicOrdinaryEnemyHealth == other.DynamicOrdinaryEnemyHealth &&
-        Math.Abs(ExtraHealthPerPlayer - other.ExtraHealthPerPlayer) < 1e-6f;
+        ExtraHealthPerPlayer == other.ExtraHealthPerPlayer &&
+        OrdinaryExtraHealthPerPlayer == other.OrdinaryExtraHealthPerPlayer;
 
     public override bool Equals(object? obj) => obj is HealthScalingSettings other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(DynamicBossHealth, DynamicOrdinaryEnemyHealth, Math.Round(ExtraHealthPerPlayer, 4));
+    public override int GetHashCode() => HashCode.Combine(DynamicBossHealth, DynamicOrdinaryEnemyHealth,
+        ExtraHealthPerPlayer, OrdinaryExtraHealthPerPlayer);
 }
 
 public static class HealthScalingRules
@@ -290,7 +293,8 @@ public static class HealthScalingRules
 
         activePlayers = CountActiveParticipants(localScene, localResetting, localReturning, localObserving, peers);
         if (activePlayers <= 1) return 1.0;
-        return Multiplier(activePlayers, settings.ExtraHealthPerPlayer);
+        return Multiplier(activePlayers, enemyKind == EnemyScalingKind.Ordinary
+            ? settings.OrdinaryExtraHealthPerPlayer : settings.ExtraHealthPerPlayer);
     }
 
     public static EnemyScalingKind ClassifyEnemy(

@@ -54,8 +54,8 @@ foreach ($entry in $manifest.files) {
 
 $assemblyPath = Join-Path $game 'Hollow Knight Silksong_Data\Managed\Assembly-CSharp.dll'
 $assemblyHash = Get-Sha256Hex $assemblyPath
-$targetGameVersion = if ($manifest.gameVersion) { [string]$manifest.gameVersion } else { '1.1.33404' }
-$targetSteamBuild = if ($manifest.steamBuild) { [string]$manifest.steamBuild } else { '27374781' }
+$targetGameVersion = if ($manifest.gameVersion) { [string]$manifest.gameVersion } else { '1.1.33502' }
+$targetSteamBuild = if ($manifest.steamBuild) { [string]$manifest.steamBuild } else { '27590378' }
 if ($manifest.gameAssemblySha256 -and ($assemblyHash -cne [string]$manifest.gameAssemblySha256)) {
     if ($StrictGameVersion) {
         throw "Unsupported game assembly ($assemblyHash). This package targets Silksong $targetGameVersion (Steam build $targetSteamBuild)."

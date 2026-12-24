@@ -2,6 +2,7 @@
 param(
     [string]$Source = 'E:\SteamLibrary\steamapps\common\Hollow Knight Silksong',
     [string]$RuntimeRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'test-runtime'),
+    [switch]$RefreshGameData,
     [ValidateSet('Host', 'Guest', 'ThirdClient')][string[]]$Slots = @('Host', 'Guest', 'ThirdClient')
 )
 $ErrorActionPreference = 'Stop'
@@ -36,11 +37,58 @@ function Add-HardLinkTree([string]$SourceDir, [string]$DestDir) {
         }
     }
 }
+# Replace the entire Data directory as one unit. Never overwrite a hard link in place:
+# that could change the Steam installation too. Keep profile identity and BepInEx intact.
+function Update-SlotGameData([string]$SlotName, [string]$SlotPath) {
+    $dataName = 'Hollow Knight Silksong_Data'
+    $current = Join-Path $SlotPath $dataName
+    $lease = [IO.File]::Open((Join-Path $runtimeRoot "$SlotName.lock"), 'OpenOrCreate', 'ReadWrite', 'None')
+    try {
+        foreach ($path in @($runtimeRoot, $SlotPath, $current)) {
+            if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked runtime path: $path" }
+        }
+        if ((Get-Content -LiteralPath (Join-Path $SlotPath '.silkconnect-test-slot') -Raw).Trim() -ne $SlotName) { throw "Wrong slot marker: $SlotPath" }
+        $exe = Join-Path $SlotPath 'Hollow Knight Silksong.exe'
+        if (Get-Process -Name 'Hollow Knight Silksong' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) { throw "Slot is running: $SlotPath" }
+        $target = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'game-target.json') -Raw | ConvertFrom-Json
+        foreach ($entry in $target.expectedHashes.PSObject.Properties) {
+            if ((Get-FileHash -LiteralPath (Join-Path $source $entry.Name)).Hash -ne $entry.Value) { throw "Unsupported Steam build: $($entry.Name)" }
+        }
+        if ((Get-FileHash -LiteralPath (Join-Path $SlotPath 'UnityPlayer.dll')).Hash -ne $target.expectedHashes.'UnityPlayer.dll') {
+            throw 'UnityPlayer changed. Prepare a fresh runtime slot instead of refreshing only game data.'
+        }
+        $id = [guid]::NewGuid().ToString('N')
+        $next = Join-Path $SlotPath ".data-next-$id"
+        $previous = Join-Path $SlotPath ".data-previous-$id"
+        $copyArgs = @((Join-Path $source $dataName), $next, '/E', '/XJ', '/XD', $streaming, '/XF', 'steam_api64.dll', '/R:0', '/W:0', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+        & robocopy @copyArgs | Out-Null
+        if ($LASTEXITCODE -gt 7) { throw "Data copy failed for $SlotName (exit $LASTEXITCODE)." }
+        Add-HardLinkTree $streaming (Join-Path $next 'StreamingAssets')
+        $boot = Join-Path $next 'boot.config'
+        [IO.File]::WriteAllText($boot, ([IO.File]::ReadAllText($boot) -replace '(?m)^single-instance=\r?\n', ''))
+        $marker = Join-Path $SlotPath '.silkconnect-profile'
+        if (Test-Path -LiteralPath $marker) {
+            $company = (Get-Content -LiteralPath $marker -Raw).Trim()
+            if ($company -cnotmatch '^SC[0-9a-f]{9}$') { throw "Invalid profile marker: $marker" }
+            $settings = Join-Path $next 'globalgamemanagers'
+            $bytes = [IO.File]::ReadAllBytes($settings)
+            $offset = [Text.Encoding]::ASCII.GetString($bytes).IndexOf('Team Cherry', [StringComparison]::Ordinal)
+            if ($offset -lt 4 -or [BitConverter]::ToInt32($bytes, $offset - 4) -ne $company.Length) { throw 'Unrecognized PlayerSettings.' }
+            [Array]::Copy([Text.Encoding]::ASCII.GetBytes($company), 0, $bytes, $offset, $company.Length)
+            [IO.File]::WriteAllBytes($settings, $bytes)
+        }
+        [IO.Directory]::Move($current, $previous)
+        try { [IO.Directory]::Move($next, $current) }
+        catch { [IO.Directory]::Move($previous, $current); throw }
+        Write-Output "Refreshed $SlotName to $($target.gameVersion). Previous data: $previous"
+    } finally { $lease.Dispose() }
+}
 foreach ($slot in $Slots) {
     $dest = Join-Path $runtimeRoot $slot
     if (Test-Path -LiteralPath $dest) {
         if (!(Test-Path -LiteralPath (Join-Path $dest '.silkconnect-test-slot') -PathType Leaf)) { throw "Refusing to reuse an unmarked existing directory: $dest" }
-        Write-Output "Keeping existing runtime slot: $dest"
+        if ($RefreshGameData) { Update-SlotGameData $slot $dest }
+        else { Write-Output "Keeping existing runtime slot: $dest" }
         continue
     }
     $stage = Join-Path $runtimeRoot ('.staging-' + $slot + '-' + [guid]::NewGuid().ToString('N'))

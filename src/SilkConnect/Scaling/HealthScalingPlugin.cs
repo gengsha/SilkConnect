@@ -1,8 +1,7 @@
 #if WITH_SSMP
 // Standalone BepInEx plugin entry for SilkConnect Dynamic Health Scaling:
 // - Dynamic Boss Health (default OFF, HC geometric formula M(N, p) with default p=60%, range 0-400%)
-// - Child opt-in: Ordinary Enemy Dynamic Health (default OFF; stays OFF when Dynamic Boss Health is
-//   turned ON and requires explicit manual activation; automatically disabled when master toggle is OFF)
+// - Independent ordinary enemy switch and coefficient (default OFF, 60%).
 // - Host-authoritative sync via dedicated SSMP addon ("SilkConnectScaling") with zero restart required
 //   when adjusted in the Host Pre-Game Config Prompt.
 
@@ -29,12 +28,27 @@ public sealed class HealthScalingPlugin : BaseUnityPlugin
     private ConfigEntry<float>? extraHealthPerPlayerConfig;
     private ConfigEntry<bool>? dynamicOrdinaryEnemyHealthConfig;
 
+    private ConfigEntry<float>? ordinaryExtraHealthPerPlayerConfig;
     private bool commandsRegistered;
-    private bool normalizingConfig;
 
-    internal bool ConfiguredBossHealth => dynamicBossHealthConfig?.Value ?? false;
-    internal float ConfiguredExtraHealth => HealthScalingRules.NormalizeParameter(extraHealthPerPlayerConfig?.Value ?? HealthScalingSettings.DefaultExtraHealthPerPlayer);
-    internal bool ConfiguredOrdinaryEnemyHealth => ConfiguredBossHealth && (dynamicOrdinaryEnemyHealthConfig?.Value ?? false);
+    private bool ConfiguredBossHealth => dynamicBossHealthConfig?.Value ?? false;
+    private float ConfiguredExtraHealth => extraHealthPerPlayerConfig?.Value ?? HealthScalingSettings.DefaultExtraHealthPerPlayer;
+    private bool ConfiguredOrdinaryEnemyHealth => dynamicOrdinaryEnemyHealthConfig?.Value ?? false;
+    private float ConfiguredOrdinaryExtraHealth => ordinaryExtraHealthPerPlayerConfig?.Value ?? ConfiguredExtraHealth;
+
+    private ConfigEntry<float> BindParameter(string key, float initial, string target)
+    {
+        var entry = Config.Bind("Scaling", key, initial,
+            $"{target} extra health coefficient per additional active player (0.0 to 4.0 = 0%-400%). Host-only.");
+        void Normalize()
+        {
+            float normalized = HealthScalingRules.NormalizeParameter(entry.Value);
+            if (entry.Value != normalized) entry.Value = normalized;
+        }
+        Normalize();
+        entry.SettingChanged += (_, _) => Normalize();
+        return entry;
+    }
 
     private void Awake()
     {
@@ -42,36 +56,11 @@ public sealed class HealthScalingPlugin : BaseUnityPlugin
 
         dynamicBossHealthConfig = Config.Bind("Scaling", "DynamicBossHealth", false,
             "Scale Boss effective health with active same-scene players using HC geometric formula M(N,p) = min(10, 1+p+p^2+...). Host-only; default OFF.");
-        extraHealthPerPlayerConfig = Config.Bind("Scaling", "ExtraHealthPerPlayer", HealthScalingSettings.DefaultExtraHealthPerPlayer,
-            "Extra health scaling parameter p per additional player (0.0 to 4.0, representing 0%-400%; default 0.6 = 60%). Host-only.");
+        extraHealthPerPlayerConfig = BindParameter("ExtraHealthPerPlayer", HealthScalingSettings.DefaultExtraHealthPerPlayer, "Boss");
         dynamicOrdinaryEnemyHealthConfig = Config.Bind("Scaling", "DynamicOrdinaryEnemyHealth", false,
-            "Child option of DynamicBossHealth: also scale ordinary non-Boss enemies. Always defaults OFF and requires explicit manual activation even after DynamicBossHealth is turned ON. Host-only.");
-
-        // Enforce strict parent-child invariant on load & on every config edit:
-        // If master DynamicBossHealth is OFF, ordinary enemy scaling must also be OFF.
-        EnforceParentChildInvariant(saveIfChanged: false);
-
-        dynamicBossHealthConfig.SettingChanged += (_, _) =>
-        {
-            if (normalizingConfig) return;
-            EnforceParentChildInvariant(saveIfChanged: true);
-        };
-        dynamicOrdinaryEnemyHealthConfig.SettingChanged += (_, _) =>
-        {
-            if (normalizingConfig) return;
-            EnforceParentChildInvariant(saveIfChanged: true);
-        };
-        extraHealthPerPlayerConfig.SettingChanged += (_, _) =>
-        {
-            if (normalizingConfig || extraHealthPerPlayerConfig == null) return;
-            float norm = HealthScalingRules.NormalizeParameter(extraHealthPerPlayerConfig.Value);
-            if (Math.Abs(norm - extraHealthPerPlayerConfig.Value) > 1e-6f)
-            {
-                normalizingConfig = true;
-                try { extraHealthPerPlayerConfig.Value = norm; }
-                finally { normalizingConfig = false; }
-            }
-        };
+            "Scale ordinary enemies independently of Boss health. Host-only; default OFF.");
+        // BepInEx uses the default only for a missing key. Seed old profiles once from their shared value.
+        ordinaryExtraHealthPerPlayerConfig = BindParameter("OrdinaryExtraHealthPerPlayer", ConfiguredExtraHealth, "Ordinary enemy");
 
         DynamicHealthRuntime.Install();
 
@@ -82,7 +71,7 @@ public sealed class HealthScalingPlugin : BaseUnityPlugin
 
         SceneManager.sceneUnloaded += OnSceneUnloaded;
 
-        LogScaling($"[scaling] ready boss={ConfiguredBossHealth} ordinary={ConfiguredOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(ConfiguredExtraHealth)}");
+        LogScaling($"[scaling] ready boss={ConfiguredBossHealth} ordinary={ConfiguredOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentLabel(ConfiguredExtraHealth)} ordinaryParam={HealthScalingRules.FormatPercentLabel(ConfiguredOrdinaryExtraHealth)}");
     }
 
     private void Update()
@@ -108,88 +97,21 @@ public sealed class HealthScalingPlugin : BaseUnityPlugin
         bool boss = ConfiguredBossHealth;
         bool ordinary = ConfiguredOrdinaryEnemyHealth;
         float param = ConfiguredExtraHealth;
+        float ordinaryParam = ConfiguredOrdinaryExtraHealth;
 
         if (TestRuntime.IsRoomTest)
         {
             if (TestRuntime.HasArgument("--silkconnect-dynamic-health")) boss = true;
-            if (TestRuntime.HasArgument("--silkconnect-ordinary-health")) ordinary = boss;
+            if (TestRuntime.HasArgument("--silkconnect-ordinary-health")) ordinary = true;
             if (TestRuntime.GetArgumentValue("--silkconnect-health-param") is { } rawParam &&
                 HealthScalingRules.TryParsePercent(rawParam, out var parsed))
-                param = parsed;
+                param = ordinaryParam = parsed;
+            if (TestRuntime.GetArgumentValue("--silkconnect-ordinary-health-param") is { } rawOrdinary &&
+                HealthScalingRules.TryParsePercent(rawOrdinary, out var parsedOrdinary))
+                ordinaryParam = parsedOrdinary;
         }
 
-        return new HealthScalingSettings(boss, ordinary, param);
-    }
-
-    internal void SetBossHealthEnabled(bool enabled)
-    {
-        if (dynamicBossHealthConfig == null || dynamicOrdinaryEnemyHealthConfig == null) return;
-        normalizingConfig = true;
-        try
-        {
-            bool wasEnabled = dynamicBossHealthConfig.Value;
-            dynamicBossHealthConfig.Value = enabled;
-            // Turning master OFF clears child; turning master ON from OFF always starts with child OFF (manual opt-in!).
-            if (!enabled || !wasEnabled)
-                dynamicOrdinaryEnemyHealthConfig.Value = false;
-            Config.Save();
-        }
-        finally { normalizingConfig = false; }
-    }
-
-    internal bool SetOrdinaryEnemyHealthEnabled(bool enabled)
-    {
-        if (dynamicBossHealthConfig == null || dynamicOrdinaryEnemyHealthConfig == null) return false;
-        if (enabled && !dynamicBossHealthConfig.Value) return false;
-        normalizingConfig = true;
-        try
-        {
-            dynamicOrdinaryEnemyHealthConfig.Value = enabled && dynamicBossHealthConfig.Value;
-            Config.Save();
-            return true;
-        }
-        finally { normalizingConfig = false; }
-    }
-
-    internal bool TrySetExtraHealthPercent(string rawText)
-    {
-        if (extraHealthPerPlayerConfig == null) return false;
-        if (!HealthScalingRules.TryParsePercent(rawText, out float param)) return false;
-        normalizingConfig = true;
-        try
-        {
-            extraHealthPerPlayerConfig.Value = param;
-            Config.Save();
-            return true;
-        }
-        finally { normalizingConfig = false; }
-    }
-
-    internal void SetExtraHealthParameter(float param)
-    {
-        if (extraHealthPerPlayerConfig == null) return;
-        normalizingConfig = true;
-        try
-        {
-            extraHealthPerPlayerConfig.Value = HealthScalingRules.NormalizeParameter(param);
-            Config.Save();
-        }
-        finally { normalizingConfig = false; }
-    }
-
-    private void EnforceParentChildInvariant(bool saveIfChanged)
-    {
-        if (dynamicBossHealthConfig == null || dynamicOrdinaryEnemyHealthConfig == null) return;
-        if (!dynamicBossHealthConfig.Value && dynamicOrdinaryEnemyHealthConfig.Value)
-        {
-            normalizingConfig = true;
-            try
-            {
-                dynamicOrdinaryEnemyHealthConfig.Value = false;
-                if (saveIfChanged) Config.Save();
-            }
-            finally { normalizingConfig = false; }
-        }
+        return new HealthScalingSettings(boss, ordinary, param, ordinaryParam);
     }
 
     internal void RegisterClientCommands(IClientApi api)
@@ -217,7 +139,7 @@ public sealed class HealthScalingPlugin : BaseUnityPlugin
                 LogScaling(
                     $"[scaling] probe.status connected={Client?.IsConnected == true} hasRoom={Client?.HasRoomSettings == true} " +
                     $"boss={active.DynamicBossHealth} ordinary={active.EffectiveOrdinaryEnemyHealth} " +
-                    $"param={HealthScalingRules.FormatPercentNumber(active.ExtraHealthPerPlayer)} " +
+                    $"param={HealthScalingRules.FormatPercentNumber(active.ExtraHealthPerPlayer)} ordinaryParam={HealthScalingRules.FormatPercentNumber(active.OrdinaryExtraHealthPerPlayer)} " +
                     $"playersBoss={nBoss} multBoss={mBoss.ToString("0.###", CultureInfo.InvariantCulture)} " +
                     $"playersOrd={nOrd} multOrd={mOrd.ToString("0.###", CultureInfo.InvariantCulture)} " +
                     $"hits={DynamicHealthRuntime.TotalScaledHits} lastRaw={DynamicHealthRuntime.LastRawDamage} " +
@@ -227,16 +149,19 @@ public sealed class HealthScalingPlugin : BaseUnityPlugin
             }
             case "set":
             {
-                // /scscalingprobe set <boss:on|off> <ordinary:on|off> <percent:0..400>
+                // /scscalingprobe set <boss:on|off> <ordinary:on|off> <bossPercent:0..400> [ordinaryPercent:0..400]
                 bool boss = args.Length >= 3 && (string.Equals(args[2], "on", StringComparison.OrdinalIgnoreCase) || string.Equals(args[2], "true", StringComparison.OrdinalIgnoreCase));
                 bool ordinary = args.Length >= 4 && (string.Equals(args[3], "on", StringComparison.OrdinalIgnoreCase) || string.Equals(args[3], "true", StringComparison.OrdinalIgnoreCase));
                 float param = ConfiguredExtraHealth;
                 if (args.Length >= 5 && HealthScalingRules.TryParsePercent(args[4], out var parsed)) param = parsed;
-                var settings = new HealthScalingSettings(boss, ordinary, param);
+                // Keep the historical single-parameter probe as shorthand for both values.
+                float ordinaryParam = args.Length >= 5 ? param : ConfiguredOrdinaryExtraHealth;
+                if (args.Length >= 6 && HealthScalingRules.TryParsePercent(args[5], out var parsedOrdinary)) ordinaryParam = parsedOrdinary;
+                var settings = new HealthScalingSettings(boss, ordinary, param, ordinaryParam);
                 DynamicHealthRuntime.ClearBudgets();
                 DynamicHealthRuntime.ResetTelemetry();
                 Server?.ApplyTestSettings(settings);
-                LogScaling($"[scaling] probe.set boss={settings.DynamicBossHealth} ordinary={settings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentNumber(settings.ExtraHealthPerPlayer)}");
+                LogScaling($"[scaling] probe.set boss={settings.DynamicBossHealth} ordinary={settings.EffectiveOrdinaryEnemyHealth} param={HealthScalingRules.FormatPercentNumber(settings.ExtraHealthPerPlayer)} ordinaryParam={HealthScalingRules.FormatPercentNumber(settings.OrdinaryExtraHealthPerPlayer)}");
                 break;
             }
             case "reset-telemetry":
@@ -270,10 +195,10 @@ public sealed class HealthScalingPlugin : BaseUnityPlugin
             var s = c.ActiveSettings;
             double mBoss = DynamicHealthRuntime.CurrentMultiplier(EnemyScalingKind.Boss, out int nBoss);
             double mOrd = DynamicHealthRuntime.CurrentMultiplier(EnemyScalingKind.Ordinary, out _);
-            string bossText = s.DynamicBossHealth ? $"开启（当前 {mBoss:0.##}x，同场 {nBoss} 人）" : "关闭";
-            string ordText = s.EffectiveOrdinaryEnemyHealth ? $"开启（当前 {mOrd:0.##}x）" : "关闭";
+            string bossText = s.DynamicBossHealth ? $"开启（{HealthScalingRules.FormatPercentLabel(s.ExtraHealthPerPlayer)}，当前 {mBoss:0.##}x，同场 {nBoss} 人）" : "关闭";
+            string ordText = s.EffectiveOrdinaryEnemyHealth ? $"开启（{HealthScalingRules.FormatPercentLabel(s.OrdinaryExtraHealthPerPlayer)}，当前 {mOrd:0.##}x）" : "关闭";
             api.UiManager.ChatBox.AddMessage(
-                $"SilkConnect 动态血量：Boss={bossText} · 普通敌人={ordText} · 参数={HealthScalingRules.FormatPercentLabel(s.ExtraHealthPerPlayer)}");
+                $"SilkConnect 动态血量：Boss={bossText} · 普通敌人={ordText}");
         }
     }
 

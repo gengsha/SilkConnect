@@ -139,7 +139,7 @@ internal static class DynamicHealthRuntime
         var client = HealthScalingPlugin.Client;
         if (client == null || !client.HasRoomSettings) return rawDamage;
         var settings = client.ActiveSettings;
-        if (!settings.DynamicBossHealth) return rawDamage;
+        if (!settings.DynamicBossHealth && !settings.DynamicOrdinaryEnemyHealth) return rawDamage;
 
         // Never double-scale on a combat replica.
         if (CombatRuntime.IsManagedReplica(health)) return rawDamage;

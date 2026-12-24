@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
+using SilkConnect.Api;
 using SilkConnect.Rescue;
 using SilkConnect.Room;
 using SilkConnect.Scaling;
@@ -57,7 +58,6 @@ internal sealed class SettingsOverlay
     private Text? titleLabel;
     private RectTransform? contentArea;
     private RectTransform? controlsArea;
-    private ScrollRect? scrollRect;
     private RectTransform? scrollContent;
     private Text? helpLabel;
     private Text? statusLabel;
@@ -67,6 +67,10 @@ internal sealed class SettingsOverlay
 
     private MenuButton? skinManagerButton;
     private MenuButton? githubButton;
+    private readonly List<(SilkExtensionPageDescriptor Page, MenuButton Button)> extensionButtons = new();
+    private SilkExtensionPageScreen? extensionScreen;
+    private SilkExtensionPageDescriptor? openExtensionPage;
+    private int builtForExtensionsVersion = -1;
     private readonly Dictionary<SettingCategory, Text> sectionHeaders = new();
     private readonly Dictionary<SettingCategory, Image> sectionDividers = new();
     private readonly Dictionary<string, SettingRowWidgets> rowWidgets = new(StringComparer.Ordinal);
@@ -140,8 +144,16 @@ internal sealed class SettingsOverlay
         }
 
         bool wasSkinManagerOpen = skinManagerViewOpen;
+        var wasExtensionOpen = openExtensionPage;
         open = false;
         skinManagerViewOpen = false;
+        openExtensionPage = null;
+        if (wasExtensionOpen != null)
+        {
+            if (extensionScreen?.NativeScreen is { } extScreen && menuHost.TopScreen == extScreen)
+                menuHost.PopScreen();
+            wasExtensionOpen.OnClosed?.Invoke();
+        }
         var skinScreen = Skins.SkinsPlugin.Instance?.NativeManagerScreen;
         if (wasSkinManagerOpen && skinScreen != null && menuHost.TopScreen == skinScreen)
             menuHost.PopScreen();
@@ -170,7 +182,7 @@ internal sealed class SettingsOverlay
     internal void ConfirmHostLaunchPrompt()
     {
         if (!hostLaunchMode) return;
-        CommitPercentInputIfPresent(silent: true);
+        CommitFocusedPercentInput();
         var cb = hostOnConfirm;
         hostLaunchMode = false;
         hostOnConfirm = null;
@@ -190,7 +202,7 @@ internal sealed class SettingsOverlay
     internal void CancelHostLaunchPrompt()
     {
         if (!hostLaunchMode) return;
-        CommitPercentInputIfPresent(silent: true);
+        CommitFocusedPercentInput();
         var cb = hostOnCancel;
         hostLaunchMode = false;
         hostOnConfirm = null;
@@ -271,6 +283,44 @@ internal sealed class SettingsOverlay
         }
     }
 
+    internal void OnExtensionsChanged()
+    {
+        if (openExtensionPage != null)
+            extensionScreen?.Refresh();
+        if (open && screen != null && builtForExtensionsVersion != SilkExtensionRegistry.Version)
+        {
+            if (EnsureScreenBuilt(forHostLaunch: hostLaunchMode))
+                RefreshAllVisuals();
+        }
+    }
+
+    private void OpenExtensionPage(SilkExtensionPageDescriptor page)
+    {
+        if (openExtensionPage != null) return;
+        extensionScreen ??= new SilkExtensionPageScreen(
+            localization,
+            isConnectedOrHosting,
+            () => hostLaunchMode,
+            StepBackFromExtensionPage);
+        var entry = extensionScreen.Prepare(page);
+        if (entry == null) return;
+        openExtensionPage = page;
+        page.OnOpened?.Invoke();
+        menuHost.PushScreen(entry);
+        log($"[ux] settings.extension open=True id={page.Id}");
+    }
+
+    private void StepBackFromExtensionPage()
+    {
+        if (openExtensionPage == null) return;
+        var closed = openExtensionPage;
+        openExtensionPage = null;
+        if (extensionScreen?.NativeScreen is { } extScreen && menuHost.TopScreen == extScreen)
+            menuHost.PopScreen();
+        closed.OnClosed?.Invoke();
+        log($"[ux] settings.extension open=False id={closed.Id}");
+    }
+
     internal void ToggleSkinManager()
     {
         if (open && skinManagerViewOpen)
@@ -292,10 +342,18 @@ internal sealed class SettingsOverlay
         {
             if (hostLaunchMode)
                 CancelHostLaunchPrompt();
+            else if (open && openExtensionPage != null)
+                StepBackFromExtensionPage();
             else if (open && skinManagerViewOpen)
                 SetSkinManagerOpen(false);
             else
                 Toggle();
+            return;
+        }
+
+        if (open && openExtensionPage != null)
+        {
+            extensionScreen?.Tick();
             return;
         }
 
@@ -383,50 +441,15 @@ internal sealed class SettingsOverlay
             RefreshAllVisuals();
             return true;
         }
-        if (descriptor.Id == "scaling.dynamicBossHealth")
-        {
-            if (!bool.TryParse(valueText, out bool flag))
-            {
-                error = "invalid-bool";
-                return false;
-            }
-            if (HealthScalingPlugin.Instance is { } sp) sp.SetBossHealthEnabled(flag);
-            else { bound.Entry.BoxedValue = flag; bound.File.Save(); }
-            RefreshAllVisuals();
-            return true;
-        }
-        if (descriptor.Id == "scaling.ordinaryEnemyHealth")
-        {
-            if (!bool.TryParse(valueText, out bool flag))
-            {
-                error = "invalid-bool";
-                return false;
-            }
-            if (HealthScalingPlugin.Instance is { } sp)
-            {
-                if (!sp.SetOrdinaryEnemyHealthEnabled(flag))
-                {
-                    error = "parent-disabled";
-                    return false;
-                }
-            }
-            else
-            {
-                bound.Entry.BoxedValue = flag;
-                bound.File.Save();
-            }
-            RefreshAllVisuals();
-            return true;
-        }
-        if (descriptor.Id == "scaling.extraHealthPercent")
+        if (descriptor.Kind == SettingKind.PercentInput)
         {
             if (!HealthScalingRules.TryParsePercent(valueText, out float param))
             {
                 error = "invalid-percent";
                 return false;
             }
-            if (HealthScalingPlugin.Instance is { } sp) sp.SetExtraHealthParameter(param);
-            else { bound.Entry.BoxedValue = param; bound.File.Save(); }
+            bound.Entry.BoxedValue = param;
+            bound.File.Save();
             RefreshAllVisuals();
             return true;
         }
@@ -460,7 +483,9 @@ internal sealed class SettingsOverlay
     {
         var ui = UIManager.instance;
         if (ui == null || ui.optionsMenuScreen == null || ui.gameOptionsMenuScreen == null) return false;
-        if (screen != null && builtForUi == ui && builtForHostOrder == forHostLaunch) return true;
+        int extVersion = SilkExtensionRegistry.Version;
+        if (screen != null && builtForUi == ui && builtForHostOrder == forHostLaunch && builtForExtensionsVersion == extVersion)
+            return true;
 
         if (screen != null)
         {
@@ -472,6 +497,8 @@ internal sealed class SettingsOverlay
         sectionDividers.Clear();
         rowWidgets.Clear();
         helpResolvers.Clear();
+        extensionButtons.Clear();
+        builtForExtensionsVersion = extVersion;
 
         var font = localization.ResolveUiFont(isTitle: false);
         void HandleBack()
@@ -503,19 +530,17 @@ internal sealed class SettingsOverlay
         float MeasureNext(float step) { float y = cursorY; cursorY -= step; return y; }
 
         // Pre-pass to compute exact content height
+        var extensionPages = SilkExtensionRegistry.Snapshot();
         int itemCount = SettingsCatalog.All.Length;
-        float estimatedHeight = 90f /*Skins*/ + (categoryOrder.Length * 76f) + (itemCount * 76f) + 110f /*GitHub*/ + 40f;
+        float estimatedHeight = 90f /*Skins*/ + (extensionPages.Length * 84f) + (categoryOrder.Length * 76f) + (itemCount * 76f) + 110f /*GitHub*/ + 40f;
 
-        scrollRect = NativeMenuHost.CreateScrollViewport(
+        var scroll = NativeMenuHost.CreateScrollViewport(
             contentArea,
             viewportWidth,
             viewportHeight,
             new Vector2(0f, 110f),
             estimatedHeight,
             out scrollContent);
-
-        var autoFocus = screen.gameObject.AddComponent<NativeScrollAutoFocus>();
-        autoFocus.Initialize(scrollRect);
 
         // Helper to place elements top-anchored inside scrollContent
         Vector2 TopPos(float y) => new Vector2(0f, y);
@@ -533,6 +558,32 @@ internal sealed class SettingsOverlay
         {
             skinManagerButton = CreateSkinManagerRow(scrollContent, MeasureNext(84f), font, HandleBack);
             AnchorTopCenter(skinManagerButton, -36f);
+            if (skinManagerButton != null) scroll.AddRow(skinManagerButton);
+        }
+
+        foreach (var extPage in extensionPages)
+        {
+            var captured = extPage;
+            float extY = MeasureNext(84f);
+            var extBtn = NativeMenuHost.CreateMenuButton(
+                scrollContent,
+                "ExtensionEntry_" + captured.Id,
+                captured.EntryLabel,
+                new Vector2(0f, extY),
+                font,
+                () => OpenExtensionPage(captured),
+                HandleBack,
+                keepSelectedOnSubmit: false,
+                width: 1120f,
+                height: 70f,
+                fontSize: 38);
+            if (extBtn != null)
+            {
+                AnchorTopCenter(extBtn, extY);
+                scroll.AddRow(extBtn);
+                extensionButtons.Add((captured, extBtn));
+                helpResolvers[extBtn.gameObject] = () => localization.T("说明：") + captured.EntryDescription;
+            }
         }
 
         foreach (var cat in categoryOrder)
@@ -565,6 +616,7 @@ internal sealed class SettingsOverlay
                 if (widgets != null)
                 {
                     AnchorTopCenter(widgets.PrimarySelectable, rowY);
+                    if (widgets.PrimarySelectable is { } row) scroll.AddRow(row);
                     rowWidgets[item.Id] = widgets;
                 }
             }
@@ -575,6 +627,7 @@ internal sealed class SettingsOverlay
                 float skinY = MeasureNext(84f);
                 skinManagerButton = CreateSkinManagerRow(scrollContent, skinY, font, HandleBack);
                 AnchorTopCenter(skinManagerButton, skinY);
+                if (skinManagerButton != null) scroll.AddRow(skinManagerButton);
             }
 
             cursorY -= 18f;
@@ -597,6 +650,7 @@ internal sealed class SettingsOverlay
         if (githubButton != null)
         {
             AnchorTopCenter(githubButton, ghY);
+            scroll.AddRow(githubButton);
             helpResolvers[githubButton.gameObject] = () =>
                 localization.T("说明：") + localization.Tf("点击使用默认浏览器打开作者 GitHub 主页：{0}", AuthorGithubUrl);
         }
@@ -743,7 +797,7 @@ internal sealed class SettingsOverlay
                 capLabel.fontSize = 34;
                 capLabel.rectTransform.anchoredPosition += new Vector2(44f, 0f);
             }
-            inputField.onEndEdit.AddListener(val => OnPercentInputEnded(val));
+            inputField.onEndEdit.AddListener(val => OnPercentInputEnded(item, val));
             helpResolvers[widgets.InputRowButton.gameObject] = () => BuildSettingHelp(item);
             helpResolvers[inputField.gameObject] = () => BuildSettingHelp(item);
             return widgets;
@@ -765,9 +819,23 @@ internal sealed class SettingsOverlay
             indented: indented);
         if (widgets.Option == null) return null;
 
+        AnchorCursor(widgets.Option.leftCursor, 0f);
+        AnchorCursor(widgets.Option.rightCursor, 1f);
         widgets.LabelText = lbl;
         helpResolvers[widgets.Option.gameObject] = () => BuildSettingHelp(item);
         return widgets;
+    }
+
+    private static void AnchorCursor(Animator? cursor, float side)
+    {
+        if (cursor == null) return;
+        var rect = (RectTransform)cursor.transform;
+        // The cloned image is wider than the visible ornament. Anchor its center,
+        // rather than its original left pivot, in the gap outside the text columns.
+        rect.anchorMin = rect.anchorMax = new Vector2(side, .5f);
+        rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = new Vector2(side == 0f ? -42f : 42f, 0f);
+        foreach (var graphic in rect.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
     }
 
     private void RefreshAllVisuals()
@@ -840,7 +908,7 @@ internal sealed class SettingsOverlay
         if (hostLaunchMode)
         {
             if (hostConfirmButton != null) navOrder.Add(hostConfirmButton);
-            NativeMenuHost.RelinkVerticalNavigation(screen, navOrder, defaultFocus: hostConfirmButton);
+            NativeMenuHost.RelinkVerticalNavigation(screen, navOrder, defaultFocus: hostConfirmButton, wrap: false);
             if (hostCancelButton != null && hostConfirmButton != null)
             {
                 var confirmNav = hostConfirmButton.navigation;
@@ -861,7 +929,7 @@ internal sealed class SettingsOverlay
         else
         {
             if (backButton != null) navOrder.Add(backButton);
-            NativeMenuHost.RelinkVerticalNavigation(screen, navOrder, defaultFocus: navOrder.Count > 0 ? navOrder[0] : null);
+            NativeMenuHost.RelinkVerticalNavigation(screen, navOrder, defaultFocus: navOrder.Count > 0 ? navOrder[0] : null, wrap: false);
         }
 
         UpdateHelpAndStatusText();
@@ -872,8 +940,7 @@ internal sealed class SettingsOverlay
         var item = w.Descriptor;
         bool itemLocked = item.IsLocked(connectedOrHosting);
         bool hasBinding = bindings.TryGetValue(item.Id, out _);
-        bool parentDisabled = item.ParentId != null && !IsParentSettingEnabled(item.ParentId, connectedOrHosting);
-        bool visuallyMuted = itemLocked || !hasBinding || (item.Id == "scaling.ordinaryEnemyHealth" && parentDisabled);
+        bool visuallyMuted = itemLocked || !hasBinding;
 
         Color textColor = visuallyMuted ? new Color(0.58f, 0.56f, 0.54f, 0.86f) : Color.white;
 
@@ -891,10 +958,7 @@ internal sealed class SettingsOverlay
             w.InputField.textComponent.color = textColor;
             if (!w.InputField.isFocused)
             {
-                string val = itemLocked
-                    ? FormatCurrentValue(item, connectedOrHosting)
-                    : HealthScalingRules.FormatPercentNumber(ReadCurrentPercentParam()) + "%";
-                w.InputField.SetTextWithoutNotify(val);
+                w.InputField.SetTextWithoutNotify(FormatCurrentValue(item, connectedOrHosting));
             }
             return;
         }
@@ -913,13 +977,6 @@ internal sealed class SettingsOverlay
         if (itemLocked)
         {
             w.Option.SetOptionList(new[] { FormatCurrentValue(item, connectedOrHosting) });
-            w.Option.SetOptionTo(0);
-            return;
-        }
-
-        if (item.Id == "scaling.ordinaryEnemyHealth" && parentDisabled)
-        {
-            w.Option.SetOptionList(new[] { localization.T("关闭（需先开启）") });
             w.Option.SetOptionTo(0);
             return;
         }
@@ -982,12 +1039,6 @@ internal sealed class SettingsOverlay
             RefreshAllVisuals();
             return;
         }
-        if (item.Id == "scaling.ordinaryEnemyHealth" && !IsParentSettingEnabled("scaling.dynamicBossHealth", locked))
-        {
-            SetStatusBanner(localization.T("请先开启「动态血量（房主）」，再手动打开普通敌人动态血量"));
-            RefreshAllVisuals();
-            return;
-        }
 
         try
         {
@@ -1014,18 +1065,6 @@ internal sealed class SettingsOverlay
                 if (TargetingPlugin.Instance is { } tp) tp.SetFlexibleTargeting(on);
                 else { bound.Entry.BoxedValue = on; bound.File.Save(); }
             }
-            else if (item.Id == "scaling.dynamicBossHealth")
-            {
-                bool on = index == 1;
-                if (HealthScalingPlugin.Instance is { } sp) sp.SetBossHealthEnabled(on);
-                else { bound.Entry.BoxedValue = on; bound.File.Save(); }
-            }
-            else if (item.Id == "scaling.ordinaryEnemyHealth")
-            {
-                bool on = index == 1;
-                if (HealthScalingPlugin.Instance is { } sp) sp.SetOrdinaryEnemyHealthEnabled(on);
-                else { bound.Entry.BoxedValue = on; bound.File.Save(); }
-            }
             else if (item.Kind == SettingKind.Toggle)
             {
                 bound.Entry.BoxedValue = index == 1;
@@ -1043,26 +1082,19 @@ internal sealed class SettingsOverlay
         RefreshAllVisuals();
     }
 
-    private void OnPercentInputEnded(string rawText)
+    private void OnPercentInputEnded(SettingDescriptor item, string rawText)
     {
-        bool locked = isConnectedOrHosting() && !hostLaunchMode;
-        if (locked)
+        if (item.IsLocked(isConnectedOrHosting() && !hostLaunchMode) || !bindings.TryGetValue(item.Id, out var bound))
         {
             RefreshAllVisuals();
             return;
         }
-        string clean = (rawText ?? "").Replace("%", "").Trim();
-        if (HealthScalingRules.TryParsePercent(clean, out float parsed))
+        if (HealthScalingRules.TryParsePercent(rawText, out float parsed))
         {
-            if (HealthScalingPlugin.Instance is { } sp)
-                sp.SetExtraHealthParameter(parsed);
-            else if (bindings.TryGetValue("scaling.extraHealthPercent", out var b))
-            {
-                b.Entry.BoxedValue = parsed;
-                b.File.Save();
-            }
-            SetStatusBanner(localization.T("已保存配置") + " · " + localization.T("增血参数（%，房主）") + " " + HealthScalingRules.FormatPercentLabel(parsed));
-            log($"[ux] settings.changed id=scaling.extraHealthPercent value={parsed}");
+            bound.Entry.BoxedValue = parsed;
+            bound.File.Save();
+            SetStatusBanner(localization.T("已保存配置") + " · " + localization.T(item.LabelKey) + " " + HealthScalingRules.FormatPercentLabel(parsed));
+            log($"[ux] settings.changed id={item.Id} value={parsed}");
         }
         else
         {
@@ -1072,23 +1104,16 @@ internal sealed class SettingsOverlay
         RefreshAllVisuals();
     }
 
-    private void CommitPercentInputIfPresent(bool silent)
+    private void CommitFocusedPercentInput()
     {
-        if (rowWidgets.TryGetValue("scaling.extraHealthPercent", out var w) && w.InputField != null && !w.InputField.readOnly)
+        // Unfocused rows have already committed onEndEdit. Do not write their formatted
+        // display text back to another setting when the host confirms the menu.
+        foreach (var row in rowWidgets.Values)
         {
-            string clean = (w.InputField.text ?? "").Replace("%", "").Trim();
-            if (HealthScalingRules.TryParsePercent(clean, out float parsed))
+            if (row.InputField != null && row.InputField.isFocused && !row.InputField.readOnly)
             {
-                if (HealthScalingPlugin.Instance is { } sp) sp.SetExtraHealthParameter(parsed);
-                else if (bindings.TryGetValue("scaling.extraHealthPercent", out var b))
-                {
-                    b.Entry.BoxedValue = parsed;
-                    b.File.Save();
-                }
-            }
-            else if (!silent)
-            {
-                SetStatusBanner(localization.T("无效增血参数：请输入 0–400 之间的数值"));
+                OnPercentInputEnded(row.Descriptor, row.InputField.text);
+                return;
             }
         }
     }
@@ -1184,28 +1209,6 @@ internal sealed class SettingsOverlay
         statusBannerUntil = Time.unscaledTime + 3.5f;
     }
 
-    private float ReadCurrentPercentParam()
-    {
-        if (HealthScalingPlugin.Instance is { } sp) return sp.ConfiguredExtraHealth;
-        if (bindings.TryGetValue("scaling.extraHealthPercent", out var b) && b.Entry.BoxedValue is float f)
-            return HealthScalingRules.NormalizeParameter(f);
-        return HealthScalingSettings.DefaultExtraHealthPerPlayer;
-    }
-
-    private bool IsParentSettingEnabled(string parentId, bool connectedOrHosting)
-    {
-        if (parentId == "scaling.dynamicBossHealth")
-        {
-            if (connectedOrHosting && HealthScalingPlugin.Client is { HasRoomSettings: true } sc)
-                return sc.ActiveSettings.DynamicBossHealth;
-            if (HealthScalingPlugin.Instance is { } sp)
-                return sp.ConfiguredBossHealth;
-        }
-        if (bindings.TryGetValue(parentId, out var b))
-            return b.Entry.BoxedValue is bool v && v;
-        return false;
-    }
-
     private string FormatCurrentValue(SettingDescriptor item, bool connectedOrHosting)
     {
         if (!bindings.TryGetValue(item.Id, out var bound))
@@ -1231,10 +1234,11 @@ internal sealed class SettingsOverlay
             float opacity = bound.Entry.BoxedValue is float f ? f : 1.0f;
             raw = SettingsCatalog.FormatTeammateOpacity(opacity, localization.ActiveLanguage);
         }
-        else if (item.Id == "scaling.extraHealthPercent")
+        else if (item.Kind == SettingKind.PercentInput)
         {
             float param = locked && HealthScalingPlugin.Client is { HasRoomSettings: true } sc
-                ? sc.ActiveSettings.ExtraHealthPerPlayer
+                ? (item.Id == "scaling.ordinaryExtraHealthPercent"
+                    ? sc.ActiveSettings.OrdinaryExtraHealthPerPlayer : sc.ActiveSettings.ExtraHealthPerPlayer)
                 : (bound.Entry.BoxedValue is float f ? f : HealthScalingSettings.DefaultExtraHealthPerPlayer);
             raw = HealthScalingRules.FormatPercentLabel(param);
         }
@@ -1276,8 +1280,6 @@ internal sealed class SettingsOverlay
                 case "scaling.ordinaryEnemyHealth": return sc.ActiveSettings.EffectiveOrdinaryEnemyHealth;
             }
         }
-        if (!locked && item.Id == "scaling.ordinaryEnemyHealth" && HealthScalingPlugin.Instance is { } sp)
-            return sp.ConfiguredOrdinaryEnemyHealth;
         if (locked && item.Id == "targeting.flexible" && TargetingPlugin.Client is { HasRoomSettings: true } tc)
             return tc.ActiveSettings.FlexibleTargeting;
         if (locked && item.Id == "room.bossRanking" && RoomPlugin.Client?.CurrentRanking is { } rank)

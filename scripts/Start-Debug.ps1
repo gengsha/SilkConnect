@@ -19,7 +19,8 @@ param(
     [ValidateRange(640, 3840)][int]$ScreenWidth = 1280,
     [ValidateRange(360, 2160)][int]$ScreenHeight = 720,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltPluginSha256,
-    [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltHarnessSha256
+    [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltHarnessSha256,
+    [string]$ExtensionPluginDll
 )
 
 $ErrorActionPreference = 'Stop'
@@ -160,6 +161,16 @@ try {
     if (!(Test-Path -LiteralPath $profileGameLink)) { New-Item -ItemType Junction -Path $profileGameLink -Target $game | Out-Null }
     if (Get-Process -Name $product -ErrorAction SilentlyContinue | Where-Object Path -eq $launchExe) { throw "Runtime slot '$RuntimeSlot' is already running (profile '$Profile' cannot share it)." }
 
+    # Steam replaces bundles on update: existing hard links can still point at an older build.
+    # Check before changing any junctions. PlayerSettings and boot.config are isolated below.
+    foreach ($file in $expectedHashes.Keys) {
+        if ($file -in @($metadata, $bootConfig)) { continue }
+        $copy = Join-Path $game $file
+        if (!(Test-Path -LiteralPath $copy -PathType Leaf) -or (Get-FileHash -LiteralPath $copy).Hash -ne $expectedHashes[$file]) {
+            throw "Stale runtime slot '$RuntimeSlot' ($file). Run Prepare-TestRuntime.ps1 -RefreshGameData -Slots $RuntimeSlot."
+        }
+    }
+
     foreach ($mutableName in @('config', 'plugins')) {
         $slotPath = Join-Path $game "BepInEx\$mutableName"
         $profilePath = Join-Path $profileRoot "BepInEx\$mutableName"
@@ -229,18 +240,13 @@ try {
     try { $restoredHash = [BitConverter]::ToString($algorithm.ComputeHash($profileBytes)).Replace('-', '') }
     finally { $algorithm.Dispose() }
     if ($restoredHash -ne $expectedHashes[$metadata]) { throw 'Profile PlayerSettings changed. Use a fresh profile.' }
-    foreach ($file in @($gameAssembly, 'UnityPlayer.dll')) {
-        if ((Get-FileHash -LiteralPath (Join-Path $game $file)).Hash -ne $expectedHashes[$file]) {
-            throw "Profile runtime changed ($file). Use a fresh profile."
-        }
-    }
     if (Test-Path -LiteralPath (Join-Path $game "$data\Plugins\x86_64\steam_api64.dll")) {
         throw 'Steam integration was found in the test profile. Use a fresh offline profile.'
     }
 
     $plugins = Join-Path $game 'BepInEx\plugins'
     [void](New-Item -ItemType Directory -Path $plugins -Force)
-    if (Get-ChildItem -LiteralPath $plugins -Force | Where-Object Name -notin @('SilkConnect.dll', 'SilkConnect.TestHarness.dll', 'QuickWarp.dll', 'DebugMod', 'Silksong.Modlist', 'SSMP', 'SilkConnect')) {
+    if (Get-ChildItem -LiteralPath $plugins -Force | Where-Object Name -notin @('SilkConnect.dll', 'SilkConnect.TestHarness.dll', 'SilkConnect.CoopActions.dll', 'QuickWarp.dll', 'DebugMod', 'Silksong.Modlist', 'SSMP', 'SilkConnect')) {
         throw "Unexpected plugin entries in $plugins. Use a fresh profile."
     }
     $silkDataDir = Join-Path $plugins 'SilkConnect'
@@ -349,6 +355,18 @@ try {
     } elseif (Test-Path -LiteralPath $installedHarness -PathType Leaf) {
         Remove-Item -LiteralPath $installedHarness -Force
     }
+    $extensionPluginSha256 = $null
+    $installedExtension = Join-Path $plugins 'SilkConnect.CoopActions.dll'
+    if ($ExtensionPluginDll) {
+        $resolvedExtension = (Resolve-Path -LiteralPath $ExtensionPluginDll).Path
+        $extensionPluginSha256 = (Get-FileHash -LiteralPath $resolvedExtension).Hash
+        Copy-Item -LiteralPath $resolvedExtension -Destination $installedExtension -Force
+        if ((Get-FileHash -LiteralPath $installedExtension).Hash -ne $extensionPluginSha256) {
+            throw "Copied extension plugin does not match the selected build ($extensionPluginSha256)."
+        }
+    } elseif (Test-Path -LiteralPath $installedExtension -PathType Leaf) {
+        Remove-Item -LiteralPath $installedExtension -Force
+    }
 
     $runsRoot = Join-Path $profileRoot 'runs'
     [void](New-Item -ItemType Directory -Path $runsRoot -Force)
@@ -401,10 +419,12 @@ try {
         gameVersion = $targetConfig.gameVersion
         steamBuild = $targetConfig.steamBuild
         gameAssemblySha256 = $expectedHashes[$gameAssembly]
+        catalogSha256 = $expectedHashes["$data\StreamingAssets\aa\catalog.bin"]
         unityPlayerSha256 = $expectedHashes['UnityPlayer.dll']
         bepinexSha256 = (Get-FileHash -LiteralPath (Join-Path $game 'BepInEx\core\BepInEx.dll')).Hash
         pluginSha256 = $pluginSha256
         testHarnessSha256 = $harnessSha256
+        extensionPluginSha256 = $extensionPluginSha256
         storage = $storage
         unityLog = $unityLog
         eventLog = $eventLog
@@ -429,8 +449,14 @@ try {
         $launchArguments += ' --silkconnect-silent'
         if ($RoomTestAudio) { $launchArguments += ' --silkconnect-room-test-audio' }
     }
-    $process = Start-Process -FilePath $launchExe -WorkingDirectory $game -WindowStyle $windowStyle -PassThru `
-        -ArgumentList $launchArguments
+    $previousKeyboardOnly = $env:SILKCONNECT_ROOM_TEST_KEYBOARD_ONLY
+    if ($RoomTest) { $env:SILKCONNECT_ROOM_TEST_KEYBOARD_ONLY = "1" }
+    try {
+        $process = Start-Process -FilePath $launchExe -WorkingDirectory $game -WindowStyle $windowStyle -PassThru `
+            -ArgumentList $launchArguments
+    } finally {
+        if ($null -eq $previousKeyboardOnly) { Remove-Item Env:SILKCONNECT_ROOM_TEST_KEYBOARD_ONLY -ErrorAction SilentlyContinue } else { $env:SILKCONNECT_ROOM_TEST_KEYBOARD_ONLY = $previousKeyboardOnly }
+    }
     $logLimitMarker = Join-Path $run 'log-limit-exceeded.txt'
     $watchConfig = [ordered]@{ processId = $process.Id; paths = @($unityLog, $eventLog, $bepinexLog); maxBytes = 64MB; marker = $logLimitMarker } | ConvertTo-Json -Compress
     $watchConfigBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($watchConfig))

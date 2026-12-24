@@ -1,12 +1,18 @@
 {
   "product": "Hollow Knight Silksong",
-  "gameVersion": "1.1.33404",
-  "steamBuild": "27374781",
-  "gameAssemblyMvid": "0f04ab70-e438-45ea-a360-a5dc129ea0d7",
+  "gameVersion": "1.1.33502",
+  "steamBuild": "27590378",
+  "gameAssemblyMvid": "9e0890be-ad49-454a-a4b0-2f9409d521ae",
   "expectedHashes": {
-    "Hollow Knight Silksong_Data\\globalgamemanagers": "4AD4263C4D6AABF33C1A00DD51894AF6B265108A94EB2F91E72B9A3DAB58D338",
-    "Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll": "FA5ED2CDBA017D457C745A4181EAF6573165EAF6A2B1D4BA2C80F6F9318A13D4",
-    "Hollow Knight Silksong_Data\\boot.config": "7B31F554436901504D2E6613E80BCAF7CC44312FF42BD71ABEF8D549FF923973",
+    "Hollow Knight Silksong_Data\\globalgamemanagers": "6B735A0F62BD74ABCAFADAD9390C839C50262C46D0C0C3540B3BE46789C553E3",
+    "Hollow Knight Silksong_Data\\Managed\\Assembly-CSharp.dll": "38B721584AC2B205BF0771A55DEF07F93C1E6270E1CC2927EAB078DE803A2139",
+    "Hollow Knight Silksong_Data\\boot.config": "E1C12EBC7A1DAFB9F63D52913FB16F95DBC9D160F1553F105A1256260E28D427",
+    "Hollow Knight Silksong_Data\\globalgamemanagers.assets": "7DAD339C3D6E75D702A987EED536B852AAB43B50F25AD93EE49F1AA1CB6A16D1",
+    "Hollow Knight Silksong_Data\\resources.assets": "054F3B42A499735EB33E8C119B97FEA28CD853C45B3FAFDBBFAC550DAEC68AB3",
+    "Hollow Knight Silksong_Data\\StreamingAssets\\BuildMetadata.json": "0BD5FE052E6BE6839459F489CFCAD1DD0DA7759F443CE693276FF8877B4EA193",
+    "Hollow Knight Silksong_Data\\StreamingAssets\\aa\\catalog.bin": "DF2FFA88EE22857204E00D9EA0661444C41281FAAB586219E3FBB56DBD1F216B",
+    "Hollow Knight Silksong_Data\\StreamingAssets\\aa\\catalog.hash": "E5031AA13F0814EE505CAD56917CEA4A943AB8099F99A55CE93B9802C0E3EE9B",
+    "Hollow Knight Silksong_Data\\StreamingAssets\\aa\\settings.json": "07940A10FA2190520A40631CD48D99695E6F6B164125DC94D2B1BBD0A06FA5A8",
     "UnityPlayer.dll": "8F2D601F8D3C7F4D29D80BA786C0BE873102BB7E6041EB03964A90B99724D90B"
   },
   "upstream": {

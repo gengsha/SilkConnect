@@ -13,6 +13,7 @@ using System.Reflection;
 using System.Text;
 using GlobalEnums;
 using HarmonyLib;
+using SilkConnect.Api;
 using SilkConnect.Combat;
 using SilkConnect.Progress;
 using SilkConnect.Scaling;
@@ -1014,7 +1015,10 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
 
             case RescueKind.CocoonStruck:
                 if (m.Scene == LocalScene && cocoons.Get(m.Id) is { } cocoon && cocoon.Serial == m.Serial)
+                {
                     cocoon.PlayHit();
+                    SilkConnectApiBridge.NotifyCocoonStruck(m.Id, m.Serial);
+                }
                 break;
 
             case RescueKind.Revived:
@@ -1238,6 +1242,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
                 _ => "needle"
             };
             log($"[rescue] client.revived kind={kindTag} serial={m.Serial} rescuer={m.Target} hp={PlayerData.instance?.health ?? -1} pos=({landing.Value.x:F2},{landing.Value.y:F2}) restoreControl={restorePlan.RestoreHeroControlNow} restoreCam={restorePlan.RestoreCameraToHeroNow} deferWatch={restorePlan.DeferPostCutsceneControlWatch}");
+            SilkConnectApiBridge.NotifyRescueRevived(
+                LocalId, isLocal: true, m.Serial, landing.Value, (SilkReviveReason)(byte)reason);
             ShowNotice(reason switch
             {
                 ReviveReason.BossVictory => "Boss 已击败，已在存活队友身边一血复活 · 不消耗救援次数",
@@ -1268,6 +1274,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             {
                 if (reason == ReviveReason.Needle) PlayNeedleBreak(m);
                 else RescueCocoonService.PlayRecoveryEffect(new Vector3(m.X, m.Y, 0f));
+                SilkConnectApiBridge.NotifyRescueRevived(
+                    m.Id, isLocal: false, m.Serial, new Vector3(m.X, m.Y, 0f), (SilkReviveReason)(byte)reason);
             }
         }
     }
@@ -1464,6 +1472,38 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         }
         cocoons.Synchronize();
         log($"[rescue] client.anchorConfirmed serial={downSerial} pos=({x:F2},{y:F2})");
+    }
+
+    internal bool TryGetCocoonPosition(ushort playerId, out Vector3 position)
+    {
+        position = default;
+        if (!Connected || !RescueEnabled) return false;
+        if (cocoons.Get(playerId) is { } view && view != null)
+        {
+            position = view.transform.position;
+            return true;
+        }
+        if (playerId == LocalId && Down && !Spectating && RescueAvailable)
+        {
+            position = DeathPosition;
+            return true;
+        }
+        if (Peers.TryGetValue(playerId, out var peer) && peer.Life == RescueLife.Down &&
+            peer.Scene == LocalScene && Now - peer.Seen < RescueParty.FreshnessSeconds)
+        {
+            position = new Vector3(peer.X, peer.Y, 0f);
+            return true;
+        }
+        return false;
+    }
+
+    internal bool TryProposeExternalCocoonMove(Vector2 targetPosition)
+    {
+        if (!Connected || !Playable || !Down || Spectating || Returning || Resetting || ChangingScene ||
+            !RescueEnabled || !RescueAvailable || downSerial == 0 || LocalScene != DeathScene)
+            return false;
+        var hero = HeroController.UnsafeInstance;
+        return hero != null && placement.TryProposeExternalAnchor(hero, targetPosition);
     }
 
     internal void SendAnchorProposal(uint revision, float x, float y)

@@ -7,6 +7,7 @@ using System;
 using System.Globalization;
 using BepInEx;
 using BepInEx.Configuration;
+using SilkConnect.Api;
 using SSMP.Api.Client;
 using SSMP.Api.Server;
 using UnityEngine;
@@ -52,6 +53,7 @@ public sealed class RescuePlugin : BaseUnityPlugin
         Client = new RescueClient(LogRescue, this, () => abandonKey?.Value ?? KeyCode.F6, () => Server);
         ClientAddon.RegisterAddon(Client);
         ServerAddon.RegisterAddon(Server);
+        SilkConnectApiBridge.AttachRescue(Client);
     }
 
     internal void SetRescueLimit(int newLimit)

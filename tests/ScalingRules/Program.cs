@@ -24,45 +24,32 @@ void CheckEq<T>(T actual, T expected, string label)
     checks++;
 }
 
-// 1. Default values & parent/child opt-in invariants
+// 1. Switches, parameters and legacy shared values
 var def = HealthScalingSettings.Default;
-Check(!def.DynamicBossHealth, "DynamicBossHealth defaults OFF");
-Check(!def.DynamicOrdinaryEnemyHealth, "DynamicOrdinaryEnemyHealth defaults OFF");
-Check(!def.EffectiveOrdinaryEnemyHealth, "EffectiveOrdinaryEnemyHealth defaults OFF");
-CheckNear(def.ExtraHealthPerPlayer, 0.6, 1e-6, "Default extra health parameter is 60% (0.6)");
-Check(!def.AppliesTo(EnemyScalingKind.Boss), "Default does not apply to Boss");
-Check(!def.AppliesTo(EnemyScalingKind.Ordinary), "Default does not apply to Ordinary");
-
-// Turning master Dynamic Health ON MUST leave Ordinary Enemy Dynamic Health OFF!
+Check(!def.DynamicBossHealth && !def.DynamicOrdinaryEnemyHealth, "Both switches default off");
+CheckNear(def.ExtraHealthPerPlayer, 0.6, 1e-6, "Boss default 60%");
+CheckNear(def.OrdinaryExtraHealthPerPlayer, 0.6, 1e-6, "Ordinary default 60%");
 var bossOnly = def.WithBossEnabled(true);
-Check(bossOnly.DynamicBossHealth, "Master enabled");
-Check(!bossOnly.DynamicOrdinaryEnemyHealth, "Child stays OFF when master enabled");
-Check(bossOnly.AppliesTo(EnemyScalingKind.Boss), "Boss-only applies to Boss");
-Check(!bossOnly.AppliesTo(EnemyScalingKind.Ordinary), "Boss-only does NOT apply to Ordinary");
-
-// Child cannot be enabled while master is OFF
-var blockedChild = def.WithOrdinaryEnabled(true);
-Check(!blockedChild.DynamicOrdinaryEnemyHealth && !blockedChild.EffectiveOrdinaryEnemyHealth,
-    "Child toggle cannot activate while master is OFF");
-
-// Manual opt-in to Ordinary Enemy Dynamic Health once master is ON
+var ordinaryOnly = def.WithOrdinaryEnabled(true);
 var bothOn = bossOnly.WithOrdinaryEnabled(true);
-Check(bothOn.DynamicBossHealth && bothOn.DynamicOrdinaryEnemyHealth && bothOn.EffectiveOrdinaryEnemyHealth,
-    "Manual child opt-in activates Ordinary scaling");
-Check(bothOn.AppliesTo(EnemyScalingKind.Boss) && bothOn.AppliesTo(EnemyScalingKind.Ordinary),
-    "Both Boss and Ordinary apply when manually enabled");
-
-// Turning master OFF clears child, so re-enabling master starts with child OFF again!
-var backOff = bothOn.WithBossEnabled(false);
-Check(!backOff.DynamicBossHealth && !backOff.DynamicOrdinaryEnemyHealth, "Turning master OFF clears child");
-var reEnabled = backOff.WithBossEnabled(true);
-Check(reEnabled.DynamicBossHealth && !reEnabled.DynamicOrdinaryEnemyHealth,
-    "Re-enabling master still requires manual opt-in for Ordinary enemies");
-
-// Constructor invariant: (false, true, ...) still forces ordinary OFF
-var ctorGuarded = new HealthScalingSettings(false, true, 0.6f);
-Check(!ctorGuarded.DynamicOrdinaryEnemyHealth && !ctorGuarded.EffectiveOrdinaryEnemyHealth,
-    "Constructor enforces child OFF when master OFF");
+Check(bothOn.WithBossEnabled(false).Equals(ordinaryOnly), "Turning off bosses preserves ordinary");
+Check(bothOn.WithOrdinaryEnabled(false).Equals(bossOnly), "Turning off ordinary preserves bosses");
+Check(ordinaryOnly.WithBossEnabled(true).Equals(bothOn), "Boss re-enable preserves ordinary");
+CheckNear(new HealthScalingSettings(true, true, 0.37f).OrdinaryExtraHealthPerPlayer, 0.37, 1e-6, "Legacy shared parameter");
+var split = bothOn.WithOrdinaryExtraHealth(0.2f);
+Check(!split.Equals(bothOn), "Ordinary parameter participates in equality");
+Check(split.WithExtraHealth(0.8f).Equals(new HealthScalingSettings(true, true, 0.8f, 0.2f)), "Boss change preserves ordinary parameter");
+Check(split.WithBossEnabled(false).WithOrdinaryEnabled(false).Equals(new HealthScalingSettings(false, false, 0.6f, 0.2f)), "Turning off preserves both values");
+Check(split.WithOrdinaryExtraHealth(99f).Equals(new HealthScalingSettings(true, true, 0.6f, 4f)), "Ordinary independently clamped");
+foreach (bool boss in new[] { false, true })
+foreach (bool ordinary in new[] { false, true })
+{
+    var settings = new HealthScalingSettings(boss, ordinary, 0.6f, 0.2f);
+    var duo = new[] { new ParticipantSample("Tut_02", 0.1, ParticipantLife.Alive) };
+    double Scale(EnemyScalingKind kind) => HealthScalingRules.ComputeMultiplier(settings, kind, true, "Tut_02", false, false, false, duo, out _);
+    CheckNear(Scale(EnemyScalingKind.Boss), boss ? 1.6 : 1, 1e-9, $"Boss {boss}/{ordinary}");
+    CheckNear(Scale(EnemyScalingKind.Ordinary), ordinary ? 1.2 : 1, 1e-9, $"Ordinary {boss}/{ordinary}");
+}
 
 // 2. Parameter parsing, clamping & formatting (0-400%)
 Check(HealthScalingRules.TryParsePercent("60", out var p60) && Math.Abs(p60 - 0.6f) < 1e-6f, "parse 60");
@@ -153,11 +140,11 @@ CheckNear(mBoss, 1.6, 1e-9, "Boss multiplier 1.6x for 2 players at 60%");
 
 double mOrdOff = HealthScalingRules.ComputeMultiplier(bossOnly, EnemyScalingKind.Ordinary, true, "Tut_03", false, false, false,
     new[] { new ParticipantSample("Tut_03", 0.2, ParticipantLife.Alive) }, out _);
-CheckNear(mOrdOff, 1.0, 1e-9, "Ordinary stays 1.0x when child toggle OFF");
+CheckNear(mOrdOff, 1.0, 1e-9, "Ordinary stays 1.0x when ordinary toggle OFF");
 
 double mOrdOn = HealthScalingRules.ComputeMultiplier(bothOn, EnemyScalingKind.Ordinary, true, "Tut_02", false, false, false,
     new[] { new ParticipantSample("Tut_02", 0.2, ParticipantLife.Alive) }, out _);
-CheckNear(mOrdOn, 1.6, 1e-9, "Ordinary scales to 1.6x when child toggle manually ON");
+CheckNear(mOrdOn, 1.6, 1e-9, "Ordinary scales to 1.6x when ordinary toggle manually ON");
 
 // 6. Boss vs Ordinary classification across Silksong scenes
 CheckEq(HealthScalingRules.ClassifyEnemy("Tut_03", "Mossbone Mother", "Battle Scene/Wave 1/Mossbone Mother", 120, true, false),

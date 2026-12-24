@@ -6,7 +6,19 @@ The local game copies live under `test-runtime/` and are excluded from Git. Keep
 pwsh -NoProfile -File scripts/Prepare-TestRuntime.ps1
 ```
 
-The setup script refuses to replace existing slots. It excludes `.SilkConnectBackups`, BepInEx plugins/config/cache, and log/temp files. The large `Hollow Knight Silksong_Data/StreamingAssets` tree is NTFS-hardlinked to the Steam installation and shared among the three slots; treat those assets as immutable. Other game files are independent copies. The test copies have Unity's `single-instance=` setting removed so local multiplayer instances can start side by side.
+By default, the setup script keeps existing marked slots. It excludes `.SilkConnectBackups`, BepInEx plugins/config/cache, and log/temp files. The large `Hollow Knight Silksong_Data/StreamingAssets` tree is NTFS-hardlinked to the Steam installation and shared among the three slots; treat those assets as immutable. Other game files are independent copies. The test copies have Unity's `single-instance=` setting removed so local multiplayer instances can start side by side.
+
+## After a Steam game-data update
+
+Old hard links can still point to the previous build even when the game DLL is current. After updating `game-target.json`, stop the test clients and refresh the fixed slots together:
+
+```powershell
+pwsh -NoProfile -File scripts/Prepare-TestRuntime.ps1 -RefreshGameData
+```
+
+This stages a fresh `Hollow Knight Silksong_Data` directory, recreates the hard links from Steam, preserves the isolated company name, and keeps the previous data in `.data-previous-<id>` for recovery. It does not update the engine or BepInEx. If the engine changes, prepare fresh slots instead. Never copy over existing Steam hard links in place. `Start-Debug.ps1` checks the core assets, build metadata, and addressable catalog against the target before launch.
+
+For independent boss/ordinary settings, in-room scaling and the native Mossbone Mother encounter, use `Test-DynamicHealth.ps1 -ScalingOnly`. For the ordinary-enemy check only, use `Test-DynamicHealth.ps1 -OrdinaryOnly` with a prepared Release build and the two initialized profiles. This runs the unscaled and scaled cases with the shared room launcher. Use `run_test_script` with `restoreSaves=true` to restore the case snapshots after shutdown.
 
 ## Launch and isolation
 

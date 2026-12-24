@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DefineConstants>WITH_SSMP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/SilkConnect/Steam/SteamRoomRules.cs" Link="SteamRoomRules.cs" />
+    <Compile Include="../../src/SilkConnect/Steam/Bridge/*.cs" Link="Bridge/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

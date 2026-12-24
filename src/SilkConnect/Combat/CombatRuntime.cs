@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using HutongGames.PlayMaker.Actions;
+using SilkConnect.Api;
 using SilkConnect.Room;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -762,9 +763,12 @@ internal sealed class CombatRuntime
         active is not { } runtime || runtime.cocoon == null ||
         !ReferenceEquals(runtime.cocoon.Fsm, __instance.Fsm) || runtime.authority && runtime.Revision == 0;
 
+    [ThreadStatic] private static SceneParticipant? coopHitContributor;
+
     internal static SceneParticipant? AttackOwner(HealthManager target, HitInstance hit)
     {
         if (active is not { } runtime || !(ReferenceEquals(runtime.enemy, target) && runtime.authority || runtime.encounter.OwnsAuthority(target) || runtime.world.OwnsAuthority(target))) return null;
+        if (coopHitContributor is { } coop) return coop;
         if (NativeHitSettlement.RemoteAttacker is { } remote) return remote;
         var hero = HeroController.instance;
         if (hero == null || !LocalAttackOwnership.IsLocal(hit.Source) ||
@@ -982,6 +986,79 @@ internal sealed class CombatRuntime
                    runtime.encounter.OwnsAuthority(hm) ||
                    runtime.world.OwnsAuthority(hm);
         return runtime.world.OwnsAuthorityObject(obj);
+    }
+    internal static bool IsManagedAuthorityHealth(HealthManager? target)
+    {
+        if (target == null || active is not { } runtime || !runtime.room.IsConnected) return false;
+        if (LocalTraversalRules.IsLocal(target)) return true;
+        if (ReferenceEquals(runtime.enemy, target)) return runtime.authority;
+        if (runtime.encounter.Contains(target)) return runtime.encounter.OwnsAuthority(target);
+        if (runtime.world.Contains(target)) return runtime.world.OwnsAuthority(target);
+        return false;
+    }
+    internal static HealthManager? ResolvePrimaryEnemy(Collider2D? collider)
+    {
+        if (collider == null) return null;
+        var part = collider.GetComponentInParent<HealthManager>();
+        if (part == null || !part.isActiveAndEnabled || part.isDead) return null;
+        var redirected = NativeDamageCapture.RedirectedTarget(part);
+        return redirected != null ? redirected : part;
+    }
+    internal static bool IsBossOrLockedEncounterActive()
+    {
+        if (active is not { } runtime || !runtime.room.IsConnected) return false;
+        if (runtime.IsMother && runtime.motherOpened && !runtime.motherFinished) return true;
+        if (runtime.encounter.HasActiveEncounter()) return true;
+        return runtime.world.IsBossOrBellContext && runtime.encounter.BossScope != 0;
+    }
+    internal static bool IsBossEnemy(HealthManager? target)
+    {
+        if (target == null) return false;
+        if (IsDedicatedBoss(target) || IsInNativeBossScope(target)) return true;
+        return SilkConnect.Targeting.TargetingRuntime.IsBossHealth(target) ||
+            target.GetComponentInParent<BossSceneController>() != null;
+    }
+    internal static bool TryApplyAuthoritativeCoopHit(HealthManager target, HitInstance hit, ushort? contributorPlayerId, out int appliedDamage)
+    {
+        appliedDamage = 0;
+        if (active is not { } runtime || !runtime.room.IsConnected || target == null ||
+            !target.isActiveAndEnabled || target.isDead || target.IsInvincible)
+            return false;
+        var primary = NativeDamageCapture.RedirectedTarget(target) ?? target;
+        if (!IsManagedAuthorityHealth(primary) && !IsManagedAuthorityHealth(target))
+            return false;
+        if (!SilkCoopDamageSanitizer.TryNormalizeBonusDamage(hit.DamageDealt, hit.Multiplier, out int normalized))
+            return false;
+
+        var hero = HeroController.UnsafeInstance;
+        if (hero == null) return false;
+        if (hit.Source == null || !LocalAttackOwnership.IsLocal(hit.Source))
+            hit.Source = hero.gameObject;
+        hit.DamageDealt = normalized;
+        hit.Multiplier = 1f;
+        hit.IsHeroDamage = true;
+        const SpecialTypes rapidMask = SpecialTypes.RapidBullet | SpecialTypes.RapidBomb | SpecialTypes.RapidStorm;
+        hit.SpecialType = (SpecialTypes)SilkCoopDamageSanitizer.StripRapidMask((int)hit.SpecialType, (int)rapidMask);
+
+        SceneParticipant? contributor = null;
+        if (contributorPlayerId.HasValue && runtime.room.TryResolveParticipant(contributorPlayerId.Value, out var resolved))
+            contributor = resolved;
+
+        int beforeHp = primary.hp;
+        var previousContributor = coopHitContributor;
+        coopHitContributor = contributor;
+        try
+        {
+            var response = target.Hit(hit);
+            if (response == IHitResponder.Response.None) return false;
+            int afterHp = primary.isDead ? 0 : Math.Max(0, primary.hp);
+            appliedDamage = Math.Max(0, beforeHp - afterHp);
+            return appliedDamage > 0 || primary.isDead;
+        }
+        finally
+        {
+            coopHitContributor = previousContributor;
+        }
     }
     internal static bool IsAnyReplicaObject(GameObject obj)
     {

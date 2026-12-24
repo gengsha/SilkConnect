@@ -105,7 +105,7 @@ internal readonly struct EncounterDefeatSnapshot
 
 /// <summary>
 /// Declarative catalog of Boss and BattleScene (arena/gauntlet) defeat states verified against
-/// Silksong 1.1.33404 (Steam build 27374781). Excludes Act 3 memory hearts/arenas, endings,
+/// Silksong 1.1.33502 (Steam build 27590378). Excludes Act 3 memory hearts/arenas, endings,
 /// Slab_16 cloakless capture, Bell Eater (UnlockedFastTravelTeleport), Steel Soul, and quest/extractor counters.
 /// </summary>
 internal static class EncounterDefeatCatalog

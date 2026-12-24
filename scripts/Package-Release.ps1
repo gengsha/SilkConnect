@@ -200,7 +200,7 @@ $installerManifest = [ordered]@{
 $installerManifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $stageDir 'manifest.json') -Encoding UTF8
 
 # Copy license files and third-party provenance notices
-foreach ($licFile in @('BEPINEX-MIT.txt', 'SILKSONG-ARCHIPELAGO-MIT.txt')) {
+foreach ($licFile in @('BEPINEX-MIT.txt', 'SILKSONG-ARCHIPELAGO-MIT.txt', 'STEAM-BRIDGE-LGPL-2.1.txt')) {
     $srcLic = Join-Path $repo ("docs\licenses\$licFile")
     if (Test-Path -LiteralPath $srcLic -PathType Leaf) {
         Copy-Item -LiteralPath $srcLic -Destination (Join-Path $licOutDir $licFile) -Force
@@ -240,6 +240,12 @@ SilkConnect $Version ($Channel) - Third-Party Provenance & License Notices
 
 4. Silksong.Archipelago (MIT)
    See licenses/SILKSONG-ARCHIPELAGO-MIT.txt for item/data attribution.
+
+5. Steam UDP bridge (LGPL-2.1)
+   Adapted via HollowConnect 0.3.4-rc5 from Muurrcc/AHK-asyncronus-hollow-knight,
+   commit 622735cb788dc718c8de0ec5c0ab4522366bcf2f.
+   See licenses/STEAM-BRIDGE-LGPL-2.1.txt and src/SilkConnect/Steam/Bridge/.
+   Corresponding source and changes: docs/STEAM-MULTIPLAYER.md in the source tree.
 "@
 Set-Content -LiteralPath (Join-Path $licOutDir 'THIRD-PARTY-NOTICES.txt') -Value $thirdParty -Encoding UTF8
 
@@ -293,6 +299,8 @@ SilkConnect $displayVersion 安装与测试说明
 [基础联机玩法与常用按键/命令]
 - 开房 / 加入：进入主菜单的联机入口开房或输入房主地址/端口加入；选档时会弹出
   「确认加入联机」提示并显示该档进度摘要（第几幕、关键能力数、血量、时长）。
+- Steam 联机：从 Steam 启动后，在标题菜单浏览公开或好友房间。房主进游戏后按 F10 邀请好友。真实双账号联机仍待验证。
+- 动态血量：开房前可分别开关 Boss 和普通敌人的血量加成，各自设置 0–400%。同步协议为 SilkConnectScaling v2，请全员更新。
 - 设置面板：游戏内按 F8 打开 SilkConnect 设置面板（语言、动态血量、灵活索敌、
   救援/观战、队友透明度、轻量道具特效、皮肤管理等；联机时全局房规由房主同步锁定）。
 - 伤害排行：F1 开关本地 Boss 伤害排行面板（需房主开启排行开关）。

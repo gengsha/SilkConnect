@@ -5,6 +5,8 @@ param(
     [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$HostFixture,
     [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$GuestFixture,
     [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$PluginPath,
+    [switch]$OrdinaryOnly,
+    [switch]$ScalingOnly,
     [ValidateRange(0, 65534)][int]$Port = 0
 )
 
@@ -19,6 +21,9 @@ if (!$HostFixture) { $HostFixture = (Resolve-Path -LiteralPath (Join-Path $repo 
 if (!$GuestFixture) { $GuestFixture = (Resolve-Path -LiteralPath (Join-Path $repo 'artifacts/fixtures/guest-default.dat')).Path }
 if ($Port -eq 0) { $Port = Get-FreeUdpPort }
 
+if ($OrdinaryOnly -and $ScalingOnly) { throw 'Select only one scaling scope.' }
+$fixedSession = $OrdinaryOnly -or $ScalingOnly
+if ($fixedSession -and $PluginPath) { throw 'Focused scaling uses the fixed-slot Release build, not a custom plugin.' }
 if (!$PluginPath) {
     $PluginPath = (Resolve-Path -LiteralPath (Join-Path $repo 'src/SilkConnect/bin/Release/netstandard2.1/SilkConnect.dll')).Path
 } else {
@@ -270,43 +275,7 @@ function Assert-True([string]$label, [bool]$condition) {
     Write-Host "  [PASS] $label"
 }
 
-$report = [ordered]@{
-    status = 'failed'
-    startedUtc = (Get-Date).ToUniversalTime().ToString('o')
-    port = $Port
-    pluginSha256 = $pluginHash
-    harnessSha256 = $harnessHash
-    hostProfile = $HostProfile
-    guestProfile = $GuestProfile
-    cases = [ordered]@{}
-}
-
-try {
-    Write-Host "=== Launching isolated clients ($HostProfile, $GuestProfile) on port $Port ==="
-    $hostRun = Start-IsolatedClient $HostProfile $PluginPath $pluginHash
-    $guestRun = Start-IsolatedClient $GuestProfile $PluginPath $pluginHash
-    $report.gameVersion = $hostRun.Data.gameVersion
-    $report.steamBuild = $hostRun.Data.steamBuild
-
-    # --- Case 1: Fresh Default Config & Startup Hooks ---
-    Write-Host "`n=== Case 1: Fresh Default Config & HostLaunchPrompt Hook Installation ==="
-    $hCfg0 = Read-ScalingConfig $HostProfile
-    $gCfg0 = Read-ScalingConfig $GuestProfile
-    Assert-True 'Host default DynamicBossHealth=false' ($hCfg0['DynamicBossHealth'] -eq 'false')
-    Assert-True 'Host default DynamicOrdinaryEnemyHealth=false' ($hCfg0['DynamicOrdinaryEnemyHealth'] -eq 'false')
-    Assert-True 'Host default ExtraHealthPerPlayer=0.6' ($hCfg0['ExtraHealthPerPlayer'] -eq '0.6')
-    Assert-True 'Guest default DynamicBossHealth=false & DynamicOrdinaryEnemyHealth=false' (
-        $gCfg0['DynamicBossHealth'] -eq 'false' -and $gCfg0['DynamicOrdinaryEnemyHealth'] -eq 'false'
-    )
-    $report.cases.defaults = [ordered]@{
-        passed = $true
-        hostCfg = $hCfg0
-        guestCfg = $gCfg0
-    }
-
-    Seed-Save $HostProfile 1 $HostFixture
-    Seed-Save $GuestProfile 2 $GuestFixture
-
+function New-HealthFixtureState {
     $state = Get-Content -Raw -LiteralPath (Join-Path $repo 'examples/debug-room-state.json') | ConvertFrom-Json
     $state.crest = [pscustomobject]@{ id = 'Hunter' }
     $state.stats.needleUpgrades = 0
@@ -315,112 +284,40 @@ try {
     $state.cheats.invincible = $true
     $state.cheats.infiniteSilk = $false
     $state | Add-Member -NotePropertyName playerFlags -NotePropertyValue ([pscustomobject]@{ bindCutscenePlayed = $true }) -Force
-    $statePayloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($state | ConvertTo-Json -Depth 12)))
+    return $state
+}
 
-    $null = Invoke-RoomRpcParallel @(
-        @{ RunData = $hostRun.Data; Method = 'legacy'; Params = @{ target = '@load'; slot = 1 }; TimeoutSeconds = 40 },
-        @{ RunData = $guestRun.Data; Method = 'legacy'; Params = @{ target = '@load'; slot = 2 }; TimeoutSeconds = 40 }
-    )
-    $null = Invoke-RoomRpcParallel @(
-        @{ RunData = $hostRun.Data; Method = 'legacy'; Params = @{ target = '@state'; slot = 1; payload = $statePayloadBase64 }; TimeoutSeconds = 30 },
-        @{ RunData = $guestRun.Data; Method = 'legacy'; Params = @{ target = '@state'; slot = 2; payload = $statePayloadBase64 }; TimeoutSeconds = 30 }
-    )
-
-    $hostScene = (Invoke-RoomRpc $hostRun.Data 'scene.query' @{ playerDataFields = @('health') } 20).data.scene
-    $guestScene = (Invoke-RoomRpc $guestRun.Data 'scene.query' @{ playerDataFields = @('health') } 20).data.scene
-    if ($hostScene -cne 'Tut_02') { Warp-To $HostProfile 1 $hostScene 'Tut_02' 'right1' }
-    if ($guestScene -cne 'Tut_01') { Warp-To $GuestProfile 2 $guestScene 'Tut_01' 'left1' }
-
-    $null = Invoke-RoomRpc $hostRun.Data 'legacy' @{ target = '@room-host'; argument = [string]$Port } 20
-    $null = Invoke-RoomRpcParallel @(
-        @{ RunData = $hostRun.Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$Port }; TimeoutSeconds = 20 },
-        @{ RunData = $guestRun.Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$Port }; TimeoutSeconds = 20 }
-    )
-    $null = Invoke-RoomRpcParallel @(
-        @{ RunData = $hostRun.Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 },
-        @{ RunData = $guestRun.Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 }
-    )
-    Warp-To $GuestProfile 2 'Tut_01' 'Tut_02' 'right1'
-    Start-Sleep -Milliseconds 1200
-
-    # --- Case 2: Room Sync Default OFF & Online Lock ---
-    Write-Host "`n=== Case 2: Connected Defaults (OFF) & Online Settings Lock ==="
-    $hs0 = Wait-Scaling $HostProfile { param($s) $s['hasRoom'] -eq 'True' -and $s['boss'] -eq 'False' } 'host default OFF'
-    $gs0 = Wait-Scaling $GuestProfile { param($s) $s['hasRoom'] -eq 'True' -and $s['boss'] -eq 'False' } 'guest default OFF'
-    Assert-True 'Connected room defaults to Boss=False Ordinary=False 1.0x on both peers' (
-        $hs0['boss'] -eq 'False' -and $hs0['ordinary'] -eq 'False' -and $hs0['multBoss'] -eq '1' -and $hs0['multOrd'] -eq '1' -and
-        $gs0['boss'] -eq 'False' -and $gs0['ordinary'] -eq 'False' -and $gs0['multBoss'] -eq '1' -and $gs0['multOrd'] -eq '1'
-    )
-
+function Set-ScalingOption([string]$key, [string]$value, [switch]$Invalid) {
     Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux settings set scaling.dynamicBossHealth true'
-    $lockedLine = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=scaling\.dynamicBossHealth '
-    Assert-True 'Host scaling option is locked while connected in normal F8 settings' (
-        $lockedLine -match 'ok=False' -and $lockedLine -match 'err=locked-while-connected'
-    )
-    $report.cases.onlineDefaultsAndLock = [ordered]@{
-        passed = $true
-        host = $hs0
-        guest = $gs0
-    }
+    Send-Chat $HostProfile "/scux settings set scaling.$key $value"
+    $line = Wait-LogLine $HostProfile ('\[ux\] probe\.settingsSet id=scaling\.' + $key + ' ')
+    if ($Invalid) { Assert-True "Reject invalid $key" ($line -match 'ok=False' -and $line -match 'err=invalid-percent') }
+    else { Assert-True "Set $key=$value" ($line -match 'ok=True') }
+}
 
-    # --- Case 3: Host Pre-Game Mod Config Prompt & Strict Parent-Child Option Rules ---
-    Write-Host "`n=== Case 3: Host Pre-Game Mod Config Prompt & Parent-Child Child-Stays-OFF Rules ==="
+function Invoke-ScalingMenuCase {
+    # --- Case 3: Independent host switches and percentages ---
+    Write-Host "`n=== Case 3: Host Pre-Game Mod Config Prompt & Independent HP Rules ==="
     Mark-LogOffset $HostProfile
     Send-Chat $HostProfile '/scux host-prompt open'
     $hpOpen = Wait-LogLine $HostProfile '\[ux\] probe\.hostPrompt open=True'
     Assert-True 'Host launch config prompt opens cleanly' ($hpOpen -match 'open=True' -and $hpOpen -match 'result=pending')
 
-    # Attempt to turn on Ordinary Enemy scaling while parent DynamicBossHealth is OFF -> rejected
-    Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux settings set scaling.ordinaryEnemyHealth true'
-    $childRejected = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=scaling\.ordinaryEnemyHealth '
-    Assert-True 'Child OrdinaryEnemyHealth rejected while master DynamicBossHealth is OFF' (
-        $childRejected -match 'ok=False' -and $childRejected -match 'err=parent-disabled'
+    Set-ScalingOption 'dynamicBossHealth' 'false'
+    Set-ScalingOption 'ordinaryEnemyHealth' 'true'
+    Set-ScalingOption 'extraHealthPercent' '80'
+    Set-ScalingOption 'ordinaryExtraHealthPercent' '20'
+    Set-ScalingOption 'extraHealthPercent' '999' -Invalid
+    Set-ScalingOption 'ordinaryExtraHealthPercent' '999' -Invalid
+    $ordinaryOnlyCfg = Read-ScalingConfig $HostProfile
+    Assert-True 'Ordinary can be enabled without Boss; invalid percentages preserve both values' (
+        $ordinaryOnlyCfg['DynamicBossHealth'] -eq 'false' -and $ordinaryOnlyCfg['DynamicOrdinaryEnemyHealth'] -eq 'true' -and
+        $ordinaryOnlyCfg['ExtraHealthPerPlayer'] -eq '0.8' -and $ordinaryOnlyCfg['OrdinaryExtraHealthPerPlayer'] -eq '0.2'
     )
-
-    # Turn ON master DynamicBossHealth -> child MUST STILL remain OFF!
-    Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux settings set scaling.dynamicBossHealth true'
-    $masterOn = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=scaling\.dynamicBossHealth '
-    $cfgAfterMasterOn = Read-ScalingConfig $HostProfile
-    Assert-True 'Enabling DynamicBossHealth succeeds AND keeps DynamicOrdinaryEnemyHealth=false (manual opt-in required)' (
-        $masterOn -match 'ok=True' -and
-        $cfgAfterMasterOn['DynamicBossHealth'] -eq 'true' -and
-        $cfgAfterMasterOn['DynamicOrdinaryEnemyHealth'] -eq 'false'
-    )
-
-    # ExtraHealthPerPlayer valid + invalid input rejection
-    Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux settings set scaling.extraHealthPercent 80'
-    $pctValid = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=scaling\.extraHealthPercent '
-    Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux settings set scaling.extraHealthPercent 999'
-    $pctInvalid = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=scaling\.extraHealthPercent '
-    Assert-True 'ExtraHealthPerPlayer accepts 80% and rejects out-of-range 999%' (
-        $pctValid -match 'ok=True' -and $pctValid -match 'label=80%' -and
-        $pctInvalid -match 'ok=False' -and $pctInvalid -match 'err=invalid-percent'
-    )
-
-    # Manual opt-in to OrdinaryEnemyHealth succeeds while master is ON
-    Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux settings set scaling.ordinaryEnemyHealth true'
-    $childOn = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=scaling\.ordinaryEnemyHealth '
-    $cfgChildOn = Read-ScalingConfig $HostProfile
-    Assert-True 'Manual opt-in enables DynamicOrdinaryEnemyHealth while master is ON' (
-        $childOn -match 'ok=True' -and $cfgChildOn['DynamicOrdinaryEnemyHealth'] -eq 'true'
-    )
-
-    # Turning master OFF automatically clears child back to OFF
-    Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux settings set scaling.dynamicBossHealth false'
-    $masterOff = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=scaling\.dynamicBossHealth '
-    $cfgMasterOff = Read-ScalingConfig $HostProfile
-    Assert-True 'Turning DynamicBossHealth OFF auto-clears DynamicOrdinaryEnemyHealth=false' (
-        $masterOff -match 'ok=True' -and
-        $cfgMasterOff['DynamicBossHealth'] -eq 'false' -and
-        $cfgMasterOff['DynamicOrdinaryEnemyHealth'] -eq 'false'
-    )
+    Set-ScalingOption 'dynamicBossHealth' 'true'
+    Set-ScalingOption 'dynamicBossHealth' 'false'
+    Assert-True 'Switching Boss off preserves ordinary toggle' ((Read-ScalingConfig $HostProfile)['DynamicOrdinaryEnemyHealth'] -eq 'true')
+    Set-ScalingOption 'ordinaryEnemyHealth' 'false'
 
     # Cancel callback
     Mark-LogOffset $HostProfile
@@ -444,124 +341,20 @@ try {
         $hpConfirm -match 'result=confirmed' -and
         $cfgConfirmed['DynamicBossHealth'] -eq 'true' -and
         $cfgConfirmed['DynamicOrdinaryEnemyHealth'] -eq 'false' -and
-        $cfgConfirmed['ExtraHealthPerPlayer'] -eq '0.6'
+        $cfgConfirmed['ExtraHealthPerPlayer'] -eq '0.6' -and $cfgConfirmed['OrdinaryExtraHealthPerPlayer'] -eq '0.2'
     )
     $report.cases.hostLaunchPrompt = [ordered]@{
         passed = $true
+        ordinaryOnlyCfg = $ordinaryOnlyCfg
         confirmedCfg = $cfgConfirmed
     }
+}
 
-    # --- Case 4: Boss-Only Mode (Ordinary OFF) -> Tut_02 Ordinary Enemy Unscaled ---
-    Write-Host "`n=== Case 4: Boss-Only Mode (boss=True, ordinary=False, 60%) Leaves Ordinary Enemies Unscaled ==="
-    Send-Chat $HostProfile '/scscalingprobe set on off 60'
-    $hsBossOnly = Wait-Scaling $HostProfile { param($s) $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'False' -and $s['multBoss'] -eq '1.6' -and $s['multOrd'] -eq '1' } 'host boss-only 1.6x'
-    $gsBossOnly = Wait-Scaling $GuestProfile { param($s) $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'False' -and $s['multBoss'] -eq '1.6' -and $s['multOrd'] -eq '1' } 'guest boss-only 1.6x'
-    Assert-True 'Host and Guest synced boss=True ordinary=False param=60 (Boss 1.6x, Ordinary 1.0x)' $true
-
-    $invBefore = Read-Inventory $HostProfile 1
-    $candidates = @($invBefore.enemies | Where-Object { $_.active -and !$_.dead -and $_.hp -ge 10 -and !$_.specialDeath -and $_.path -ne 'MossBone Crawler (1)[0]' -and $_.position.x -gt 30 -and $_.position.x -lt 130 } | Select-Object -First 2)
-    Assert-True 'Found 2 live ordinary enemies in Tut_02' ($candidates.Count -ge 2)
-
-    $enemyUnscaled = $candidates[0]
-    $hpBefore0 = [int]$enemyUnscaled.hp
-    Invoke-ReadyAttack $GuestProfile 2 $enemyUnscaled.path
-    Start-Sleep -Milliseconds 500
-    $invAfterHost0 = Read-Inventory $HostProfile 1
-    $invAfterGuest0 = Read-Inventory $GuestProfile 2
-    $eHost0 = $invAfterHost0.enemies | Where-Object path -CEQ $enemyUnscaled.path
-    $eGuest0 = $invAfterGuest0.enemies | Where-Object path -CEQ $enemyUnscaled.path
-    $stAfter0 = Query-Scaling $HostProfile
-    Assert-True "Ordinary enemy took full unscaled 5 dmg when child option OFF ($hpBefore0 -> $($eHost0.hp))" (
-        $eHost0 -and $eGuest0 -and
-        [int]$eHost0.hp -eq ($hpBefore0 - 5) -and
-        [int]$eGuest0.hp -eq [int]$eHost0.hp -and
-        $stAfter0['hits'] -eq '0'
-    )
-    $report.cases.ordinaryUnscaledWhenChildOff = [ordered]@{
-        passed = $true
-        target = $enemyUnscaled.path
-        hpBefore = $hpBefore0
-        hpAfterHost = [int]$eHost0.hp
-        hpAfterGuest = [int]$eGuest0.hp
-        scaledHits = [int]$stAfter0['hits']
-    }
-
-    # --- Case 5: Ordinary Enemy Scaling Opt-In (boss=True, ordinary=True, 60%) -> 5 / 1.6 = 3 + 0.125 rem, Silk Gain, Scene Leave Reset ---
-    Write-Host "`n=== Case 5: Ordinary Enemy Opt-In (boss=True, ordinary=True, 60% -> 1.6x) + Remote Authority + Silk + Scene Leave ==="
-    Send-Chat $HostProfile '/scscalingprobe set on on 60'
-    $hsOrdOn = Wait-Scaling $HostProfile { param($s) $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'True' -and $s['multOrd'] -eq '1.6' } 'host ordinary 1.6x'
-    $gsOrdOn = Wait-Scaling $GuestProfile { param($s) $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'True' -and $s['multOrd'] -eq '1.6' } 'guest ordinary 1.6x'
-    Assert-True 'Host and Guest synced ordinary=True at 1.6x multiplier' $true
-
-    $enemyScaled = $candidates[1]
-    $hpBefore1 = [int]$enemyScaled.hp
-    $silkHostBefore = Query-Silk $HostProfile
-    $silkGuestBefore = Query-Silk $GuestProfile
-
-    # Strike 1 from Guest (replica -> Host authority)
-    Invoke-ReadyAttack $GuestProfile 2 $enemyScaled.path
-    Start-Sleep -Milliseconds 500
-    $invAfterHost1 = Read-Inventory $HostProfile 1
-    $invAfterGuest1 = Read-Inventory $GuestProfile 2
-    $eHost1 = $invAfterHost1.enemies | Where-Object path -CEQ $enemyScaled.path
-    $eGuest1 = $invAfterGuest1.enemies | Where-Object path -CEQ $enemyScaled.path
-    $silkHostAfter = Query-Silk $HostProfile
-    $silkGuestAfter = Query-Silk $GuestProfile
-    $stAfter1 = Query-Scaling $HostProfile
-    Assert-True "Remote strike 1 scaled 5 / 1.6 = 3 HP debit ($hpBefore1 -> $($eHost1.hp)), Host==Guest, no replica double-scale" (
-        $eHost1 -and $eGuest1 -and
-        [int]$eHost1.hp -eq ($hpBefore1 - 3) -and
-        [int]$eGuest1.hp -eq [int]$eHost1.hp -and
-        $stAfter1['hits'] -eq '1' -and
-        $stAfter1['lastRaw'] -eq '5' -and
-        $stAfter1['lastScaled'] -eq '3' -and
-        $stAfter1['lastRem'] -eq '0.125' -and
-        $stAfter1['lastKind'] -eq 'Ordinary'
-    )
-    Assert-True 'Guest attacker gained +1 native Silk and Host non-attacker gained 0' (
-        $silkGuestAfter -eq ($silkGuestBefore + 1) -and
-        $silkHostAfter -eq $silkHostBefore
-    )
-
-    # Strike 2 on same enemy -> 3.125 + 0.125 = 3.25 -> 3 HP debit, remainder 0.25
-    Invoke-ReadyAttack $HostProfile 1 $enemyScaled.path
-    Start-Sleep -Milliseconds 500
-    $invAfterHost2 = Read-Inventory $HostProfile 1
-    $invAfterGuest2 = Read-Inventory $GuestProfile 2
-    $eHost2 = $invAfterHost2.enemies | Where-Object path -CEQ $enemyScaled.path
-    $eGuest2 = $invAfterGuest2.enemies | Where-Object path -CEQ $enemyScaled.path
-    $stAfter2 = Query-Scaling $HostProfile
-    Assert-True "Local authority strike 2 scaled to 3 HP debit ($($eHost1.hp) -> $($eHost2.hp)), remainder=0.25" (
-        $eHost2 -and $eGuest2 -and
-        [int]$eHost2.hp -eq ($hpBefore1 - 6) -and
-        [int]$eGuest2.hp -eq [int]$eHost2.hp -and
-        $stAfter2['hits'] -eq '2' -and
-        $stAfter2['lastRem'] -eq '0.25'
-    )
-
-    # Scene leave reset: Guest leaves Tut_02 -> Tut_01 (right1 gate avoids Tut_01 intro cutscene), Host drops to 1 player (1.0x)
-    Warp-To $GuestProfile 2 'Tut_02' 'Tut_01' 'right1'
-    $hsAlone = Wait-Scaling $HostProfile { param($s) $s['playersBoss'] -eq '1' -and $s['multBoss'] -eq '1' -and $s['multOrd'] -eq '1' } 'host solo 1.0x after guest leaves'
-    Assert-True 'Multiplier immediately resets to 1.0x when peer leaves scene' (
-        $hsAlone['playersBoss'] -eq '1' -and $hsAlone['multBoss'] -eq '1' -and $hsAlone['multOrd'] -eq '1'
-    )
-    $report.cases.ordinaryOptInAndSceneLeave = [ordered]@{
-        passed = $true
-        target = $enemyScaled.path
-        hpBefore = $hpBefore1
-        hpAfterStrike1 = [int]$eHost1.hp
-        hpAfterStrike2 = [int]$eHost2.hp
-        remAfterStrike1 = $stAfter1['lastRem']
-        remAfterStrike2 = $stAfter2['lastRem']
-        guestSilkDelta = ($silkGuestAfter - $silkGuestBefore)
-        hostSilkDelta = ($silkHostAfter - $silkHostBefore)
-        soloAfterLeave = $hsAlone
-    }
-
+function Invoke-BossHealthCase {
     # --- Case 6: Native Boss Encounter (Tut_03 Mossbone Mother) via Native Scene Transition ---
-    Write-Host "`n=== Case 6: Native Boss Scaling (Tut_03 Mossbone Mother, boss=True, ordinary=False, 60% -> 1.6x) ==="
-    Send-Chat $HostProfile '/scscalingprobe set on off 60'
-    $null = Wait-Scaling $GuestProfile { param($s) $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'False' } 'guest boss-only before Tut_03'
+    Write-Host "`n=== Case 6: Native Boss Scaling (Tut_03 Mossbone Mother, Boss 60%, ordinary 20%) ==="
+    Send-Chat $HostProfile '/scscalingprobe set on on 60 20'
+    $null = Wait-Scaling $GuestProfile { param($s) $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'True' -and $s['ordinaryParam'] -eq '20' } 'split settings before Tut_03'
 
     # Host also moves to Tut_01 first, then both enter Tut_03 through the native right1 gate
     Warp-To $HostProfile 1 'Tut_02' 'Tut_01' 'right1'
@@ -628,9 +421,277 @@ try {
             telemetry = $stBoss
         }
     } else {
+        if ($ScalingOnly) { throw 'Expected an undefeated Mossbone Mother fixture in Tut_03.' }
         Write-Host '  [INFO] Mossbone Mother already defeated in fixture; skipped Boss combat sub-case.'
         $report.cases.mossboneMotherBoss = [ordered]@{ passed = $false; skipped = $true; reason = 'fixture-already-defeated' }
     }
+}
+
+function Invoke-OrdinaryHealthCases {
+    # --- Case 4: Boss-Only Mode (Ordinary OFF) -> Tut_02 Ordinary Enemy Unscaled ---
+    Write-Host "`n=== Case 4: Boss-Only Mode (boss=True, ordinary=False, 60%) Leaves Ordinary Enemies Unscaled ==="
+    Send-Chat $HostProfile '/scscalingprobe set on off 60'
+    $hsBossOnly = Wait-Scaling $HostProfile { param($s) $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'False' -and $s['multBoss'] -eq '1.6' -and $s['multOrd'] -eq '1' } 'host boss-only 1.6x'
+    $gsBossOnly = Wait-Scaling $GuestProfile { param($s) $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'False' -and $s['multBoss'] -eq '1.6' -and $s['multOrd'] -eq '1' } 'guest boss-only 1.6x'
+    Assert-True 'Host and Guest synced boss=True ordinary=False param=60 (Boss 1.6x, Ordinary 1.0x)' $true
+
+    $invBefore = Read-Inventory $HostProfile 1
+    $candidates = @($invBefore.enemies | Where-Object { $_.active -and !$_.dead -and $_.hp -ge 10 -and !$_.specialDeath -and $_.path -ne 'MossBone Crawler (1)[0]' -and $_.position.x -gt 30 -and $_.position.x -lt 130 } | Select-Object -First 2)
+    Assert-True 'Found 2 live ordinary enemies in Tut_02' ($candidates.Count -ge 2)
+
+    $enemyUnscaled = $candidates[0]
+    $hpBefore0 = [int]$enemyUnscaled.hp
+    Invoke-ReadyAttack $GuestProfile 2 $enemyUnscaled.path
+    Start-Sleep -Milliseconds 500
+    $invAfterHost0 = Read-Inventory $HostProfile 1
+    $invAfterGuest0 = Read-Inventory $GuestProfile 2
+    $eHost0 = $invAfterHost0.enemies | Where-Object path -CEQ $enemyUnscaled.path
+    $eGuest0 = $invAfterGuest0.enemies | Where-Object path -CEQ $enemyUnscaled.path
+    $stAfter0 = Query-Scaling $HostProfile
+    Assert-True "Ordinary enemy took full unscaled 5 dmg when ordinary scaling OFF ($hpBefore0 -> $($eHost0.hp))" (
+        $eHost0 -and $eGuest0 -and
+        [int]$eHost0.hp -eq ($hpBefore0 - 5) -and
+        [int]$eGuest0.hp -eq [int]$eHost0.hp -and
+        $stAfter0['hits'] -eq '0'
+    )
+    $report.cases.ordinaryUnscaledWhenOff = [ordered]@{
+        passed = $true
+        target = $enemyUnscaled.path
+        hpBefore = $hpBefore0
+        hpAfterHost = [int]$eHost0.hp
+        hpAfterGuest = [int]$eGuest0.hp
+        scaledHits = [int]$stAfter0['hits']
+    }
+
+    # Boss OFF must not bypass ordinary damage scaling.
+    Send-Chat $HostProfile '/scscalingprobe set off on 80 60'
+    foreach ($profile in @($HostProfile, $GuestProfile)) {
+        $null = Wait-Scaling $profile { param($s)
+            $s['boss'] -eq 'False' -and $s['ordinary'] -eq 'True' -and $s['multBoss'] -eq '1' -and
+            $s['multOrd'] -eq '1.6' -and $s['param'] -eq '80' -and $s['ordinaryParam'] -eq '60'
+        } 'ordinary-only 1.6x'
+    }
+
+    $enemyScaled = $candidates[1]
+    $hpBefore1 = [int]$enemyScaled.hp
+    $silkHostBefore = Query-Silk $HostProfile
+    $silkGuestBefore = Query-Silk $GuestProfile
+
+    # Strike 1 from Guest (replica -> Host authority)
+    Invoke-ReadyAttack $GuestProfile 2 $enemyScaled.path
+    Start-Sleep -Milliseconds 500
+    $invAfterHost1 = Read-Inventory $HostProfile 1
+    $invAfterGuest1 = Read-Inventory $GuestProfile 2
+    $eHost1 = $invAfterHost1.enemies | Where-Object path -CEQ $enemyScaled.path
+    $eGuest1 = $invAfterGuest1.enemies | Where-Object path -CEQ $enemyScaled.path
+    $silkHostAfter = Query-Silk $HostProfile
+    $silkGuestAfter = Query-Silk $GuestProfile
+    $stAfter1 = Query-Scaling $HostProfile
+    Assert-True "Remote strike 1 scaled 5 / 1.6 = 3 HP debit ($hpBefore1 -> $($eHost1.hp)), Host==Guest, no replica double-scale" (
+        $eHost1 -and $eGuest1 -and
+        [int]$eHost1.hp -eq ($hpBefore1 - 3) -and
+        [int]$eGuest1.hp -eq [int]$eHost1.hp -and
+        $stAfter1['hits'] -eq '1' -and
+        $stAfter1['lastRaw'] -eq '5' -and
+        $stAfter1['lastScaled'] -eq '3' -and
+        $stAfter1['lastRem'] -eq '0.125' -and
+        $stAfter1['lastKind'] -eq 'Ordinary'
+    )
+    Assert-True 'Guest attacker gained +1 native Silk and Host non-attacker gained 0' (
+        $silkGuestAfter -eq ($silkGuestBefore + 1) -and
+        $silkHostAfter -eq $silkHostBefore
+    )
+
+    # Strike 2 on same enemy -> 3.125 + 0.125 = 3.25 -> 3 HP debit, remainder 0.25
+    Invoke-ReadyAttack $HostProfile 1 $enemyScaled.path
+    Start-Sleep -Milliseconds 500
+    $invAfterHost2 = Read-Inventory $HostProfile 1
+    $invAfterGuest2 = Read-Inventory $GuestProfile 2
+    $eHost2 = $invAfterHost2.enemies | Where-Object path -CEQ $enemyScaled.path
+    $eGuest2 = $invAfterGuest2.enemies | Where-Object path -CEQ $enemyScaled.path
+    $stAfter2 = Query-Scaling $HostProfile
+    Assert-True "Local authority strike 2 scaled to 3 HP debit ($($eHost1.hp) -> $($eHost2.hp)), remainder=0.25" (
+        $eHost2 -and $eGuest2 -and
+        [int]$eHost2.hp -eq ($hpBefore1 - 6) -and
+        [int]$eGuest2.hp -eq [int]$eHost2.hp -and
+        $stAfter2['hits'] -eq '2' -and
+        $stAfter2['lastRem'] -eq '0.25'
+    )
+
+    # Both ON: hit the previously unscaled enemy at 20%, not the boss rate of 60%.
+    Send-Chat $HostProfile '/scscalingprobe set on on 60 20'
+    $settings = @{}
+    foreach ($profile in @($HostProfile, $GuestProfile)) {
+        $settings[$profile] = Wait-Scaling $profile { param($s)
+            $s['boss'] -eq 'True' -and $s['ordinary'] -eq 'True' -and $s['multBoss'] -eq '1.6' -and
+            $s['multOrd'] -eq '1.2' -and $s['param'] -eq '60' -and $s['ordinaryParam'] -eq '20'
+        } 'Boss 1.6x and ordinary 1.2x'
+    }
+    Invoke-ReadyAttack $GuestProfile 2 $enemyUnscaled.path
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    do {
+        $h = (Read-Inventory $HostProfile 1).enemies | Where-Object path -CEQ $enemyUnscaled.path
+        $g = (Read-Inventory $GuestProfile 2).enemies | Where-Object path -CEQ $enemyUnscaled.path
+        if ($h -and $g -and $h.hp -lt $eHost0.hp -and $g.hp -eq $h.hp) { break }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    $splitHit = Query-Scaling $HostProfile
+    Assert-True "Split coefficients: ordinary hit cost 4 HP ($($eHost0.hp) -> $($h.hp)), guest=$($g.hp)" (
+        $h -and $g -and [int]$h.hp -eq ([int]$eHost0.hp - 4) -and $g.hp -eq $h.hp -and
+        $splitHit['lastKind'] -eq 'Ordinary' -and $splitHit['lastRaw'] -eq '5' -and $splitHit['lastScaled'] -eq '4'
+    )
+    $report.cases.splitRates = [ordered]@{
+        passed = $true; settings = $settings; before = $eHost0.hp; hostHp = $h.hp; guestHp = $g.hp; telemetry = $splitHit
+    }
+
+    # Scene leave reset: Guest leaves Tut_02 -> Tut_01 (right1 gate avoids Tut_01 intro cutscene), Host drops to 1 player (1.0x)
+    Warp-To $GuestProfile 2 'Tut_02' 'Tut_01' 'right1'
+    $hsAlone = Wait-Scaling $HostProfile { param($s) $s['playersBoss'] -eq '1' -and $s['multBoss'] -eq '1' -and $s['multOrd'] -eq '1' } 'host solo 1.0x after guest leaves'
+    Assert-True 'Multiplier immediately resets to 1.0x when peer leaves scene' (
+        $hsAlone['playersBoss'] -eq '1' -and $hsAlone['multBoss'] -eq '1' -and $hsAlone['multOrd'] -eq '1'
+    )
+    $report.cases.ordinaryOptInAndSceneLeave = [ordered]@{
+        passed = $true
+        target = $enemyScaled.path
+        hpBefore = $hpBefore1
+        hpAfterStrike1 = [int]$eHost1.hp
+        hpAfterStrike2 = [int]$eHost2.hp
+        guestHpAfterStrike1 = [int]$eGuest1.hp
+        guestHpAfterStrike2 = [int]$eGuest2.hp
+        remAfterStrike1 = $stAfter1['lastRem']
+        remAfterStrike2 = $stAfter2['lastRem']
+        guestSilkDelta = ($silkGuestAfter - $silkGuestBefore)
+        hostSilkDelta = ($silkHostAfter - $silkHostBefore)
+        soloAfterLeave = $hsAlone
+    }
+}
+
+$report = [ordered]@{
+    status = 'failed'
+    startedUtc = (Get-Date).ToUniversalTime().ToString('o')
+    port = $Port
+    pluginSha256 = $pluginHash
+    harnessSha256 = $harnessHash
+    hostProfile = $HostProfile
+    guestProfile = $GuestProfile
+    cases = [ordered]@{}
+}
+
+# The focused path uses the shared launcher, slot checks, save snapshots and clean shutdown.
+$started = [Collections.Generic.List[string]]::new()
+try {
+    if ($fixedSession) {
+        $report.scope = if ($ScalingOnly) { 'scaling' } else { 'ordinary-only' }
+        $profiles = @($HostProfile, $GuestProfile)
+        $roomCase = Initialize-RoomTestCase $profiles @($HostFixture, $GuestFixture) $Port 'ordinary' `
+            (New-HealthFixtureState) $false $started -SkipBuild $true -SequentialJoin $true
+        $report.runs = @($roomCase.Runs | ForEach-Object { $_.File })
+        for ($side = 0; $side -lt 2; $side++) {
+            $profile = $profiles[$side]
+            $runs[$profile] = $roomCase.Runs[$side]
+            $run = $runs[$profile].Data
+            $scene = (Invoke-RoomRpc $run 'scene.query').data.scene
+            if ($scene -cne 'Tut_02') { Warp-To $profile ($side + 1) $scene 'Tut_02' 'right1' }
+            $ready = (Invoke-RoomRpc $run 'wait.until' @{
+                scene = 'Tut_02'; ready = $true; connected = $true; roomReady = $true; timeoutMs = 15000
+            } 20).data
+            if (!$ready.matched) { throw "$profile did not join Tut_02: $($ready | ConvertTo-Json -Compress)" }
+        }
+        if ($ScalingOnly) {
+            $configPath = Join-Path $repo "artifacts/profiles/$HostProfile/BepInEx/config/org.silkconnect.scaling.cfg"
+            $runs[$HostProfile] | Add-Member -NotePropertyName ScalingCfg -NotePropertyValue $configPath
+            $configBackup = Join-Path $artifact 'before-menu.cfg'
+            Copy-Item -LiteralPath $configPath -Destination $configBackup
+            Invoke-ScalingMenuCase
+        }
+        Invoke-OrdinaryHealthCases
+        if ($ScalingOnly) { Invoke-BossHealthCase }
+        $report.status = 'passed'
+        $report.finishedUtc = [DateTime]::UtcNow.ToString('o')
+        $reportPath = Join-Path $artifact 'report.json'
+        $report | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $reportPath -Encoding UTF8
+        Write-Host "Scaling checks passed ($($report.scope)). Report: $reportPath"
+        return
+    }
+    Write-Host "=== Launching isolated clients ($HostProfile, $GuestProfile) on port $Port ==="
+    $hostRun = Start-IsolatedClient $HostProfile $PluginPath $pluginHash
+    $guestRun = Start-IsolatedClient $GuestProfile $PluginPath $pluginHash
+    $report.gameVersion = $hostRun.Data.gameVersion
+    $report.steamBuild = $hostRun.Data.steamBuild
+
+    # --- Case 1: Fresh Default Config & Startup Hooks ---
+    Write-Host "`n=== Case 1: Fresh Default Config & HostLaunchPrompt Hook Installation ==="
+    $hCfg0 = Read-ScalingConfig $HostProfile
+    $gCfg0 = Read-ScalingConfig $GuestProfile
+    Assert-True 'Host default DynamicBossHealth=false' ($hCfg0['DynamicBossHealth'] -eq 'false')
+    Assert-True 'Host default DynamicOrdinaryEnemyHealth=false' ($hCfg0['DynamicOrdinaryEnemyHealth'] -eq 'false')
+    Assert-True 'Host default OrdinaryExtraHealthPerPlayer=0.6' ($hCfg0['OrdinaryExtraHealthPerPlayer'] -eq '0.6')
+    Assert-True 'Host default ExtraHealthPerPlayer=0.6' ($hCfg0['ExtraHealthPerPlayer'] -eq '0.6')
+    Assert-True 'Guest default DynamicBossHealth=false & DynamicOrdinaryEnemyHealth=false' (
+        $gCfg0['DynamicBossHealth'] -eq 'false' -and $gCfg0['DynamicOrdinaryEnemyHealth'] -eq 'false'
+    )
+    $report.cases.defaults = [ordered]@{
+        passed = $true
+        hostCfg = $hCfg0
+        guestCfg = $gCfg0
+    }
+
+    Seed-Save $HostProfile 1 $HostFixture
+    Seed-Save $GuestProfile 2 $GuestFixture
+
+    $state = New-HealthFixtureState
+    $statePayloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($state | ConvertTo-Json -Depth 12)))
+
+    $null = Invoke-RoomRpcParallel @(
+        @{ RunData = $hostRun.Data; Method = 'legacy'; Params = @{ target = '@load'; slot = 1 }; TimeoutSeconds = 40 },
+        @{ RunData = $guestRun.Data; Method = 'legacy'; Params = @{ target = '@load'; slot = 2 }; TimeoutSeconds = 40 }
+    )
+    $null = Invoke-RoomRpcParallel @(
+        @{ RunData = $hostRun.Data; Method = 'legacy'; Params = @{ target = '@state'; slot = 1; payload = $statePayloadBase64 }; TimeoutSeconds = 30 },
+        @{ RunData = $guestRun.Data; Method = 'legacy'; Params = @{ target = '@state'; slot = 2; payload = $statePayloadBase64 }; TimeoutSeconds = 30 }
+    )
+
+    $hostScene = (Invoke-RoomRpc $hostRun.Data 'scene.query' @{ playerDataFields = @('health') } 20).data.scene
+    $guestScene = (Invoke-RoomRpc $guestRun.Data 'scene.query' @{ playerDataFields = @('health') } 20).data.scene
+    if ($hostScene -cne 'Tut_02') { Warp-To $HostProfile 1 $hostScene 'Tut_02' 'right1' }
+    if ($guestScene -cne 'Tut_01') { Warp-To $GuestProfile 2 $guestScene 'Tut_01' 'left1' }
+
+    $null = Invoke-RoomRpc $hostRun.Data 'legacy' @{ target = '@room-host'; argument = [string]$Port } 20
+    $null = Invoke-RoomRpcParallel @(
+        @{ RunData = $hostRun.Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$Port }; TimeoutSeconds = 20 },
+        @{ RunData = $guestRun.Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$Port }; TimeoutSeconds = 20 }
+    )
+    $null = Invoke-RoomRpcParallel @(
+        @{ RunData = $hostRun.Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 },
+        @{ RunData = $guestRun.Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 }
+    )
+    Warp-To $GuestProfile 2 'Tut_01' 'Tut_02' 'right1'
+    Start-Sleep -Milliseconds 1200
+
+    # --- Case 2: Room Sync Default OFF & Online Lock ---
+    Write-Host "`n=== Case 2: Connected Defaults (OFF) & Online Settings Lock ==="
+    $hs0 = Wait-Scaling $HostProfile { param($s) $s['hasRoom'] -eq 'True' -and $s['boss'] -eq 'False' } 'host default OFF'
+    $gs0 = Wait-Scaling $GuestProfile { param($s) $s['hasRoom'] -eq 'True' -and $s['boss'] -eq 'False' } 'guest default OFF'
+    Assert-True 'Connected room defaults to Boss=False Ordinary=False 1.0x on both peers' (
+        $hs0['boss'] -eq 'False' -and $hs0['ordinary'] -eq 'False' -and $hs0['multBoss'] -eq '1' -and $hs0['multOrd'] -eq '1' -and
+        $gs0['boss'] -eq 'False' -and $gs0['ordinary'] -eq 'False' -and $gs0['multBoss'] -eq '1' -and $gs0['multOrd'] -eq '1'
+    )
+
+    Mark-LogOffset $HostProfile
+    Send-Chat $HostProfile '/scux settings set scaling.dynamicBossHealth true'
+    $lockedLine = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=scaling\.dynamicBossHealth '
+    Assert-True 'Host scaling option is locked while connected in normal F8 settings' (
+        $lockedLine -match 'ok=False' -and $lockedLine -match 'err=locked-while-connected'
+    )
+    $report.cases.onlineDefaultsAndLock = [ordered]@{
+        passed = $true
+        host = $hs0
+        guest = $gs0
+    }
+
+    Invoke-ScalingMenuCase
+    Invoke-OrdinaryHealthCases
+    Invoke-BossHealthCase
 
     # --- Case 7: HC-Style LAN Menu, Hidden Steam Entry + Opt-In Toggle, Server Lock & Hot-Read Boss Ranking ---
     Write-Host "`n=== Case 7: HC-Style LAN Menu, Hidden Steam Entry, Server Lock & Hot-Read Boss Ranking ==="
@@ -734,6 +795,15 @@ try {
     Write-Error "Test-DynamicHealth failed: $($_.Exception.Message). Report: $reportPath"
     throw
 } finally {
-    Stop-Isolated $GuestProfile
-    Stop-Isolated $HostProfile
+    if ($fixedSession) {
+        Stop-RoomTestClients $started
+        if ($ScalingOnly -and $configBackup -and (Test-Path -LiteralPath $configBackup)) {
+            Copy-Item -LiteralPath $configBackup -Destination $configPath -Force
+            if ((Get-FileHash -LiteralPath $configBackup).Hash -ne (Get-FileHash -LiteralPath $configPath).Hash) { throw 'Host scaling configuration restore failed.' }
+        }
+    }
+    else {
+        Stop-Isolated $GuestProfile
+        Stop-Isolated $HostProfile
+    }
 }

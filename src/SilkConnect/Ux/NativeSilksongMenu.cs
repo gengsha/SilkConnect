@@ -299,7 +299,7 @@ internal sealed class NativeMenuHost : IDisposable
         return NativeMenuOrigin.Gameplay;
     }
 
-    internal void OpenRootScreen(NativeMenuScreenEntry entry, NativeMenuOrigin openOrigin)
+    internal void OpenRootScreen(NativeMenuScreenEntry entry, NativeMenuOrigin openOrigin, bool dimGameplay = true)
     {
         var ui = UIManager.instance;
         if (ui == null || entry.Screen == null) return;
@@ -324,7 +324,7 @@ internal sealed class NativeMenuHost : IDisposable
         origin = openOrigin;
         stack.Add(entry);
         entry.OnRefresh?.Invoke();
-        QueueTransition(ui, OpenRootRoutine(ui, entry.Screen, openOrigin));
+        QueueTransition(ui, OpenRootRoutine(ui, entry.Screen, openOrigin, dimGameplay));
     }
 
     internal void PushScreen(NativeMenuScreenEntry entry)
@@ -443,7 +443,7 @@ internal sealed class NativeMenuHost : IDisposable
         if (ui != null) IsFadingMenuField?.SetValue(ui, false);
     }
 
-    private IEnumerator OpenRootRoutine(UIManager ui, MenuScreen target, NativeMenuOrigin openOrigin)
+    private IEnumerator OpenRootRoutine(UIManager ui, MenuScreen target, NativeMenuOrigin openOrigin, bool dimGameplay)
     {
         if (stack.Count == 0 || stack[0].Screen != target) yield break;
         if (openOrigin == NativeMenuOrigin.MainMenu)
@@ -461,7 +461,7 @@ internal sealed class NativeMenuHost : IDisposable
         }
         else if (openOrigin == NativeMenuOrigin.Gameplay)
         {
-            AcquireGameplayInputPauseAndDimmer(ui);
+            AcquireGameplayInputPauseAndDimmer(ui, dimGameplay);
         }
         // HostSaveSelection and SsmpMultiplayer handle their own outgoing screen fade.
 
@@ -556,11 +556,11 @@ internal sealed class NativeMenuHost : IDisposable
         catch { }
     }
 
-    private void AcquireGameplayInputPauseAndDimmer(UIManager ui)
+    private void AcquireGameplayInputPauseAndDimmer(UIManager ui, bool dimGameplay)
     {
         try
         {
-            if (ui.modalDimmer != null)
+            if (dimGameplay && ui.modalDimmer != null)
             {
                 ui.StartCoroutine(ui.FadeInCanvasGroup(ui.modalDimmer, false));
                 gameplayModalDimmerShown = true;
@@ -1127,7 +1127,7 @@ internal sealed class NativeMenuHost : IDisposable
         return img;
     }
 
-    internal static ScrollRect CreateScrollViewport(
+    internal static NativeSettingsScroll CreateScrollViewport(
         RectTransform parent,
         float viewportWidth,
         float viewportHeight,
@@ -1135,7 +1135,7 @@ internal sealed class NativeMenuHost : IDisposable
         float contentHeight,
         out RectTransform scrollContent)
     {
-        var viewportGo = new GameObject("ScrollViewport", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
+        var viewportGo = new GameObject("ScrollViewport", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(RectMask2D), typeof(NativeSettingsScroll));
         viewportGo.transform.SetParent(parent, false);
         var vpRect = (RectTransform)viewportGo.transform;
         vpRect.anchorMin = vpRect.anchorMax = vpRect.pivot = new Vector2(0.5f, 0.5f);
@@ -1155,15 +1155,15 @@ internal sealed class NativeMenuHost : IDisposable
         scrollContent.anchoredPosition = Vector2.zero;
         scrollContent.sizeDelta = new Vector2(viewportWidth, Math.Max(viewportHeight, contentHeight));
 
-        var scroll = viewportGo.GetComponent<ScrollRect>();
+        var scroll = viewportGo.GetComponent<NativeSettingsScroll>();
         scroll.viewport = vpRect;
         scroll.content = scrollContent;
         scroll.horizontal = false;
         scroll.vertical = true;
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 48f;
-        scroll.inertia = true;
-        scroll.decelerationRate = 0.12f;
+        scroll.inertia = false;
+        scroll.onValueChanged.AddListener(_ => scroll.KeepFocusInView());
 
         // Clone Silksong's native Scrollbar from AchievementsMenuScreen if available
         var ui = UIManager.instance;
@@ -1188,6 +1188,15 @@ internal sealed class NativeMenuHost : IDisposable
             if (sb != null)
             {
                 sb.navigation = new Navigation { mode = Navigation.Mode.None };
+                sb.onValueChanged = new Scrollbar.ScrollEvent();
+                // The track is decorative. Only the thumb accepts clicks and drags.
+                foreach (var graphic in barClone.GetComponentsInChildren<Graphic>(true))
+                    graphic.raycastTarget = sb.handleRect != null && graphic.transform.IsChildOf(sb.handleRect);
+                if (sb.handleRect != null && sb.handleRect.GetComponent<Graphic>() == null)
+                {
+                    var hitArea = sb.handleRect.gameObject.AddComponent<Image>();
+                    hitArea.color = Color.clear;
+                }
                 scroll.verticalScrollbar = sb;
                 scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             }
@@ -1196,7 +1205,7 @@ internal sealed class NativeMenuHost : IDisposable
         return scroll;
     }
 
-    internal static void RelinkVerticalNavigation(MenuScreen screen, IEnumerable<Selectable> rows, Selectable? defaultFocus = null)
+    internal static void RelinkVerticalNavigation(MenuScreen screen, IEnumerable<Selectable> rows, Selectable? defaultFocus = null, bool wrap = true)
     {
         var active = rows.Where(s => s != null && s.gameObject.activeSelf && s.interactable).ToArray();
         if (active.Length == 0) return;
@@ -1206,8 +1215,8 @@ internal sealed class NativeMenuHost : IDisposable
             active[i].navigation = new Navigation
             {
                 mode = Navigation.Mode.Explicit,
-                selectOnUp = active[(i + active.Length - 1) % active.Length],
-                selectOnDown = active[(i + 1) % active.Length]
+                selectOnUp = i > 0 ? active[i - 1] : wrap ? active[active.Length - 1] : null,
+                selectOnDown = i + 1 < active.Length ? active[i + 1] : wrap ? active[0] : null
             };
         }
 
@@ -1433,50 +1442,77 @@ internal sealed class NativeInputBehavior : MonoBehaviour, ISelectHandler, ICanc
     }
 }
 
-internal sealed class NativeScrollAutoFocus : MonoBehaviour
+// The list accepts mouse wheel input, but only the native scrollbar thumb can be dragged.
+internal sealed class NativeSettingsScroll : ScrollRect
 {
-    private ScrollRect? scroll;
-    private GameObject? lastSelected;
+    private readonly List<NativeSettingsScrollRow> rows = new();
 
-    internal void Initialize(ScrollRect scrollRect) => scroll = scrollRect;
-
-    private void OnEnable() => lastSelected = null;
-
-    private void LateUpdate()
+    internal void AddRow(Selectable row)
     {
-        if (scroll == null || scroll.viewport == null || scroll.content == null) return;
+        var handler = row.gameObject.AddComponent<NativeSettingsScrollRow>();
+        handler.Scroll = this;
+        handler.Control = row;
+        rows.Add(handler);
+    }
+
+    public override void OnInitializePotentialDrag(PointerEventData eventData) { }
+    public override void OnBeginDrag(PointerEventData eventData) { }
+    public override void OnDrag(PointerEventData eventData) { }
+    public override void OnEndDrag(PointerEventData eventData) { }
+
+    internal void Reveal(RectTransform row)
+    {
+        var bounds = GetRowBounds(row);
+        var clip = viewport.rect;
+        float delta = bounds.y > clip.yMax ? clip.yMax - bounds.y :
+            bounds.x < clip.yMin ? clip.yMin - bounds.x : 0f;
+        if (Mathf.Abs(delta) < .5f) return;
+        var pos = content.anchoredPosition;
+        pos.y = Mathf.Clamp(pos.y + delta, 0f, Mathf.Max(0f, content.rect.height - clip.height));
+        SetContentAnchoredPosition(pos);
+    }
+
+    internal void KeepFocusInView()
+    {
+        if (viewport == null || content == null) return;
         var selected = EventSystem.current?.currentSelectedGameObject;
-        if (selected == null || selected == lastSelected) return;
-        if (!selected.transform.IsChildOf(scroll.content)) return;
-        lastSelected = selected;
+        var activeRow = selected != null ? selected.GetComponentInParent<NativeSettingsScrollRow>() : null;
+        if (activeRow == null || activeRow.Scroll != this || NativeMenuHost.IsTypingInInputField) return;
+        var clip = viewport.rect;
+        var bounds = GetRowBounds((RectTransform)activeRow.transform);
+        if (IsVisible(bounds, clip)) return;
 
-        // Smoothly bring selected row inside the scroll viewport
-        var targetRect = selected.GetComponent<RectTransform>();
-        if (targetRect == null) return;
+        // Mouse scrolling never follows selection. If it leaves the old row offscreen,
+        // rebase focus in the current viewport so the next arrow starts there.
+        bool movedDown = bounds.y > clip.yMax;
+        var next = movedDown ? rows.FirstOrDefault(Fits) : rows.LastOrDefault(Fits);
+        if (next != null) UIManager.HighlightSelectableNoSound(next.Control);
 
-        Canvas.ForceUpdateCanvases();
-        // The recursive bounds helper includes offscreen content; use only the viewport rectangle.
-        var vpBounds = scroll.viewport.rect;
-        var itemBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, targetRect);
+        bool Fits(NativeSettingsScrollRow row) => row.Control.IsActive() && row.Control.IsInteractable() &&
+            IsVisible(GetRowBounds((RectTransform)row.transform), clip);
+    }
 
-        float contentH = scroll.content.rect.height;
-        float vpH = scroll.viewport.rect.height;
-        float scrollable = contentH - vpH;
-        if (scrollable <= 1f) return;
+    private Vector2 GetRowBounds(RectTransform row) => new(
+        viewport.InverseTransformPoint(row.TransformPoint(new Vector3(0, row.rect.yMin))).y,
+        viewport.InverseTransformPoint(row.TransformPoint(new Vector3(0, row.rect.yMax))).y);
 
-        const float pad = 28f;
-        float deltaY = 0f;
-        if (itemBounds.max.y > vpBounds.yMax - pad)
-            deltaY = itemBounds.max.y - (vpBounds.yMax - pad);
-        else if (itemBounds.min.y < vpBounds.yMin + pad)
-            deltaY = itemBounds.min.y - (vpBounds.yMin + pad);
+    private static bool IsVisible(Vector2 bounds, Rect clip) => bounds.x >= clip.yMin - 1f && bounds.y <= clip.yMax + 1f;
+}
 
-        if (Mathf.Abs(deltaY) > 0.5f)
-        {
-            var pos = scroll.content.anchoredPosition;
-            pos.y = Mathf.Clamp(pos.y - deltaY, 0f, scrollable);
-            scroll.content.anchoredPosition = pos;
-        }
+internal sealed class NativeSettingsScrollRow : MonoBehaviour, ISelectHandler, IScrollHandler
+{
+    internal NativeSettingsScroll Scroll = null!;
+    internal Selectable Control = null!;
+
+    // Cloned EventTriggers receive scroll events before the viewport can.
+    public void OnScroll(PointerEventData eventData) => Scroll.OnScroll(eventData);
+
+    public void OnSelect(BaseEventData eventData)
+    {
+        // Selectable passes its AxisEventData through navigation. Hover, clicks and
+        // programmatic highlighting use other event data and must not move the list.
+        if (eventData is AxisEventData { moveDir: MoveDirection.Up or MoveDirection.Down })
+            Scroll.Reveal((RectTransform)transform);
     }
 }
 #endif

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>0.2.4</Version>
+    <Version>0.2.5</Version>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -45,6 +45,7 @@
     <Reference Include="TeamCherry.TK2D" HintPath="$(ManagedDirectory)/TeamCherry.TK2D.dll" Private="false" />
     <Reference Include="Unity.Addressables" HintPath="$(ManagedDirectory)/Unity.Addressables.dll" Private="false" />
     <Reference Include="Unity.ResourceManager" HintPath="$(ManagedDirectory)/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="com.rlabrecque.steamworks.net" HintPath="$(ManagedDirectory)/com.rlabrecque.steamworks.net.dll" Private="false" />
     <Reference Include="SSMP" HintPath="$(SsmpPath)/SSMP.dll" Private="false" />
   </ItemGroup>
   <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">

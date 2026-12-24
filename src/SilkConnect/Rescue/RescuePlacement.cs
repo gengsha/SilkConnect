@@ -1,7 +1,7 @@
 #if WITH_SSMP
 // Adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only):
 // HollowConnect/StoryRescuePlacement.cs.
-// Adapted for Hollow Knight: Silksong (1.1.33404, Steam build 27374781):
+// Adapted for Hollow Knight: Silksong (1.1.33502, Steam build 27590378):
 // Safe footprint trail, local ground landing, moving-platform support carrier, teammate ground,
 // aerial recovery with walljump check (PlayerData.hasWalljump + NonSlider), battle-gate isolation
 // (BattleScene.gates / BG Control), and periodic anchor revalidation/relocation.
@@ -338,6 +338,27 @@ internal sealed class RescuePlacement
         if (TryLanding(hero, probe, 8f, false, out var grounded, out _))
             return new Vector3(grounded.x, grounded.y, nearPosition.z);
         return null;
+    }
+
+    internal bool TryProposeExternalAnchor(HeroController hero, Vector2 target)
+    {
+        if (hero == null || anchorPending || !RescueParty.Finite(target.x) || !RescueParty.Finite(target.y))
+            return false;
+        var origin = (Vector2)client.DeathPosition;
+        if (Vector2.Distance(origin, target) > 6f) return false;
+        Physics2D.SyncTransforms();
+        if (!TryLanding(hero, target, 1.5f, true, out var grounded, out var sup) || sup == null)
+            return false;
+        if (!HasRoute(hero, origin, grounded)) return false;
+
+        support = sup;
+        supportLocal = sup.transform.InverseTransformPoint(grounded);
+        AirAnchor = false;
+        anchorPending = true;
+        anchorDeadline = Time.unscaledTime + 1.5f;
+        anchorRequest++;
+        client.SendAnchorProposal(anchorRequest, grounded.x, grounded.y);
+        return true;
     }
 
     internal void ReceiveAnchor(RescuePacket m)

@@ -8,6 +8,7 @@ using Stopwatch = System.Diagnostics.Stopwatch;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
+using SilkConnect.Api;
 using SilkConnect.Combat;
 using SilkConnect.Progress;
 using SilkConnect.Rescue;
@@ -28,12 +29,14 @@ public sealed class RoomPlugin : BaseUnityPlugin
 {
     internal static RoomClient? Client { get; private set; }
     internal static RoomServer? Server { get; private set; }
+    internal static SilkExtensionTransport? ExtensionTransport { get; private set; }
     private ConfigEntry<KeyCode>? randomTeleportKey;
 
     private void Update()
     {
         ChatComposition.Observe();
         Server?.TickLifecycle();
+        ExtensionTransport?.Tick();
         CheckRandomTeleportHotkey();
     }
 
@@ -55,9 +58,9 @@ public sealed class RoomPlugin : BaseUnityPlugin
         return teleport.ExecuteRandomSequence();
     }
 
-    internal const string SupportedGameVersion = "1.1.33404";
-    internal const string SupportedSteamBuild = "27374781";
-    private static readonly Guid SupportedGameAssemblyMvid = new("0f04ab70-e438-45ea-a360-a5dc129ea0d7");
+    internal const string SupportedGameVersion = "1.1.33502";
+    internal const string SupportedSteamBuild = "27590378";
+    private static readonly Guid SupportedGameAssemblyMvid = new("9e0890be-ad49-454a-a4b0-2f9409d521ae");
 
     internal static bool SupportedGameBuild => Application.version == SupportedGameVersion &&
         typeof(HealthManager).Module.ModuleVersionId == SupportedGameAssemblyMvid;
@@ -145,6 +148,10 @@ public sealed class RoomPlugin : BaseUnityPlugin
         Server = new RoomServer(LogRoom, readRankBoss, readSyncEncounterDefeats);
         ClientAddon.RegisterAddon(Client);
         ServerAddon.RegisterAddon(Server);
+        ExtensionTransport = new SilkExtensionTransport(LogRoom);
+        ExtensionTransport.RegisterAddons();
+        SilkConnectApi.Transport = ExtensionTransport;
+        SilkConnectApiBridge.AttachRoom(Client, Server);
     }
 }
 
@@ -267,7 +274,65 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     }
     internal bool IsConnected => session.Length != 0 && Api?.NetClient.IsConnected == true;
     internal string SessionId => session;
+    internal string LocalDisplayName => localName;
+    internal string LocalSceneName => localScene;
     internal int CurrentVisit => published?.Visit ?? 0;
+
+    internal void FillSameScenePeers(List<SilkPeerSnapshot> destination)
+    {
+        if (!IsConnected || localParticipant is not { } self || localScene.Length == 0) return;
+        foreach (var pair in members)
+        {
+            if (pair.Key == self.Player || !pair.Value.IsInScene(localScene) || !IsRemotePlayerOnline(pair.Key))
+                continue;
+            string name = teammateStatus.TryGetValue(pair.Key, out var status) && status.Name.Length > 0
+                ? status.Name
+                : Api?.ClientManager.GetPlayer(pair.Key)?.Username ?? "";
+            destination.Add(new SilkPeerSnapshot(
+                pair.Key,
+                name,
+                pair.Value.Scene,
+                pair.Value.Visit,
+                pair.Value.Slot,
+                pair.Value.Connected,
+                isSameScene: true));
+        }
+    }
+
+    internal bool TryGetPeerVitals(ushort playerId, out SilkPeerVitals vitals)
+    {
+        vitals = default;
+        if (!IsConnected || !teammateStatus.TryGetValue(playerId, out var status) || status.Presence is not { } p)
+            return false;
+        vitals = new SilkPeerVitals(
+            playerId,
+            p.Health,
+            p.Capacity,
+            p.Temporary,
+            p.Dead,
+            p.HasPosition,
+            p.X,
+            p.Y,
+            Math.Max(0f, Time.unscaledTime - status.Received));
+        return true;
+    }
+
+    internal bool TryResolveParticipant(ushort playerId, out SceneParticipant participant)
+    {
+        participant = default;
+        if (!IsConnected) return false;
+        if (localParticipant is { } self && self.Player == playerId)
+        {
+            participant = new SceneParticipant(self.Player, self.Connection, CurrentVisit);
+            return true;
+        }
+        if (members.TryGetValue(playerId, out var member) && member.Connected && member.Stamp.Connection != 0)
+        {
+            participant = new SceneParticipant(playerId, member.Stamp.Connection, member.Visit);
+            return true;
+        }
+        return false;
+    }
     private int localConnection;
     private uint revision;
     private uint progressSlotRevision;
@@ -384,6 +449,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         MapService?.Clear();
         Teleport?.Reset();
         if (compatibilityNotice != null) Api?.UiManager.ChatBox?.AddMessage(compatibilityNotice);
+        SilkConnectApiBridge.NotifyConnectionChanged(true);
         log($"[room] client.connected localConnection={localConnection}");
     }
 
@@ -410,6 +476,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         localScene = "";
         published = null;
         log($"[room] client.disconnected localConnection={localConnection}");
+        SilkConnectApiBridge.NotifyConnectionChanged(false);
         JoinConfirmation?.Disconnected();
     }
 

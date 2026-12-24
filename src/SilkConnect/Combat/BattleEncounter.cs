@@ -1511,6 +1511,7 @@ internal sealed class BattleEncounter
         foreach (var actor in enemies)
         {
             if (actor?.Health == null) continue;
+            RapidAttackIsolation.Forget(actor.Health);
             var target = actor.Health.transform;
             if (EncounterCatalog.IsHulkEncounter(Definition.Id) && IsPirateHulk(actor.Health))
                 ReplicaMotion.Release(target);
