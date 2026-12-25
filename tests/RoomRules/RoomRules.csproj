@@ -6,6 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/SilkConnect/Room/ModPackRules.cs" Link="ModPackRules.cs" />
     <Compile Include="../../src/SilkConnect/NativeGcSchedule.cs" Link="NativeGcSchedule.cs" />
     <Compile Include="../../src/SilkConnect/IndexedPath.cs" Link="IndexedPath.cs" />
     <Compile Include="../../src/SilkConnect/Skins/SkinTextureBudget.cs" Link="SkinTextureBudget.cs" />

@@ -390,6 +390,7 @@ public sealed class SkinsPlugin : BaseUnityPlugin
         }
 
         AddPath(DefaultSkinsFolder);
+        AddPath(Path.Combine(Application.dataPath, "Mods", "Customizer"));
         AddPath(Path.Combine(Paths.PluginPath, "Customizer", "Skins"));
         AddPath(Path.Combine(Paths.PluginPath, "SSCustomizer", "Skins"));
         AddPath(Path.Combine(Paths.PluginPath, "SilksongCustomizer", "Skins"));

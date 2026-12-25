@@ -490,6 +490,18 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             "movement and stopping are sent immediately");
         Expect(WorldPoseCadence.ShouldSend((10f, 20f, 0f, 0f, -1f), idle, false, false), "facing changes bypass the deadband");
     }),
+    ("ModPackCompatibility", Expect =>
+    {
+        Expect(ModPackRules.AllowTravel(false, true, true, true), "offline travel stays native");
+        Expect(ModPackRules.AllowTravel(true, false, false, false), "living member may travel");
+        Expect(!ModPackRules.AllowTravel(true, true, false, false), "cocoon blocks travel");
+        Expect(!ModPackRules.AllowTravel(true, false, true, false), "death spectator cannot travel");
+        Expect(!ModPackRules.AllowTravel(true, false, false, true), "voluntary spectator cannot travel");
+        Expect(ModPackRules.WakeHealthBar(true, 20, 15), "replica damage wakes bar");
+        Expect(!ModPackRules.WakeHealthBar(false, 20, 15), "authority already has native hit");
+        foreach (int hp in new[] { -1, 0, 20, 21 })
+            Expect(!ModPackRules.WakeHealthBar(true, 20, hp), $"no damage cue at {hp}");
+    }),
     ("RankingPush", Expect =>
     {
         var ranking = new DamageRanking();

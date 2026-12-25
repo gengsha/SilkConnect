@@ -31,6 +31,7 @@ param(
     [ValidateRange(0, 65534)][int]$Port = 0,
     [ValidateRange(0, 3)][int]$PortRetries = 2,
     [ValidateRange(3, 60)][int]$WindowSeconds = 12,
+    [string]$BenchPackZip,
     [switch]$ReuseClients,
     [switch]$SkipBuild,
     [switch]$KeepClients,
@@ -41,6 +42,12 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($HostProfile -ceq $GuestProfile) { throw 'Fast dual-client probe requires two distinct isolated profiles.' }
 if ($ReuseClients) { $SkipBuild = $true }
+$benchPackTest = $null
+if ($BenchPackZip) {
+    if ($ReuseClients -or $KeepClients) { throw 'Bench pack checks require fresh clients and automatic shutdown.' }
+    $PortRetries = 0
+    $benchPackTest = @{ Path = (Get-Item -LiteralPath $BenchPackZip).FullName; Links = @{} }
+}
 
 . (Join-Path $PSScriptRoot 'RoomTestSession.ps1')
 . (Join-Path $PSScriptRoot 'ComprehensiveHelpers.ps1')
@@ -513,7 +520,7 @@ function Initialize-FastRoomCase {
                 -Reuse:$ReuseClients.IsPresent `
                 -Started $started `
                 -AllowAudio:$false `
-                -SkipBuild:$attemptSkipBuild
+                -BenchPackTest $benchPackTest -SkipBuild:$attemptSkipBuild
             Complete-FastPortAttempt $attemptRecord 'passed' $attemptStarted $false
             $script:portAttemptRecords.Add($attemptRecord)
             return $result
@@ -575,6 +582,15 @@ try {
             'Room' { Run-RoomProbe $deadline }
             'Reconnect' { Run-ReconnectProbe $deadline }
             'Motion' { Run-MotionProbe $deadline }
+        }
+        if ($benchPackTest) {
+            Set-FastStep 'bench-template'
+            foreach ($run in $roomCase.Runs) {
+                $template = Select-String -LiteralPath $run.Data.liveBepInExLog -Pattern '\[compat\] bench\.template removedTweens=\d+ inactive=True restBench=True'
+                Assert-Fast "bench-$($run.Data.profile)-clone" ($null -ne $template) "$($template.Line)"
+                $fault = Select-String -LiteralPath $run.Data.unityLog -Pattern 'iTween\.RetrieveArgs|AcquireBenchPrefabFromSceneBundle.*MoveNext'
+                Assert-Fast "bench-$($run.Data.profile)-no-fault" (!$fault) "$($fault.Line)"
+            }
         }
         Set-FastTiming 'probeMs' $probeStarted
         Add-FastTimeline 'probe.complete' @{ probe = $Probe }
@@ -652,6 +668,15 @@ try {
     }
     Set-FastTiming 'cleanupMs' $cleanupStarted
     $report.portAttempts = @($script:portAttemptRecords)
+    if ($benchPackTest -and !$cleanupError) {
+        foreach ($link in $benchPackTest.Links.Keys) {
+            try {
+                $item = Get-Item -LiteralPath $link -Force
+                if ($item.LinkType -ne 'Junction' -or [string]$item.Target -ne $benchPackTest.Links[$link]) { throw "Unexpected bench link: $link" }
+                [IO.Directory]::Delete($link, $false) # detach only, retain fixtures in the isolated run
+            } catch { $cleanupError = $_.Exception.Message }
+        }
+    }
     if ($cleanupError) {
         if ($failureMessage) { $failureMessage = "$failureMessage; cleanup failed: $cleanupError" } else { $failureMessage = "Cleanup failed: $cleanupError" }
         $report.failure = $failureMessage

@@ -183,4 +183,24 @@ Check(!TargetingRules.IsMainBossControlFsm("Bench Control"), "Bench Control excl
 Check(TargetingRules.IsExcludedNonCombatObjectName("Rest Bench", "Tut_03/Bench"), "bench excluded");
 Check(!TargetingRules.IsExcludedNonCombatObjectName("Mossbone Mother", "Battle Scene/Wave 1/Mossbone Mother"), "Boss not excluded");
 
+// 11. LineOfSightDetector target alignment (anti-false-positive, wall occlusion, asymmetric alert range)
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(-1, true, false, true, 2, 2), -1, "LOS keeps native when no redirected target");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(2, false, false, true, 2, 2), 2, "LOS without alert ranges uses visible chosen target");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(2, true, true, true, 1, 1), 2, "LOS keeps chosen target when chosen is inside alert range and visible");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(2, true, true, false, -1, 2), 2, "LOS points to occluded in-range peer so native raycast returns false (no false positive from out-of-range host)");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(1, true, false, true, -1, 2), 2, "LOS rejects out-of-range visible chosen host and points to occluded in-range peer (asymmetric false-positive trap)");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(1, true, true, false, 2, 1), 2, "LOS switches to visible in-range teammate when closer chosen target is behind a wall");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(1, true, false, true, 2, 2), 2, "LOS switches to visible in-range peer for asymmetric alert range");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(1, false, false, false, 2, 1), 2, "LOS without alert ranges picks visible peer when chosen is occluded");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(1, false, false, false, -1, 1), 1, "LOS without alert ranges keeps occluded chosen when nobody visible");
+CheckEq(TargetingRules.SelectLineOfSightTargetPlayerId(1, true, false, false, -1, -1), 1, "LOS falls back to chosen target when no candidate flagged in range");
+
+// 12. AlertRange unalert timer retention while remote peer stays in range
+CheckEq(TargetingRules.ResolveUnalertTimer(3.5f, countUnalertTime: true, flexibleTargeting: true, anyRemotePeerInRange: true), 0f, "unalertTimer resets to 0 while remote peer in range");
+CheckEq(TargetingRules.ResolveUnalertTimer(3.5f, countUnalertTime: true, flexibleTargeting: true, anyRemotePeerInRange: false), 3.5f, "unalertTimer keeps counting when remote peer leaves");
+CheckEq(TargetingRules.ResolveUnalertTimer(3.5f, countUnalertTime: false, flexibleTargeting: true, anyRemotePeerInRange: true), 3.5f, "unalertTimer untouched when countUnalertTime is false");
+CheckEq(TargetingRules.ResolveUnalertTimer(3.5f, countUnalertTime: true, flexibleTargeting: false, anyRemotePeerInRange: true), 3.5f, "unalertTimer untouched in vanilla mode");
+CheckEq(TargetingRules.ResolveUnalertTimer(0f, countUnalertTime: true, flexibleTargeting: true, anyRemotePeerInRange: true), 0f, "zero unalertTimer stays zero");
+CheckEq(TargetingRules.ResolveUnalertTimer(-0.5f, countUnalertTime: true, flexibleTargeting: true, anyRemotePeerInRange: true), -0.5f, "negative unalertTimer untouched");
+
 Console.WriteLine($"TargetingRules passed {passed} checks.");

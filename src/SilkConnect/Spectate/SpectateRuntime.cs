@@ -72,16 +72,6 @@ internal sealed class SpectateRuntime
     private float lastFallbackPosLogAt = -10f;
 
     private string lastStatus = "idle";
-    private string toastText = "";
-    private float toastUntil;
-
-    // HUD styles (Silksong dark ivory/crimson palette)
-    private GUIStyle? bannerBoxStyle;
-    private GUIStyle? bannerTitleStyle;
-    private GUIStyle? bannerSubStyle;
-    private GUIStyle? toastStyle;
-    private Texture2D? bannerBgTex;
-    private Texture2D? toastBgTex;
 
     internal static SpectatePhase CurrentPhase => active?.phase ?? SpectatePhase.Inactive;
     internal static bool IsObserving => active is { phase: SpectatePhase.Observing };
@@ -92,6 +82,34 @@ internal sealed class SpectateRuntime
     internal static string CurrentTargetName => active?.targetPlayerName ?? "";
     internal static string LastStatus => active?.lastStatus ?? "idle";
     internal static SavedRespawnAnchor? CurrentSavedAnchor => active?.savedAnchor;
+    internal static VoluntarySpectateDisplayMode CurrentDisplayMode
+    {
+        get
+        {
+            if (active == null) return VoluntarySpectateDisplayMode.None;
+            return active.phase switch
+            {
+                SpectatePhase.TransitioningToTarget => VoluntarySpectateDisplayMode.TransitioningToTarget,
+                SpectatePhase.ReturningToRespawn => VoluntarySpectateDisplayMode.ReturningToRespawn,
+                SpectatePhase.Observing => active.targetPlayerId.HasValue && IsTargetDown(active.targetPlayerId.Value)
+                    ? VoluntarySpectateDisplayMode.ObservingTargetDown
+                    : VoluntarySpectateDisplayMode.Observing,
+                _ => VoluntarySpectateDisplayMode.None
+            };
+        }
+    }
+    internal static string CurrentReturnSceneLabel =>
+        active is { savedAnchor: { } anchor } ? FormatSceneLabel(anchor.EffectiveScene) : "";
+    internal static bool TryExitFromHotkey()
+    {
+        if (active == null) return false;
+        if (active.phase is SpectatePhase.Observing or SpectatePhase.TransitioningToTarget)
+        {
+            active.HandleUnwatchCommand();
+            return true;
+        }
+        return false;
+    }
     internal static bool IsPeerObserving(ushort playerId) =>
         SpectatePlugin.Client?.IsPeerObserving(playerId) == true;
     internal static int HiddenRemoteObserverCount => active?.remoteObserverHides.Count ?? 0;
@@ -332,58 +350,35 @@ internal sealed class SpectateRuntime
 
     internal void DrawHud()
     {
-        if (Event.current?.type != EventType.Repaint) return;
-        var gm = GameManager.UnsafeInstance;
-        if (gm == null || gm.GameState != GameState.PLAYING || gm.isPaused) return;
-
-        EnsureStyles();
-
-        if (phase is SpectatePhase.Observing or SpectatePhase.TransitioningToTarget or SpectatePhase.ReturningToRespawn)
+        // Prompt bar and event toasts are now rendered natively by NativeHudPromptHost (driven by RescueClient.Tick).
+        // When RescuePlugin is absent, keep the native host updated from SpectateRuntime cleanly.
+        if (RescuePlugin.Client == null)
         {
-            string title;
-            string sub;
-            if (phase == SpectatePhase.TransitioningToTarget)
-            {
-                title = Tf("正在前往观战目标：{0}…", targetPlayerName);
-                sub = T("输入 /unwatch 可取消并返回最后重生点");
-            }
-            else if (phase == SpectatePhase.ReturningToRespawn)
-            {
-                title = T("正在退出观战，返回最后重生点…");
-                sub = savedAnchor.HasValue ? FormatSceneLabel(savedAnchor.Value.EffectiveScene) : "";
-            }
-            else
-            {
-                bool targetDown = targetPlayerId.HasValue && IsTargetDown(targetPlayerId.Value);
-                title = targetDown
-                    ? Tf("正在观战：{0} [倒地]", targetPlayerName)
-                    : Tf("正在观战：{0}", targetPlayerName);
-                sub = T("输入 /unwatch 退出并返回最后重生点 · /watch <玩家名> 切换目标");
-            }
-
-            float width = Mathf.Min(Screen.width - 48f, 640f);
-            float height = string.IsNullOrEmpty(sub) ? 38f : 56f;
-            float x = (Screen.width - width) * 0.5f;
-            float y = Screen.height - height - 24f;
-
-            GUI.Box(new Rect(x, y, width, height), GUIContent.none, bannerBoxStyle);
-            if (string.IsNullOrEmpty(sub))
-            {
-                GUI.Label(new Rect(x + 12f, y + 6f, width - 24f, 26f), title, bannerTitleStyle);
-            }
-            else
-            {
-                GUI.Label(new Rect(x + 12f, y + 6f, width - 24f, 24f), title, bannerTitleStyle);
-                GUI.Label(new Rect(x + 12f, y + 30f, width - 24f, 20f), sub, bannerSubStyle);
-            }
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(toastText) && Time.unscaledTime < toastUntil)
-        {
-            float width = Mathf.Min(Screen.width - 48f, 560f);
-            var rect = new Rect((Screen.width - width) * 0.5f, Screen.height - 84f, width, 34f);
-            GUI.Box(rect, toastText, toastStyle);
+            var gm = GameManager.UnsafeInstance;
+            bool playable = gm != null && gm.GameState == GameState.PLAYING && !gm.isPaused;
+            var snap = new CocoonPromptSnapshot(
+                connected: getClient()?.IsConnected == true,
+                playable: playable,
+                paused: gm?.isPaused == true,
+                down: false,
+                spectating: false,
+                rescueAvailable: false,
+                rescueLimit: 0,
+                rescuesUsed: 0,
+                spectateAfterExhaustion: false,
+                sameSceneLivingTeammateCount: 0,
+                watchedTeammateName: "",
+                giveUpRequested: false,
+                returning: false,
+                resetting: false,
+                changingScene: false,
+                voluntarySpectateMode: CurrentDisplayMode,
+                voluntaryTargetName: CurrentTargetName,
+                voluntaryReturnSceneLabel: CurrentReturnSceneLabel,
+                usingController: NativeHudPromptHost.IsControllerActive(),
+                abandonKeyName: "F6");
+            var plan = CocoonPromptRules.Evaluate(in snap, T, Tf);
+            NativeHudPromptHost.Shared.UpdatePrompt(in plan);
         }
     }
 
@@ -1454,58 +1449,7 @@ internal sealed class SpectateRuntime
 
     private void ShowToast(string message, float seconds)
     {
-        toastText = message;
-        toastUntil = Time.unscaledTime + seconds;
-    }
-
-    private void EnsureStyles()
-    {
-        var titleFont = UxPlugin.Instance?.ResolveUiFont(isTitle: true);
-        var bodyFont = UxPlugin.Instance?.ResolveUiFont(isTitle: false);
-
-        if (bannerBgTex == null)
-        {
-            bannerBgTex = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave };
-            bannerBgTex.SetPixel(0, 0, new Color(0.05f, 0.04f, 0.06f, 0.84f));
-            bannerBgTex.Apply();
-        }
-        if (toastBgTex == null)
-        {
-            toastBgTex = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave };
-            toastBgTex.SetPixel(0, 0, new Color(0.08f, 0.05f, 0.07f, 0.88f));
-            toastBgTex.Apply();
-        }
-
-        bannerBoxStyle ??= new GUIStyle(GUI.skin.box)
-        {
-            normal = { background = bannerBgTex }
-        };
-        bannerTitleStyle ??= new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 16,
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleCenter,
-            normal = { textColor = new Color(0.97f, 0.91f, 0.84f, 1f) }
-        };
-        bannerSubStyle ??= new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 13,
-            alignment = TextAnchor.MiddleCenter,
-            normal = { textColor = new Color(0.84f, 0.72f, 0.66f, 0.95f) }
-        };
-        toastStyle ??= new GUIStyle(GUI.skin.box)
-        {
-            fontSize = 14,
-            alignment = TextAnchor.MiddleCenter,
-            normal = { background = toastBgTex, textColor = new Color(0.96f, 0.92f, 0.86f, 1f) }
-        };
-
-        if (titleFont != null) bannerTitleStyle.font = titleFont;
-        if (bodyFont != null)
-        {
-            bannerSubStyle.font = bodyFont;
-            toastStyle.font = bodyFont;
-        }
+        NativeHudPromptHost.Shared.ShowEventNotice(message, seconds);
     }
 }
 #endif

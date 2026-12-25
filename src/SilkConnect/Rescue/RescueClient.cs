@@ -17,6 +17,7 @@ using SilkConnect.Api;
 using SilkConnect.Combat;
 using SilkConnect.Progress;
 using SilkConnect.Scaling;
+using SilkConnect.Ux;
 using SSMP.Api.Client;
 using SSMP.Api.Client.Networking;
 using SSMP.Api.Command.Client;
@@ -152,9 +153,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
     private string? retryScene;
     private bool readySent;
     private ushort selectedPeer;
-
-    private string noticeText = "";
-    private float noticeUntil;
+    private float controllerHoldSeconds;
+    private bool controllerHoldConsumed;
 
     internal RescueClient(
         Action<string> log,
@@ -565,6 +565,8 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             Send(new RescuePacket { Kind = RescueKind.Ready, Scene = retryScene, Visit = localVisit });
             log($"[rescue] client.readySent round={Round} scene={retryScene}");
         }
+
+        TickNativePrompts();
     }
 
     internal void LateTick()
@@ -582,24 +584,154 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
                 RequestGiveUp();
                 e.Use();
             }
+            else if (Connected && Playable && !Down && Spectate.SpectateRuntime.TryExitFromHotkey())
+            {
+                e.Use();
+            }
+        }
+    }
+
+    private void TickNativePrompts()
+    {
+        bool paused = GameManager.UnsafeInstance?.isPaused == true;
+        bool usingController = NativeHudPromptHost.IsControllerActive();
+
+        bool canRescueAbandon = Connected && Playable && !paused && Down &&
+                                !Resetting && !Returning && !ChangingScene && !GiveUpRequested &&
+                                (Spectating || RescueAvailable);
+        var volMode = Spectate.SpectateRuntime.CurrentDisplayMode;
+        bool canVoluntaryExit = Connected && Playable && !paused && !Down &&
+                                volMode is VoluntarySpectateDisplayMode.Observing
+                                    or VoluntarySpectateDisplayMode.ObservingTargetDown
+                                    or VoluntarySpectateDisplayMode.TransitioningToTarget;
+
+        // 1. Gamepad hold-to-abandon / exit spectating (works alongside keyboard AbandonKey)
+        float holdProgress = 0f;
+        if (usingController && (canRescueAbandon || canVoluntaryExit))
+        {
+            bool held = NativeHudPromptHost.IsNativeButtonHeld(CocoonPromptRules.NativeHoldAbandonButtonId);
+            if (!held)
+            {
+                controllerHoldSeconds = 0f;
+                controllerHoldConsumed = false;
+            }
+            else if (!controllerHoldConsumed)
+            {
+                controllerHoldSeconds += Time.unscaledDeltaTime;
+                holdProgress = CocoonPromptRules.ComputeHoldProgress(controllerHoldSeconds);
+                if (CocoonPromptRules.ShouldCompleteHold(controllerHoldSeconds))
+                {
+                    controllerHoldConsumed = true;
+                    controllerHoldSeconds = 0f;
+                    if (canRescueAbandon) RequestGiveUp();
+                    else Spectate.SpectateRuntime.TryExitFromHotkey();
+                }
+            }
+        }
+        else
+        {
+            controllerHoldSeconds = 0f;
+            controllerHoldConsumed = false;
         }
 
-        if (Event.current?.type != EventType.Repaint) return;
-        if (!Connected || !Playable || GameManager.instance?.isPaused == true) return;
-        if (string.IsNullOrEmpty(noticeText) || Time.unscaledTime >= noticeUntil) return;
-
-        var style = new GUIStyle(GUI.skin.box)
+        // 2. Switch death-spectate teammate via native Right action when 2+ living teammates are in the scene
+        int livingTeammates = Down ? CountSameSceneLivingTeammates() : 0;
+        if (canRescueAbandon && Spectating && livingTeammates >= 2 &&
+            NativeHudPromptHost.WasNativeButtonPressed(CocoonPromptRules.NativeSwitchTargetButtonId))
         {
-            fontSize = 16,
-            alignment = TextAnchor.MiddleCenter,
-            wordWrap = true
-        };
-        style.normal.textColor = Color.white;
-        float width = Mathf.Min(Screen.width - 40f, 680f);
-        float height = 38f;
-        var rect = new Rect((Screen.width - width) * 0.5f, Screen.height - 86f, width, height);
-        GUI.Box(rect, noticeText, style);
+            SelectNextSpectateTarget();
+        }
+
+        string watchedName = Down && Spectating ? ResolveWatchedTeammateName() : "";
+        var snap = new CocoonPromptSnapshot(
+            connected: Connected || Spectate.SpectateRuntime.IsActive,
+            playable: Playable || Spectate.SpectateRuntime.IsActive,
+            paused: paused,
+            down: Down,
+            spectating: Spectating,
+            rescueAvailable: RescueAvailable,
+            rescueLimit: RescueLimit,
+            rescuesUsed: RescuesUsed,
+            spectateAfterExhaustion: SpectateAfterExhaustion,
+            sameSceneLivingTeammateCount: livingTeammates,
+            watchedTeammateName: watchedName,
+            giveUpRequested: GiveUpRequested,
+            returning: Returning,
+            resetting: Resetting,
+            changingScene: ChangingScene,
+            voluntarySpectateMode: volMode,
+            voluntaryTargetName: Spectate.SpectateRuntime.CurrentTargetName,
+            voluntaryReturnSceneLabel: Spectate.SpectateRuntime.CurrentReturnSceneLabel,
+            usingController: usingController,
+            abandonKeyName: getAbandonKey().ToString());
+
+        var plan = CocoonPromptRules.Evaluate(in snap, RT, RTf);
+        NativeHudPromptHost.Shared.UpdatePrompt(in plan, holdProgress);
     }
+
+    private int CountSameSceneLivingTeammates()
+    {
+        if (!Connected) return 0;
+        string scene = !string.IsNullOrEmpty(DeathScene) ? DeathScene : LocalScene;
+        if (string.IsNullOrEmpty(scene)) return 0;
+
+        double now = Now;
+        int count = 0;
+        foreach (var pair in Peers)
+        {
+            var peer = pair.Value;
+            if (peer == null || peer.Id == LocalId) continue;
+            if (peer.Scene == scene &&
+                peer.Life is RescueLife.Alive or RescueLife.Loading &&
+                now - peer.Seen < RescueParty.FreshnessSeconds &&
+                !Spectate.SpectateRuntime.IsPeerObserving(peer.Id))
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private string ResolveWatchedTeammateName()
+    {
+        string scene = !string.IsNullOrEmpty(DeathScene) ? DeathScene : LocalScene;
+        if (string.IsNullOrEmpty(scene)) return "";
+        double now = Now;
+        var target = Peers.Values
+            .OrderBy(p => p.Id == selectedPeer ? 0 : 1)
+            .ThenBy(p => p.Id)
+            .FirstOrDefault(p => p != null && p.Id != LocalId && p.Scene == scene &&
+                p.Life is RescueLife.Alive or RescueLife.Loading &&
+                now - p.Seen < RescueParty.FreshnessSeconds &&
+                !Spectate.SpectateRuntime.IsPeerObserving(p.Id));
+        return target?.Name ?? "";
+    }
+
+    private void SelectNextSpectateTarget()
+    {
+        string scene = !string.IsNullOrEmpty(DeathScene) ? DeathScene : LocalScene;
+        double now = Now;
+        var ids = Peers.Values
+            .Where(p => p != null && p.Id != LocalId &&
+                        (string.IsNullOrEmpty(scene) || p.Scene == scene) &&
+                        p.Life is RescueLife.Alive or RescueLife.Loading &&
+                        now - p.Seen < RescueParty.FreshnessSeconds &&
+                        !Spectate.SpectateRuntime.IsPeerObserving(p.Id))
+            .OrderBy(p => p.Id)
+            .Select(p => p.Id)
+            .ToArray();
+        if (ids.Length == 0) ids = Peers.Keys.OrderBy(i => i).ToArray();
+        if (ids.Length == 0) return;
+
+        int idx = Array.IndexOf(ids, selectedPeer);
+        selectedPeer = ids[(idx + 1) % ids.Length];
+        if (Peers.TryGetValue(selectedPeer, out var chosen) && !string.IsNullOrWhiteSpace(chosen.Name))
+            ShowNotice(RTf("已选观战队友：{0}", chosen.Name));
+    }
+
+    private static string RT(string source) => UxPlugin.Instance?.Translate(source) ?? source;
+    private static string RTf(string template, params object[] args) =>
+        UxPlugin.Instance?.TranslateFormat(template, args) ?? string.Format(CultureInfo.InvariantCulture, template, args);
 
     private void TickBenchAndSpectators()
     {
@@ -1098,7 +1230,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
                 {
                     cocoons.Remove(LocalId);
                     HideLocalSpectator();
-                    ShowNotice($"救援次数已耗尽，正在观战 · 队友坐长椅可原地复活你，或按 {getAbandonKey()} / 输入 /unwatch 返回");
+                    NativeHudPromptHost.Shared.ClearEventNotice();
                 }
             }
             return;
@@ -1136,7 +1268,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             cocoons.Remove(LocalId);
             HideLocalSpectator();
             log($"[rescue] client.spectating serial={m.Serial} scene={m.Scene}");
-            ShowNotice($"正在观战 · 按 {getAbandonKey()} 或输入 /unwatch 返回自己的复活点");
+            NativeHudPromptHost.Shared.ClearEventNotice();
         }
         else if (Peers.TryGetValue(m.Id, out var peer) && m.Serial == peer.DownSerial && m.Aux > peer.LifeVersion)
         {
@@ -1244,14 +1376,13 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             log($"[rescue] client.revived kind={kindTag} serial={m.Serial} rescuer={m.Target} hp={PlayerData.instance?.health ?? -1} pos=({landing.Value.x:F2},{landing.Value.y:F2}) restoreControl={restorePlan.RestoreHeroControlNow} restoreCam={restorePlan.RestoreCameraToHeroNow} deferWatch={restorePlan.DeferPostCutsceneControlWatch}");
             SilkConnectApiBridge.NotifyRescueRevived(
                 LocalId, isLocal: true, m.Serial, landing.Value, (SilkReviveReason)(byte)reason);
-            ShowNotice(reason switch
+            NativeHudPromptHost.Shared.ClearEventNotice();
+            if (reason == ReviveReason.BenchExhaustion)
             {
-                ReviveReason.BossVictory => "Boss 已击败，已在存活队友身边一血复活 · 不消耗救援次数",
-                ReviveReason.BenchExhaustion => string.IsNullOrWhiteSpace(m.Name)
-                    ? "队友坐下了长椅，你已原地复活"
-                    : $"队友 {m.Name} 坐下了长椅，你已原地复活",
-                _ => "队友击破了你的救援茧，一血复活"
-            });
+                ShowNotice(string.IsNullOrWhiteSpace(m.Name)
+                    ? RT("队友坐下了长椅，你已原地复活")
+                    : RTf("队友 {0} 坐下了长椅，你已原地复活", m.Name));
+            }
         }
 
         if (Peers.TryGetValue(m.Id, out var revived) &&
@@ -1441,18 +1572,13 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
 
         log($"[rescue] client.down serial={downSerial} scene={DeathScene} pos=({DeathPosition.x:F2},{DeathPosition.y:F2}) landing={landing.HasValue} spectating={Spectating} inBoss={inBoss} sameRoomPeer={sameRoomPeer} terrainHazard={isTerrainHazard} inPlace={placement.InPlaceAnchor}");
 
-        if (Spectating)
+        if (Spectating || (landing.HasValue && RescueAvailable))
         {
-            ShowNotice($"救援次数已耗尽，正在观战 · 队友坐长椅可原地复活你，或按 {getAbandonKey()} / 输入 /unwatch 返回");
-        }
-        else if (landing.HasValue && RescueAvailable)
-        {
-            ShowNotice($"你已化为救援茧；等待队友针击救援，或按 {getAbandonKey()} " +
-                (SpectateAfterExhaustion ? "放弃并转入观战" : "放弃并回自己的复活点"));
+            NativeHudPromptHost.Shared.ClearEventNotice();
         }
         else
         {
-            RequestPersonalReturn("当前位置无法安全救援，正在按原版死亡规则返回…");
+            RequestPersonalReturn(RT("当前位置无法安全救援，正在按原版死亡规则返回…"));
         }
     }
 
@@ -1869,8 +1995,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
 
     private void ShowNotice(string text)
     {
-        noticeText = text;
-        noticeUntil = Time.unscaledTime + 5.0f;
+        NativeHudPromptHost.Shared.ShowEventNotice(RT(text), 5.0f);
     }
 
     private void Send(RescuePacket packet, bool reliablePresence = false)
@@ -1921,13 +2046,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
 
         if (sub == "next")
         {
-            var ids = Peers.Keys.OrderBy(i => i).ToArray();
-            if (ids.Length > 0)
-            {
-                int idx = Array.IndexOf(ids, selectedPeer);
-                selectedPeer = ids[(idx + 1) % ids.Length];
-                ShowNotice($"已选观战队友：{Peers[selectedPeer].Name}");
-            }
+            SelectNextSpectateTarget();
             return;
         }
 
@@ -1946,6 +2065,13 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         string action = arguments[2].ToLowerInvariant();
         switch (action)
         {
+            case "prompt":
+            {
+                string state = NativeHudPromptHost.Shared.DescribeState();
+                log($"[rescue] probe.prompt {state}");
+                break;
+            }
+
             case "damage":
             {
                 var hero = HeroController.instance;

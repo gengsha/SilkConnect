@@ -1,13 +1,15 @@
 #if WITH_SSMP
-// Adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only):
+// Adapted from hollowConnect v0.3.3 (commit ecb3c70f026f77a3619b5c3ad4cf46b06bef8fcd, GPL-3.0-only)
+// and v0.3.5 (commit bd4f6ef17b15a97fc954708886c00f513ed57d3c, GPL-3.0-only):
 // src/HKMP/Game/Client/Entity/BossTargeting.cs & SharedEnemyTargeting.cs.
 //
-// Silksong 1.0.30000 Flexible Targeting runtime hook engine:
+// Silksong Flexible Targeting runtime hook engine:
 // - Uses Harmony Transpilers on 45+ verified Silksong PlayMaker AI actions (FsmGameObject.get_Value /
 //   Fsm.GetOwnerDefaultTarget) + Walker / WalkerV2 ground AI without mutating FSM Hero variables or
 //   moving the local hero, camera, or rescue anchor.
-// - Extends AlertRange.IsHeroInRange() & LineOfSightDetector.Update() on authority combat entities
-//   so remote teammates naturally wake/aggro enemies and Bosses without triggering local story doors.
+// - Extends AlertRange (IsHeroInRange + Update/GetUnalertTime unalert timer) and transpiles
+//   LineOfSightDetector.Update() on authority combat entities so remote teammates naturally wake,
+//   keep aggro, and match accurate line-of-sight without false positives or local story triggers.
 // - Tracks main Boss FSM decision boundaries via Fsm.EnterState, applies Hit-Aggro Pull from
 //   CombatRuntime.AfterDamage, inherits committed targets onto spawned attack projectiles, and
 //   syncs Boss target commitments across authority handoffs and late joins.
@@ -64,12 +66,35 @@ internal static class TargetingRuntime
         AccessTools.Method(typeof(TargetingRuntime), nameof(ResolveActionTarget))!;
     private static readonly MethodInfo ResolveComponentTargetTransformMethod =
         AccessTools.Method(typeof(TargetingRuntime), nameof(ResolveComponentTargetTransform))!;
+    private static readonly MethodInfo ResolveLineOfSightTargetTransformMethod =
+        AccessTools.Method(typeof(TargetingRuntime), nameof(ResolveLineOfSightTargetTransform))!;
     private static readonly FieldInfo? AlertRangeInitialParentField = AccessTools.Field(typeof(AlertRange), "initialParent");
     private static readonly FieldInfo? AlertRangeLineOfSightField = AccessTools.Field(typeof(AlertRange), "lineOfSight");
+    private static readonly AccessTools.FieldRef<AlertRange, bool>? AlertRangeCountUnalertTimeRef =
+        CreateFieldRef<AlertRange, bool>("countUnalertTime");
+    private static readonly AccessTools.FieldRef<AlertRange, float>? AlertRangeUnalertTimerRef =
+        CreateFieldRef<AlertRange, float>("unalertTimer");
+    private static readonly AccessTools.FieldRef<AlertRange, bool>? AlertRangeIsHeroInRangeRef =
+        CreateFieldRef<AlertRange, bool>("isHeroInRange");
+    private static readonly AccessTools.FieldRef<AlertRange, bool>? AlertRangeHaveLineOfSightRef =
+        CreateFieldRef<AlertRange, bool>("haveLineOfSight");
     private static readonly FieldInfo? LosAlertRangesField = AccessTools.Field(typeof(LineOfSightDetector), "alertRanges");
-    private static readonly FieldInfo? LosCanSeeHeroField = AccessTools.Field(typeof(LineOfSightDetector), "canSeeHero");
     private static readonly FieldInfo? InitHpField = AccessTools.Field(typeof(HealthManager), "initHp");
     private static readonly FieldInfo? SendDamageToField = AccessTools.Field(typeof(HealthManager), "sendDamageTo");
+
+    private static AccessTools.FieldRef<T, TField>? CreateFieldRef<T, TField>(string fieldName)
+    {
+        try
+        {
+            return AccessTools.Field(typeof(T), fieldName) != null
+                ? AccessTools.FieldRefAccess<T, TField>(fieldName)
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     private static readonly DateTime EpochUtc = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private static double Now => (DateTime.UtcNow - EpochUtc).TotalSeconds;
@@ -105,9 +130,12 @@ internal static class TargetingRuntime
     internal static int TotalAggroSwitches { get; private set; }
     internal static int TotalCloseSnapSwitches { get; private set; }
     internal static int TotalAlertRangeRemoteHits { get; private set; }
+    internal static int TotalUnalertRemoteResets { get; private set; }
+    internal static int TotalLineOfSightRedirects { get; private set; }
     internal static int TotalSpawnInheritances { get; private set; }
     internal static int TotalActionRedirects { get; private set; }
     internal static int TotalRemoteRedirects { get; private set; }
+    internal static int LineOfSightTranspilerPatches { get; private set; }
     internal static int LastCandidateCount { get; private set; }
     internal static int LastTargetPlayerId { get; private set; } = -1;
     internal static string LastEntityName { get; private set; } = "";
@@ -222,18 +250,39 @@ internal static class TargetingRuntime
                 PatchActionMethod(typeName, methodName, fieldName, transpiler);
             }
 
-            // 3. Silksong native C# perception: AlertRange & LineOfSightDetector
+            // 3. Silksong native C# perception: AlertRange (range + unalert timer) & LineOfSightDetector
             var alertMethod = AccessTools.Method(typeof(AlertRange), nameof(AlertRange.IsHeroInRange));
             if (alertMethod != null)
             {
                 harmony.Patch(alertMethod, postfix: new HarmonyMethod(typeof(TargetingRuntime), nameof(AfterAlertRangeIsHeroInRange)));
                 HookedActionNames.Add("AlertRange.IsHeroInRange");
             }
+            var alertUpdateMethod = AccessTools.Method(typeof(AlertRange), "Update");
+            if (alertUpdateMethod != null && AlertRangeCountUnalertTimeRef != null && AlertRangeUnalertTimerRef != null)
+            {
+                harmony.Patch(alertUpdateMethod, postfix: new HarmonyMethod(typeof(TargetingRuntime), nameof(AfterAlertRangeUpdate)));
+                HookedActionNames.Add("AlertRange.Update");
+            }
+            var alertUnalertMethod = AccessTools.Method(typeof(AlertRange), nameof(AlertRange.GetUnalertTime));
+            if (alertUnalertMethod != null && AlertRangeCountUnalertTimeRef != null && AlertRangeUnalertTimerRef != null)
+            {
+                harmony.Patch(alertUnalertMethod, postfix: new HarmonyMethod(typeof(TargetingRuntime), nameof(AfterAlertRangeGetUnalertTime)));
+                HookedActionNames.Add("AlertRange.GetUnalertTime");
+            }
+            LineOfSightTranspilerPatches = 0;
             var losMethod = AccessTools.Method(typeof(LineOfSightDetector), "Update");
             if (losMethod != null)
             {
-                harmony.Patch(losMethod, postfix: new HarmonyMethod(typeof(TargetingRuntime), nameof(AfterLineOfSightUpdate)));
-                HookedActionNames.Add("LineOfSightDetector.Update");
+                harmony.Patch(losMethod, transpiler: new HarmonyMethod(typeof(TargetingRuntime), nameof(TranspileLineOfSightHeroTransform)));
+                if (LineOfSightTranspilerPatches > 0)
+                {
+                    HookedActionNames.Add("LineOfSightDetector.Update");
+                }
+                else
+                {
+                    SkippedActionNames.Add("LineOfSightDetector.Update (no HeroController.transform read matched)");
+                    log("[targeting] los.transpilerMismatch no HeroController.transform read found in LineOfSightDetector.Update");
+                }
             }
 
             // 4. Silksong native C# ground walkers: Walker & WalkerV2
@@ -291,6 +340,8 @@ internal static class TargetingRuntime
         TotalAggroSwitches = 0;
         TotalCloseSnapSwitches = 0;
         TotalAlertRangeRemoteHits = 0;
+        TotalUnalertRemoteResets = 0;
+        TotalLineOfSightRedirects = 0;
         TotalSpawnInheritances = 0;
         TotalActionRedirects = 0;
         TotalRemoteRedirects = 0;
@@ -428,6 +479,87 @@ internal static class TargetingRuntime
         if (obj == null) return -1;
         var resolved = EvaluateForObject(obj, decisionBoundary, out int chosenId, out reason, out isBoss);
         return resolved != null ? chosenId : -1;
+    }
+
+    internal static string DescribePerceptionForTest(GameObject obj)
+    {
+        if (!TestRuntime.IsRoomTest || obj == null) return "unavailable";
+        bool eligible = IsEligibleAuthorityCombatant(obj, out var combatRoot);
+        var hm = (combatRoot ?? obj).GetComponent<HealthManager>();
+        bool isBoss = IsBossObject(combatRoot ?? obj, hm);
+
+        var sb = new StringBuilder(256);
+        sb.Append("eligible=").Append(eligible).Append(" isBoss=").Append(isBoss);
+
+        var los = obj.GetComponent<LineOfSightDetector>() ?? obj.GetComponentInChildren<LineOfSightDetector>(true);
+        if (los != null)
+        {
+            var losRanges = LosAlertRangesField?.GetValue(los) as AlertRange[];
+            var hero = HeroController.UnsafeInstance;
+            int losTargetId = -1;
+            bool localClearLos = false;
+            bool remoteClearLos = false;
+            Vector2 rayOrigin = los.transform.position;
+            if (hero != null)
+            {
+                localClearLos = !Physics2D.Linecast(rayOrigin, hero.transform.position, 1 << 8);
+                var tr = ResolveLineOfSightTargetTransformCore(hero.transform, los, countTelemetry: false);
+                if (tr != null)
+                {
+                    foreach (var kv in AvatarScratch)
+                    {
+                        if (kv.Value != null && ReferenceEquals(kv.Value.transform, tr))
+                        {
+                            losTargetId = kv.Key;
+                            break;
+                        }
+                    }
+                }
+                for (int i = 0; i < CandidateScratch.Count; i++)
+                {
+                    var c = CandidateScratch[i];
+                    if (c.IsLocal) continue;
+                    if (!Physics2D.Linecast(rayOrigin, new Vector2(c.X, c.Y), 1 << 8))
+                    {
+                        remoteClearLos = true;
+                        break;
+                    }
+                }
+            }
+            sb.Append(" hasLos=True canSeeHero=").Append(los.CanSeeHero)
+              .Append(" losRanges=").Append(losRanges?.Length ?? 0)
+              .Append(" losTarget=").Append(losTargetId)
+              .Append(" localClearLos=").Append(localClearLos)
+              .Append(" remoteClearLos=").Append(remoteClearLos);
+        }
+        else
+        {
+            sb.Append(" hasLos=False");
+        }
+
+        var ranges = obj.GetComponentsInChildren<AlertRange>(true);
+        sb.Append(" rangeCount=").Append(ranges.Length).Append(" ranges=\"");
+        for (int i = 0; i < ranges.Length; i++)
+        {
+            var r = ranges[i];
+            if (r == null) continue;
+            if (i > 0) sb.Append(';');
+            bool inRange = r.IsHeroInRange();
+            bool nativeIn = AlertRangeIsHeroInRangeRef != null && AlertRangeIsHeroInRangeRef(r);
+            bool cnt = AlertRangeCountUnalertTimeRef != null && AlertRangeCountUnalertTimeRef(r);
+            float rawTimer = AlertRangeUnalertTimerRef != null ? AlertRangeUnalertTimerRef(r) : -1f;
+            float apiTimer = r.GetUnalertTime();
+            sb.Append(r.gameObject.name)
+              .Append("(in=").Append(inRange)
+              .Append(",native=").Append(nativeIn)
+              .Append(",cnt=").Append(cnt)
+              .Append(",u=").Append(apiTimer.ToString("F2", System.Globalization.CultureInfo.InvariantCulture))
+              .Append(",raw=").Append(rawTimer.ToString("F2", System.Globalization.CultureInfo.InvariantCulture))
+              .Append(",los=").Append(r.ChecksLineOfSight)
+              .Append(')');
+        }
+        sb.Append('"');
+        return sb.ToString();
     }
 
     // --- Harmony Transpilers & Hooks ---
@@ -597,47 +729,197 @@ internal static class TargetingRuntime
         }
     }
 
-    private static void AfterLineOfSightUpdate(LineOfSightDetector __instance)
+    private static void AfterAlertRangeUpdate(AlertRange __instance)
     {
-        if (__instance == null || LosCanSeeHeroField == null || LosAlertRangesField == null) return;
-        if (LosCanSeeHeroField.GetValue(__instance) is true) return;
+        if (__instance == null || AlertRangeCountUnalertTimeRef == null || AlertRangeUnalertTimerRef == null) return;
+        bool countUnalert = AlertRangeCountUnalertTimeRef(__instance);
+        if (!countUnalert) return;
+        float current = AlertRangeUnalertTimerRef(__instance);
+        if (current <= 0f) return;
 
         var client = TargetingPlugin.Client;
         if (client == null || !client.IsConnected || !client.ActiveSettings.FlexibleTargeting) return;
-        if (!IsEligibleAuthorityCombatant(__instance.gameObject, out _)) return;
 
-        if (LosAlertRangesField.GetValue(__instance) is AlertRange[] ranges && ranges.Length > 0)
+        var owner = ResolveAlertRangeOwner(__instance);
+        if (owner == null || !IsEligibleAuthorityCombatant(owner, out _)) return;
+
+        bool remoteInRange = AnyRemotePeerInsideAlertRange(__instance);
+        float resolved = TargetingRules.ResolveUnalertTimer(current, countUnalert, client.ActiveSettings.FlexibleTargeting, remoteInRange);
+        if (resolved != current)
         {
-            bool anyInRange = false;
-            for (int i = 0; i < ranges.Length; i++)
+            AlertRangeUnalertTimerRef(__instance) = resolved;
+            TotalUnalertRemoteResets++;
+        }
+    }
+
+    private static void AfterAlertRangeGetUnalertTime(AlertRange __instance, ref float __result)
+    {
+        if (__instance == null || __result <= 0f || AlertRangeCountUnalertTimeRef == null || AlertRangeUnalertTimerRef == null) return;
+        bool countUnalert = AlertRangeCountUnalertTimeRef(__instance);
+        if (!countUnalert) return;
+
+        var client = TargetingPlugin.Client;
+        if (client == null || !client.IsConnected || !client.ActiveSettings.FlexibleTargeting) return;
+
+        var owner = ResolveAlertRangeOwner(__instance);
+        if (owner == null || !IsEligibleAuthorityCombatant(owner, out _)) return;
+
+        bool remoteInRange = AnyRemotePeerInsideAlertRange(__instance);
+        float resolved = TargetingRules.ResolveUnalertTimer(__result, countUnalert, client.ActiveSettings.FlexibleTargeting, remoteInRange);
+        if (resolved != __result)
+        {
+            AlertRangeUnalertTimerRef(__instance) = resolved;
+            __result = resolved;
+            TotalUnalertRemoteResets++;
+        }
+    }
+
+    private static IEnumerable<CodeInstruction> TranspileLineOfSightHeroTransform(IEnumerable<CodeInstruction> instructions, MethodBase original)
+    {
+        var getTransform = AccessTools.PropertyGetter(typeof(Component), nameof(Component.transform));
+        var getHeroInstance = AccessTools.PropertyGetter(typeof(HeroController), nameof(HeroController.instance));
+        var locals = original.GetMethodBody()?.LocalVariables;
+        var list = new List<CodeInstruction>(instructions);
+        var output = new List<CodeInstruction>(list.Count + 4);
+        int injected = 0;
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            var inst = list[i];
+            output.Add(inst);
+
+            if (getTransform != null && i > 0 &&
+                (inst.opcode == OpCodes.Callvirt || inst.opcode == OpCodes.Call) &&
+                ReferenceEquals(inst.operand, getTransform))
             {
-                if (ranges[i] != null && ranges[i].IsHeroInRange())
+                var prev = list[i - 1];
+                bool isHeroLocal = TryGetLocalIndex(prev, out int localIdx) &&
+                                   locals != null && localIdx >= 0 && localIdx < locals.Count &&
+                                   locals[localIdx].LocalType == typeof(HeroController);
+                bool isDirectHeroCall = getHeroInstance != null &&
+                                        (prev.opcode == OpCodes.Call || prev.opcode == OpCodes.Callvirt) &&
+                                        ReferenceEquals(prev.operand, getHeroInstance);
+                if (isHeroLocal || isDirectHeroCall)
                 {
-                    anyInRange = true;
+                    output.Add(new CodeInstruction(OpCodes.Ldarg_0));
+                    output.Add(new CodeInstruction(OpCodes.Call, ResolveLineOfSightTargetTransformMethod));
+                    injected++;
+                }
+            }
+        }
+
+        LineOfSightTranspilerPatches = injected;
+        return output;
+    }
+
+    private static bool TryGetLocalIndex(CodeInstruction inst, out int index)
+    {
+        if (inst.opcode == OpCodes.Ldloc_0) { index = 0; return true; }
+        if (inst.opcode == OpCodes.Ldloc_1) { index = 1; return true; }
+        if (inst.opcode == OpCodes.Ldloc_2) { index = 2; return true; }
+        if (inst.opcode == OpCodes.Ldloc_3) { index = 3; return true; }
+        if (inst.opcode == OpCodes.Ldloc_S || inst.opcode == OpCodes.Ldloc)
+        {
+            if (inst.operand is LocalBuilder lb) { index = lb.LocalIndex; return true; }
+            if (inst.operand is LocalVariableInfo lvi) { index = lvi.LocalIndex; return true; }
+            if (inst.operand is int i) { index = i; return true; }
+            if (inst.operand is byte b) { index = b; return true; }
+            if (inst.operand is sbyte sb) { index = sb; return true; }
+        }
+        index = -1;
+        return false;
+    }
+
+    public static Transform? ResolveLineOfSightTargetTransform(Transform? original, LineOfSightDetector? detector) =>
+        ResolveLineOfSightTargetTransformCore(original, detector, countTelemetry: true);
+
+    private static Transform? ResolveLineOfSightTargetTransformCore(Transform? original, LineOfSightDetector? detector, bool countTelemetry)
+    {
+        if (original == null || detector == null) return original;
+        var hero = HeroController.UnsafeInstance;
+        if (hero == null || !ReferenceEquals(original, hero.transform)) return original;
+
+        var client = TargetingPlugin.Client;
+        if (client == null || !client.IsConnected) return original;
+
+        var owner = ResolveLineOfSightOwner(detector);
+        if (owner == null) return original;
+
+        var resolved = EvaluateForObject(owner, decisionBoundary: false, out int chosenId, out _, out _);
+        if (resolved == null || chosenId < 0) return original;
+
+        AlertRange[]? ranges = LosAlertRangesField?.GetValue(detector) as AlertRange[];
+        bool hasAlertRanges = ranges != null && ranges.Length > 0;
+        Vector2 rayOrigin = detector.transform.position;
+        Vector2 chosenPos = resolved.transform.position;
+
+        bool chosenInside = !hasAlertRanges;
+        bool chosenHasClearLos = !Physics2D.Linecast(rayOrigin, chosenPos, 1 << 8);
+        int nearestVisibleInRangeId = -1;
+        int nearestInRangeId = -1;
+
+        string localScene = ResolveLocalBaseScene();
+        if (!string.IsNullOrEmpty(localScene) && CollectCandidates(localScene, hero, out bool localResetting, out bool localReturning, out _))
+        {
+            if (hasAlertRanges)
+            {
+                for (int i = 0; i < CandidateScratch.Count; i++)
+                {
+                    var c = CandidateScratch[i];
+                    if (c.PlayerId != chosenId) continue;
+                    if (TargetingRules.IsCandidateValid(in c, localScene, localResetting, localReturning) &&
+                        IsCandidateInsideAnyAlertRange(ranges!, in c))
+                    {
+                        chosenInside = true;
+                    }
                     break;
                 }
             }
-            if (!anyInRange) return;
-        }
 
-        // Check line of sight to any valid living remote peer in the same scene.
-        var hero = HeroController.UnsafeInstance;
-        string localScene = ResolveLocalBaseScene();
-        if (string.IsNullOrEmpty(localScene) || !CollectCandidates(localScene, hero, out _, out _, out _)) return;
-
-        Vector2 origin = __instance.transform.position;
-        for (int i = 0; i < CandidateScratch.Count; i++)
-        {
-            var c = CandidateScratch[i];
-            if (c.IsLocal) continue;
-            if (!TargetingRules.IsCandidateValid(in c, localScene, localResetting: false, localReturning: false)) continue;
-            Vector2 targetPos = new(c.X, c.Y);
-            if (!Physics2D.Linecast(origin, targetPos, 1 << 8))
+            // Only scan alternative candidates when the chosen target is occluded or outside asymmetric alert ranges.
+            if (!chosenInside || !chosenHasClearLos)
             {
-                LosCanSeeHeroField.SetValue(__instance, true);
-                return;
+                Vector3 originPos = owner.transform.position;
+                float nearestVisibleDistSq = float.MaxValue;
+                float nearestInRangeDistSq = float.MaxValue;
+
+                for (int i = 0; i < CandidateScratch.Count; i++)
+                {
+                    var c = CandidateScratch[i];
+                    if (!TargetingRules.IsCandidateValid(in c, localScene, localResetting, localReturning)) continue;
+                    if (hasAlertRanges && !IsCandidateInsideAnyAlertRange(ranges!, in c)) continue;
+
+                    float dSq = TargetingRules.SqrDistance(originPos.x, originPos.y, c.X, c.Y);
+                    if (dSq < nearestInRangeDistSq || (dSq == nearestInRangeDistSq && (nearestInRangeId < 0 || c.PlayerId < nearestInRangeId)))
+                    {
+                        nearestInRangeDistSq = dSq;
+                        nearestInRangeId = c.PlayerId;
+                    }
+
+                    bool clearLos = c.PlayerId == chosenId
+                        ? chosenHasClearLos
+                        : !Physics2D.Linecast(rayOrigin, new Vector2(c.X, c.Y), 1 << 8);
+                    if (clearLos &&
+                        (dSq < nearestVisibleDistSq || (dSq == nearestVisibleDistSq && (nearestVisibleInRangeId < 0 || c.PlayerId < nearestVisibleInRangeId))))
+                    {
+                        nearestVisibleDistSq = dSq;
+                        nearestVisibleInRangeId = c.PlayerId;
+                    }
+                }
             }
         }
+
+        int finalId = TargetingRules.SelectLineOfSightTargetPlayerId(
+            chosenId, hasAlertRanges, chosenInside, chosenHasClearLos, nearestVisibleInRangeId, nearestInRangeId);
+        if (finalId < 0) return original;
+
+        GameObject? targetObj = finalId == chosenId
+            ? resolved
+            : (AvatarScratch.TryGetValue((ushort)finalId, out var avatar) && avatar != null && avatar.activeInHierarchy ? avatar : resolved);
+        if (targetObj == null) return original;
+
+        if (countTelemetry && !ReferenceEquals(targetObj.transform, original)) TotalLineOfSightRedirects++;
+        return targetObj.transform;
     }
 
     private static void AfterFindClosest(HutongGames.PlayMaker.Actions.FindClosest __instance)
@@ -938,35 +1220,91 @@ internal static class TargetingRuntime
         if (colliders == null || colliders.Length == 0) return false;
 
         bool checkLos = range.ChecksLineOfSight;
-        Vector2 losOrigin = range.transform.position;
-        if (checkLos && AlertRangeLineOfSightField?.GetValue(range) is int losMode && losMode == 2)
-        {
-            var parent = range.transform.parent ?? (AlertRangeInitialParentField?.GetValue(range) as Transform);
-            if (parent != null) losOrigin = parent.position;
-        }
+        Vector2 losOrigin = ResolveAlertRangeLosOrigin(range, checkLos);
 
         for (int i = 0; i < CandidateScratch.Count; i++)
         {
             var c = CandidateScratch[i];
             if (c.IsLocal) continue;
             if (!TargetingRules.IsCandidateValid(in c, localScene, localResetting, localReturning)) continue;
-            Vector2 pt = new(c.X, c.Y);
-
-            bool overlapped = false;
-            for (int k = 0; k < colliders.Length; k++)
-            {
-                var col = colliders[k];
-                if (col != null && col.enabled && col.OverlapPoint(pt))
-                {
-                    overlapped = true;
-                    break;
-                }
-            }
-            if (!overlapped) continue;
-            if (checkLos && Physics2D.Linecast(losOrigin, pt, 1 << 8)) continue;
-            return true;
+            if (IsPointInsideAlertRange(colliders, checkLos, losOrigin, new Vector2(c.X, c.Y)))
+                return true;
         }
         return false;
+    }
+
+    private static bool IsCandidateInsideAnyAlertRange(AlertRange[] ranges, in TargetCandidate candidate)
+    {
+        for (int i = 0; i < ranges.Length; i++)
+        {
+            var range = ranges[i];
+            if (range == null || !range.gameObject.activeInHierarchy) continue;
+
+            if (candidate.IsLocal)
+            {
+                bool nativeInRange = AlertRangeIsHeroInRangeRef != null && AlertRangeIsHeroInRangeRef(range);
+                if (!nativeInRange) continue;
+                if (!range.ChecksLineOfSight || (AlertRangeHaveLineOfSightRef != null && AlertRangeHaveLineOfSightRef(range)))
+                    return true;
+                continue;
+            }
+
+            if (!AlertColliders.TryGetValue(range, out var colliders))
+            {
+                colliders = range.GetComponents<Collider2D>();
+                AlertColliders.Add(range, colliders);
+            }
+            if (colliders == null || colliders.Length == 0) continue;
+
+            bool checkLos = range.ChecksLineOfSight;
+            Vector2 losOrigin = ResolveAlertRangeLosOrigin(range, checkLos);
+            if (IsPointInsideAlertRange(colliders, checkLos, losOrigin, new Vector2(candidate.X, candidate.Y)))
+                return true;
+        }
+        return false;
+    }
+
+    private static Vector2 ResolveAlertRangeLosOrigin(AlertRange range, bool checkLos)
+    {
+        Vector2 losOrigin = range.transform.position;
+        if (checkLos && AlertRangeLineOfSightField?.GetValue(range) is int losMode && losMode == 2)
+        {
+            var parent = range.transform.parent ?? (AlertRangeInitialParentField?.GetValue(range) as Transform);
+            if (parent != null) losOrigin = parent.position;
+        }
+        return losOrigin;
+    }
+
+    private static bool IsPointInsideAlertRange(Collider2D[] colliders, bool checkLos, Vector2 losOrigin, Vector2 pt)
+    {
+        bool overlapped = false;
+        for (int k = 0; k < colliders.Length; k++)
+        {
+            var col = colliders[k];
+            if (col != null && col.enabled && col.OverlapPoint(pt))
+            {
+                overlapped = true;
+                break;
+            }
+        }
+        if (!overlapped) return false;
+        return !checkLos || !Physics2D.Linecast(losOrigin, pt, 1 << 8);
+    }
+
+    private static GameObject? ResolveLineOfSightOwner(LineOfSightDetector detector)
+    {
+        if (detector == null) return null;
+        if (IsEligibleAuthorityCombatant(detector.gameObject, out var combatRoot)) return combatRoot;
+        if (LosAlertRangesField?.GetValue(detector) is AlertRange[] ranges)
+        {
+            for (int i = 0; i < ranges.Length; i++)
+            {
+                var owner = ResolveAlertRangeOwner(ranges[i]);
+                if (owner != null && IsEligibleAuthorityCombatant(owner, out var rangeRoot))
+                    return rangeRoot;
+            }
+        }
+        return null;
     }
 
     private static GameObject? ResolveAlertRangeOwner(AlertRange range)

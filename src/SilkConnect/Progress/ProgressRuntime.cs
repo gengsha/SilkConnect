@@ -117,7 +117,7 @@ internal sealed class ProgressRuntime
         SharedItemProgress.Install(harmony, DeferSharedShopPurchase, log);
         facility = new FacilityProgress(harmony, id => ready && room.IsConnected && shared.Contains(id),
             QueueSharedStationPopup, log);
-        questProgress = new QuestProgress(harmony, id => ready && room.IsConnected && shared.Contains(id), log);
+        questProgress = new QuestProgress(harmony, room, id => ready && room.IsConnected && shared.Contains(id), log);
         StoryGateGuard.Install(harmony, log);
         harmony.Patch(AccessTools.Method(typeof(HeroController), nameof(HeroController.AddToMaxSilkRegen)),
             prefix: new HarmonyMethod(typeof(ProgressRuntime), nameof(BeforeNativeSilkHeartGain)));
@@ -402,6 +402,8 @@ internal sealed class ProgressRuntime
 
     internal void Sample(int visit, string scene, int slot)
     {
+        // A stuck native interaction may never pass the gameplay/input gates below.
+        questProgress.SampleWish(visit, slot, ready);
         if (!ready || scene.Length == 0 || !room.IsConnected) return;
         var manager = GameManager.instance;
         var player = PlayerData.instance;

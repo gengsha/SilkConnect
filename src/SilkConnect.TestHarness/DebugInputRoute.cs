@@ -27,7 +27,8 @@ internal sealed class DebugInputRoute : IDisposable
         Attack = 256,
         Cast = 512,
         QuickCast = 1024,
-        Needolin = 2048
+        Needolin = 2048,
+        MenuSubmit = 4096
     }
 
     private readonly struct StepSpec
@@ -44,7 +45,8 @@ internal sealed class DebugInputRoute : IDisposable
     {
         ["Left"] = Keys.Left, ["Right"] = Keys.Right, ["Up"] = Keys.Up, ["Down"] = Keys.Down,
         ["Jump"] = Keys.Jump, ["Dash"] = Keys.Dash, ["SuperDash"] = Keys.SuperDash, ["Evade"] = Keys.Evade,
-        ["Attack"] = Keys.Attack, ["Cast"] = Keys.Cast, ["QuickCast"] = Keys.QuickCast, ["Needolin"] = Keys.Needolin
+        ["Attack"] = Keys.Attack, ["Cast"] = Keys.Cast, ["QuickCast"] = Keys.QuickCast, ["Needolin"] = Keys.Needolin,
+        ["MenuSubmit"] = Keys.MenuSubmit
     };
 
     private static DebugInputRoute? active;
@@ -107,6 +109,7 @@ internal sealed class DebugInputRoute : IDisposable
             [actions.Attack] = Keys.Attack, [actions.Cast] = Keys.Cast,
             [actions.QuickCast] = Keys.QuickCast, [actions.DreamNail] = Keys.Needolin
         };
+        if (steps.Any(step => (step.Held & Keys.MenuSubmit) != 0)) input[actions.MenuSubmit] = Keys.MenuSubmit;
         setValue = AccessTools.MethodDelegate<Action<OneAxisInputControl, float, ulong>>(
             AccessTools.Method(typeof(OneAxisInputControl), "SetValue"));
         priorSuspendInBackground = InputManager.SuspendInBackground;

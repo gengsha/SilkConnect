@@ -1123,7 +1123,7 @@ internal sealed class BattleEncounter
             {
                 var actor = enemies[i];
                 if (snapshot.Hp[i] <= 0 || actor.Health == null) continue;
-                actor.Health.hp = snapshot.Hp[i];
+                Room.ModPackCompatibility.ApplyHp(actor.Health, snapshot.Hp[i], !authority);
             }
             RefreshActors();
             appliedSnapshot = snapshot;

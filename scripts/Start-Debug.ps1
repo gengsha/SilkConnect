@@ -20,6 +20,7 @@ param(
     [ValidateRange(360, 2160)][int]$ScreenHeight = 720,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltPluginSha256,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltHarnessSha256,
+    [hashtable]$BenchPackTest,
     [string]$ExtensionPluginDll
 )
 
@@ -448,6 +449,22 @@ try {
     if ($Silent) {
         $launchArguments += ' --silkconnect-silent'
         if ($RoomTestAudio) { $launchArguments += ' --silkconnect-room-test-audio' }
+    }
+    if ($BenchPackTest) {
+        if (!$RoomTest) { throw 'Bench pack requires an isolated room test.' }
+        # Only the reviewed archive; never accept arbitrary extra plugins or change the slot allowlist.
+        $expectedPack = '619EA41A3D276554F9B100041F883062F1555F8D1867CEF7A3A8BB240DB3BDEB'
+        $packFile = [IO.File]::OpenRead($BenchPackTest.Path)
+        try {
+            if ((Get-FileHash -InputStream $packFile).Hash -ne $expectedPack) { throw 'Unexpected bench pack checksum.' }
+            $packDir = Join-Path $run 'BenchPack'
+            Expand-Archive -LiteralPath $BenchPackTest.Path -DestinationPath $packDir
+        } finally { $packFile.Dispose() }
+        $manifest.benchPackSha256 = $expectedPack
+        $link = Join-Path $profileRoot 'BepInEx\plugins\BenchPack'
+        $targetDir = Join-Path $packDir 'plugins'
+        New-Item -ItemType Junction -Path $link -Target $targetDir | Out-Null
+        $BenchPackTest.Links[$link] = $targetDir
     }
     $previousKeyboardOnly = $env:SILKCONNECT_ROOM_TEST_KEYBOARD_ONLY
     if ($RoomTest) { $env:SILKCONNECT_ROOM_TEST_KEYBOARD_ONLY = "1" }

@@ -513,7 +513,7 @@ internal sealed class CombatRuntime
                 if (state.Life == EnemyLife.Alive)
                 {
                     PauseAi();
-                    enemy.hp = state.Hp;
+                    Room.ModPackCompatibility.ApplyHp(enemy, state.Hp, !authority);
                 }
             }
             ApplyMotherState();
@@ -533,7 +533,7 @@ internal sealed class CombatRuntime
         if (IsCollector && !state.IsLive) projectiles.Clear("enemy-terminal");
         if (enemy != null)
         {
-            enemy.hp = state.Hp;
+            Room.ModPackCompatibility.ApplyHp(enemy, state.Hp, !authority);
             if (state.Life != EnemyLife.Alive)
             {
                 enemy.SetDead();
@@ -542,7 +542,7 @@ internal sealed class CombatRuntime
             else if (IsGloomfly && !enemy.gameObject.activeSelf)
             {
                 enemy.gameObject.SetActive(true);
-                enemy.hp = state.Hp;
+                Room.ModPackCompatibility.ApplyHp(enemy, state.Hp, !authority);
             }
         }
         log($"[combat] snapshot visit={visit} epoch={Epoch} rev={state.Revision} hp={state.Hp} life={state.Life}");
@@ -554,7 +554,7 @@ internal sealed class CombatRuntime
         pendingMotherState = null;
         if (state.Life == EnemyLife.Alive)
         {
-            enemy.hp = state.Hp;
+            Room.ModPackCompatibility.ApplyHp(enemy, state.Hp, !authority);
             if (!authority && !pendingAuthority) PauseAi();
         }
         else

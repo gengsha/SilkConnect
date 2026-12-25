@@ -585,12 +585,49 @@ public static class TargetingRules
                ContainsIgnoreCase(combined, "HUD");
     }
 
-    public static float SqrDistance(float ax, float ay, float bx, float by)
+    /// <summary>
+    /// Selects which player's transform <c>LineOfSightDetector.Update</c> should raycast toward.
+    /// - Keeps the ray aligned with the combatant's chosen target when that target satisfies the
+    ///   detector's alert ranges (or when the detector has no alert ranges) and has clear sight.
+    /// - If the chosen target is occluded or outside an asymmetric alert volume, prefers the nearest
+    ///   valid in-range player who actually has clear line of sight (so a closer teammate hiding
+    ///   behind a wall cannot blind an enemy to a visible teammate right in front of it).
+    /// - If no in-range player has clear line of sight, points the ray at an occluded in-range player
+    ///   (never an out-of-range player with clear sight), preventing false-positive wall sight.
+    /// </summary>
+    public static int SelectLineOfSightTargetPlayerId(
+        int chosenTargetPlayerId,
+        bool hasAlertRanges,
+        bool chosenInsideAlertRange,
+        bool chosenHasClearLos,
+        int nearestVisibleInRangePlayerId,
+        int nearestInRangePlayerId)
     {
-        float dx = ax - bx;
-        float dy = ay - by;
-        return dx * dx + dy * dy;
+        if (chosenTargetPlayerId < 0) return -1;
+        bool chosenEligible = !hasAlertRanges || chosenInsideAlertRange;
+        if (chosenEligible && chosenHasClearLos) return chosenTargetPlayerId;
+        if (nearestVisibleInRangePlayerId >= 0) return nearestVisibleInRangePlayerId;
+        if (chosenEligible) return chosenTargetPlayerId;
+        return nearestInRangePlayerId >= 0 ? nearestInRangePlayerId : chosenTargetPlayerId;
     }
+
+    /// <summary>
+    /// Computes the authoritative <c>AlertRange.unalertTimer</c> value when a remote teammate is
+    /// still inside the alert range while the local authority hero has stepped out.
+    /// </summary>
+    public static float ResolveUnalertTimer(
+        float currentTimer,
+        bool countUnalertTime,
+        bool flexibleTargeting,
+        bool anyRemotePeerInRange)
+    {
+        if (!countUnalertTime || currentTimer <= 0f || !flexibleTargeting || !anyRemotePeerInRange)
+            return currentTimer;
+        return 0f;
+    }
+
+    public static float SqrDistance(float ax, float ay, float bx, float by) =>
+        (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 
     private static bool ContainsIgnoreCase(string source, string token) =>
         source.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;

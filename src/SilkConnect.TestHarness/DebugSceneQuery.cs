@@ -62,14 +62,14 @@ internal static class DebugSceneQuery
             {
                 ["debug.capabilities"] = "Return runtime capabilities, loaded plugins, and RPC schema.",
                 ["debug.nativeProfile"] = "Bounded inclusive native managed callback timings: {seconds?:1..8,suspendRender?:bool}. Optional camera suppression is diagnostic only and always restored. Scene changes or session reset stop and remove instrumentation.",
-                ["scene.query"] = "Generic live scene query: { rootName?, rootNames?, pathContains?, nameRegex?, components?: string[], includeInactive?, includeAdditive?, includePersistent?, includeCameraEffects?, includeCameraRumbles?, includeMusic?, includeFsmGraph?, includeRenderers?, playerDataFields?: string[], sceneBools?: [{scene,id}], sceneInts?: [{scene,id}], limit? }",
+                ["scene.query"] = "Generic live scene query: { rootName?, rootNames?, pathContains?, nameRegex?, components?: string[], includeInactive?, includeAdditive?, includePersistent?, includeCameraEffects?, includeCameraRumbles?, includeMusic?, includeDialogue?, wishName?, includeFsmGraph?, includeRenderers?, playerDataFields?: string[], sceneBools?: [{scene,id}], sceneInts?: [{scene,id}], limit? }",
                 ["debug.syncTrace"] = "Test-only allocation-free event trace control and receive queue inventory: {enabled?, export?}. Export writes a CSV in this profile BepInEx folder.",
                 ["combat.sceneIndexCheck"] = "Isolated read-only reference/timing comparison of original and candidate scene indices; not gameplay acceptance.",
                 ["combat.nativeCheckpoint"] = "Read passive FSM, component and body checkpoint for one exact path: {path}. No state changes.",
                 ["combat.hitOptions"] = "Isolated native contact metadata: { path, mode: Full|FirstHit|None, first?, forbidden? } or {status:true} / {clear:true}. Does not call Hit or add silk.",
                 ["fsm.act"] = "Generic FSM/object driver: { rootName?, path?, pathSuffix?, name?, fsmName?, action: sendEvent|setState|getVars|setBool|setInt|setFloat|setString|pickupInstant|setActive, event?, state?, varName?, value?, active? }",
                 ["wait.until"] = "In-game frame-accurate wait: { timeoutMs?, scene?, sceneNot?, slot?, visitGt?, ready?, menuReady?, connected?, roomReady?, hosting?, heroXMin?, heroXMax?, heroYMin?, heroYMax?, heroCanInput?, heroOnGround?, playerDataBool?, sceneBool?, encounterId?, encounterStarted?, encounterCompleted?, encounterWave?, encounterEnemies?, encounterGateCollidersActive?, fsm?: {path?,pathSuffix?,name?,fsmName,state} }",
-                ["input.route"] = "Drive InControl HeroActions step sequence: { scene?, steps: [{ms, keys: [Left|Right|Up|Down|Jump|Dash|SuperDash|Evade|Attack|Cast|QuickCast|Needolin], stopWhen?: {xGte?,xLte?,sceneChanged?}}] }",
+                ["input.route"] = "Drive InControl HeroActions step sequence: { scene?, steps: [{ms, keys: [Left|Right|Up|Down|Jump|Dash|SuperDash|Evade|Attack|Cast|QuickCast|Needolin|MenuSubmit], stopWhen?: {xGte?,xLte?,sceneChanged?}}] }",
                 ["fault.inject"] = "Inject save or network fault: { target: save|network, mode: failOnce|failAlways|delayMs|hold|release|drop|duplicate|capture|replay, channel?, ms?, count? }",
                 ["fault.clear"] = "Clear active fault injectors: { target?: save|network|all }",
                 ["fault.status"] = "Inspect active fault injection rules and counters.",
@@ -180,6 +180,29 @@ internal static class DebugSceneQuery
             {
                 ["running"] = box != null && AccessTools.Field(typeof(DialogueBox), "isDialogueRunning").GetValue(box) is true,
                 ["open"] = box != null && AccessTools.Field(typeof(DialogueBox), "isBoxOpen").GetValue(box) is true
+            };
+        }
+
+        if (args.Value<string>("wishName") is { Length: > 0 } wishName && PlayerData.instance is { } wishPlayer)
+        {
+            var completion = wishPlayer.QuestCompletionData.GetData(wishName);
+            var choice = AccessTools.Field(typeof(QuestYesNoBox), "_instance").GetValue(null) as QuestYesNoBox;
+            var list = choice != null ? AccessTools.Field(typeof(YesNoBox), "uiList").GetValue(choice) as UISelectionList : null;
+            var qm = AccessTools.Field(typeof(QuestManager), "instance").GetValue(null) as QuestManager;
+            var sequence = qm != null ? AccessTools.Field(typeof(QuestManager), "spawnedQuestAcceptedSequence").GetValue(qm) as GameObject : null;
+            var activeChoice = choice != null && choice.isActiveAndEnabled && list != null &&
+                AccessTools.Field(typeof(YesNoBox), "currentYes").GetValue(choice) is Action &&
+                AccessTools.Field(typeof(UISelectionList), "isActive").GetValue(list) is true;
+            result["wish"] = new JObject
+            {
+                ["accepted"] = completion.IsAccepted, ["completed"] = completion.IsCompleted,
+                ["choice"] = activeChoice,
+                ["choiceReady"] = activeChoice && (float)AccessTools.Field(typeof(UISelectionList), "activeCooldown").GetValue(list) <= 0,
+                ["selection"] = activeChoice ? (int)AccessTools.Field(typeof(UISelectionList), "selectedIndex").GetValue(list) : -1,
+                ["acceptUI"] = sequence != null && sequence.activeInHierarchy,
+                ["sequenceStates"] = sequence != null && sequence.activeInHierarchy ? new JArray(sequence
+                    .GetComponentsInChildren<PlayMakerFSM>().Select(f => $"{f.FsmName}:{f.ActiveStateName}")) : null,
+                ["blocked"] = hero != null && hero.IsInputBlocked()
             };
         }
 

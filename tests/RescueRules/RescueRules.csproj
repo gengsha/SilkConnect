@@ -9,5 +9,6 @@
     <Compile Include="../../src/SilkConnect/Rescue/RescueModels.cs" Link="RescueModels.cs" />
     <Compile Include="../../src/SilkConnect/Rescue/RescueParty.cs" Link="RescueParty.cs" />
     <Compile Include="../../src/SilkConnect/Rescue/BossVictoryRecovery.cs" Link="BossVictoryRecovery.cs" />
+    <Compile Include="../../src/SilkConnect/Rescue/CocoonPromptRules.cs" Link="CocoonPromptRules.cs" />
   </ItemGroup>
 </Project>

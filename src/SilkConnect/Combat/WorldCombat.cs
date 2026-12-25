@@ -1175,7 +1175,7 @@ internal sealed class WorldCombat
                 if (actor.Health != null)
                 {
                     if (newLife || actor.Health.isDead) actor.Health.SetIsDead(false);
-                    actor.Health.hp = packet.Hp;
+                    Room.ModPackCompatibility.ApplyHp(actor.Health, packet.Hp, !owns && !newLife);
                 }
                 Freeze(actor, !ready || !owns);
                 if (actor.BoneReplica != null) SuppressContact(actor);

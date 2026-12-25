@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using SilkConnect.Progress;
 
@@ -681,5 +682,52 @@ foreach (var e in EncounterDefeatCatalog.All)
     Check($"Ledger deduplicates encounter {e.Id}", !ledger.Merge(e.Id, allowEncounterDefeats: true));
 }
 Check("Ledger merges LastJudgeGate when host rule is ON", ledger.Merge(ProgressId.LastJudgeGate, allowEncounterDefeats: true));
+
+// A long read is not a freeze. Capture one snapshot per stage, not one per poll.
+var watch = new WishWatch();
+const ProgressId flowers = ProgressId.QuestShellFlowers;
+Check("Wish prompt deduplicates", watch.Enter(flowers, 8, 2, WishStep.Prompt, 0) &&
+    !watch.Enter(flowers, 8, 2, WishStep.Prompt, 10));
+Check("Reading a prompt only emits once", watch.Sample(8, 2, false, 14) == WishStep.None &&
+    watch.Sample(8, 2, false, 15) == WishStep.Waiting && watch.Sample(8, 2, false, 90) == WishStep.None);
+Check("Acceptance starts a fresh observation", watch.Enter(flowers, 8, 2, WishStep.Begin, 100) &&
+    watch.Enter(flowers, 8, 2, WishStep.Result, 100) && !watch.Enter(flowers, 8, 2, WishStep.Result, 100) &&
+    watch.Sample(8, 2, false, 110) == WishStep.None && watch.Sample(8, 2, false, 115) == WishStep.Waiting &&
+    watch.Sample(8, 2, false, 200) == WishStep.None);
+Check("Recovery only emits once", watch.Sample(8, 2, true, 201) == WishStep.InputReady &&
+    watch.Sample(8, 2, true, 202) == WishStep.None);
+Check("A direct acceptance is tracked without a prompt", watch.Enter(flowers, 8, 2, WishStep.Begin, 203) &&
+    watch.Sample(8, 2, true, 204) == WishStep.InputReady);
+Check("Visit and slot changes discard old observations", watch.Enter(flowers, 8, 2, WishStep.Begin, 205) &&
+    watch.Sample(9, 2, false, 230) == WishStep.None && watch.Id == ProgressId.None &&
+    watch.Enter(flowers, 9, 2, WishStep.Begin, 231) && watch.Sample(9, 1, true, 232) == WishStep.None && watch.Id == ProgressId.None);
+watch.Enter(flowers, 9, 1, WishStep.Begin, 233);
+watch.Clear();
+Check("Disconnect cancels observation", !watch.Enter(flowers, 9, 1, WishStep.Result, 234) &&
+    watch.Sample(9, 1, false, 260) == WishStep.None);
+
+var journalDir = Directory.CreateTempSubdirectory("silkconnect-wishes-");
+string journal = Path.Combine(journalDir.FullName, "SilkConnect-wishes.log");
+try
+{
+    string block = new string('x', WishJournal.Limit - Environment.NewLine.Length);
+    WishJournal.Append(journalDir.FullName, block);
+    Check("Exact byte limit fits", new FileInfo(journal).Length == WishJournal.Limit && !File.Exists(journal + ".1"));
+    WishJournal.Append(journalDir.FullName, "next");
+    WishJournal.Append(journalDir.FullName, "last");
+    Check("Journal rotates without losing the previous segment", File.ReadAllText(journal + ".1") == block + Environment.NewLine &&
+        File.ReadAllLines(journal).SequenceEqual(new[] { "next", "last" }));
+    WishJournal.Append(journalDir.FullName, block);
+    WishJournal.Append(journalDir.FullName, new string('\u82b1', WishJournal.Limit / 2));
+    Check("Only two bounded UTF-8 segments survive", journalDir.GetFiles().Length == 2 &&
+        journalDir.GetFiles().All(f => f.Length <= WishJournal.Limit) && File.ReadAllLines(journal + ".1")[0] == "next" &&
+        File.ReadAllText(journal) == block + Environment.NewLine);
+}
+finally
+{
+    File.Delete(journal);
+    File.Delete(journal + ".1");
+    journalDir.Delete();
+}
 
 Console.WriteLine($"ProgressRules: {passed} checks passed.");

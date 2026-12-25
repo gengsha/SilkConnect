@@ -41,6 +41,7 @@ internal sealed class DebugMotionTrace
     private bool stopped;
     private readonly string contains, path;
     private readonly bool framesOnly;
+    private readonly Room.RoomEventTrace? roomEvents;
     private readonly List<double> frameTimes = new(2048);
     private readonly List<(int Frame, int Collections, CombatTiming.FramePhases Phases)> framePhases = new(2048);
     private readonly DebugFrameCounters? frameCounters;
@@ -74,6 +75,7 @@ internal sealed class DebugMotionTrace
                 throw;
             }
         }
+        if (options.Value<bool>("roomEvents")) roomEvents = Room.RoomEventTrace.Start();
     }
     internal void Tick()
     {
@@ -82,12 +84,12 @@ internal sealed class DebugMotionTrace
         { Stop("row-limit"); return; }
         if (Time.realtimeSinceStartupAsDouble > deadline)
         { Stop("time-limit"); return; }
-        if (framesOnly)
+        if (framesOnly || roomEvents != null)
         {
             frameTimes.Add(Time.realtimeSinceStartupAsDouble);
             framePhases.Add((Time.frameCount, GC.CollectionCount(0) - initialCollections, timingWindow.TakeFramePhases()));
             frameCounters?.Capture(Time.frameCount);
-            return;
+            if (framesOnly) return;
         }
         if (Time.unscaledTime >= nextScan)
         {
@@ -119,6 +121,7 @@ internal sealed class DebugMotionTrace
     {
         if (stopped) return;
         stopped = true;
+        roomEvents?.Stop();
         if (gcBudgetMiB != 0) DeferredNativeGc.EndBlueAngelSample();
         timingWindow.Stop(reason);
         frameCounters?.Dispose();
@@ -131,7 +134,7 @@ internal sealed class DebugMotionTrace
         var path = Path.Combine(directory, "motion-" + Guid.NewGuid().ToString("N") + ".json");
         var report = new JObject { ["columns"] = new JArray("frame", "time", "entity", "x", "y", "receivedX", "receivedY", "samples", "applied", "clip", "clipTime", "serial", "corrections"),
             ["seconds"] = Time.unscaledTime - started, ["entities"] = new JArray(entities.Values), ["rows"] = new JArray(rows.Select(row => row.Json())), ["timing"] = CombatTiming.Inventory(), ["windowTiming"] = timingWindow.Inventory() };
-        if (framesOnly)
+        if (framesOnly || roomEvents != null)
         {
             static double Ms(long ticks) => Math.Round(ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency, 3);
             report["frameTimes"] = new JArray(frameTimes);
@@ -147,6 +150,7 @@ internal sealed class DebugMotionTrace
             report["targetFrameRate"] = Application.targetFrameRate;
             if (frameCounters != null) report["frameCounters"] = frameCounters.Report();
         }
+        if (roomEvents != null) report["roomEventTrace"] = roomEvents.Export();
         var receipt = new JObject { ["path"] = path, ["rows"] = rows.Count, ["entities"] = entities.Count };
         if (gcBudgetMiB != 0)
         {

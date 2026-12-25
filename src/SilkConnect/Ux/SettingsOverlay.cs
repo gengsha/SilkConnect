@@ -335,7 +335,7 @@ internal sealed class SettingsOverlay
         if (toggleKey != KeyCode.None &&
             !isChatOpen() &&
             !NativeMenuHost.IsTypingInInputField &&
-            Input.GetKeyDown(toggleKey) &&
+            Input.GetKeyDown(toggleKey) && !ModPackCompatibility.MenuOpen &&
             !Input.GetKey(KeyCode.LeftControl) && !Input.GetKey(KeyCode.RightControl) &&
             !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt) &&
             !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift))
@@ -859,6 +859,9 @@ internal sealed class SettingsOverlay
         if (skinManagerButton != null)
             NativeMenuHost.SetButtonLabel(skinManagerButton, FormatSkinManagerLabel(), font);
 
+        foreach (var (extPage, extBtn) in extensionButtons)
+            NativeMenuHost.SetButtonLabel(extBtn, extPage.EntryLabel, font);
+
         if (githubButton != null)
             NativeMenuHost.SetButtonLabel(githubButton, "GitHub · gengsha   (" + localization.T("访问主页 ↗") + ")", font);
 
@@ -893,6 +896,10 @@ internal sealed class SettingsOverlay
             : new[] { SettingCategory.LocalInterface, SettingCategory.HostRoomRule, SettingCategory.Experimental };
 
         if (!hostLaunchMode && skinManagerButton != null) navOrder.Add(skinManagerButton);
+        foreach (var (_, extBtn) in extensionButtons)
+        {
+            if (extBtn != null) navOrder.Add(extBtn);
+        }
         foreach (var cat in catOrder)
         {
             foreach (var item in SettingsCatalog.All)
@@ -1153,6 +1160,7 @@ internal sealed class SettingsOverlay
     {
         bool locked = isConnectedOrHosting() && !hostLaunchMode;
         string desc = localization.T("说明：") + localization.T(item.DescriptionKey);
+        if (item.Id == "room.bossRanking") desc = desc.Replace("F1", ModPackCompatibility.RankingKey.ToString());
         if (item.IsLocked(locked))
             desc = localization.T("联机中已锁定。请先断开联机；房主还需停止开房，再返回此处修改。") + "\n" + desc;
         return desc;

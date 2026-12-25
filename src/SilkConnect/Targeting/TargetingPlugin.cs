@@ -90,7 +90,9 @@ public sealed class TargetingPlugin : BaseUnityPlugin
                     $"localPlayer={localPid} flexible={active.FlexibleTargeting} hooked={TargetingRuntime.HookedActionCount} skipped={TargetingRuntime.SkippedActionCount} " +
                     $"switches={TargetingRuntime.TotalTargetSwitches} aggro={TargetingRuntime.TotalAggroSwitches} closeSnap={TargetingRuntime.TotalCloseSnapSwitches} " +
                     $"redirects={TargetingRuntime.TotalActionRedirects} remoteRedirects={TargetingRuntime.TotalRemoteRedirects} candidates={TargetingRuntime.LastCandidateCount} " +
-                    $"alertRemote={TargetingRuntime.TotalAlertRangeRemoteHits} inherited={TargetingRuntime.TotalSpawnInheritances} " +
+                    $"alertRemote={TargetingRuntime.TotalAlertRangeRemoteHits} unalertResets={TargetingRuntime.TotalUnalertRemoteResets} " +
+                    $"losRedirects={TargetingRuntime.TotalLineOfSightRedirects} losPatches={TargetingRuntime.LineOfSightTranspilerPatches} " +
+                    $"inherited={TargetingRuntime.TotalSpawnInheritances} " +
                     $"lastTarget={TargetingRuntime.LastTargetPlayerId} lastReason={TargetingRuntime.LastSwitchReason} lastEntity=\"{TargetingRuntime.LastEntityName}\" " +
                     $"tracked=\"{TargetingRuntime.DescribeTrackedEntities()}\"");
                 break;
@@ -158,6 +160,56 @@ public sealed class TargetingPlugin : BaseUnityPlugin
                 {
                     int chosen = TargetingRuntime.ResolveDebugTargetFor(found.gameObject, decision, out var reason, out bool isBoss);
                     LogTargeting($"[targeting] probe.eval found=True name=\"{found.gameObject.name}\" isBoss={isBoss} decision={decision} target={chosen} reason={reason}");
+                }
+                break;
+            }
+            case "inspect":
+            {
+                // /sctargetingprobe inspect <objectName...>
+                string needle = args.Length >= 3 ? string.Join(" ", args, 2, args.Length - 2) : "";
+                GameObject? foundObj = null;
+                foreach (var hm in UnityEngine.Object.FindObjectsByType<HealthManager>(FindObjectsSortMode.None))
+                {
+                    if (hm == null || !hm.gameObject.activeInHierarchy) continue;
+                    if (string.IsNullOrEmpty(needle) || string.Equals(hm.gameObject.name, needle, StringComparison.OrdinalIgnoreCase))
+                    {
+                        foundObj = hm.gameObject;
+                        break;
+                    }
+                }
+                if (foundObj == null && !string.IsNullOrEmpty(needle))
+                {
+                    foreach (var hm in UnityEngine.Object.FindObjectsByType<HealthManager>(FindObjectsSortMode.None))
+                    {
+                        if (hm == null || !hm.gameObject.activeInHierarchy) continue;
+                        if (hm.gameObject.name.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            foundObj = hm.gameObject;
+                            break;
+                        }
+                    }
+                }
+                if (foundObj == null && !string.IsNullOrEmpty(needle))
+                {
+                    foreach (var range in UnityEngine.Object.FindObjectsByType<AlertRange>(FindObjectsSortMode.None))
+                    {
+                        if (range == null || !range.gameObject.activeInHierarchy) continue;
+                        var candidate = range.transform.parent != null ? range.transform.parent.gameObject : range.gameObject;
+                        if (candidate.name.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            foundObj = candidate;
+                            break;
+                        }
+                    }
+                }
+                if (foundObj == null)
+                {
+                    LogTargeting($"[targeting] probe.inspect found=False needle=\"{needle}\"");
+                }
+                else
+                {
+                    string detail = TargetingRuntime.DescribePerceptionForTest(foundObj);
+                    LogTargeting($"[targeting] probe.inspect found=True name=\"{foundObj.name}\" {detail}");
                 }
                 break;
             }

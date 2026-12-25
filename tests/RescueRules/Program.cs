@@ -491,6 +491,89 @@ Check("Down retry schedule fits inside ack timeout",
         jp.Members[2].Life == RescueLife.Alive);
 }
 
+// Cocoon & Spectate native prompt state machine rules
+{
+    var pHidden = CocoonPromptRules.Evaluate(new CocoonPromptSnapshot(
+        connected: true, playable: true, paused: false,
+        down: false, spectating: false, rescueAvailable: true, rescueLimit: 0, rescuesUsed: 0,
+        spectateAfterExhaustion: false, sameSceneLivingTeammateCount: 1, watchedTeammateName: "",
+        giveUpRequested: false, returning: false, resetting: false, changingScene: false,
+        voluntarySpectateMode: VoluntarySpectateDisplayMode.None, voluntaryTargetName: "", voluntaryReturnSceneLabel: "",
+        usingController: false, abandonKeyName: "F6"));
+    Check("Alive non-spectating hides prompt", !pHidden.Visible);
+
+    var pCocoonBench = CocoonPromptRules.Evaluate(new CocoonPromptSnapshot(
+        true, true, false, down: true, spectating: false, rescueAvailable: true, rescueLimit: 0, rescuesUsed: 0,
+        spectateAfterExhaustion: false, sameSceneLivingTeammateCount: 1, watchedTeammateName: "",
+        false, false, false, false, VoluntarySpectateDisplayMode.None, "", "", usingController: false, abandonKeyName: "F6"));
+    Check("Cocoon (DeathSpectate=false) prompts F6 AbandonToBench with concise copy",
+        pCocoonBench.Visible && pCocoonBench.Primary.Kind == PromptActionKind.AbandonToBench &&
+        pCocoonBench.StatusLine == "等待救援" && pCocoonBench.Primary.ActionLabel == "放弃" &&
+        pCocoonBench.Primary.BindingStyle == PromptBindingStyle.CustomKey &&
+        pCocoonBench.Primary.CustomKeyName == "F6" && !pCocoonBench.Secondary.IsActive);
+
+    var pCocoonSpectate = CocoonPromptRules.Evaluate(new CocoonPromptSnapshot(
+        true, true, false, down: true, spectating: false, rescueAvailable: true, rescueLimit: 3, rescuesUsed: 1,
+        spectateAfterExhaustion: true, sameSceneLivingTeammateCount: 1, watchedTeammateName: "",
+        false, false, false, false, VoluntarySpectateDisplayMode.None, "", "", usingController: false, abandonKeyName: "F6"));
+    Check("Cocoon (DeathSpectate=true, living peer, limit 3/1 used) prompts 转入观战 with remaining count",
+        pCocoonSpectate.Visible && pCocoonSpectate.Primary.Kind == PromptActionKind.AbandonToSpectate &&
+        pCocoonSpectate.StatusLine == "等待救援（2/3）" && pCocoonSpectate.Primary.ActionLabel == "转入观战");
+
+    var pCocoonSolo = CocoonPromptRules.Evaluate(new CocoonPromptSnapshot(
+        true, true, false, down: true, spectating: false, rescueAvailable: true, rescueLimit: 3, rescuesUsed: 1,
+        spectateAfterExhaustion: true, sameSceneLivingTeammateCount: 0, watchedTeammateName: "",
+        false, false, false, false, VoluntarySpectateDisplayMode.None, "", "", usingController: true, abandonKeyName: "F6"));
+    Check("Cocoon with no living peer falls back to AbandonToBench and uses NativeHold on controller",
+        pCocoonSolo.Visible && pCocoonSolo.Primary.Kind == PromptActionKind.AbandonToBench &&
+        pCocoonSolo.Primary.BindingStyle == PromptBindingStyle.NativeHold &&
+        pCocoonSolo.Primary.NativeButtonId == CocoonPromptRules.NativeHoldAbandonButtonId);
+
+    var pExhaustMulti = CocoonPromptRules.Evaluate(new CocoonPromptSnapshot(
+        true, true, false, down: true, spectating: true, rescueAvailable: false, rescueLimit: 1, rescuesUsed: 1,
+        spectateAfterExhaustion: true, sameSceneLivingTeammateCount: 2, watchedTeammateName: "Alice",
+        false, false, false, false, VoluntarySpectateDisplayMode.None, "", "", usingController: false, abandonKeyName: "F6"));
+    Check("Exhausted death-spectate with 2+ living peers shows ExitSpectateToBench + SwitchSpectateTarget",
+        pExhaustMulti.Visible && pExhaustMulti.Primary.Kind == PromptActionKind.ExitSpectateToBench &&
+        pExhaustMulti.Secondary.Kind == PromptActionKind.SwitchSpectateTarget &&
+        pExhaustMulti.Secondary.NativeButtonId == CocoonPromptRules.NativeSwitchTargetButtonId &&
+        pExhaustMulti.StatusLine.Contains("Alice"));
+
+    var pTransition = CocoonPromptRules.Evaluate(new CocoonPromptSnapshot(
+        true, true, false, down: true, spectating: false, rescueAvailable: true, rescueLimit: 0, rescuesUsed: 0,
+        spectateAfterExhaustion: false, sameSceneLivingTeammateCount: 1, watchedTeammateName: "",
+        giveUpRequested: true, returning: false, resetting: false, changingScene: false,
+        VoluntarySpectateDisplayMode.None, "", "", usingController: false, abandonKeyName: "F6"));
+    Check("Pending GiveUp hides interactive cocoon prompt", !pTransition.Visible);
+
+    var pVolWatch = CocoonPromptRules.Evaluate(new CocoonPromptSnapshot(
+        true, true, false, down: false, spectating: false, rescueAvailable: true, rescueLimit: 0, rescuesUsed: 0,
+        spectateAfterExhaustion: false, sameSceneLivingTeammateCount: 1, watchedTeammateName: "",
+        false, false, false, false, VoluntarySpectateDisplayMode.Observing, "Bob", "", usingController: false, abandonKeyName: "F6"));
+    Check("Voluntary /watch observing shows status + ExitVoluntarySpectate",
+        pVolWatch.Visible && pVolWatch.StatusLine.Contains("Bob") &&
+        pVolWatch.Primary.Kind == PromptActionKind.ExitVoluntarySpectate);
+
+    var pVolReturn = CocoonPromptRules.Evaluate(new CocoonPromptSnapshot(
+        true, true, false, down: false, spectating: false, rescueAvailable: true, rescueLimit: 0, rescuesUsed: 0,
+        spectateAfterExhaustion: false, sameSceneLivingTeammateCount: 0, watchedTeammateName: "",
+        false, false, false, false, VoluntarySpectateDisplayMode.ReturningToRespawn, "", "Bonetown", usingController: false, abandonKeyName: "F6"));
+    Check("Voluntary /watch returning shows status without interactive action buttons",
+        pVolReturn.Visible && !pVolReturn.HasAnyAction && pVolReturn.StatusLine.Contains("Bonetown"));
+
+    Check("UIButtonSkins key mapping handles F6, Alpha1, Mouse0, CapsLock",
+        CocoonPromptRules.ToUiButtonSkinKeyName("F6") == "F6" &&
+        CocoonPromptRules.ToUiButtonSkinKeyName("Alpha1") == "1" &&
+        CocoonPromptRules.ToUiButtonSkinKeyName("Mouse0") == "LeftButton" &&
+        CocoonPromptRules.ToUiButtonSkinKeyName("CapsLock") == "CapsLock");
+
+    Check("Controller hold threshold progresses cleanly from 0 to 1",
+        CocoonPromptRules.ComputeHoldProgress(0f) == 0f &&
+        CocoonPromptRules.ComputeHoldProgress(0.325f) > 0.45f &&
+        !CocoonPromptRules.ShouldCompleteHold(0.4f) &&
+        CocoonPromptRules.ShouldCompleteHold(0.65f));
+}
+
 Console.WriteLine($"RescueRules: {passed} checks passed.");
 return 0;
 

@@ -269,7 +269,7 @@ internal sealed class RoomHud
         rankPanel.sizeDelta = new Vector2(RankWidth, bodyBottom + 28f);
         if (rankWashRect != null) rankWashRect.sizeDelta = new Vector2(RankWidth + 24f, bodyBottom + 42f);
         rankShortcut.rectTransform.anchoredPosition = new Vector2(0f, -bodyBottom);
-        rankShortcut.text = "F1";
+        rankShortcut.text = ModPackCompatibility.RankingKey.ToString();
     }
 
     private void ResolveNativeMasks()
@@ -375,7 +375,7 @@ internal sealed class RoomHud
 
     internal void HandleRankingKey(RoomClient client, Event input)
     {
-        if (input.type != EventType.KeyDown || input.keyCode != KeyCode.F1 ||
+        if (input.type != EventType.KeyDown || input.keyCode != ModPackCompatibility.RankingKey || ModPackCompatibility.MenuOpen ||
             client.CurrentRanking is not { Enabled: true } || SuppressionReason(client, ChatComposition.Active) != null) return;
         showRanking = !showRanking;
         input.Use();
@@ -401,6 +401,7 @@ internal sealed class RoomHud
         var manager = GameManager.instance;
         if (manager == null || manager.isPaused || manager.GameState != GameState.PLAYING ||
             manager.ui == null || manager.ui.uiState != UIState.PLAYING) return "menu";
+        if (ModPackCompatibility.MenuOpen) return "menu";
         if (Ux.UxPlugin.Instance is { IsSettingsOpen: true } or { IsLanMenuOpen: true } or { IsSkinManagerOpen: true })
             return "menu";
         if (client.Api?.UiManager.ChatBox.IsOpen == true) return "chat";

@@ -32,6 +32,8 @@ public sealed class RoomPlugin : BaseUnityPlugin
     internal static SilkExtensionTransport? ExtensionTransport { get; private set; }
     private ConfigEntry<KeyCode>? randomTeleportKey;
 
+    private void Start() => ModPackCompatibility.Install(LogRoom);
+
     private void Update()
     {
         ChatComposition.Observe();
@@ -70,6 +72,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
     private void OnDestroy()
     {
         cutsceneAvatars.Restore();
+        ModPackCompatibility.Release();
         SsmpLocalNameplate.ReleaseMaterials();
         DisconnectReturn.Reset();
     }

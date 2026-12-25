@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 
 namespace SilkConnect.Progress;
 
-internal sealed class QuestProgress
+internal sealed partial class QuestProgress
 {
     internal delegate bool SharedRewardGranter(ProgressId rewardId, out ICollectableUIMsgItem? popup);
 
@@ -36,18 +36,24 @@ internal sealed class QuestProgress
     private ulong boardRevision;
     private readonly HashSet<(int Slot, ProgressId QuestId)> loggedConflicts = new();
 
-    internal QuestProgress(Harmony harmony, Func<ProgressId, bool> isRoomCompleted, Action<string> log)
+    internal QuestProgress(Harmony harmony, Room.RoomClient room, Func<ProgressId, bool> isRoomCompleted, Action<string> log)
     {
+        this.room = room;
         this.isRoomCompleted = isRoomCompleted;
         this.log = log;
         active = this;
+
+        var prompt = AccessTools.Method(typeof(QuestYesNoBox), "Open",
+            new[] { typeof(Action), typeof(Action), typeof(bool), typeof(FullQuestBase), typeof(bool) });
+        if (prompt != null)
+            harmony.Patch(prompt, prefix: new HarmonyMethod(typeof(QuestProgress), nameof(BeforeWishPrompt)));
 
         var beginQuest = AccessTools.Method(typeof(FullQuestBase), nameof(FullQuestBase.BeginQuest),
             new[] { typeof(Action), typeof(bool) });
         if (beginQuest != null)
         {
             harmony.Patch(beginQuest,
-                prefix: new HarmonyMethod(typeof(QuestProgress), nameof(EnterQuestCallback)),
+                prefix: new HarmonyMethod(typeof(QuestProgress), nameof(BeforeBeginQuest)),
                 postfix: new HarmonyMethod(typeof(QuestProgress), nameof(AfterBeginQuest)),
                 finalizer: new HarmonyMethod(typeof(QuestProgress), nameof(ExitQuestCallback)));
         }
@@ -108,6 +114,7 @@ internal sealed class QuestProgress
     private static void AfterBeginQuest(FullQuestBase __instance)
     {
         var self = active;
+        self?.TraceWish(__instance, WishStep.Result);
         if (self == null || __instance == null || !__instance.IsAccepted || __instance.IsCompleted) return;
         if (!QuestCatalog.TryGetByName(__instance.name, out var source)) return;
         if (source.Policy != QuestSyncPolicy.AcceptGatedSettle || !self.isRoomCompleted(source.Id)) return;
@@ -156,15 +163,16 @@ internal sealed class QuestProgress
                 return true;
         }
 
-        if (YesNoInstance?.GetValue(null) is QuestYesNoBox yesNo && yesNo != null &&
-            (YesNoPendingYes?.GetValue(yesNo) != null || YesNoPendingNo?.GetValue(yesNo) != null))
-            return true;
-
-        return false;
+        return HasPendingWishChoice();
     }
+
+    private static bool HasPendingWishChoice() =>
+        YesNoInstance?.GetValue(null) is QuestYesNoBox yesNo && yesNo != null &&
+        (YesNoPendingYes?.GetValue(yesNo) != null || YesNoPendingNo?.GetValue(yesNo) != null);
 
     internal void Clear()
     {
+        wishWatch.Clear();
         queue.Clear();
         loggedConflicts.Clear();
     }

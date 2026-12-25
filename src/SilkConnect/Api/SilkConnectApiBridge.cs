@@ -255,6 +255,7 @@ internal sealed class SilkExtensionPageScreen
     private Text? attributionLabel;
     private Text? statusLabel;
     private Text? helpLabel;
+    private MenuButton? backButton;
     private readonly List<(SilkExtensionSettingItem Item, MenuOptionHorizontal Option, Text? Label)> rows = new();
     private readonly Dictionary<GameObject, Func<string>> helpResolvers = new();
     private bool suppressingCallbacks;
@@ -301,7 +302,7 @@ internal sealed class SilkExtensionPageScreen
             out titleLabel,
             out var contentArea,
             out var controlsArea,
-            out var backButton);
+            out backButton);
         if (screen == null || contentArea == null || controlsArea == null) return null;
 
         // Permanent non-hideable attribution header pinned above the scroll viewport.
@@ -367,6 +368,7 @@ internal sealed class SilkExtensionPageScreen
         }
 
         scrollContent.sizeDelta = new Vector2(viewportWidth, Math.Max(viewportHeight, -cursorY + 24f));
+        scroll.verticalNormalizedPosition = 1f;
 
         NativeMenuHost.CreateDivider(contentArea, "ExtHelpDivider", new Vector2(0f, -172f), 1280f, 0.36f);
         helpLabel = NativeMenuHost.CreateText(
@@ -398,8 +400,16 @@ internal sealed class SilkExtensionPageScreen
             screen.backButton = backButton;
         }
 
-        Selectable? first = rows.Count > 0 ? rows[0].Option : backButton;
-        screen.defaultHighlight = first;
+        var navOrder = new List<Selectable>(rows.Count + 1);
+        for (int i = 0; i < rows.Count; i++)
+            navOrder.Add(rows[i].Option);
+        if (backButton != null) navOrder.Add(backButton);
+        NativeMenuHost.RelinkVerticalNavigation(
+            screen,
+            navOrder,
+            defaultFocus: navOrder.Count > 0 ? navOrder[0] : null,
+            wrap: false);
+
         entry = new NativeMenuScreenEntry(screen, onBack, Refresh);
         Refresh();
         return entry;
@@ -409,8 +419,13 @@ internal sealed class SilkExtensionPageScreen
     {
         if (screen == null || currentPage == null || builtForUi != UIManager.instance) return;
         var font = localization.ResolveUiFont(isTitle: false);
+        var titleFont = localization.ResolveUiFont(isTitle: true) ?? font;
         bool lockedRoom = isConnectedOrHosting();
         bool hostLaunch = inHostLaunchMode();
+
+        if (titleLabel != null) NativeMenuHost.ApplyFont(titleLabel, titleFont);
+        if (attributionLabel != null) NativeMenuHost.ApplyFont(attributionLabel, font);
+        if (backButton != null) NativeMenuHost.SetButtonLabel(backButton, localization.T("返回"), font);
 
         suppressingCallbacks = true;
         try

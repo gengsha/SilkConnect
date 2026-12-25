@@ -603,6 +603,9 @@ internal sealed class NativeMenuHost : IDisposable
                 if (InputHandlerField?.GetValue(ui) is InputHandler ih && ih != null)
                 {
                     ih.StopUIInput();
+                    // StopUIInput() clears acceptingInput alongside UI nav/mouse; restore it so
+                    // InputHandler.Update() keeps running PlayingInput() (Needolin/Inventory) and Pause.
+                    ih.StartAcceptingInput();
                 }
             }
         }
@@ -1189,6 +1192,7 @@ internal sealed class NativeMenuHost : IDisposable
             {
                 sb.navigation = new Navigation { mode = Navigation.Mode.None };
                 sb.onValueChanged = new Scrollbar.ScrollEvent();
+                sb.SetValueWithoutNotify(1f);
                 // The track is decorative. Only the thumb accepts clicks and drags.
                 foreach (var graphic in barClone.GetComponentsInChildren<Graphic>(true))
                     graphic.raycastTarget = sb.handleRect != null && graphic.transform.IsChildOf(sb.handleRect);
