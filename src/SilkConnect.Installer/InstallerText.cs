@@ -43,6 +43,12 @@ internal static class InstallerText {
         ["安装完成！可以启动游戏；所有队友请使用同一模组版本。"] = (
             "Installation complete! Launch the game; all teammates must use the same mod version.",
             "インストール完了！ゲームを起動できます。全員同じModバージョンを使用してください。"),
+        ["安装完成（已附带安装 SilkConnect.CoopActions 合作动作拓展包；游戏内按 F8 可配置）。"] = (
+            "Installation complete (including optional SilkConnect.CoopActions expansion; press F8 in-game to configure).",
+            "インストール完了（オプション拡張 SilkConnect.CoopActions を含みます。ゲーム内で F8 から設定できます）。"),
+        ["更新完成（已单独移除 SilkConnect.CoopActions，保留 SilkConnect 主模组与存档）。"] = (
+            "Update complete (SilkConnect.CoopActions was removed; SilkConnect and saves were preserved).",
+            "更新完了（SilkConnect.CoopActions のみ削除し、SilkConnect 本体とセーブは保持しました）。"),
         ["安装完成（提示：游戏版本哈希与已验证版本不同，已按 BepInEx 模式完成安装）。"] = (
             "Installation complete (note: game assembly hash differs from verified target; installed via BepInEx).",
             "インストール完了（注意：ゲームバージョンが検証済み対象と異なりますが、BepInEx経由で配置しました）。"),
@@ -83,6 +89,26 @@ internal static class InstallerText {
         ["BepInEx 状态：版本不兼容！检测到 {0}（{1}），需要 {2}（其他模组：{3} 个）。继续安装需确认强制替换。"] = (
             "BepInEx: INCOMPATIBLE! Detected {0} ({1}), required {2} ({3} other mod(s)). Install will warn before replacing.",
             "BepInEx：バージョン不一致！検出: {0}（{1}）、必要: {2}（他のMod: {3} 個）。インストール時に警告します。"),
+
+        // Optional CoopActions expansion panel
+        ["同时安装可选拓展包："] = ("Also install optional expansion:", "オプション拡張も導入："),
+        ["SilkConnect.CoopActions（玩法来自 https://github.com/JadeWithinInk/SSMP）"] = (
+            "SilkConnect.CoopActions (gameplay from https://github.com/JadeWithinInk/SSMP)",
+            "SilkConnect.CoopActions（玩法出典 https://github.com/JadeWithinInk/SSMP）"),
+        ["默认不安装，保持纯净 SilkConnect；勾选后可体验 9 项合作动作与 9 项双人灵丝组合技（游戏内按 F8 配置）。"] = (
+            "Off by default for pure SilkConnect. Check to enable 9 co-op actions & 9 silk combos (configure via F8 in-game).",
+            "既定オフ（純粋な SilkConnect のみ導入）。チェックすると 9 種の協力アクションと 9 種の霊糸コンボを有効化（ゲーム内 F8 設定）。"),
+        ["已打开链接："] = ("Opened link: ", "リンクを開きました："),
+        ["无法自动打开浏览器，已复制链接到剪贴板："] = ("Could not open browser; link copied to clipboard: ", "ブラウザを開けなかったためリンクをコピーしました："),
+        ["已勾选：本次安装将附带安装 SilkConnect.CoopActions {0}（单边安装自动降级；问题请报拓展包仓库，勿扰 SSMP 原作者）。"] = (
+            "Selected: SilkConnect.CoopActions {0} will be installed too (unilateral-install safe; report issues to SilkConnect, not SSMP authors).",
+            "選択中：SilkConnect.CoopActions {0} も一緒に導入します（片側導入でも安全に動作・不具合は本拡張側へ報告してください）。"),
+        ["检测到当前目录已安装 CoopActions {0}：保持勾选将一并更新至 {1}；取消勾选将在点击“安装 / 更新”时单独移除该拓展包。"] = (
+            "Detected existing CoopActions {0}: keep checked to update to {1}, or uncheck to remove only CoopActions when you click \"Install / Update\".",
+            "既存の CoopActions {0} を検出：チェック維持で {1} へ更新、チェックを外すと「インストール / 更新」時に拡張のみ削除します。"),
+        ["已取消勾选：点击“安装 / 更新”后将仅移除 SilkConnect.CoopActions，保留 SilkConnect 主模组、BepInEx 与当前存档。"] = (
+            "Unchecked: clicking \"Install / Update\" will remove only SilkConnect.CoopActions while keeping SilkConnect, BepInEx, and saves.",
+            "チェック解除：「インストール / 更新」を実行すると SilkConnect.CoopActions のみ削除し、本体・BepInEx・セーブは保持します。"),
 
         // Mismatch warning dialog
         ["BepInEx 版本不兼容 — 警告"] = ("Incompatible BepInEx Version — Warning", "BepInEx バージョン不一致 — 警告"),

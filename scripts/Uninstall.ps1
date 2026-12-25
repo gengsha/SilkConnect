@@ -21,13 +21,15 @@ if (!$explicitBackup) {
     if (Test-Path -LiteralPath $pointerPath -PathType Leaf) {
         $BackupPath = (Get-Content -LiteralPath $pointerPath -Raw -Encoding UTF8).Trim()
     } else {
-        # Fallback: support uninstalling a manually extracted SilkConnect/SSMP installation.
+        # Fallback: support uninstalling a manually extracted SilkConnect/SSMP/CoopActions installation.
         $pluginsDir = Join-Path $game 'BepInEx\plugins'
         $scDll = Join-Path $pluginsDir 'SilkConnect.dll'
         $ssmpDir = Join-Path $pluginsDir 'SSMP'
+        $coopDll = Join-Path $pluginsDir 'SilkConnect.CoopActions.dll'
         $hasSc = Test-Path -LiteralPath $scDll -PathType Leaf
         $hasSsmp = Test-Path -LiteralPath $ssmpDir -PathType Container
-        if (!$hasSc -and !$hasSsmp) {
+        $hasCoop = Test-Path -LiteralPath $coopDll -PathType Leaf
+        if (!$hasSc -and !$hasSsmp -and !$hasCoop) {
             Write-Output "SilkConnect is not currently installed in '$game'. Nothing to uninstall."
             return
         }
@@ -38,6 +40,9 @@ if (!$explicitBackup) {
         }
         if ($hasSsmp) {
             Move-Item -LiteralPath $ssmpDir -Destination (Join-Path $manualArchive 'SSMP')
+        }
+        if ($hasCoop) {
+            Move-Item -LiteralPath $coopDll -Destination (Join-Path $manualArchive 'SilkConnect.CoopActions.dll')
         }
         Write-Output "Removed manually installed SilkConnect/SSMP files (archived to $manualArchive). Existing BepInEx, other mods, and saves were preserved."
         return
@@ -107,7 +112,29 @@ if ($bepAction -eq 'installed' -or $bepAction -eq 'replaced') {
     $pluginsDir = Join-Path $game 'BepInEx\plugins'
     $hadOriginalSsmp = $false
 
+    $filesToProcess = New-Object 'System.Collections.Generic.List[object]'
+    $seenRelPaths = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($file in @($record.installedFiles)) {
+        $p = [string]$file.path
+        if ($seenRelPaths.Add($p)) { $filesToProcess.Add($file) }
+    }
+    foreach ($remRel in @($record.removedOptionalFiles)) {
+        if ([string]::IsNullOrWhiteSpace($remRel)) { continue }
+        $p = [string]$remRel
+        if ($seenRelPaths.Add($p)) {
+            $filesToProcess.Add([pscustomobject]@{ path = $p; existed = $true; optionalId = 'coop-actions-removed' })
+        }
+    }
+    $optTrackPath = Join-Path $BackupPath 'managed-optional.json'
+    if (Test-Path -LiteralPath $optTrackPath -PathType Leaf) {
+        $optTracked = Get-Content -LiteralPath $optTrackPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($tf in @($optTracked.files)) {
+            $p = [string]$tf.path
+            if ($seenRelPaths.Add($p)) { $filesToProcess.Add($tf) }
+        }
+    }
+
+    foreach ($file in $filesToProcess) {
         $rel = [string]$file.path
         if ($rel -notmatch '^BepInEx/plugins/[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$' -or $rel.Contains('..')) {
             throw "Invalid file path in install-record.json: $rel"
@@ -124,10 +151,28 @@ if ($bepAction -eq 'installed' -or $bepAction -eq 'replaced') {
         }
         if ($file.existed) {
             $origFile = Join-Path $origPluginsDir $relWin
+            if (!(Test-Path -LiteralPath $origFile -PathType Leaf) -and ([string]$file.optionalId -eq 'coop-actions-duplicate')) {
+                $origFile = Join-Path (Join-Path $origPluginsDir 'duplicates') $relWin
+            }
             if (Test-Path -LiteralPath $origFile -PathType Leaf) {
                 [void][IO.Directory]::CreateDirectory((Split-Path -Parent $current))
                 [IO.File]::Copy($origFile, $current, $true)
             }
+        }
+    }
+
+    foreach ($dupRel in @($record.movedDuplicateCoopFiles)) {
+        if ([string]::IsNullOrWhiteSpace($dupRel)) { continue }
+        $dupStr = [string]$dupRel
+        if ($dupStr -notmatch '^BepInEx/plugins/[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$' -or $dupStr.Contains('..')) {
+            throw "Invalid duplicate file path in install-record.json: $dupStr"
+        }
+        $dupWin = $dupStr.Replace('/', '\')
+        $origDup = Join-Path (Join-Path $origPluginsDir 'duplicates') $dupWin
+        $dst = Join-Path $game $dupWin
+        if (Test-Path -LiteralPath $origDup -PathType Leaf) {
+            [void][IO.Directory]::CreateDirectory((Split-Path -Parent $dst))
+            [IO.File]::Copy($origDup, $dst, $true)
         }
     }
 

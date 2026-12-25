@@ -15,6 +15,9 @@ namespace SilkConnect.Installer;
 
 internal static class Program {
     private const string GameExeName = "Hollow Knight Silksong.exe";
+    internal const string SilkConnectRepoUrl = "https://github.com/gengsha/SilkConnect";
+    internal const string CoopActionsRepoUrl = "https://github.com/gengsha/SilkConnect.CoopActions";
+    internal const string UpstreamSsmpRepoUrl = "https://github.com/JadeWithinInk/SSMP";
 
     [STAThread]
     private static int Main(string[] args) {
@@ -33,6 +36,8 @@ internal static class Program {
         string backupPath = null;
         bool forceReplace = false;
         bool strictGameVersion = false;
+        bool withCoopActions = false;
+        bool withoutCoopActions = false;
 
         for (int i = 0; i < args.Length; i++) {
             string arg = args[i];
@@ -49,6 +54,10 @@ internal static class Program {
                 forceReplace = true;
             } else if (arg == "--strict-game-version") {
                 strictGameVersion = true;
+            } else if (arg == "--with-coop-actions") {
+                withCoopActions = true;
+            } else if (arg == "--without-coop-actions") {
+                withoutCoopActions = true;
             } else if (arg == "--backup") {
                 if (i + 1 >= args.Length) {
                     WriteOutput("Missing path argument after --backup" + Environment.NewLine);
@@ -57,9 +66,14 @@ internal static class Program {
                 backupPath = args[++i];
             } else {
                 WriteOutput("Unknown argument: " + arg + Environment.NewLine +
-                    "Usage: --detect | --inspect <gameDir> | --install <gameDir> [--force-replace-bepinex] [--strict-game-version] | --uninstall <gameDir> [--backup <backupDir>]" + Environment.NewLine);
+                    "Usage: --detect | --inspect <gameDir> | --install <gameDir> [--force-replace-bepinex] [--strict-game-version] [--with-coop-actions | --without-coop-actions] | --uninstall <gameDir> [--backup <backupDir>]" + Environment.NewLine);
                 return 2;
             }
+        }
+
+        if (withCoopActions && withoutCoopActions) {
+            WriteOutput("Cannot specify both --with-coop-actions and --without-coop-actions." + Environment.NewLine);
+            return 2;
         }
 
         try {
@@ -73,6 +87,8 @@ internal static class Program {
                 sb.Append(" -GamePath ").Append(ScriptRunner.Quote(targetPath));
                 if (forceReplace) sb.Append(" -ForceReplaceBepInEx");
                 if (strictGameVersion) sb.Append(" -StrictGameVersion");
+                if (withCoopActions) sb.Append(" -WithCoopActions");
+                if (withoutCoopActions) sb.Append(" -WithoutCoopActions");
                 result = ScriptRunner.RunAsync("Install.ps1", sb.ToString()).GetAwaiter().GetResult();
             } else if (mode == "uninstall" && !string.IsNullOrEmpty(targetPath)) {
                 var sb = new StringBuilder();
@@ -80,7 +96,7 @@ internal static class Program {
                 if (!string.IsNullOrEmpty(backupPath)) sb.Append(" -BackupPath ").Append(ScriptRunner.Quote(backupPath));
                 result = ScriptRunner.RunAsync("Uninstall.ps1", sb.ToString()).GetAwaiter().GetResult();
             } else {
-                WriteOutput("Usage: --detect | --inspect <gameDir> | --install <gameDir> [--force-replace-bepinex] [--strict-game-version] | --uninstall <gameDir> [--backup <backupDir>]" + Environment.NewLine);
+                WriteOutput("Usage: --detect | --inspect <gameDir> | --install <gameDir> [--force-replace-bepinex] [--strict-game-version] [--with-coop-actions | --without-coop-actions] | --uninstall <gameDir> [--backup <backupDir>]" + Environment.NewLine);
                 return 2;
             }
             WriteOutput(result.Output);
@@ -103,6 +119,28 @@ internal static class Program {
         return File.Exists(Path.Combine(path, GameExeName)) &&
                File.Exists(Path.Combine(path, @"Hollow Knight Silksong_Data\Managed\Assembly-CSharp.dll"));
     }
+
+    internal static bool TryOpenHttpsUrl(string url) {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)) return false;
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) return false;
+        try {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    internal static bool TryCopyToClipboard(string text) {
+        if (string.IsNullOrEmpty(text)) return false;
+        try {
+            Clipboard.SetText(text);
+            return true;
+        } catch {
+            return false;
+        }
+    }
 }
 
 internal sealed class ScriptResult {
@@ -119,6 +157,10 @@ internal sealed class BepInExInspectInfo {
     internal string OtherMods = "";
     internal bool HasSilkConnect;
     internal bool HasSsmp;
+    internal bool HasCoopActions;
+    internal string CoopActionsVersion = "";
+    internal bool PackageHasCoopActions;
+    internal string PackageCoopActionsVersion = "";
     internal bool HasBackup;
 
     internal static BepInExInspectInfo ParsePairs(string output) {
@@ -138,6 +180,10 @@ internal sealed class BepInExInspectInfo {
                 case "OTHER_MODS": info.OtherMods = val; break;
                 case "HAS_SILKCONNECT": bool.TryParse(val, out info.HasSilkConnect); break;
                 case "HAS_SSMP": bool.TryParse(val, out info.HasSsmp); break;
+                case "HAS_COOPACTIONS": bool.TryParse(val, out info.HasCoopActions); break;
+                case "COOPACTIONS_VERSION": info.CoopActionsVersion = val; break;
+                case "PACKAGE_HAS_COOPACTIONS": bool.TryParse(val, out info.PackageHasCoopActions); break;
+                case "PACKAGE_COOPACTIONS_VERSION": info.PackageCoopActionsVersion = val; break;
                 case "HAS_BACKUP": bool.TryParse(val, out info.HasBackup); break;
             }
         }
@@ -206,6 +252,15 @@ internal sealed class InstallerForm : Form {
     private readonly ComboBox language = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 190 };
     private readonly Dictionary<Control, string> captions = new Dictionary<Control, string>();
     private string statusSource = "正在查找 Steam 游戏库…";
+    private readonly LinkLabel titleLink = new LinkLabel {
+        AutoSize = true,
+        LinkColor = Color.FromArgb(10, 88, 202),
+        ActiveLinkColor = Color.FromArgb(13, 110, 253),
+        VisitedLinkColor = Color.FromArgb(10, 88, 202),
+        LinkBehavior = LinkBehavior.AlwaysUnderline,
+        Margin = new Padding(0, 4, 0, 12),
+        UseMnemonic = false
+    };
     private readonly ComboBox paths = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDown };
     private readonly Button browse = new Button { Text = "选择游戏…", AutoSize = true };
     private readonly Button scan = new Button { Text = "重新查找", AutoSize = true };
@@ -217,24 +272,64 @@ internal sealed class InstallerForm : Form {
         Margin = new Padding(0, 8, 0, 4),
         BorderStyle = BorderStyle.FixedSingle
     };
-    private readonly Button install = new Button { Text = "安装 / 更新", AutoSize = true, Enabled = false };
-    private readonly Button restore = new Button { Text = "卸载并恢复", AutoSize = true, Enabled = false };
+    private readonly TableLayoutPanel optionalPanel = new TableLayoutPanel {
+        AutoSize = true,
+        AutoSizeMode = AutoSizeMode.GrowAndShrink,
+        Dock = DockStyle.Fill,
+        ColumnCount = 1,
+        RowCount = 2,
+        Padding = new Padding(10, 7, 10, 7),
+        Margin = new Padding(0, 2, 0, 6),
+        BorderStyle = BorderStyle.FixedSingle,
+        Visible = false
+    };
+    private readonly CheckBox installCoopActions = new CheckBox {
+        Text = "同时安装可选拓展包：",
+        AutoSize = true,
+        Checked = false,
+        UseMnemonic = false,
+        Margin = new Padding(0, 0, 0, 0)
+    };
+    private readonly LinkLabel coopLinks = new LinkLabel {
+        AutoSize = true,
+        LinkColor = Color.FromArgb(10, 88, 202),
+        ActiveLinkColor = Color.FromArgb(13, 110, 253),
+        VisitedLinkColor = Color.FromArgb(10, 88, 202),
+        LinkBehavior = LinkBehavior.AlwaysUnderline,
+        Margin = new Padding(0, 2, 0, 0),
+        UseMnemonic = false
+    };
+    private readonly Label optionalHint = new Label {
+        AutoSize = true,
+        Dock = DockStyle.Fill,
+        Margin = new Padding(20, 4, 0, 0)
+    };
+    private readonly Button install = new Button { Text = "安装 / 更新", AutoSize = true, Enabled = false, UseMnemonic = false };
+    private readonly Button restore = new Button { Text = "卸载并恢复", AutoSize = true, Enabled = false, UseMnemonic = false };
     private readonly Label status = new Label { Text = "正在查找 Steam 游戏库…", AutoSize = true, Dock = DockStyle.Fill };
     private readonly TextBox log = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill };
 
     private bool busy;
     private int inspectGeneration;
     private BepInExInspectInfo currentInspect;
+    private bool packageHasCoopActions;
+    private string packageCoopActionsVersion = "";
+    private bool updatingCoopCheckbox;
+    private string userTouchedCoopForPath;
 
     internal InstallerForm() {
         Text = "SilkConnect 安装器";
         Font = new Font("Microsoft YaHei UI", 10f);
-        ClientSize = new Size(940, 600);
-        MinimumSize = new Size(800, 540);
+        ClientSize = new Size(960, 660);
+        MinimumSize = new Size(840, 590);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
 
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(22), ColumnCount = 1, RowCount = 8 };
+        DetectBundledOptionalCoopActions();
+
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(22), ColumnCount = 1, RowCount = 9 };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -250,18 +345,15 @@ internal sealed class InstallerForm : Form {
         languageRow.Controls.Add(language);
         layout.Controls.Add(languageRow, 0, 0);
 
-        layout.Controls.Add(new Label {
-            Text = "安装 SilkConnect 丝之歌协作联机模组",
-            AutoSize = true,
-            Font = new Font(Font.FontFamily, 16, FontStyle.Bold),
-            Margin = new Padding(0, 4, 0, 12)
-        }, 0, 1);
+        titleLink.Font = new Font(Font.FontFamily, 16, FontStyle.Bold);
+        titleLink.LinkClicked += (_, e) => OpenLink(e.Link?.LinkData as string);
+        layout.Controls.Add(titleLink, 0, 1);
 
         layout.Controls.Add(new Label {
             Text = "自动识别各盘的 Steam 游戏库。也可选择 Hollow Knight Silksong.exe，或粘贴游戏目录。",
             AutoSize = true,
-            Margin = new Padding(0, 0, 0, 10),
-            MaximumSize = new Size(880, 0)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 0, 10)
         }, 0, 2);
 
         var location = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, AutoSize = true };
@@ -275,15 +367,33 @@ internal sealed class InstallerForm : Form {
 
         layout.Controls.Add(bepBanner, 0, 4);
 
+        optionalPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        optionalPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        optionalPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var coopHeaderRow = new FlowLayoutPanel {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Fill,
+            WrapContents = true,
+            Margin = new Padding(0)
+        };
+        coopLinks.LinkClicked += (_, e) => OpenLink(e.Link?.LinkData as string);
+        coopHeaderRow.Controls.Add(installCoopActions);
+        coopHeaderRow.Controls.Add(coopLinks);
+        optionalPanel.Controls.Add(coopHeaderRow, 0, 0);
+        optionalPanel.Controls.Add(optionalHint, 0, 1);
+        optionalPanel.Visible = packageHasCoopActions;
+        layout.Controls.Add(optionalPanel, 0, 5);
+
         var actions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 10, 0, 10) };
         actions.Controls.Add(install);
         actions.Controls.Add(restore);
         actions.Controls.Add(new Label { Text = "安装前请关闭游戏。自动备份；卸载保留当前存档。", AutoSize = true, Padding = new Padding(8) });
-        layout.Controls.Add(actions, 0, 5);
+        layout.Controls.Add(actions, 0, 6);
 
         status.Margin = new Padding(0, 0, 0, 8);
-        layout.Controls.Add(status, 0, 6);
-        layout.Controls.Add(log, 0, 7);
+        layout.Controls.Add(status, 0, 7);
+        layout.Controls.Add(log, 0, 8);
         Controls.Add(layout);
 
         CaptureCaptions(this);
@@ -294,6 +404,12 @@ internal sealed class InstallerForm : Form {
         };
         ApplyLanguage();
 
+        installCoopActions.CheckedChanged += (_, _) => {
+            if (!updatingCoopCheckbox) {
+                userTouchedCoopForPath = NormalizeCandidateGamePath(paths.Text);
+            }
+            RenderOptionalPanel();
+        };
         paths.TextChanged += async (_, _) => {
             RefreshActions();
             await InspectSelectedDirectoryAsync();
@@ -311,8 +427,24 @@ internal sealed class InstallerForm : Form {
         };
     }
 
+    private void DetectBundledOptionalCoopActions() {
+        try {
+            var manifestPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "manifest.json");
+            if (!File.Exists(manifestPath)) return;
+            var json = File.ReadAllText(manifestPath, Encoding.UTF8);
+            var idMatch = Regex.Match(json, @"""id""\s*:\s*""coop-actions""", RegexOptions.IgnoreCase);
+            if (!idMatch.Success) return;
+            packageHasCoopActions = true;
+            var verMatch = Regex.Match(json.Substring(idMatch.Index), @"""version""\s*:\s*""([^""]+)""");
+            if (verMatch.Success) {
+                packageCoopActionsVersion = verMatch.Groups[1].Value.Trim();
+            }
+        } catch { }
+    }
+
     private void CaptureCaptions(Control control) {
         if (!(control is TextBox) && !(control is ComboBox) && control != status && control != bepBanner &&
+            control != optionalHint && control != titleLink && control != coopLinks &&
             control.Text.Any(c => c >= '\u4e00' && c <= '\u9fff') && control.Text != "Language / 言語 / 语言") {
             captions[control] = control.Text;
         }
@@ -321,9 +453,36 @@ internal sealed class InstallerForm : Form {
 
     private void ApplyLanguage() {
         Font = new Font(InstallerText.Language == "JA" ? "Yu Gothic UI" : (InstallerText.Language == "ZH" ? "Microsoft YaHei UI" : "Segoe UI"), 10f);
+        titleLink.Font = new Font(Font.FontFamily, 16f, FontStyle.Bold);
         foreach (var item in captions) item.Key.Text = InstallerText.T(item.Value);
         status.Text = InstallerText.T(statusSource);
+        RenderTitleLink();
         RenderBepBanner();
+        RenderOptionalPanel();
+    }
+
+    private static void AddLinkSpan(LinkLabel label, string token, string url) {
+        if (string.IsNullOrEmpty(label.Text) || string.IsNullOrEmpty(token)) return;
+        int idx = label.Text.IndexOf(token, StringComparison.Ordinal);
+        if (idx >= 0) {
+            label.Links.Add(idx, token.Length, url);
+        }
+    }
+
+    private void RenderTitleLink() {
+        titleLink.Links.Clear();
+        titleLink.Text = InstallerText.T("安装 SilkConnect 丝之歌协作联机模组");
+        AddLinkSpan(titleLink, "SilkConnect", Program.SilkConnectRepoUrl);
+    }
+
+    private void OpenLink(string url) {
+        if (string.IsNullOrWhiteSpace(url)) return;
+        if (Program.TryOpenHttpsUrl(url)) {
+            status.Text = InstallerText.T("已打开链接：") + url;
+        } else {
+            Program.TryCopyToClipboard(url);
+            status.Text = InstallerText.T("无法自动打开浏览器，已复制链接到剪贴板：") + url;
+        }
     }
 
     private void SetStatus(string source) {
@@ -333,6 +492,7 @@ internal sealed class InstallerForm : Form {
 
     private void RefreshActions() {
         install.Enabled = restore.Enabled = !busy && !string.IsNullOrWhiteSpace(paths.Text);
+        installCoopActions.Enabled = !busy;
     }
 
     private void SetBusy(bool value) {
@@ -347,6 +507,43 @@ internal sealed class InstallerForm : Form {
             game = Path.GetDirectoryName(game);
         }
         return game;
+    }
+
+    private void RenderOptionalPanel() {
+        bool hasOpt = packageHasCoopActions || (currentInspect != null && currentInspect.PackageHasCoopActions);
+        optionalPanel.Visible = hasOpt;
+        if (!hasOpt) return;
+
+        coopLinks.Links.Clear();
+        coopLinks.Text = InstallerText.T("SilkConnect.CoopActions（玩法来自 https://github.com/JadeWithinInk/SSMP）");
+        AddLinkSpan(coopLinks, "SilkConnect.CoopActions", Program.CoopActionsRepoUrl);
+        AddLinkSpan(coopLinks, Program.UpstreamSsmpRepoUrl, Program.UpstreamSsmpRepoUrl);
+
+        string pkgVer = !string.IsNullOrEmpty(currentInspect?.PackageCoopActionsVersion)
+            ? currentInspect.PackageCoopActionsVersion
+            : (!string.IsNullOrEmpty(packageCoopActionsVersion) ? packageCoopActionsVersion : "0.1.0");
+        bool installedInGame = currentInspect != null && currentInspect.HasCoopActions;
+
+        if (installedInGame) {
+            string curVer = !string.IsNullOrEmpty(currentInspect.CoopActionsVersion) ? currentInspect.CoopActionsVersion : pkgVer;
+            if (installCoopActions.Checked) {
+                optionalPanel.BackColor = Color.FromArgb(236, 246, 255);
+                optionalHint.ForeColor = Color.FromArgb(10, 88, 202);
+                optionalHint.Text = InstallerText.F("检测到当前目录已安装 CoopActions {0}：保持勾选将一并更新至 {1}；取消勾选将在点击“安装 / 更新”时单独移除该拓展包。", curVer, pkgVer);
+            } else {
+                optionalPanel.BackColor = Color.FromArgb(255, 248, 232);
+                optionalHint.ForeColor = Color.FromArgb(148, 82, 0);
+                optionalHint.Text = InstallerText.T("已取消勾选：点击“安装 / 更新”后将仅移除 SilkConnect.CoopActions，保留 SilkConnect 主模组、BepInEx 与当前存档。");
+            }
+        } else if (installCoopActions.Checked) {
+            optionalPanel.BackColor = Color.FromArgb(236, 246, 255);
+            optionalHint.ForeColor = Color.FromArgb(10, 88, 202);
+            optionalHint.Text = InstallerText.F("已勾选：本次安装将附带安装 SilkConnect.CoopActions {0}（单边安装自动降级；问题请报拓展包仓库，勿扰 SSMP 原作者）。", pkgVer);
+        } else {
+            optionalPanel.BackColor = SystemColors.ControlLight;
+            optionalHint.ForeColor = SystemColors.GrayText;
+            optionalHint.Text = InstallerText.T("默认不安装，保持纯净 SilkConnect；勾选后可体验 9 项合作动作与 9 项双人灵丝组合技（游戏内按 F8 配置）。");
+        }
     }
 
     private void RenderBepBanner() {
@@ -387,6 +584,7 @@ internal sealed class InstallerForm : Form {
         if (!Program.IsValidSilksongDirectory(game)) {
             currentInspect = null;
             RenderBepBanner();
+            RenderOptionalPanel();
             return;
         }
         bepBanner.ForeColor = SystemColors.ControlText;
@@ -397,15 +595,32 @@ internal sealed class InstallerForm : Form {
             if (gen != inspectGeneration) return;
             if (result.ExitCode == 0) {
                 currentInspect = BepInExInspectInfo.ParsePairs(result.Output);
+                if (currentInspect.PackageHasCoopActions) {
+                    packageHasCoopActions = true;
+                    if (!string.IsNullOrEmpty(currentInspect.PackageCoopActionsVersion)) {
+                        packageCoopActionsVersion = currentInspect.PackageCoopActionsVersion;
+                    }
+                }
+                if (!string.Equals(userTouchedCoopForPath, game, StringComparison.OrdinalIgnoreCase)) {
+                    updatingCoopCheckbox = true;
+                    try {
+                        installCoopActions.Checked = currentInspect.HasCoopActions;
+                    } finally {
+                        updatingCoopCheckbox = false;
+                    }
+                }
                 RenderBepBanner();
+                RenderOptionalPanel();
             } else {
                 currentInspect = null;
                 RenderBepBanner();
+                RenderOptionalPanel();
             }
         } catch {
             if (gen != inspectGeneration) return;
             currentInspect = null;
             RenderBepBanner();
+            RenderOptionalPanel();
         }
     }
 
@@ -568,7 +783,11 @@ internal sealed class InstallerForm : Form {
         log.Clear();
         try {
             var scriptName = uninstall ? "Uninstall.ps1" : "Install.ps1";
-            var result = await ScriptRunner.RunAsync(scriptName, " -GamePath " + ScriptRunner.Quote(game));
+            var extraArgs = "";
+            if (!uninstall && (packageHasCoopActions || (currentInspect != null && currentInspect.PackageHasCoopActions))) {
+                extraArgs = installCoopActions.Checked ? " -WithCoopActions" : " -WithoutCoopActions";
+            }
+            var result = await ScriptRunner.RunAsync(scriptName, " -GamePath " + ScriptRunner.Quote(game) + extraArgs);
             log.Text = result.Output;
 
             if (!uninstall && result.ExitCode != 0 && BepInExInspectInfo.TryParseMismatchHeader(result.Output, out var mismatch)) {
@@ -578,17 +797,22 @@ internal sealed class InstallerForm : Form {
                     return;
                 }
                 SetStatus("正在强制替换 BepInEx 并安装…");
-                var forceResult = await ScriptRunner.RunAsync("Install.ps1", " -GamePath " + ScriptRunner.Quote(game) + " -ForceReplaceBepInEx");
+                var forceResult = await ScriptRunner.RunAsync("Install.ps1", " -GamePath " + ScriptRunner.Quote(game) + " -ForceReplaceBepInEx" + extraArgs);
                 result = forceResult;
                 log.AppendText(Environment.NewLine + "=== Force Replace BepInEx ===" + Environment.NewLine + forceResult.Output);
             }
 
             SavePersistentLog(game, log.Text);
             if (result.ExitCode == 0) {
+                userTouchedCoopForPath = null;
                 if (uninstall) {
                     SetStatus("卸载完成，当前存档已保留。");
                 } else if (result.Output.Contains("[GAME_VERSION_WARNING]")) {
                     SetStatus("安装完成（提示：游戏版本哈希与已验证版本不同，已按 BepInEx 模式完成安装）。");
+                } else if (result.Output.Contains("CoopActions action: installed")) {
+                    SetStatus("安装完成（已附带安装 SilkConnect.CoopActions 合作动作拓展包；游戏内按 F8 可配置）。");
+                } else if (result.Output.Contains("CoopActions action: removed")) {
+                    SetStatus("更新完成（已单独移除 SilkConnect.CoopActions，保留 SilkConnect 主模组与存档）。");
                 } else {
                     SetStatus("安装完成！可以启动游戏；所有队友请使用同一模组版本。");
                 }

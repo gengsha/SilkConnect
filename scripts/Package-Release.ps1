@@ -23,6 +23,8 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'BuildOnly')][switch]$BuildOnly,
     [string]$GamePath = $env:SILKSONG_PATH,
     [ValidatePattern('^[a-z0-9]+(?:-[a-z0-9]+)*$')][string]$PackageSuffix,
+    [string]$CoopActionsRepo = '',
+    [switch]$SkipCoopActions,
     [switch]$Overwrite
 )
 
@@ -90,6 +92,73 @@ $installerExe = Join-Path $installerBinDir '一键安装.exe'
 $installerCfg = Join-Path $installerBinDir '一键安装.exe.config'
 foreach ($f in @($installerExe, $installerCfg)) {
     if (!(Test-Path -LiteralPath $f -PathType Leaf)) { throw "Missing built installer output: $f" }
+}
+
+# Optionally build & verify sibling SilkConnect.CoopActions expansion (off by default in installer)
+$coopBundle = $null
+if (!$SkipCoopActions) {
+    $resolvedCoopRepo = if (![string]::IsNullOrWhiteSpace($CoopActionsRepo)) {
+        (Resolve-Path -LiteralPath $CoopActionsRepo).Path
+    } else {
+        $siblingCoop = Join-Path (Split-Path -Parent $repo) 'SilkConnect.CoopActions'
+        if (Test-Path -LiteralPath (Join-Path $siblingCoop 'scripts\Build.ps1') -PathType Leaf) {
+            (Resolve-Path -LiteralPath $siblingCoop).Path
+        } else { $null }
+    }
+    if ($resolvedCoopRepo) {
+        $coopGitCommit = ''
+        $coopGitTag = ''
+        $coopGitDirty = $false
+        try {
+            $cHead = (& git -C $resolvedCoopRepo rev-parse HEAD 2>$null | Select-Object -First 1)
+            if ($LASTEXITCODE -eq 0 -and $cHead) { $coopGitCommit = $cHead.Trim() }
+            $cTag = (& git -C $resolvedCoopRepo describe --tags --exact-match 2>$null | Select-Object -First 1)
+            if ($LASTEXITCODE -eq 0 -and $cTag) { $coopGitTag = $cTag.Trim() }
+            $cStat = @(& git -C $resolvedCoopRepo status --porcelain 2>$null)
+            if ($LASTEXITCODE -eq 0 -and $cStat.Count -gt 0) { $coopGitDirty = $true }
+        } catch { }
+        if ($Channel -eq 'release' -and $coopGitDirty) {
+            throw "Refusing to package release with dirty SilkConnect.CoopActions working tree ($resolvedCoopRepo). Commit/stash changes or pass -SkipCoopActions."
+        }
+
+        $coopBuildScript = Join-Path $resolvedCoopRepo 'scripts\Build.ps1'
+        $coopBuildParams = @{
+            Configuration  = 'Release'
+            SilkConnectDll = $pluginDll
+            SkipInstaller  = $true
+        }
+        if (![string]::IsNullOrWhiteSpace($GamePath)) { $coopBuildParams['SilksongPath'] = $GamePath }
+        & $coopBuildScript @coopBuildParams | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "Optional SilkConnect.CoopActions build/rules check failed (exit=$LASTEXITCODE)." }
+
+        $coopDll = Join-Path $resolvedCoopRepo 'src\SilkConnect.CoopActions\bin\Release\netstandard2.1\SilkConnect.CoopActions.dll'
+        $coopLic = Join-Path $resolvedCoopRepo 'docs\licenses\JADEWITHININK-SSMP-LGPL-2.1.txt'
+        $coopRulesPath = Join-Path $resolvedCoopRepo 'src\SilkConnect.CoopActions\CoopActionsRules.cs'
+        foreach ($req in @($coopDll, $coopLic, $coopRulesPath)) {
+            if (!(Test-Path -LiteralPath $req -PathType Leaf)) { throw "Missing CoopActions artifact: $req" }
+        }
+        $coopRulesText = Get-Content -LiteralPath $coopRulesPath -Raw -Encoding UTF8
+        $readCoopMeta = {
+            param([string]$constName)
+            $m = [regex]::Match($coopRulesText, "public const (?:string|ushort|int)\s+$constName\s*=\s*""?([^"";]+)""?\s*;")
+            if (!$m.Success) { throw "Could not parse CoopActionsMetadata.$constName from $coopRulesPath." }
+            return $m.Groups[1].Value.Trim()
+        }
+        $coopBundle = [ordered]@{
+            repo           = $resolvedCoopRepo
+            version        = (& $readCoopMeta 'PluginVersion')
+            protocol       = [int](& $readCoopMeta 'ProtocolVersion')
+            gitCommit      = $coopGitCommit
+            gitTag         = $coopGitTag
+            upstreamRepo   = (& $readCoopMeta 'UpstreamSourceRepo')
+            upstreamCommit = (& $readCoopMeta 'UpstreamReferenceCommit')
+            dllPath        = $coopDll
+            dllSha256      = (Get-FileHash -LiteralPath $coopDll -Algorithm SHA256).Hash
+            licensePath    = $coopLic
+        }
+    } elseif (![string]::IsNullOrWhiteSpace($CoopActionsRepo)) {
+        throw "Specified CoopActionsRepo was not found: $CoopActionsRepo"
+    }
 }
 
 # Resolve & verify SSMP runtime dependencies + BepInEx 5.4.22.0 x64 archive via game-target.json
@@ -177,6 +246,36 @@ foreach ($name in $ssmpFiles.Keys) {
     Copy-Item -LiteralPath $ssmpFiles[$name].path -Destination (Join-Path $ssmpOutDir $name) -Force
 }
 
+# Stage optional SilkConnect.CoopActions expansion (kept out of default payload/BepInEx/plugins)
+$optionalPackagesManifest = @()
+if ($coopBundle) {
+    $optCoopDir = Join-Path $stageDir 'payload-optional\coop-actions\BepInEx\plugins'
+    [void](New-Item -ItemType Directory -Path $optCoopDir -Force)
+    Copy-Item -LiteralPath $coopBundle.dllPath -Destination (Join-Path $optCoopDir 'SilkConnect.CoopActions.dll') -Force
+    Copy-Item -LiteralPath $coopBundle.licensePath -Destination (Join-Path $licOutDir 'JADEWITHININK-SSMP-LGPL-2.1.txt') -Force
+    $optionalPackagesManifest = @(
+        [ordered]@{
+            id              = 'coop-actions'
+            name            = 'SilkConnect.CoopActions'
+            version         = $coopBundle.version
+            protocol        = $coopBundle.protocol
+            gitCommit       = $coopBundle.gitCommit
+            gitTag          = $coopBundle.gitTag
+            defaultSelected = $false
+            upstreamRepo    = $coopBundle.upstreamRepo
+            upstreamCommit  = $coopBundle.upstreamCommit
+            upstreamLicense = 'LGPL-2.1-or-later'
+            files           = @(
+                [ordered]@{
+                    path   = 'BepInEx/plugins/SilkConnect.CoopActions.dll'
+                    source = 'payload-optional/coop-actions/BepInEx/plugins/SilkConnect.CoopActions.dll'
+                    sha256 = $coopBundle.dllSha256
+                }
+            )
+        }
+    )
+}
+
 # Write installer manifest.json
 $installerPayloadEntries = @(
     [ordered]@{ path = 'BepInEx/plugins/SilkConnect.dll'; sha256 = $actualPluginHash },
@@ -197,7 +296,10 @@ $installerManifest = [ordered]@{
     bepinexZipSha256   = $bepZipHash
     files              = $installerPayloadEntries
 }
-$installerManifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $stageDir 'manifest.json') -Encoding UTF8
+if ($optionalPackagesManifest.Count -gt 0) {
+    $installerManifest['optionalPackages'] = $optionalPackagesManifest
+}
+$installerManifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $stageDir 'manifest.json') -Encoding UTF8
 
 # Copy license files and third-party provenance notices
 foreach ($licFile in @('BEPINEX-MIT.txt', 'SILKSONG-ARCHIPELAGO-MIT.txt', 'STEAM-BRIDGE-LGPL-2.1.txt')) {
@@ -247,6 +349,22 @@ SilkConnect $Version ($Channel) - Third-Party Provenance & License Notices
    See licenses/STEAM-BRIDGE-LGPL-2.1.txt and src/SilkConnect/Steam/Bridge/.
    Corresponding source and changes: docs/STEAM-MULTIPLAYER.md in the source tree.
 "@
+if ($coopBundle) {
+    $thirdParty += @"
+
+6. Optional expansion: SilkConnect.CoopActions $($coopBundle.version) (NOT installed by default)
+   Bundled optional file:
+   - payload-optional/coop-actions/BepInEx/plugins/SilkConnect.CoopActions.dll
+     SHA-256: $($coopBundle.dllSha256)
+   License: GPL-3.0-only (expansion repo: https://github.com/gengsha/SilkConnect.CoopActions)
+   Gameplay design, rules, visuals & reference origin:
+   - JadeWithinInk/SSMP ($($coopBundle.upstreamRepo), reference commit $($coopBundle.upstreamCommit))
+   - Upstream license: LGPL-2.1-or-later (full copy in licenses/JADEWITHININK-SSMP-LGPL-2.1.txt)
+   - Anti-harassment notice: Please report any issues with SilkConnect.CoopActions to the
+     SilkConnect.CoopActions / SilkConnect repositories only — do NOT disturb JadeWithinInk,
+     Candy-649, or Extremelyd1.
+"@
+}
 Set-Content -LiteralPath (Join-Path $licOutDir 'THIRD-PARTY-NOTICES.txt') -Value $thirdParty -Encoding UTF8
 
 $verificationSummary = if ($BuildOnly) {
@@ -283,10 +401,18 @@ SilkConnect $displayVersion 安装与测试说明
      * 若曾保留您原有的 BepInEx $($bepSpec.version)：仅卸载 SilkConnect 与 SSMP，保留原 BepInEx 与其他 Mod。
      * 若曾强制替换旧版 BepInEx：自动还原备份的原版本 BepInEx 与原有 Mod。
      * 卸载绝不会回滚您当前的个人游戏存档（安装前的存档备份保留在 .SilkConnectBackups 中）。
-4. 命令行静默用法（可选）：
+4. 可选拓展包（默认不安装）：
+   - 安装器内置了可选的「SilkConnect.CoopActions（合作动作与双人灵丝组合技）」拓展包
+     （玩法与参考实现源自 JadeWithinInk/SSMP，LGPL-2.1；问题请反馈至本拓展包仓库，勿扰原作者）。
+   - 全新安装时默认不勾选，保持纯净 SilkConnect 体验；如需启用，在安装器中勾选该项再点击「安装 / 更新」即可
+     （游戏内按 F8 进入「合作玩法拓展包」配置快捷键与房规）。
+   - 若目录中已安装该拓展包，再次打开安装器会自动保持勾选以一并更新；取消勾选再点「安装 / 更新」可单独移除拓展包。
+5. 命令行静默用法（可选）：
    - 自动查找：一键安装.exe --detect
    - 检查 BepInEx：一键安装.exe --inspect "<游戏目录>"
-   - 安装：一键安装.exe --install "<游戏目录>"
+   - 默认纯净安装（不装拓展包）：一键安装.exe --install "<游戏目录>"
+   - 附带安装合作动作拓展包：一键安装.exe --install "<游戏目录>" --with-coop-actions
+   - 更新并单独移除合作动作拓展包：一键安装.exe --install "<游戏目录>" --without-coop-actions
    - 强制替换不兼容 BepInEx 并安装：一键安装.exe --install "<游戏目录>" --force-replace-bepinex
    - 卸载：一键安装.exe --uninstall "<游戏目录>"
 
@@ -373,6 +499,7 @@ $releaseManifest = [ordered]@{
         aliasName = 'SilkConnectInstaller.exe'
         exeSha256 = $installerExeHash
     }
+    optionalPackages = $optionalPackagesManifest
     candidate     = [ordered]@{
         pluginSha256      = $actualPluginHash
         pluginMvid        = $candidate.pluginMvid
@@ -460,9 +587,10 @@ $out = [ordered]@{
     zipSha256       = $zipHash
     zipBytes        = $zipBytes
     zipShaFile      = $zipShaPath
-    pluginSha256    = $actualPluginHash
-    installerSha256 = $installerExeHash
-    bepinexSha256   = $bepZipHash
-    entries         = $expectedMap.Count + 1
+    pluginSha256      = $actualPluginHash
+    installerSha256   = $installerExeHash
+    bepinexSha256     = $bepZipHash
+    coopActionsSha256 = if ($coopBundle) { $coopBundle.dllSha256 } else { $null }
+    entries           = $expectedMap.Count + 1
 }
 Write-Output ($out | ConvertTo-Json -Depth 6)

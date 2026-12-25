@@ -5,10 +5,15 @@
 param(
     [string]$GamePath,
     [switch]$ForceReplaceBepInEx,
-    [switch]$StrictGameVersion
+    [switch]$StrictGameVersion,
+    [switch]$WithCoopActions,
+    [switch]$WithoutCoopActions
 )
 
 $ErrorActionPreference = 'Stop'
+if ($WithCoopActions -and $WithoutCoopActions) {
+    throw 'Cannot specify both -WithCoopActions and -WithoutCoopActions.'
+}
 $package = $PSScriptRoot
 . (Join-Path $PSScriptRoot 'GamePath.ps1')
 
@@ -49,6 +54,45 @@ foreach ($entry in $manifest.files) {
     }
     if ((Get-Sha256Hex $srcFile) -cne [string]$entry.sha256) {
         throw "Payload checksum mismatch: $rel"
+    }
+}
+
+# Validate optional SilkConnect.CoopActions package metadata when present / requested.
+$coopOptSpec = $null
+if ($manifest.optionalPackages) {
+    foreach ($opt in @($manifest.optionalPackages)) {
+        if ([string]$opt.id -ieq 'coop-actions') {
+            $coopOptSpec = $opt
+            break
+        }
+    }
+}
+$optionalPayloadEntries = New-Object 'System.Collections.Generic.List[object]'
+if ($WithCoopActions) {
+    if ($null -eq $coopOptSpec -or !$coopOptSpec.files -or @($coopOptSpec.files).Count -lt 1) {
+        throw 'This package does not include the optional SilkConnect.CoopActions expansion.'
+    }
+    foreach ($optEntry in $coopOptSpec.files) {
+        $optRel = [string]$optEntry.path
+        $optSrcRel = [string]$optEntry.source
+        if ($optRel -notmatch '^BepInEx/plugins/[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$' -or $optRel.Contains('..')) {
+            throw "Invalid optional payload path in manifest.json: $optRel"
+        }
+        if ($optSrcRel -notmatch '^payload-optional/[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$' -or $optSrcRel.Contains('..')) {
+            throw "Invalid optional source path in manifest.json: $optSrcRel"
+        }
+        $optSrcFile = Join-Path $package ($optSrcRel.Replace('/', '\'))
+        if (!(Test-Path -LiteralPath $optSrcFile -PathType Leaf)) {
+            throw "Missing optional package payload file: $optSrcRel"
+        }
+        if ((Get-Sha256Hex $optSrcFile) -cne [string]$optEntry.sha256) {
+            throw "Optional payload checksum mismatch: $optRel"
+        }
+        $optionalPayloadEntries.Add([pscustomobject]@{
+            path       = $optRel
+            sourceFile = $optSrcFile
+            sha256     = [string]$optEntry.sha256
+        })
     }
 }
 
@@ -158,6 +202,9 @@ $movedReplacedItems = New-Object 'System.Collections.Generic.List[string]'
 $createdBepRootItems = New-Object 'System.Collections.Generic.List[string]'
 $writtenPayloadRecords = New-Object 'System.Collections.Generic.List[object]'
 $movedLooseFiles = New-Object 'System.Collections.Generic.List[string]'
+$movedDuplicateCoopFiles = New-Object 'System.Collections.Generic.List[string]'
+$removedOptionalFiles = New-Object 'System.Collections.Generic.List[string]'
+$coopActionsAction = 'skipped'
 $phase = 'Prepare installation'
 
 try {
@@ -219,6 +266,49 @@ try {
                 [IO.File]::Copy($dst, $bakFile, $true)
             }
         }
+        if ($WithCoopActions) {
+            # Move aside any nested duplicate SilkConnect.CoopActions.dll under BepInEx\plugins\*\
+            $canonicalCoopPath = [IO.Path]::GetFullPath((Join-Path $pluginsDir 'SilkConnect.CoopActions.dll'))
+            $gameRootPrefix = $game.TrimEnd('\') + '\'
+            foreach ($dupPath in @(Find-FilesByNameSafe -RootDir $pluginsDir -FileName 'SilkConnect.CoopActions.dll')) {
+                if ([IO.Path]::GetFullPath($dupPath) -ieq $canonicalCoopPath) { continue }
+                if (Test-ReparsePoint $dupPath) {
+                    throw "Refusing to move linked duplicate plugin file (reparse point): $dupPath"
+                }
+                $dupRel = $dupPath.Substring($gameRootPrefix.Length).Replace('\', '/')
+                $dupBak = Join-Path (Join-Path $origPluginsDir 'duplicates') ($dupRel.Replace('/', '\'))
+                [void][IO.Directory]::CreateDirectory((Split-Path -Parent $dupBak))
+                Move-Item -LiteralPath $dupPath -Destination $dupBak
+                $movedDuplicateCoopFiles.Add($dupRel)
+            }
+            foreach ($optEntry in $optionalPayloadEntries) {
+                $relWin = ([string]$optEntry.path).Replace('/', '\')
+                $dst = Join-Path $game $relWin
+                $existingItem = Get-Item -LiteralPath $dst -Force -ErrorAction SilentlyContinue
+                if ($existingItem) {
+                    if ($existingItem.PSIsContainer -or (($existingItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) {
+                        throw "Optional package file conflicts with an existing directory or link: $dst"
+                    }
+                    $bakFile = Join-Path $origPluginsDir $relWin
+                    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $bakFile))
+                    [IO.File]::Copy($dst, $bakFile, $true)
+                }
+            }
+        } elseif ($WithoutCoopActions) {
+            # Explicitly unchecked: remove any existing SilkConnect.CoopActions.dll (backed up for rollback/uninstall).
+            $gameRootPrefix = $game.TrimEnd('\') + '\'
+            foreach ($existingCoop in @(Find-FilesByNameSafe -RootDir $pluginsDir -FileName 'SilkConnect.CoopActions.dll')) {
+                if (Test-ReparsePoint $existingCoop) {
+                    throw "Refusing to remove linked CoopActions plugin file (reparse point): $existingCoop"
+                }
+                $coopRel = $existingCoop.Substring($gameRootPrefix.Length).Replace('\', '/')
+                $coopBak = Join-Path $origPluginsDir ($coopRel.Replace('/', '\'))
+                [void][IO.Directory]::CreateDirectory((Split-Path -Parent $coopBak))
+                Move-Item -LiteralPath $existingCoop -Destination $coopBak
+                $removedOptionalFiles.Add($coopRel)
+                $coopActionsAction = 'removed'
+            }
+        }
     }
 
     $phase = 'Install SilkConnect payload'
@@ -235,8 +325,29 @@ try {
             path            = $rel
             existed         = $existed
             installedSha256 = [string]$entry.sha256
+            optionalId      = ''
         })
         [IO.File]::Copy($src, $dst, $true)
+    }
+
+    if ($WithCoopActions) {
+        $phase = 'Install optional SilkConnect.CoopActions payload'
+        foreach ($optEntry in $optionalPayloadEntries) {
+            $rel = [string]$optEntry.path
+            $relWin = $rel.Replace('/', '\')
+            $dst = Join-Path $game $relWin
+            $dstParent = Split-Path -Parent $dst
+            $existed = Test-Path -LiteralPath $dst -PathType Leaf
+            [void][IO.Directory]::CreateDirectory($dstParent)
+            $writtenPayloadRecords.Add([pscustomobject]@{
+                path            = $rel
+                existed         = $existed
+                installedSha256 = [string]$optEntry.sha256
+                optionalId      = 'coop-actions'
+            })
+            [IO.File]::Copy($optEntry.sourceFile, $dst, $true)
+        }
+        $coopActionsAction = 'installed'
     }
 
     $phase = 'Verify installed files and BepInEx status'
@@ -251,6 +362,19 @@ try {
             throw "Installed payload checksum mismatch for $rel (actual: $actualHash, expected: $($entry.sha256))."
         }
     }
+    if ($WithCoopActions) {
+        foreach ($optEntry in $optionalPayloadEntries) {
+            $rel = [string]$optEntry.path
+            $dst = Join-Path $game ($rel.Replace('/', '\'))
+            if (!(Test-Path -LiteralPath $dst -PathType Leaf)) {
+                throw "Installed optional payload missing after copy: $rel"
+            }
+            $actualHash = Get-Sha256Hex $dst
+            if ($actualHash -cne [string]$optEntry.sha256) {
+                throw "Installed optional payload checksum mismatch for $rel (actual: $actualHash, expected: $($optEntry.sha256))."
+            }
+        }
+    }
     $postStatus = Get-BepInExStatus -Path $game -ExpectedVersion $expectedBepInExVersion
     if ($postStatus.Status -ne 'Matching') {
         throw "Post-install BepInEx verification failed (status=$($postStatus.Status), detected=$($postStatus.DetectedVersion), reason=$($postStatus.Reason))."
@@ -258,27 +382,99 @@ try {
 
     $phase = 'Write installation record'
     $record = [pscustomobject]@{
-        schemaVersion    = 1
-        game             = $game
-        version          = [string]$manifest.version
-        displayVersion   = $displayVersion
-        bepinexVersion   = $expectedBepInExVersion
-        bepinexAction    = $bepinexAction
-        bepinexRootItems = $createdBepRootItems.ToArray()
-        replacedItems    = $movedReplacedItems.ToArray()
-        installedFiles   = $writtenPayloadRecords.ToArray()
-        movedLooseFiles  = $movedLooseFiles.ToArray()
-        originalBackup   = $originalBackup
-        installedUtc     = [DateTime]::UtcNow.ToString('o')
+        schemaVersion           = 1
+        game                    = $game
+        version                 = [string]$manifest.version
+        displayVersion          = $displayVersion
+        bepinexVersion          = $expectedBepInExVersion
+        bepinexAction           = $bepinexAction
+        bepinexRootItems        = $createdBepRootItems.ToArray()
+        replacedItems           = $movedReplacedItems.ToArray()
+        installedFiles          = $writtenPayloadRecords.ToArray()
+        movedLooseFiles         = $movedLooseFiles.ToArray()
+        movedDuplicateCoopFiles = $movedDuplicateCoopFiles.ToArray()
+        removedOptionalFiles    = $removedOptionalFiles.ToArray()
+        coopActionsAction       = $coopActionsAction
+        originalBackup          = $originalBackup
+        installedUtc            = [DateTime]::UtcNow.ToString('o')
     }
     $record | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $backup 'install-record.json') -Encoding UTF8
     if (!$originalBackup) {
         Set-Content -LiteralPath $pointerPath -Value $backup -Encoding UTF8
+    } else {
+        # Track optional files added or removed during subsequent updates so uninstall cleans them up cleanly.
+        $optTrackPath = Join-Path $originalBackup 'managed-optional.json'
+        $trackedMap = @{}
+        if (Test-Path -LiteralPath $optTrackPath -PathType Leaf) {
+            try {
+                $existingTracked = Get-Content -LiteralPath $optTrackPath -Raw -Encoding UTF8 | ConvertFrom-Json
+                foreach ($tf in @($existingTracked.files)) {
+                    $trackedMap[[string]$tf.path] = $tf
+                }
+            } catch { }
+        }
+        $origBaselinePaths = @{}
+        foreach ($bf in @($originalRecord.installedFiles)) {
+            $origBaselinePaths[[string]$bf.path] = $true
+        }
+        foreach ($rec in $writtenPayloadRecords) {
+            if ([string]::IsNullOrEmpty($rec.optionalId)) { continue }
+            $p = [string]$rec.path
+            if (!$origBaselinePaths.ContainsKey($p) -and !$trackedMap.ContainsKey($p)) {
+                $origBakDst = Join-Path (Join-Path $originalBackup 'original-plugins') ($p.Replace('/', '\'))
+                $curBakSrc = Join-Path $origPluginsDir ($p.Replace('/', '\'))
+                if ($rec.existed -and (Test-Path -LiteralPath $curBakSrc -PathType Leaf) -and !(Test-Path -LiteralPath $origBakDst -PathType Leaf)) {
+                    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $origBakDst))
+                    [IO.File]::Copy($curBakSrc, $origBakDst, $true)
+                }
+                $trackedMap[$p] = [pscustomobject]@{
+                    path       = $p
+                    existed    = [bool]$rec.existed
+                    optionalId = [string]$rec.optionalId
+                }
+            }
+        }
+        foreach ($dupRel in $movedDuplicateCoopFiles) {
+            $dupSrc = Join-Path (Join-Path $origPluginsDir 'duplicates') ($dupRel.Replace('/', '\'))
+            $dupOrigDst = Join-Path (Join-Path $originalBackup 'original-plugins\duplicates') ($dupRel.Replace('/', '\'))
+            if ((Test-Path -LiteralPath $dupSrc -PathType Leaf) -and !(Test-Path -LiteralPath $dupOrigDst -PathType Leaf)) {
+                [void][IO.Directory]::CreateDirectory((Split-Path -Parent $dupOrigDst))
+                [IO.File]::Copy($dupSrc, $dupOrigDst, $true)
+            }
+            if (!$trackedMap.ContainsKey($dupRel)) {
+                $trackedMap[$dupRel] = [pscustomobject]@{
+                    path       = $dupRel
+                    existed    = $true
+                    optionalId = 'coop-actions-duplicate'
+                }
+            }
+        }
+        foreach ($remRel in $removedOptionalFiles) {
+            if (!$origBaselinePaths.ContainsKey($remRel) -and !$trackedMap.ContainsKey($remRel)) {
+                $remSrc = Join-Path $origPluginsDir ($remRel.Replace('/', '\'))
+                $remOrigDst = Join-Path (Join-Path $originalBackup 'original-plugins') ($remRel.Replace('/', '\'))
+                if ((Test-Path -LiteralPath $remSrc -PathType Leaf) -and !(Test-Path -LiteralPath $remOrigDst -PathType Leaf)) {
+                    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $remOrigDst))
+                    [IO.File]::Copy($remSrc, $remOrigDst, $true)
+                }
+                $trackedMap[$remRel] = [pscustomobject]@{
+                    path       = $remRel
+                    existed    = $true
+                    optionalId = 'coop-actions-removed'
+                }
+            }
+        }
+        if ($trackedMap.Count -gt 0) {
+            [pscustomobject]@{
+                schemaVersion = 1
+                files         = @($trackedMap.Values)
+            } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $optTrackPath -Encoding UTF8
+        }
     }
     if (Test-Path -LiteralPath $bepStage) {
         Remove-Item -LiteralPath $bepStage -Recurse -Force -ErrorAction SilentlyContinue
     }
-    Write-Output "Installed SilkConnect $displayVersion (BepInEx $expectedBepInExVersion action: $bepinexAction). Backup: $backup"
+    Write-Output "Installed SilkConnect $displayVersion (BepInEx $expectedBepInExVersion action: $bepinexAction; CoopActions action: $coopActionsAction). Backup: $backup"
     if ($originalBackup) {
         Write-Output "Original uninstall baseline retained: $originalBackup"
     }
@@ -342,6 +538,32 @@ try {
                     Move-Item -LiteralPath $srcBak -Destination $dst -Force
                 } catch {
                     $rollbackErrors.Add("Restore loose $looseName : $($_.Exception.Message)")
+                }
+            }
+        }
+        foreach ($dupRel in $movedDuplicateCoopFiles) {
+            $dupWin = $dupRel.Replace('/', '\')
+            $srcBak = Join-Path (Join-Path $origPluginsDir 'duplicates') $dupWin
+            $dst = Join-Path $game $dupWin
+            if (Test-Path -LiteralPath $srcBak -PathType Leaf) {
+                try {
+                    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $dst))
+                    Move-Item -LiteralPath $srcBak -Destination $dst -Force
+                } catch {
+                    $rollbackErrors.Add("Restore duplicate $dupRel : $($_.Exception.Message)")
+                }
+            }
+        }
+        foreach ($remRel in $removedOptionalFiles) {
+            $remWin = $remRel.Replace('/', '\')
+            $srcBak = Join-Path $origPluginsDir $remWin
+            $dst = Join-Path $game $remWin
+            if (Test-Path -LiteralPath $srcBak -PathType Leaf) {
+                try {
+                    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $dst))
+                    Move-Item -LiteralPath $srcBak -Destination $dst -Force
+                } catch {
+                    $rollbackErrors.Add("Restore optional $remRel : $($_.Exception.Message)")
                 }
             }
         }

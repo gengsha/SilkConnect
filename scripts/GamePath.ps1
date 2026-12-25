@@ -234,6 +234,62 @@ function Get-FilePeVersion {
     }
 }
 
+function Get-PackageOptionalCoopActionsSpec {
+    $manifestPath = Join-Path $PSScriptRoot 'manifest.json'
+    if (!(Test-Path -LiteralPath $manifestPath -PathType Leaf)) { return $null }
+    try {
+        $m = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (!$m.optionalPackages) { return $null }
+        foreach ($opt in @($m.optionalPackages)) {
+            if ([string]$opt.id -ieq 'coop-actions') {
+                return $opt
+            }
+        }
+    } catch { }
+    return $null
+}
+
+function Find-FilesByNameSafe {
+    param(
+        [string]$RootDir,
+        [string]$FileName
+    )
+    $found = New-Object 'System.Collections.Generic.List[string]'
+    if (!(Test-Path -LiteralPath $RootDir -PathType Container)) { return @() }
+    $stack = New-Object 'System.Collections.Generic.Stack[string]'
+    $stack.Push($RootDir)
+    while ($stack.Count -gt 0) {
+        $dir = $stack.Pop()
+        try {
+            foreach ($file in [IO.Directory]::GetFiles($dir)) {
+                if ([IO.Path]::GetFileName($file) -ieq $FileName) {
+                    $found.Add($file)
+                }
+            }
+            foreach ($sub in [IO.Directory]::GetDirectories($dir)) {
+                if (Test-ReparsePoint $sub) { continue }
+                $stack.Push($sub)
+            }
+        } catch { }
+    }
+    return @($found | Sort-Object)
+}
+
+function Get-CleanAssemblyVersion {
+    param([string]$FilePath)
+    $vi = Get-FilePeVersion $FilePath
+    if ($null -eq $vi) { return '' }
+    if ($vi.ProductVersion) {
+        $clean = $vi.ProductVersion.Split('+')[0].Trim()
+        if ($clean -match '^\d+\.\d+') { return $clean }
+    }
+    if ($vi.Major -gt 0 -or $vi.Minor -gt 0 -or $vi.Build -gt 0 -or $vi.Private -gt 0) {
+        if ($vi.Private -gt 0) { return $vi.FileVersion }
+        return ('{0}.{1}.{2}' -f $vi.Major, $vi.Minor, $vi.Build)
+    }
+    return ''
+}
+
 function Get-BepInExStatus {
     param(
         [string]$Path,
@@ -252,6 +308,12 @@ function Get-BepInExStatus {
     $otherMods = New-Object 'System.Collections.Generic.List[string]'
     $hasSilkConnect = $false
     $hasSsmp = $false
+    $hasCoopActions = $false
+    $coopActionsVersion = ''
+    $optCoopSpec = Get-PackageOptionalCoopActionsSpec
+    $pkgHasCoopActions = ($null -ne $optCoopSpec)
+    $pkgCoopActionsVersion = if ($optCoopSpec -and $optCoopSpec.version) { [string]$optCoopSpec.version } else { '' }
+
     if ($hasBepDir) {
         $pluginsDir = Join-Path $bepDir 'plugins'
         if (Test-Path -LiteralPath $pluginsDir -PathType Container) {
@@ -259,9 +321,21 @@ function Get-BepInExStatus {
                 $n = $item.Name
                 if ($n -ieq 'SilkConnect.dll') { $hasSilkConnect = $true; continue }
                 if ($n -ieq 'SilkConnect') { continue }
+                if ($n -ieq 'SilkConnect.CoopActions.dll') {
+                    $hasCoopActions = $true
+                    $coopActionsVersion = Get-CleanAssemblyVersion $item.FullName
+                    continue
+                }
                 if ($n -ieq 'SSMP' -or $n -ieq 'SSMP.dll') { $hasSsmp = $true; continue }
                 if ($n -ieq 'BouncyCastle.Cryptography.dll') { continue }
                 $otherMods.Add('plugins/' + $n)
+            }
+            if (!$hasCoopActions) {
+                $nestedCoop = @(Find-FilesByNameSafe -RootDir $pluginsDir -FileName 'SilkConnect.CoopActions.dll')
+                if ($nestedCoop.Count -gt 0) {
+                    $hasCoopActions = $true
+                    $coopActionsVersion = Get-CleanAssemblyVersion $nestedCoop[0]
+                }
             }
         }
         $patchersDir = Join-Path $bepDir 'patchers'
@@ -274,16 +348,20 @@ function Get-BepInExStatus {
 
     if (!$hasBepDir -and !$hasWinhttp -and !$hasDoorstopIni -and !$hasDoorstopVer) {
         return [pscustomobject]@{
-            Status             = 'None'
-            DetectedVersion    = ''
-            ExpectedVersion    = $ExpectedVersion
-            Reason             = 'NotInstalled'
-            DoorstopVersion    = ''
-            OtherMods          = @()
-            OtherModCount      = 0
-            HasSilkConnect     = $false
-            HasSsmp            = $false
-            HasInstallerBackup = $hasBackup
+            Status                    = 'None'
+            DetectedVersion           = ''
+            ExpectedVersion           = $ExpectedVersion
+            Reason                    = 'NotInstalled'
+            DoorstopVersion           = ''
+            OtherMods                 = @()
+            OtherModCount             = 0
+            HasSilkConnect            = $false
+            HasSsmp                   = $false
+            HasCoopActions            = $false
+            CoopActionsVersion        = ''
+            PackageHasCoopActions     = $pkgHasCoopActions
+            PackageCoopActionsVersion = $pkgCoopActionsVersion
+            HasInstallerBackup        = $hasBackup
         }
     }
 
@@ -372,16 +450,20 @@ function Get-BepInExStatus {
     }
 
     return [pscustomobject]@{
-        Status             = $status
-        DetectedVersion    = $detected
-        ExpectedVersion    = $ExpectedVersion
-        Reason             = $reason
-        DoorstopVersion    = $doorstopVersionStr
-        OtherMods          = $otherMods.ToArray()
-        OtherModCount      = $otherMods.Count
-        HasSilkConnect     = $hasSilkConnect
-        HasSsmp            = $hasSsmp
-        HasInstallerBackup = $hasBackup
+        Status                    = $status
+        DetectedVersion           = $detected
+        ExpectedVersion           = $ExpectedVersion
+        Reason                    = $reason
+        DoorstopVersion           = $doorstopVersionStr
+        OtherMods                 = $otherMods.ToArray()
+        OtherModCount             = $otherMods.Count
+        HasSilkConnect            = $hasSilkConnect
+        HasSsmp                   = $hasSsmp
+        HasCoopActions            = $hasCoopActions
+        CoopActionsVersion        = $coopActionsVersion
+        PackageHasCoopActions     = $pkgHasCoopActions
+        PackageCoopActionsVersion = $pkgCoopActionsVersion
+        HasInstallerBackup        = $hasBackup
     }
 }
 
@@ -401,6 +483,10 @@ if ($InspectBepInEx) {
         Write-Output ("OTHER_MODS=" + ($info.OtherMods -join ', '))
         Write-Output ("HAS_SILKCONNECT=" + $info.HasSilkConnect)
         Write-Output ("HAS_SSMP=" + $info.HasSsmp)
+        Write-Output ("HAS_COOPACTIONS=" + $info.HasCoopActions)
+        Write-Output ("COOPACTIONS_VERSION=" + $info.CoopActionsVersion)
+        Write-Output ("PACKAGE_HAS_COOPACTIONS=" + $info.PackageHasCoopActions)
+        Write-Output ("PACKAGE_COOPACTIONS_VERSION=" + $info.PackageCoopActionsVersion)
         Write-Output ("HAS_BACKUP=" + $info.HasInstallerBackup)
     } else {
         $info | ConvertTo-Json -Depth 4 -Compress

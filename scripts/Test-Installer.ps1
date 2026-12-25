@@ -190,9 +190,11 @@ Copy-Item -LiteralPath $realBepZip -Destination (Join-Path $pkg 'dependencies\Be
 $pSc = Join-Path $pkg 'payload\BepInEx\plugins\SilkConnect.dll'
 $pSsmp = Join-Path $pkg 'payload\BepInEx\plugins\SSMP\SSMP.dll'
 $pBc = Join-Path $pkg 'payload\BepInEx\plugins\SSMP\BouncyCastle.Cryptography.dll'
+$pCoopOpt = Join-Path $pkg 'payload-optional\coop-actions\BepInEx\plugins\SilkConnect.CoopActions.dll'
 Write-Text $pSc 'silkconnect-v1-payload'
 Write-Text $pSsmp 'ssmp-v1-payload'
 Write-Text $pBc 'bouncycastle-v1-payload'
+Write-Text $pCoopOpt 'coop-actions-v1-payload'
 
 $fixtureAssemblyHash = Get-Sha256Hex (Join-Path $game1 'Hollow Knight Silksong_Data\Managed\Assembly-CSharp.dll')
 $manifestPath = Join-Path $pkg 'manifest.json'
@@ -213,8 +215,24 @@ function Write-FixtureManifest([string]$Version = '0.1.0', [string]$ArchiveName 
             [ordered]@{ path = 'BepInEx/plugins/SSMP/SSMP.dll'; sha256 = (Get-Sha256Hex $pSsmp) },
             [ordered]@{ path = 'BepInEx/plugins/SSMP/BouncyCastle.Cryptography.dll'; sha256 = (Get-Sha256Hex $pBc) }
         )
+        optionalPackages   = @(
+            [ordered]@{
+                id              = 'coop-actions'
+                name            = 'SilkConnect.CoopActions'
+                version         = '0.1.0'
+                protocol        = 4
+                defaultSelected = $false
+                files           = @(
+                    [ordered]@{
+                        path   = 'BepInEx/plugins/SilkConnect.CoopActions.dll'
+                        source = 'payload-optional/coop-actions/BepInEx/plugins/SilkConnect.CoopActions.dll'
+                        sha256 = (Get-Sha256Hex $pCoopOpt)
+                    }
+                )
+            }
+        )
     }
-    $m | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+    $m | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 }
 Write-FixtureManifest
 
@@ -239,9 +257,10 @@ Assert (Test-Path -LiteralPath (Join-Path $game1 'BepInEx\core\BepInEx.dll') -Pa
 Assert ((Get-Sha256Hex (Join-Path $game1 'BepInEx\plugins\SilkConnect.dll')) -eq (Get-Sha256Hex $pSc)) 'SilkConnect.dll mismatch'
 Assert ((Get-Sha256Hex (Join-Path $game1 'BepInEx\plugins\SSMP\SSMP.dll')) -eq (Get-Sha256Hex $pSsmp)) 'SSMP.dll mismatch'
 Assert ((Get-Sha256Hex (Join-Path $game1 'BepInEx\plugins\SSMP\BouncyCastle.Cryptography.dll')) -eq (Get-Sha256Hex $pBc)) 'BouncyCastle mismatch'
+Assert (!(Test-Path -LiteralPath (Join-Path $game1 'BepInEx\plugins\SilkConnect.CoopActions.dll'))) 'Default install must NOT install optional SilkConnect.CoopActions.dll!'
 
 $insAfter = (Invoke-InstallerExe $pkg @('--inspect', $game1)).Output | ConvertFrom-Json
-Assert ($insAfter.Status -eq 'Matching' -and $insAfter.DetectedVersion -eq '5.4.22.0' -and $insAfter.HasSilkConnect -and $insAfter.HasSsmp) 'Post-vanilla-install inspect did not report Matching + SilkConnect + SSMP'
+Assert ($insAfter.Status -eq 'Matching' -and $insAfter.DetectedVersion -eq '5.4.22.0' -and $insAfter.HasSilkConnect -and $insAfter.HasSsmp -and !$insAfter.HasCoopActions -and $insAfter.PackageHasCoopActions) 'Post-vanilla-install inspect did not report Matching + SilkConnect + SSMP + PackageHasCoopActions'
 
 # Verify recursive save backup (including subdirectories, excluding Player.log)
 $pointer1 = Join-Path $game1 '.SilkConnectBackups\latest.txt'
@@ -456,6 +475,76 @@ Write-Text (Join-Path $gameManual 'BepInEx\plugins\OtherMod.dll') 'keep-me'
 $rManUn = Invoke-InstallerExe $pkg @('--uninstall', $gameManual) -ExeName 'SilkConnectInstaller.exe'
 Assert ($rManUn.Code -eq 0 -and !(Test-Path -LiteralPath (Join-Path $gameManual 'BepInEx\plugins\SilkConnect.dll')) -and !(Test-Path -LiteralPath (Join-Path $gameManual 'BepInEx\plugins\SSMP')) -and (Test-Path -LiteralPath (Join-Path $gameManual 'BepInEx\plugins\OtherMod.dll')) -and (Test-Path -LiteralPath (Join-Path $gameManual 'BepInEx\core\BepInEx.dll'))) 'Manual fallback uninstall failed'
 Pass 'Tamper check, path-traversal guard, game version warning/strict mode, SilkConnectInstaller.exe alias, and manual-install uninstall all verified'
+
+# ==============================================================================
+# 7.5. Scenario 7: Optional bundled SilkConnect.CoopActions (default off, opt-in, update, single-removal, rollback, uninstall)
+# ==============================================================================
+# 7.5a. CLI mutual exclusion
+$rMutex = Invoke-InstallerExe $pkg @('--install', $game1, '--with-coop-actions', '--without-coop-actions')
+Assert ($rMutex.Code -eq 2) "Expected exit code 2 for mutually exclusive CoopActions flags, got $($rMutex.Code)"
+
+# 7.5b. Vanilla install WITH --with-coop-actions -> installs CoopActions -> uninstall restores pure vanilla
+$gameOptVan = Join-Path $OutputRoot 'optional-coop-vanilla'
+New-MockGame $gameOptVan
+$rOptVan = Invoke-InstallerExe $pkg @('--install', $gameOptVan, '--with-coop-actions')
+Assert ($rOptVan.Code -eq 0 -and $rOptVan.Output.Contains('CoopActions action: installed')) "Vanilla --with-coop-actions failed: $($rOptVan.Output)"
+Assert ((Get-Sha256Hex (Join-Path $gameOptVan 'BepInEx\plugins\SilkConnect.CoopActions.dll')) -eq (Get-Sha256Hex $pCoopOpt)) 'CoopActions DLL hash mismatch on vanilla opt-in'
+$insOptVan = (Invoke-InstallerExe $pkg @('--inspect', $gameOptVan)).Output | ConvertFrom-Json
+Assert ($insOptVan.HasCoopActions -and $insOptVan.OtherModCount -eq 0) "Inspect after opt-in wrong: $($insOptVan | ConvertTo-Json -Compress)"
+$uOptVan = Invoke-InstallerExe $pkg @('--uninstall', $gameOptVan)
+Assert ($uOptVan.Code -eq 0 -and !(Test-Path -LiteralPath (Join-Path $gameOptVan 'BepInEx'))) 'Vanilla opt-in uninstall did not restore pure vanilla'
+Pass 'Vanilla install with --with-coop-actions installs CoopActions cleanly and uninstall restores pure vanilla'
+
+# 7.5c. Matching BepInEx: first install WITHOUT CoopActions -> later add WITH --with-coop-actions -> single-remove WITH --without-coop-actions -> re-add & uninstall cleans BOTH!
+$gameOptMatch = Join-Path $OutputRoot 'optional-coop-matching'
+New-MockGame $gameOptMatch
+Expand-ZipSafe -ZipPath $realBepZip -DestinationDir $gameOptMatch
+Write-Text (Join-Path $gameOptMatch 'BepInEx\plugins\OtherMod.dll') 'keep-other-mod'
+
+$rStep1 = Invoke-InstallerExe $pkg @('--install', $gameOptMatch)
+Assert ($rStep1.Code -eq 0 -and !(Test-Path -LiteralPath (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.CoopActions.dll'))) 'Default matching install should NOT install CoopActions'
+
+# Add nested duplicate before opting in
+$nestedOldCoop = Join-Path $gameOptMatch 'BepInEx\plugins\LegacyCoop\SilkConnect.CoopActions.dll'
+Write-Text $nestedOldCoop 'legacy-nested-coop'
+$rStep2 = Invoke-InstallerExe $pkg @('--install', $gameOptMatch, '--with-coop-actions')
+Assert ($rStep2.Code -eq 0 -and !(Test-Path -LiteralPath $nestedOldCoop) -and (Get-Sha256Hex (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.CoopActions.dll')) -eq (Get-Sha256Hex $pCoopOpt)) 'Opt-in update did not install CoopActions and move nested duplicate'
+
+# Single-remove CoopActions via --without-coop-actions while keeping SilkConnect + SSMP + OtherMod!
+$rStep3 = Invoke-InstallerExe $pkg @('--install', $gameOptMatch, '--without-coop-actions')
+Assert ($rStep3.Code -eq 0 -and $rStep3.Output.Contains('CoopActions action: removed')) "Single removal via --without-coop-actions failed: $($rStep3.Output)"
+Assert (!(Test-Path -LiteralPath (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.CoopActions.dll'))) '--without-coop-actions left CoopActions DLL behind'
+Assert (Test-Path -LiteralPath (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.dll') -PathType Leaf) '--without-coop-actions removed SilkConnect!'
+Assert ((Get-Content -LiteralPath (Join-Path $gameOptMatch 'BepInEx\plugins\OtherMod.dll') -Raw) -eq 'keep-other-mod') '--without-coop-actions touched OtherMod!'
+
+# Re-add CoopActions, test locked rollback on CoopActions update, then full uninstall removes SilkConnect + CoopActions and restores original nested duplicate!
+$rStep4 = Invoke-InstallerExe $pkg @('--install', $gameOptMatch, '--with-coop-actions')
+Assert ($rStep4.Code -eq 0 -and (Test-Path -LiteralPath (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.CoopActions.dll') -PathType Leaf)) 'Re-adding CoopActions failed'
+
+$prevCoopHash = Get-Sha256Hex (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.CoopActions.dll')
+Write-Text $pCoopOpt 'coop-actions-v2-locked-rollback'
+Write-FixtureManifest -Version '0.1.3'
+$coopLock = [IO.File]::Open((Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.CoopActions.dll'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+try {
+    $rCoopLocked = Invoke-InstallerExe $pkg @('--install', $gameOptMatch, '--with-coop-actions')
+} finally { $coopLock.Dispose() }
+Assert ($rCoopLocked.Code -ne 0 -and $rCoopLocked.Output.Contains('Pre-install files restored.')) "Locked CoopActions update did not roll back cleanly: $($rCoopLocked.Output)"
+Assert ((Get-Sha256Hex (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.CoopActions.dll')) -eq $prevCoopHash) 'Locked CoopActions DLL was corrupted!'
+
+# Tampered optional payload rejected before backup
+Write-Text $pCoopOpt 'tampered-optional-coop'
+$rOptTamper = Invoke-InstallerExe $pkg @('--install', $gameOptMatch, '--with-coop-actions')
+Assert ($rOptTamper.Code -ne 0 -and $rOptTamper.Output.Contains('Optional payload checksum mismatch')) 'Tampered optional payload not rejected!'
+Write-Text $pCoopOpt 'coop-actions-v1-payload'
+Write-FixtureManifest -Version '0.1.0'
+
+$uOptMatch = Invoke-InstallerExe $pkg @('--uninstall', $gameOptMatch)
+Assert ($uOptMatch.Code -eq 0) "Uninstall after post-baseline CoopActions failed: $($uOptMatch.Output)"
+Assert (!(Test-Path -LiteralPath (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.dll'))) 'Uninstall left SilkConnect.dll'
+Assert (!(Test-Path -LiteralPath (Join-Path $gameOptMatch 'BepInEx\plugins\SilkConnect.CoopActions.dll'))) 'Uninstall left post-baseline SilkConnect.CoopActions.dll behind!'
+Assert ((Get-Content -LiteralPath $nestedOldCoop -Raw) -eq 'legacy-nested-coop') 'Uninstall did not restore original nested CoopActions duplicate'
+Assert ((Get-Content -LiteralPath (Join-Path $gameOptMatch 'BepInEx\plugins\OtherMod.dll') -Raw) -eq 'keep-other-mod') 'Uninstall damaged OtherMod.dll'
+Pass 'Optional CoopActions lifecycle verified (default-off, opt-in update, single-remove, locked rollback, tamper guard, full baseline uninstall)'
 
 # ==============================================================================
 # 8. Optional Real Silksong End-to-End Smoke Test (vanilla isolated clone -> packaged ZIP installer -> launch -> uninstall)
