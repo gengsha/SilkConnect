@@ -204,7 +204,7 @@ try {
         sceneBools = @(@{ scene = 'SilkConnect'; id = 'Bone_East_Umbrella/DriftersCloakEligibility' })
     } 20).data
     Assert-Eq 'Case3.hostCloakEligibilityReceivedAfterRehost' ([bool]$guestState.sceneBools[0].value) $true
-    Assert-Eq 'Case3.guestCloakStillNativeAfterRehost' ([bool]$guestState.playerData.hasBrolly) $false
+    Assert-Eq 'Case3.guestCloakGrantedAfterRehost' ([bool]$guestState.playerData.hasBrolly) $true
     $report.cases.case3_hostStopAndRehostRecovery = 'passed'
 
     # Case 4: Graceful teardown & full classified log hygiene audit

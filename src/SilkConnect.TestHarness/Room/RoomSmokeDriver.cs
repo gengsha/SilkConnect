@@ -74,6 +74,83 @@ internal static class RoomSmokeDriver
         throw new ArgumentException($"Unexpected rescue wipe fixture {scene}/{action}.");
     }
 
+    internal static JObject PrepareBeastlingCall(int slot, bool checkOnly)
+    {
+        var player = PlayerData.instance;
+        var hero = HeroController.instance;
+        var landing = hero.transform.position;
+        if (!player.UnlockedFastTravelTeleport || !player.hasNeedolin || !player.UnlockedFastTravel || !player.UnlockedDocksStation)
+            throw new InvalidOperationException("Missing local Beastling Call or unlocked stations.");
+        // Use the native clearance check, not an injected success event or forced travel.
+        var clear = AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.FindFastTravelTeleportPoint), "IsClear");
+        bool CanCall(Vector2 point) => (bool)clear.Invoke(null, new object[] { point, Vector2.zero, 0f, false, false, false });
+        if (checkOnly) return new JObject
+        {
+            ["x"] = landing.x, ["y"] = landing.y, ["clear"] = CanCall(landing), ["silk"] = player.silk,
+            ["station"] = FastTravelScenes.GetSceneName(player.FastTravelNPCLocation)
+        };
+        // right1 can fail clearance. Stay off the lip of the step just inside the entrance.
+        var terrain = LayerMask.GetMask("Terrain");
+        var start = landing;
+        if (!CanCall(landing))
+        {
+            for (int offset = 7; offset <= 45; ++offset)
+            {
+                var hit = Physics2D.Raycast(new Vector2(start.x - offset, start.y + 3f), Vector2.down, 16f, terrain);
+                if (hit.collider == null || hit.collider.isTrigger || hit.normal.y < 0.95f) continue;
+                float standOffset = hero.GetComponent<Collider2D>() is { } heroCol && heroCol.bounds.extents.y > 0f
+                    ? Mathf.Max(0.6f, hero.transform.position.y - heroCol.bounds.min.y)
+                    : 1.57f;
+                var candidate = hit.point + Vector2.up * standOffset;
+                bool Flat(float dx)
+                {
+                    var ground = Physics2D.Raycast(hit.point + new Vector2(dx, 1.5f), Vector2.down, 3f, terrain);
+                    return ground.collider != null && !ground.collider.isTrigger && Mathf.Abs(ground.point.y - hit.point.y) < 0.1f;
+                }
+                if (!Flat(-1f) || !Flat(1f)) continue;
+                if (!CanCall(candidate) || !CanCall(candidate + Vector2.left) || !CanCall(candidate + Vector2.right)) continue;
+                landing = new Vector3(candidate.x, candidate.y, start.z);
+                var body = hero.GetComponent<Rigidbody2D>();
+                hero.move_input = 0f;
+                hero.transform.position = landing;
+                body.position = landing;
+                body.linearVelocity = Vector2.zero;
+                Physics2D.SyncTransforms();
+                break;
+            }
+        }
+        var previous = player.FastTravelNPCLocation;
+        player.FastTravelNPCLocation = slot == 1 ? GlobalEnums.FastTravelLocations.Bonetown : GlobalEnums.FastTravelLocations.Docks;
+        return new JObject
+        {
+            ["before"] = previous.ToString(), ["destination"] = FastTravelScenes.GetSceneName(player.FastTravelNPCLocation),
+            ["entryX"] = start.x, ["entryY"] = start.y, ["x"] = landing.x, ["y"] = landing.y, ["clear"] = CanCall(landing)
+        };
+    }
+
+    internal static JObject CheckFsmRegistry()
+    {
+        var list = PlayMakerFSM.FsmList;
+        var target = list.FirstOrDefault(f => f != null && f.FsmName == "Inventory Control") ?? list.First(f => f != null);
+        var fixture = new GameObject("SilkConnectTestStaleFsm");
+        fixture.SetActive(false);
+        var stale = fixture.AddComponent<PlayMakerFSM>();
+        UnityEngine.Object.DestroyImmediate(fixture);
+        list.Insert(0, stale);
+        list.Add(target);
+        try
+        {
+            var found = PlayMakerFSM.FindFsmOnGameObject(target.gameObject, target.FsmName);
+            bool repaired = found == target && !list.Any(f => f == null) && list.Count(f => f == target) == 1;
+            return new JObject { ["repaired"] = repaired, ["lookup"] = target.FsmName };
+        }
+        finally
+        {
+            list.RemoveAll(f => ReferenceEquals(f, stale));
+            if (list.Count(f => f == target) > 1) list.RemoveAt(list.LastIndexOf(target));
+        }
+    }
+
     internal static JObject CheckCameraBindings()
     {
         var boulder = GameObject.Find("Bone_Boulder") ?? throw new InvalidOperationException("Missing Coral_32 boulder.");
@@ -318,6 +395,18 @@ internal static class RoomSmokeDriver
                 break;
             case "hud-close-chat" when chat.IsOpen:
                 Call(chat, "HideChatInput");
+                break;
+            case "hud-pause-hit" when manager.isPaused && client.IsConnected && !manager.IsInSceneTransition &&
+                HeroController.UnsafeInstance is { } hero && PlayerData.instance.health > 1:
+                // Exercise the same buffered contact as an enemy, not a direct health write.
+                var source = new GameObject("RoomTest Pause Contact");
+                source.transform.position = hero.transform.position + Vector3.right;
+                UnityEngine.Object.Destroy(source, 1f);
+                var damage = source.AddComponent<DamageHero>();
+                damage.damageDealt = 1;
+                damage.hazardType = GlobalEnums.HazardType.ENEMY;
+                AccessTools.Field(typeof(DamageHero), "OnDamagedHero")?.SetValue(damage, new UnityEngine.Events.UnityEvent());
+                Call(hero.GetComponentInChildren<HeroBox>(), "CheckForDamage", source);
                 break;
             case "hud-native-pause" when !chat.IsOpen && !manager.IsInSceneTransition && manager.ui != null:
                 manager.StartCoroutine((System.Collections.IEnumerator)Call(manager, "PauseGameToggleByMenu")!);

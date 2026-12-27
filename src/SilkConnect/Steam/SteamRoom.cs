@@ -23,7 +23,7 @@ internal sealed partial class SteamRoom : IDisposable
         SessionKey = "sc_session", ReadyKey = "sc_ready", ScopeKey = "sc_scope", NameKey = "sc_name",
         HostNameKey = "sc_host", PasswordKey = "sc_lock", DisplayVersionKey = "sc_display", MembersKey = "sc_count";
     private readonly LanMultiplayerMenu lan;
-    private readonly Func<bool> connected, hosting, legacyEnabled;
+    private readonly Func<bool> connected, hosting;
     private readonly Func<bool> chatOpen;
     private readonly Action<string> log;
     private readonly ConcurrentQueue<Action> callbacks = new();
@@ -72,13 +72,12 @@ internal sealed partial class SteamRoom : IDisposable
     internal bool IsTitleIdle => UIManager.instance is { } ui && ui.menuState == MainMenuState.MAIN_MENU &&
         GameManager.instance?.GameState == GameState.MAIN_MENU;
 
-    internal SteamRoom(LanMultiplayerMenu lan, Func<bool> connected, Func<bool> hosting, Func<bool> legacyEnabled,
+    internal SteamRoom(LanMultiplayerMenu lan, Func<bool> connected, Func<bool> hosting,
         Func<bool> chatOpen, Action<string> log)
     {
         this.lan = lan;
         this.connected = connected;
         this.hosting = hosting;
-        this.legacyEnabled = legacyEnabled;
         this.chatOpen = chatOpen;
         this.log = log;
     }
@@ -96,8 +95,8 @@ internal sealed partial class SteamRoom : IDisposable
             Patch(AccessTools.Method(ui, "OpenSaveSlotSelection"), nameof(BeforeSaveSelection));
             Patch(AccessTools.Method(typeof(SteamOnlineSubsystem), "Update"), nameof(AfterSteamUpdate), postfix: true);
             Patch(AccessTools.Method(legacy, "OnCallbackTimerElapsed"), nameof(AllowLegacyTimer));
-            Patch(AccessTools.Method(legacy, "OnGameLobbyJoinRequested"), nameof(AllowLegacyInvites));
-            Patch(AccessTools.Method(legacy, "OnGameRichPresenceJoinRequested"), nameof(AllowLegacyInvites));
+            Patch(AccessTools.Method(legacy, "OnGameLobbyJoinRequested"), nameof(BlockLegacyInvites));
+            Patch(AccessTools.Method(legacy, "OnGameRichPresenceJoinRequested"), nameof(BlockLegacyInvites));
             BridgeLog.Write = log;
             log("[steam] installed (game-owned Steam API)");
         }
@@ -128,10 +127,9 @@ internal sealed partial class SteamRoom : IDisposable
         if (instance is { isolated: false } room) room.gamePumpsSteam = __instance.DidInitialize;
     }
 
-    // SSMP 0.3.1 also registers invite callbacks and starts a ThreadPool callback pump.
-    // Keep its legacy route available only when explicitly selected, never for our lobbies.
-    private static bool AllowLegacyTimer() => instance is not { gamePumpsSteam: true } room || room.legacyEnabled();
-    private static bool AllowLegacyInvites() => instance is not { gamePumpsSteam: true } room || room.legacyEnabled();
+    // Keep SSMP from consuming invitations, even before the game starts pumping callbacks.
+    private static bool BlockLegacyInvites() => false;
+    private static bool AllowLegacyTimer() => instance is not { gamePumpsSteam: true };
 
     private static void BeforeDtlsStart(int __0, ref Socket? __1)
     {
@@ -207,16 +205,28 @@ internal sealed partial class SteamRoom : IDisposable
         if (InProgress) Reset("", stopSsmp: true);
     }
 
+    private long lastGameTick = -1, lastGapReport = -1;
+
     internal void Tick()
     {
         if (disposed || isolated || hooks == null) return;
         try
         {
+            if (phase is Phase.Hosting or Phase.Guest)
+            {
+                long tick = SteamBridgeClock.NowMs();
+                if (lastGameTick >= 0 && tick - lastGameTick >= 100 && (lastGapReport < 0 || tick - lastGapReport >= 1000))
+                {
+                    lastGapReport = tick;
+                    log($"[steam-net] role={phase} gameTickGapMs={tick - lastGameTick} scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
+                }
+                lastGameTick = tick;
+            }
             var now = Time.unscaledTime;
             if (now >= nextCheck)
             {
                 nextCheck = now + 1f;
-                online = !legacyEnabled() && gamePumpsSteam && SteamUtils.GetAppID().m_AppId == SteamRoomRules.AppId && SteamUser.BLoggedOn();
+                online = gamePumpsSteam && SteamUtils.GetAppID().m_AppId == SteamRoomRules.AppId && SteamUser.BLoggedOn();
                 if (online) EnsureCallbacks();
                 else if (phase != Phase.Idle && phase != Phase.SelectHost) Reset("steam-offline", stopSsmp: true);
                 if (online && lobby != CSteamID.Nil && (phase is Phase.Password or Phase.OpenLink or Phase.ConnectGuest or Phase.Guest) &&
@@ -512,6 +522,7 @@ internal sealed partial class SteamRoom : IDisposable
     {
         var previous = phase;
         phase = Phase.Idle;
+        lastGameTick = lastGapReport = -1;
         Status = status;
         if (previous == Phase.Idle) return;
         if (status.Length > 0) log($"[steam] closed phase={previous} status={status}");

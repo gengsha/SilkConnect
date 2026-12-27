@@ -155,8 +155,8 @@ public static class ChatCompletionEngine
         ["/scopacity"] = new[] { "100", "75", "50", "25", "0" },
         ["/sctransparency"] = new[] { "100", "75", "50", "25", "0" },
         ["/sctools"] = new[] { "on", "off", "toggle" },
-        ["/scskin"] = new[] { "show", "list", "default", "rescan", "set", "teammates on", "teammates off", "fulltheme on", "fulltheme off" },
-        ["/scskins"] = new[] { "show", "list", "default", "rescan", "set", "teammates on", "teammates off", "fulltheme on", "fulltheme off" }
+        ["/scskin"] = new[] { "show", "list", "default", "rescan", "set", "teammates on", "teammates off", "share on", "share off", "fulltheme on", "fulltheme off" },
+        ["/scskins"] = new[] { "show", "list", "default", "rescan", "set", "teammates on", "teammates off", "share on", "share off", "fulltheme on", "fulltheme off" }
     };
 
     public static IReadOnlyList<string> GetCompletions(

@@ -37,6 +37,8 @@ internal sealed class TeammateMapService
     private static readonly FieldInfo CurrentScenePosField = AccessTools.Field(typeof(GameMap), "currentScenePos");
     private static readonly FieldInfo CurrentSceneSizeField = AccessTools.Field(typeof(GameMap), "currentSceneSize");
     private static readonly FieldInfo CompassIconField = AccessTools.Field(typeof(GameMap), "compassIcon");
+    private static readonly FieldInfo MapManagerField = AccessTools.Field(typeof(GameMap), "mapManager");
+    private static readonly FieldInfo MapCameraField = AccessTools.Field(typeof(InventoryMapManager), "mapCamera");
     private static readonly MethodInfo UpdateCurrentSceneMethod = AccessTools.Method(typeof(GameMap), "UpdateCurrentScene");
     private static readonly MethodInfo GetMapPositionMethod = AccessTools.Method(typeof(GameMap), "GetMapPosition",
         new[] { typeof(Vector2), typeof(GameMapScene), typeof(GameObject), typeof(Vector2), typeof(Vector2) });
@@ -46,6 +48,7 @@ internal sealed class TeammateMapService
     private readonly List<ushort> staleKeys = new();
     private readonly HashSet<ushort> seen = new();
     private GameMap? currentMap;
+    private Camera? mapCamera;
     private bool open;
     private Vector2 lastLocation;
     private string lastScene = "";
@@ -67,6 +70,7 @@ internal sealed class TeammateMapService
         instance = this;
         PatchIfPresent(harmony, AccessTools.Method(typeof(GameMap), "PositionCompassAndCorpse"), nameof(AfterOpen));
         PatchIfPresent(harmony, AccessTools.Method(typeof(GameMap), "WorldMap"), nameof(AfterOpen));
+        PatchIfPresent(harmony, AccessTools.Method(typeof(GameMap), "TryOpenQuickMap"), nameof(AfterQuickMap));
         PatchIfPresent(harmony, AccessTools.Method(typeof(GameMap), "CloseQuickMap"), nameof(AfterClose));
         PatchIfPresent(harmony, AccessTools.Method(typeof(GameMap), "DisableAllAreas"), nameof(AfterClose));
     }
@@ -80,6 +84,13 @@ internal sealed class TeammateMapService
     private static void AfterOpen(GameMap __instance) => instance?.MarkOpen(__instance);
     private static void AfterClose(GameMap __instance) => instance?.MarkClosed(__instance);
 
+    private static void AfterQuickMap(GameMap __instance, bool __result)
+    {
+        // Quick map resets areas, then positions the compass via the NoUpdate path.
+        // Only a successful open should undo the reset, including on a repeated press.
+        if (__result) instance?.MarkOpen(__instance);
+    }
+
     internal void MarkOpen(GameMap map)
     {
         if (currentMap != map)
@@ -87,6 +98,8 @@ internal sealed class TeammateMapService
             Clear();
             currentMap = map;
         }
+        var manager = MapManagerField?.GetValue(map) as InventoryMapManager;
+        mapCamera = manager != null ? MapCameraField?.GetValue(manager) as Camera : null;
         open = true;
         nextMarkers = 0;
     }
@@ -261,7 +274,8 @@ internal sealed class TeammateMapService
     internal void DrawOverlay(RoomClient client)
     {
         if (!open || !client.IsConnected || !client.HasLocalGameplay || Event.current?.type != EventType.Repaint) return;
-        var camera = GameCameras.instance != null ? GameCameras.instance.hudCamera ?? GameCameras.instance.mainCamera : Camera.main;
+        var camera = mapCamera;
+        if (camera == null) camera = GameCameras.instance != null ? GameCameras.instance.hudCamera ?? GameCameras.instance.mainCamera : Camera.main;
         if (camera == null) return;
         labelStyle ??= new GUIStyle(GUI.skin.label)
         {
@@ -278,10 +292,15 @@ internal sealed class TeammateMapService
             string label = entry.Dead ? entry.Name + " [倒地]" : entry.Name;
             if (entry.Fresh && entry.HasMap && icons.TryGetValue(entry.Player, out var icon) && icon != null && icon.activeInHierarchy)
             {
-                var pt = camera.WorldToScreenPoint(icon.transform.position);
-                if (pt.z > 0f)
+                // The map camera renders to a texture. Project through its viewport,
+                // then place the IMGUI label in window pixels above the marker.
+                var anchor = icon.transform.position;
+                var renderer = icon.GetComponentInChildren<Renderer>();
+                if (renderer != null) anchor.y = renderer.bounds.max.y;
+                var pt = camera.WorldToViewportPoint(anchor);
+                if (pt.z > 0f && pt.x is >= 0f and <= 1f && pt.y is >= 0f and <= 1f)
                 {
-                    GUI.Label(new Rect(pt.x - 90f, Screen.height - pt.y - 36f, 180f, 26f), label, labelStyle);
+                    GUI.Label(new Rect(pt.x * Screen.width - 90f, (1f - pt.y) * Screen.height - 26f, 180f, 26f), label, labelStyle);
                     continue;
                 }
             }
@@ -301,6 +320,7 @@ internal sealed class TeammateMapService
         foreach (var icon in icons.Values)
             if (icon != null) UnityEngine.Object.Destroy(icon);
         icons.Clear();
+        mapCamera = null;
         nextProjection = nextMarkers = 0;
         open = false;
         ActiveMarkerCount = 0;

@@ -24,6 +24,7 @@
     <Compile Include="../../src/SilkConnect/Room/DatagramFragments.cs" Link="DatagramFragments.cs" />
     <Compile Include="../../src/SilkConnect/Combat/PresentationCodec.cs" Link="PresentationCodec.cs" />
     <Compile Include="../../src/SilkConnect/Combat/HitReceipts.cs" Link="HitReceipts.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/CorpseRules.cs" Link="CorpseRules.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldCombatLedger.cs" Link="WorldCombatLedger.cs" />
     <Compile Include="../../src/SilkConnect/Combat/LocalTraversalRules.cs" Link="LocalTraversalRules.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldSampleSet.cs" Link="WorldSampleSet.cs" />
@@ -50,7 +51,9 @@
     <Compile Include="../../src/SilkConnect/Combat/WorldAuxOrder.cs" Link="WorldAuxOrder.cs" />
     <Compile Include="../../src/SilkConnect/Room/NameplateRules.cs" Link="NameplateRules.cs" />
     <Compile Include="../../src/SilkConnect/Room/CutsceneVisibilityRules.cs" Link="CutsceneVisibilityRules.cs" />
+    <Compile Include="../../src/SilkConnect/Room/ServerSendBudget.cs" Link="ServerSendBudget.cs" />
     <Compile Include="../../src/SilkConnect/Combat/BossOutcomeRules.cs" Link="BossOutcomeRules.cs" />
+    <Compile Include="../../src/SilkConnect/Combat/CombatCatalog.cs" Link="CombatCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Combat/BossAudioScopeRules.cs" Link="BossAudioScopeRules.cs" />
     <Compile Include="../../src/SilkConnect/Rescue/RescuePlacementRules.cs" Link="RescuePlacementRules.cs" />
     <Compile Include="../../src/SilkConnect/Progress/ProgressCatalog.cs" Link="ProgressCatalog.cs" />
@@ -72,7 +75,6 @@
     <Compile Include="../../src/SilkConnect/Room/SsmpRuntimeIdentity.cs" Link="SsmpRuntimeIdentity.cs" />
     <Compile Include="../../src/SilkConnect/Room/RoomReceivePolicy.cs" Link="RoomReceivePolicy.cs" />
     <Compile Include="../../src/SilkConnect/Room/WorldAuxLedger.cs" Link="WorldAuxLedger.cs" />
-    <Compile Include="../../src/SilkConnect/Combat/CombatCatalog.cs" Link="CombatCatalog.cs" />
     <Compile Include="../../src/SilkConnect/Combat/CombatPacket.cs" Link="CombatPacket.cs" />
     <Compile Include="../../src/SilkConnect/Combat/WorldAuxPacket.cs" Link="WorldAuxPacket.cs" />
     <Compile Include="../../src/SilkConnect/Room/PresencePacket.cs" Link="PresencePacket.cs" />

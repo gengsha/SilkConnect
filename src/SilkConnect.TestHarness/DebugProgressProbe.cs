@@ -549,9 +549,55 @@ internal static class DebugProgressProbe
         };
     }
 
+    private static JObject BayDonation(Scene scene, string action)
+    {
+        var board = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<QuestBoardInteractable>())
+            .Single(candidate => candidate.name == "Quest_Board Bay Variant" && candidate.isActiveAndEnabled);
+        var ui = (QuestItemBoard)AccessTools.Field(typeof(QuestBoardInteractable), "questBoard").GetValue(board);
+        var machine = (PlayMakerFSM)AccessTools.Field(typeof(QuestBoardInteractable), "handInSequenceFsm").GetValue(board);
+        var quest = QuestManager.GetQuest("Bay Donation 1");
+        string State() => AccessTools.Field(typeof(QuestItemBoard), "currentState").GetValue(ui).ToString();
+        bool Fading() => AccessTools.Field(typeof(QuestItemBoard), "fadeStateRoutine").GetValue(ui) != null;
+        switch (action)
+        {
+            case "donate-open":
+                AccessTools.Method(typeof(QuestBoardInteractable), "OnStartDialogue").Invoke(board, null);
+                break;
+            case "donate-select" when State() == "DisplayQuests" && !Fading() && !quest.IsCompleted && quest.CanComplete:
+                AccessTools.Method(typeof(QuestItemBoard), "SubmitQuestSelection").Invoke(ui, new object[] { quest });
+                break;
+            case "donate-confirm" when State() == "YesNo" && !Fading() &&
+                AccessTools.Field(typeof(QuestItemBoard), "yesNoQuest").GetValue(ui) as FullQuestBase == quest:
+                AccessTools.Method(typeof(QuestItemBoard), "AcceptDonation").Invoke(ui, null);
+                break;
+            case "donate-close" when State() == "DisplayQuests" && !Fading() && quest.IsCompleted:
+                AccessTools.Method(typeof(QuestItemBoard), "CloseBoard").Invoke(ui, null);
+                break;
+            case "donate-state": break;
+            default: throw new InvalidOperationException($"Invalid Bay donation action {action} in {State()}.");
+        }
+        var manager = AccessTools.Field(typeof(QuestManager), "instance").GetValue(null);
+        var prompt = AccessTools.Field(typeof(QuestManager), "spawnedQuestFinishedSequence").GetValue(manager) as GameObject;
+        return new JObject
+        {
+            ["ui"] = State(), ["fading"] = Fading(), ["fsm"] = machine.ActiveStateName,
+            ["clip"] = HeroController.instance.GetComponent<tk2dSpriteAnimator>()?.CurrentClip?.name,
+            ["actions"] = new JArray(((System.Collections.IEnumerable)AccessTools.Field(typeof(HutongGames.PlayMaker.FsmState), "activeActions")
+                .GetValue(machine.Fsm.ActiveState)).Cast<object>().Select(a => a.GetType().Name)),
+            ["prompt"] = new JArray(prompt == null ? Array.Empty<string>() : prompt.GetComponentsInChildren<PlayMakerFSM>()
+                .Where(fsm => fsm.isActiveAndEnabled).Select(fsm => fsm.ActiveStateName).ToArray()),
+            ["cost"] = quest.Targets.Single(t => t.Counter is QuestTargetCurrency currency && currency.CurrencyType == CurrencyType.Money).Count,
+            ["canComplete"] = quest.CanComplete, ["completed"] = quest.IsCompleted, ["rosaries"] = PlayerData.instance.geo,
+            ["pending"] = AccessTools.Field(typeof(QuestBoardInteractable), "donateQuest").GetValue(board) != null,
+            ["canInput"] = HeroController.instance.CanInput(), ["locked"] = HeroController.instance.controlReqlinquished,
+            ["rolling"] = CurrencyCounterBase.IsAnyCounterRolling
+        };
+    }
+
     internal static JObject LocalQuest(string action)
     {
         var scene = SceneManager.GetActiveScene();
+        if (scene.name == "Bay_01" && action.StartsWith("donate-", StringComparison.Ordinal)) return BayDonation(scene, action);
         var rag = CollectableItemManager.GetItemByName("Pilgrim Rag");
         var quest = QuestManager.GetQuest("Pilgrim Rags");
         if (scene.name == "Bonetown" && action == "open")

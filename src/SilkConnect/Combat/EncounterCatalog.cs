@@ -27,6 +27,18 @@ internal sealed class EncounterEntryAlert
 internal sealed class EncounterDefinition
 {
     internal const int MaxEnemies = 64;
+    // Act 3 BlackThreadState.SetupThreaded multiplies enemy HP by 2.0 (default)
+    // or customHPMultiplier (up to 4.0 across authored non-memory gauntlets).
+    internal const int BlackThreadMaxHpMultiplier = 4;
+    private static readonly System.Collections.Generic.HashSet<string> BlackThreadScenes = new(StringComparer.Ordinal)
+    {
+        "Ant_04_mid", "Ant_05b", "Ant_21", "Arborium_07", "Arborium_11",
+        "Bone_01", "Bone_18", "Bone_East_25", "Bone_East_LavaChallenge", "Chapel_Wanderer",
+        "Cog_05", "Cog_10_Destroyed", "Dock_03c", "Dock_08", "Dust_03", "Dust_11", "Dust_Chef",
+        "Greymoor_04", "Greymoor_20c", "Hang_04", "Library_02", "Room_CrowCourt", "Room_Forge",
+        "Shellgrave", "Shellwood_01b", "Slab_16", "Slab_16b", "Slab_23", "Song_04", "Song_07",
+        "Under_07", "Under_10", "Under_18", "Weave_03"
+    };
     internal readonly ushort Id;
     internal readonly string Scene, SimulationScene, ControllerPath, CompletionFlag;
     internal readonly bool NestedWaveActors, RequiresNativeEnd;
@@ -73,7 +85,38 @@ internal sealed class EncounterDefinition
     }
 
     internal (byte Wave, string Name, int Hp) Enemy(int index) => enemies[index];
+    internal bool SupportsBlackThread => NativeBoss == null && BlackThreadScenes.Contains(Scene);
+    internal int MaxEnemyHp(int index)
+    {
+        int baseHp = enemies[index].Hp;
+        if (!SupportsBlackThread) return baseHp;
+        long scaled = (long)baseHp * BlackThreadMaxHpMultiplier;
+        return scaled > int.MaxValue ? int.MaxValue : (int)scaled;
+    }
     internal string? EnemyPath(int index) => enemyPaths?[index];
+    // Only the current visitors share these non-persistent memory waves, even during settlement.
+    internal bool ResetWhenEmpty => CompletionFlag.Length == 0 && Scene is "Memory_Coral_Tower" or "Memory_Ant_Queen";
+
+    // Chamber 4 opens the roof instead of sending BG OPEN to its entrance.
+    // Its BG Control therefore stays in Close 2, unlike the first three rooms.
+    internal bool HasRoofExit => Scene == "Memory_Coral_Tower" && Id == 135;
+    internal bool IsSealedEntrance(string? fsm, bool stayClosed, string? state, bool roofOpen = false) =>
+        Scene == "Memory_Coral_Tower" && fsm == "BG Control" && stayClosed &&
+        (HasRoofExit ? roofOpen && state is "Close 2" or "Stay Closed" : state == "Stay Closed");
+
+    // The native big jellyfish prewarms five swimmers inside its corpse. They are
+    // not wave slots. Never discount a catalogued actor or an unrelated nested enemy.
+    internal bool IsPreloadedSwimmer(int wave, string path)
+    {
+        const string branch = "/Corpse Coral Big Jellyfish(Clone)[0]/Jellyfish[0]/Coral Swimmer Small";
+        int start = path.IndexOf(branch, StringComparison.Ordinal);
+        if (start <= 0 || Scene != "Memory_Coral_Tower" || enemyPaths == null || Array.IndexOf(enemyPaths, path) >= 0) return false;
+        string suffix = path.Substring(start + branch.Length);
+        if (suffix is not ("[0]" or " (1)[0]" or " (2)[0]" or " (3)[0]" or " (5)[0]")) return false;
+        int parent = Array.IndexOf(enemyPaths, path.Substring(0, start));
+        return parent >= 0 && enemies[parent].Wave == wave && enemies[parent].Name.StartsWith("Coral Big Jellyfish", StringComparison.Ordinal);
+    }
+
     internal int RemainingToAdvance(int wave) => survivorLimits[wave - 1];
 }
 

@@ -35,6 +35,7 @@ internal sealed class CompactVisualReplica
     {
         if (health == null || health.hasSpecialDeath || body == null) return null;
         var go = health.gameObject;
+        if (PlayerData.instance?.blackThreadWorld == true && go.GetComponent<BlackThreadState>() != null) return null;
         if (!go.TryGetComponent(out tk2dSpriteAnimator animator) ||
             !go.TryGetComponent(out Renderer renderer) ||
             !go.TryGetComponent(out DamageHero contact)) return null;

@@ -8,7 +8,6 @@
 //   LeftCursor/RightCursor silk pointers, FlashEffect, MenuAudioController sounds, and
 //   full mouse/keyboard/controller navigation).
 // - Inserts SilkConnect Steam Multiplayer directly below LAN on the title menu.
-// - Keeps the explicitly enabled legacy SSMP UI inside the LAN screen.
 
 using System;
 using System.Collections.Generic;
@@ -25,7 +24,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
 {
     private readonly UxLocalizationRuntime localization;
     private readonly NativeMenuHost menuHost;
-    private readonly Func<bool> showExperimentalSteamEntry;
     private readonly Func<bool> isSettingsOpen;
     private readonly Action openSettingsFromLan;
     private readonly Action<string> log;
@@ -33,8 +31,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
     private Harmony? harmony;
     private object? ssmpUiManager;
     private FieldInfo? modSettingsField;
-    private FieldInfo? connectInterfaceField;
-    private MethodInfo? showMenuMethod;
     private MethodInfo? hideMenuMethod;
     private MethodInfo? handlePauseKeyMethod;
     private MethodInfo? onConnectRequestedMethod;
@@ -48,8 +44,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
     private Func<string>? steamTitle;
     private Action? openSteam;
     private MenuButton? titleSteamButton, titleLanButton, titleOptionsButton;
-    private MethodInfo? switchTabMethod;
-    private Type? connectTabEnumType;
 
     private UIManager? builtForUi;
     private MenuScreen? screen;
@@ -66,13 +60,11 @@ internal sealed class LanMultiplayerMenu : IDisposable
     private MenuButton? joinButton;
     private MenuButton? hostButton;
     private MenuButton? settingsButton;
-    private MenuButton? steamButton;
     private MenuButton? backButton;
     private Text? feedbackLabel;
     private NativeMenuScreenEntry? screenEntry;
 
     private bool open;
-    private bool allowNativeSsmpMenu;
     private bool connecting;
     private string feedbackText = "";
     private bool feedbackIsError;
@@ -82,14 +74,12 @@ internal sealed class LanMultiplayerMenu : IDisposable
 
     internal bool IsInstalled => harmony != null;
     internal bool IsOpen => open;
-    internal bool IsShowingNativeSsmpMenu => allowNativeSsmpMenu;
-    internal bool IsSteamEntryVisible => showExperimentalSteamEntry();
     internal string CurrentFeedback => feedbackText;
     internal bool SteamClientFailed { get; private set; }
     internal bool SteamSaveSelectionActive => ssmpUiManager != null && slotActiveField?.GetValue(ssmpUiManager) is true;
     internal bool CanStartSteamFlow => ssmpUiManager != null && onStartHostRequestedMethod != null &&
         onConnectRequestedMethod != null && returnToMainMenuMethod != null && slotActiveField != null &&
-        !SteamSaveSelectionActive && !connecting && !allowNativeSsmpMenu &&
+        !SteamSaveSelectionActive && !connecting &&
         netClientField?.GetValue(ssmpUiManager) is { } client &&
         clientStatusProperty?.GetValue(client)?.ToString() == "NotConnected";
 
@@ -189,14 +179,12 @@ internal sealed class LanMultiplayerMenu : IDisposable
     internal LanMultiplayerMenu(
         UxLocalizationRuntime localization,
         NativeMenuHost menuHost,
-        Func<bool> showExperimentalSteamEntry,
         Func<bool> isSettingsOpen,
         Action openSettingsFromLan,
         Action<string> log)
     {
         this.localization = localization;
         this.menuHost = menuHost;
-        this.showExperimentalSteamEntry = showExperimentalSteamEntry;
         this.isSettingsOpen = isSettingsOpen;
         this.openSettingsFromLan = openSettingsFromLan;
         this.log = log;
@@ -209,7 +197,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
         try
         {
             var uiType = ssmpAssembly.GetType("SSMP.Ui.UiManager", throwOnError: false);
-            var connectType = ssmpAssembly.GetType("SSMP.Ui.ConnectInterface", throwOnError: false);
             if (uiType == null)
             {
                 log("[ux] lan-menu.skipped reason=no-ssmp-uimanager");
@@ -217,8 +204,7 @@ internal sealed class LanMultiplayerMenu : IDisposable
             }
 
             modSettingsField = AccessTools.Field(uiType, "_modSettings");
-            connectInterfaceField = AccessTools.Field(uiType, "_connectInterface");
-            showMenuMethod = AccessTools.Method(uiType, "ShowMultiplayerMenu");
+            var showMenuMethod = AccessTools.Method(uiType, "ShowMultiplayerMenu");
             hideMenuMethod = AccessTools.Method(uiType, "HideMultiplayerMenu");
             handlePauseKeyMethod = AccessTools.Method(uiType, "HandlePauseKey");
             onConnectRequestedMethod = AccessTools.Method(uiType, "OnConnectRequested");
@@ -237,12 +223,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
             var onSuccess = AccessTools.Method(uiType, "OnSuccessfulConnect");
             var onFail = AccessTools.Method(uiType, "OnFailedConnect");
             var onDisc = AccessTools.Method(uiType, "OnClientDisconnect");
-
-            if (connectType != null)
-            {
-                switchTabMethod = AccessTools.Method(connectType, "SwitchTab");
-                connectTabEnumType = connectType.GetNestedType("Tab", BindingFlags.Public | BindingFlags.NonPublic);
-            }
 
             if (showMenuMethod == null || hideMenuMethod == null || onLangGet == null)
             {
@@ -342,7 +322,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
     {
         if (!TestRuntime.IsRoomTest) return;
         open = true;
-        allowNativeSsmpMenu = false;
         connecting = false;
         if (EnsureScreenBuilt())
         {
@@ -350,7 +329,7 @@ internal sealed class LanMultiplayerMenu : IDisposable
             RefreshScreenVisuals();
             menuHost.OpenRootScreen(screenEntry!, NativeMenuOrigin.MainMenu);
         }
-        log($"[ux] lan-menu.probeOpened steamVisible={IsSteamEntryVisible} button=\"{ReadMainMenuButtonLabel()}\"");
+        log($"[ux] lan-menu.probeOpened button=\"{ReadMainMenuButtonLabel()}\"");
     }
 
     internal void ProbeClose()
@@ -358,43 +337,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
         if (!TestRuntime.IsRoomTest) return;
         CloseToMainMenu();
         log("[ux] lan-menu.probeClosed");
-    }
-
-    internal bool TryOpenExperimentalSsmpMenu()
-    {
-        if (!showExperimentalSteamEntry())
-        {
-            SetFeedback(localization.T("Steam / 大厅联机入口已隐藏；如需启用请在模组配置最底部手动开启（风险自担）。"), isError: true);
-            log("[ux] lan-menu.steamBlocked reason=disabled-by-default");
-            return false;
-        }
-
-        open = false;
-        allowNativeSsmpMenu = true;
-        if (menuHost.TopScreen == screen)
-            menuHost.HideTopWithoutReturningToOrigin();
-        else
-            NativeMenuHost.HideScreenImmediate(screen);
-
-        log("[ux] lan-menu.steamOpened");
-        try
-        {
-            if (ssmpUiManager != null && showMenuMethod != null)
-            {
-                showMenuMethod.Invoke(ssmpUiManager, Array.Empty<object>());
-                if (connectInterfaceField != null && switchTabMethod != null && connectTabEnumType != null)
-                {
-                    var ci = connectInterfaceField.GetValue(ssmpUiManager);
-                    if (ci != null && Enum.IsDefined(connectTabEnumType, 1))
-                        switchTabMethod.Invoke(ci, new[] { Enum.ToObject(connectTabEnumType, 1) });
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            log($"[ux] lan-menu.steamOpenError error={ex.GetType().Name}:{ex.Message}");
-        }
-        return true;
     }
 
     public void Dispose()
@@ -440,7 +382,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
     {
         if (instance == null) return true;
         instance.ssmpUiManager = __instance;
-        if (instance.allowNativeSsmpMenu) return true;
         instance.OpenLanMenu();
         return false;
     }
@@ -592,19 +533,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
             height: 66f,
             fontSize: 38);
 
-        steamButton = NativeMenuHost.CreateMenuButton(
-            content,
-            "LanSteamButton",
-            localization.T("Steam / 大厅联机（实验性 · 风险自担）"),
-            new Vector2(0f, -280f),
-            font,
-            () => TryOpenExperimentalSsmpMenu(),
-            CloseToMainMenu,
-            keepSelectedOnSubmit: false,
-            width: 1080f,
-            height: 60f,
-            fontSize: 30);
-
         feedbackLabel = NativeMenuHost.CreateText(
             content,
             "LanFeedbackText",
@@ -657,13 +585,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
             settingsButton.interactable = !connecting;
         }
 
-        bool steamVisible = showExperimentalSteamEntry();
-        if (steamButton != null)
-        {
-            steamButton.gameObject.SetActive(steamVisible);
-            NativeMenuHost.SetButtonLabel(steamButton, localization.T("Steam / 大厅联机（实验性 · 风险自担）"), font);
-            steamButton.interactable = !connecting;
-        }
         if (backButton != null)
             NativeMenuHost.SetButtonLabel(backButton, localization.T("返回"), font);
 
@@ -676,7 +597,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
         if (joinButton != null) navRows.Add(joinButton);
         if (hostButton != null) navRows.Add(hostButton);
         if (settingsButton != null) navRows.Add(settingsButton);
-        if (steamButton != null && steamVisible) navRows.Add(steamButton);
         if (backButton != null) navRows.Add(backButton);
         NativeMenuHost.RelinkVerticalNavigation(screen, navRows, defaultFocus: usernameRow);
     }
@@ -699,7 +619,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
     {
         open = true;
         connecting = false;
-        allowNativeSsmpMenu = false;
         feedbackText = "";
         feedbackIsError = false;
         feedbackExpiresAt = 0f;
@@ -710,14 +629,13 @@ internal sealed class LanMultiplayerMenu : IDisposable
             RefreshScreenVisuals();
             menuHost.OpenRootScreen(screenEntry!, NativeMenuOrigin.MainMenu);
         }
-        log($"[ux] lan-menu.opened steamVisible={IsSteamEntryVisible}");
+        log("[ux] lan-menu.opened");
     }
 
     private void HideNativeScreenOnly()
     {
         open = false;
         connecting = false;
-        allowNativeSsmpMenu = false;
         if (screen != null && menuHost.TopScreen == screen)
             menuHost.HideTopWithoutReturningToOrigin();
         else
@@ -729,7 +647,6 @@ internal sealed class LanMultiplayerMenu : IDisposable
         if (isSettingsOpen()) return;
         open = false;
         connecting = false;
-        allowNativeSsmpMenu = false;
         if (menuHost.TopScreen == screen)
             menuHost.PopScreen();
         else

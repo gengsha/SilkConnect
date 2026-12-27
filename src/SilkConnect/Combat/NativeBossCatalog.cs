@@ -68,6 +68,10 @@ internal sealed class NativeBossDefinition
     internal bool MatchesControllerObject(string scene, string path) =>
         scene == Encounter.SimulationScene && path == Encounter.ControllerPath;
 
+    internal bool ContainsSimulationObject(string scene, string path) =>
+        SimulationRoot.Length != 0 && scene == SimulationScene &&
+        (path == SimulationRoot || path.StartsWith(SimulationRoot + "/", StringComparison.Ordinal));
+
     internal bool MatchesLocalJournalKill(string scene, string path, string fsm, string state, string record) =>
         localJournalKill is { } local && state == local.State && record == local.Record &&
         fsm == FsmName && MatchesControllerObject(scene, path);

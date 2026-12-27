@@ -353,7 +353,10 @@ internal sealed class DebugWarp
                 }
                 var steps = p["steps"] as JArray ?? throw new ArgumentException("Missing 'steps' array.");
                 inputRoute = new DebugInputRoute(manager, hero, steps, id, scene, visit,
-                    traceDoubleJumpFx: p.Value<bool>("traceDoubleJumpFx"), traversal: p["traversal"] as JObject);
+                    traceDoubleJumpFx: p.Value<bool>("traceDoubleJumpFx"), traversal: p["traversal"] as JObject,
+                    skinShots: TestRuntime.IsRoomTest && p.Value<bool>("traceSkin") ? screenshotDirectory : null,
+                    uiRoute: TestRuntime.IsRoomTest && p.Value<bool>("uiRoute"),
+                    mapShots: TestRuntime.IsRoomTest && p.Value<bool>("traceMap") ? screenshotDirectory : null);
                 emit("input.route", $"request={id} scene=\"{scene}\" visit={visit}");
                 return;
             }
@@ -518,6 +521,23 @@ internal sealed class DebugWarp
             HasArgument("--silkconnect-room-test"))
         {
             WriteStateResult(id, "rescueWipeFixture", Room.RoomSmokeDriver.RescueWipeFixture(scene, gate));
+            return;
+        }
+        if (target == "@beastling-call-fixture" && silent && ready && slot == requiredSlot && scene == "Tut_02" &&
+            HasArgument("--silkconnect-room-test") && requiredSlot is 1 or 2)
+        {
+            WriteStateResult(id, "beastlingFixture", Room.RoomSmokeDriver.PrepareBeastlingCall(requiredSlot, gate == "check"));
+            return;
+        }
+        if (target == "@guest-interaction" && silent && ready && slot == requiredSlot && requiredSlot is 1 or 2 &&
+            scene == requiredScene && HasArgument("--silkconnect-room-test"))
+        {
+            WriteStateResult(id, "guestInteraction", Room.GuestInteractionProbe.Run(scene, gate));
+            return;
+        }
+        if (target == "@fsm-registry-fixture" && silent && ready && slot == requiredSlot && HasArgument("--silkconnect-room-test"))
+        {
+            WriteStateResult(id, "fsmRegistryFixture", Room.RoomSmokeDriver.CheckFsmRegistry());
             return;
         }
         if ((target is "@camera-check-fixture" or "@camera-teardown-fixture") && silent && ready &&
@@ -771,6 +791,19 @@ internal sealed class DebugWarp
             }
             return;
         }
+#if WITH_SSMP
+        if (target == "@coral-tower" && ready && silent && hero != null && pending == null && slot == requiredSlot &&
+            requiredSlot is 1 or 2 && scene == "Memory_Coral_Tower" && TestRuntime.IsRoomTest)
+        {
+            try
+            {
+                combatProbe ??= new DebugCombatProbe(details => emit("combat.damage", details));
+                WriteStateResult(id, "coralTower", combatProbe.CoralTower(hero, gate));
+            }
+            catch (Exception error) { WriteStateResult(id, "combatError", new JObject { ["error"] = error.GetBaseException().Message }); }
+            return;
+        }
+#endif
         if (target == "@encounter-strike")
         {
             bool silkMother = scene == DebugCombatProbe.SilkMotherScene && gate == DebugCombatProbe.SilkMotherPath;
@@ -1539,7 +1572,7 @@ internal sealed class DebugWarp
         "arrived" or "listed" or "captured" or "loaded" or "saved" or "quitting" or "skippedOpening" or
         "stateVerified" or "catalog" or "inventory" or "abilityProbePassed" or "roomAccepted" or "roomJoin" or
         "roomHud" or "roomPose" or "roomProjectiles" or "combatInventory" or "combatClash" or "combatAttack" or "combatApproach" or "combatSpine" or "collectorExtraDamage" or "healthAction" or
-        "progressProbe" or "returningToTitle" or "nativeUi" or "rescueWipeFixture" or "cameraFixture" or "testStatus" or "inputRoute" or "capabilities" or "sceneQuery" or
+        "progressProbe" or "returningToTitle" or "nativeUi" or "rescueWipeFixture" or "cameraFixture" or "coralTower" or "guestInteraction" or "fsmRegistryFixture" or "beastlingFixture" or "testStatus" or "inputRoute" or "capabilities" or "sceneQuery" or
         "fsmAct" or "waitMatched" or "faultStatus" or "sessionReset" or "hitOptions" or "nativeProfile" or "nativeCheckpoint" or "motionTrace" or "roomEventTrace" or "sceneIndexCheck" or "shrinePresentation" or "syncTrace";
 
     private sealed class PendingWarp

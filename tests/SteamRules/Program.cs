@@ -26,6 +26,32 @@ Check(!SteamRoomRules.TryInvite("+connect_lobby", out _), "missing lobby");
 Check(!SteamRoomRules.TryInvite("+connect_lobby 18446744073709551616", out _), "overflow rejected");
 Check(!SteamRoomRules.TryInvite("+connect_lobby 0", out _), "zero rejected");
 
+var reports = new List<string>();
+BridgeLog.Write = reports.Add;
+var metrics = new BridgeMetrics("guest", null);
+metrics.Tick(0);
+metrics.OnReceive(20);
+metrics.Observe(-1, -1, -1, -1, -1);
+metrics.Observe(115, .98f, .97f, 600, 1300);
+metrics.Tick(300);
+metrics.OnReceive(300);
+metrics.Observe(98, .99f, .96f, 500, 200);
+metrics.SendFailed++;
+metrics.UdpFailed++;
+metrics.Sent++;
+Check(reports.Count == 0, "no per-packet metric logs");
+metrics.Tick(5000);
+var window = reports.Single();
+Check(window.Contains("pingMinMs=98 pingMaxMs=115 qualityLocalMin=0.9800 qualityRemoteMin=0.9600"), "ignore unavailable measurements");
+Check(window.Contains("queueMaxUs=600 pendingMaxBytes=1300 pumpGapMaxMs=4700 rxGapMaxMs=280"), "separate queue, worker and receive peaks");
+Check(window.Contains("tx=1 rx=2 steamSendFailed=1 udpSendFailed=1"), "separate Steam and loopback failures");
+metrics.OnReceive(5010);
+metrics.Flush(5020);
+metrics.Flush(5021);
+Check(reports.Count == 2 && reports[1].Contains("final=True windowMs=20") && reports[1].Contains("pingMinMs=-1") &&
+    reports[1].Contains("rxGapMaxMs=4710 tx=0 rx=1 steamSendFailed=0 udpSendFailed=0"), "window counters reset; receive gap crosses boundary; final once");
+BridgeLog.Write = null;
+
 Guid nonce = Guid.NewGuid();
 bool Metadata(string marker = SteamRoomRules.Marker, string build = "75", ulong owner = 6, string ready = "1", Guid? session = null) =>
     SteamRoomRules.TrySession(marker, build, "75", "6", owner, ready, (session ?? nonce).ToString("N"), out _);
@@ -88,6 +114,17 @@ localA.SendTo(new byte[SteamBridgeProtocol.MaxDatagramSize + 1], pinA);
 localA.SendTo(new byte[] { 6 }, pinA);
 WaitFor(() => server.Available > 0, Pump);
 Check(server.Receive(buffer) == 1 && buffer[0] == 6, "pinned local endpoint and max-size checks");
+
+reports.Clear();
+BridgeLog.Write = reports.Add;
+a.Dispose();
+b.Dispose();
+host.Dispose();
+BridgeLog.Write = null;
+var finalLogs = reports.Where(s => s.Contains("[steam-net]") && s.Contains("final=True")).ToArray();
+Check(finalLogs.Length == 4, "one final report per forwarding endpoint, none for rejected handshakes");
+Check(finalLogs.Any(s => s.Contains("role=host") && s.Contains("tx=1 rx=2 ")) &&
+      finalLogs.Any(s => s.Contains("role=guest") && s.Contains("tx=2 rx=1 ")), "forwarding metrics match both directions without handshake bytes");
 
 Console.WriteLine($"SteamRules: {checks} checks passed.");
 

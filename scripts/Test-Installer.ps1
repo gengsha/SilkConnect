@@ -685,11 +685,14 @@ public static class SilkConnectInstallerHardLink {
     [IO.File]::WriteAllText((Join-Path $OutputRoot 'real-smoke-BepInEx.log'), $finalLog, (New-Object Text.UTF8Encoding $false))
     Assert ($finalLog -match 'BepInEx 5\.4\.22\.0') 'BepInEx 5.4.22.0 banner missing from real Silksong log'
     Assert ($finalLog -match 'Loading \[SSMP 0\.3\.1\.0\]') 'SSMP 0.3.1.0 did not load in real Silksong'
-    $scLoaded = @([regex]::Matches($finalLog, 'Loading \[SilkConnect[^\]]+0\.1\.0\]'))
-    Assert ($scLoaded.Count -eq 9) "Expected all 9 SilkConnect 0.1.0 plugins to load, got $($scLoaded.Count)"
+    $smokeManifest = Get-Content -LiteralPath (Join-Path $extractedPkg 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $expectedPluginVersion = ([regex]::Match([string]$smokeManifest.version, '^\d+\.\d+\.\d+')).Value
+    Assert (![string]::IsNullOrEmpty($expectedPluginVersion)) "Manifest version missing major.minor.patch: $($smokeManifest.version)"
+    $scLoaded = @([regex]::Matches($finalLog, ('Loading \[SilkConnect[^\]]+' + [regex]::Escape($expectedPluginVersion) + '\]')))
+    Assert ($scLoaded.Count -eq 9) "Expected all 9 SilkConnect $expectedPluginVersion plugins to load, got $($scLoaded.Count)"
     $scErrors = @($finalLog -split "`r?`n" | Where-Object { $_ -match '^\[Error\s*:' -and $_ -match 'SilkConnect|SSMP' })
     Assert ($scErrors.Count -eq 0) ("Unexpected SilkConnect/SSMP errors during real smoke boot: " + ($scErrors -join ' | '))
-    Pass "Real Silksong vanilla-clone boot via packaged 一键安装.exe loaded BepInEx 5.4.22.0 + SSMP 0.3.1.0 + all 9 SilkConnect 0.1.0 plugins with 0 errors"
+    Pass "Real Silksong vanilla-clone boot via packaged 一键安装.exe loaded BepInEx 5.4.22.0 + SSMP 0.3.1.0 + all 9 SilkConnect $expectedPluginVersion plugins with 0 errors"
 
     # Now uninstall from the real isolated clone and verify pure vanilla restoration!
     $smokeUn = Invoke-InstallerExe $extractedPkg @('--uninstall', $smokeGame)

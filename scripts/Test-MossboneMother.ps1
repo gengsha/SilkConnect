@@ -9,6 +9,7 @@ param(
     [switch]$Handoff,
     [switch]$BossRanking,
     [switch]$VerifyRoars,
+    [switch]$MeasureFrames,
     [switch]$UsePrebuilt,
     [int]$Port = 27166
 )
@@ -58,7 +59,7 @@ function Wait-Ranking([string]$profile) {
     } while ([DateTime]::UtcNow -lt $deadline)
     throw "Missing the final 120 HP split on ${profile}. Last ranking: $($latest.Line)"
 }
-if ($VerifyRoars) {
+if ($VerifyRoars -or $MeasureFrames) {
     if ($HostSlot -ne 1 -or $GuestSlot -ne 2 -or $GuestFirst -or $NewGame -or $Handoff -or $BossRanking) {
         throw 'The isolated roar check uses Host slot 1 and Guest slot 2 with fixture saves.'
     }
@@ -76,6 +77,15 @@ if ($VerifyRoars) {
             $ready = Invoke-RoomRpc $run 'wait.until' @{timeoutMs=12000; scene='Tut_03'; ready=$true; roomReady=$true} 17
             $entry | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath (Join-Path $case.CaseDirs[$side] 'native-entry.json')
             if (!$ready.data.matched) { throw "Side $side did not enter the native Mossbone Mother scene." }
+        }
+        if ($MeasureFrames) {
+            function Invoke-MotherTrace([hashtable]$options) {
+                Invoke-RoomRpcParallel @(for ($n=0; $n -lt 2; $n++) {
+                    @{RunData=$case.Runs[$n].Data; Method='debug.motion'; Params=$options; TimeoutSeconds=20}
+                })
+            }
+            $null = Invoke-MotherTrace @{seconds=25; frameCounters=$true}
+            $timer = [Diagnostics.Stopwatch]::StartNew()
         }
         for ($side = 0; $side -lt 2; $side++) {
             $null = Invoke-RoomRpc $case.Runs[$side].Data 'legacy' @{target='@combat-approach-mother'; slot=$side+1}
@@ -104,6 +114,32 @@ if ($VerifyRoars) {
             ConvertTo-Json -InputObject $events[$side] | Set-Content -LiteralPath (Join-Path $case.CaseDirs[$side] 'native-roars.json')
         }
         if (!$guestStart -or !$guestEnd) { throw "Mossbone Mother did not replay its native start and explicit Roar End. $($case.CaseDirs -join ', ')" }
+        if ($MeasureFrames) {
+            # Alternate test strikes so both authority and replica contribute during sampling.
+            for ($hit=0; $hit -lt 20 -and $timer.Elapsed.TotalSeconds -lt 24; $hit++) {
+                $side = 1 - ($hit % 2)
+                $actor = (Invoke-RoomRpc $case.Runs[$side].Data 'scene.query' @{}).data.hero
+                if ($actor.canAttack -and !$actor.controlRelinquished) {
+                    $null = Invoke-RoomRpc $case.Runs[$side].Data 'legacy' @{target='@combat-attack'; argument=$target; slot=$side+1} 10
+                }
+                Start-Sleep -Milliseconds 750
+            }
+            $remainingMs = 25300 - $timer.ElapsedMilliseconds
+            if ($remainingMs -gt 0) { Start-Sleep -Milliseconds $remainingMs }
+            $traces = Invoke-MotherTrace @{stop=$true}
+            for ($side=0; $side -lt 2; $side++) {
+                $dst = Join-Path $case.CaseDirs[$side] 'mother-frames.json'
+                Copy-Item -LiteralPath $traces[$side].data.path -Destination $dst
+                $trace = Get-Content -Raw -LiteralPath $dst | ConvertFrom-Json
+                $times = $trace.frameTimes
+                if ($trace.windowTiming.window.endedBy -ne 'time-limit' -or $times.Count -lt 20 -or
+                    $times[-1]-$times[0] -lt 24.5 -or $trace.frameCounters.rows.Count -ne $times.Count) {
+                    throw "Incomplete frame capture: $dst"
+                }
+                $ms = @(for ($j=1; $j -lt $times.Count; $j++) { 1000*($times[$j]-$times[$j-1]) }) | Sort-Object
+                Write-Host ('Side {0}: frames={1} p99={2:F2}ms max={3:F2}ms >=100ms={4} {5}' -f $side,$times.Count,$ms[[int][Math]::Floor($ms.Count*.99)],$ms[-1],@($ms | Where-Object { $_ -ge 100 }).Count,$dst)
+            }
+        }
         Write-Host "Verified the guest's native Mossbone Mother roar and explicit Roar End. $($case.CaseDirs -join ', ')"
     } finally { Stop-RoomTestClients $started }
     return

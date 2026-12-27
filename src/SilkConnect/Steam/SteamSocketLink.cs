@@ -7,7 +7,7 @@ using Steamworks;
 
 namespace SilkConnect.Steam;
 
-internal sealed class SteamSocketLink : ISteamBridgeLink
+internal sealed class SteamSocketLink : ISteamBridgeLink, ISteamLinkStats
 {
     private readonly HSteamNetConnection handle;
     private readonly IntPtr[] receive = new IntPtr[1];
@@ -34,6 +34,17 @@ internal sealed class SteamSocketLink : ISteamBridgeLink
                 _ => SteamBridgeLinkState.Closed
             };
         }
+    }
+
+    public bool Sample(BridgeMetrics metrics)
+    {
+        SteamNetConnectionRealTimeStatus_t status = default;
+        SteamNetConnectionRealTimeLaneStatus_t lane = default;
+        if (SteamNetworkingSockets.GetConnectionRealTimeStatus(handle, ref status, 0, ref lane) != EResult.k_EResultOK)
+            return false;
+        metrics.Observe(status.m_nPing, status.m_flConnectionQualityLocal, status.m_flConnectionQualityRemote,
+            status.m_usecQueueTime.m_SteamNetworkingMicroseconds, (long)status.m_cbPendingReliable + status.m_cbPendingUnreliable);
+        return true;
     }
 
     public bool Send(byte[] buffer, int length, bool reliable)

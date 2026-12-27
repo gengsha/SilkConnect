@@ -17,7 +17,7 @@ using UnitySceneManager = UnityEngine.SceneManagement.SceneManager;
 
 namespace SilkConnect.Spectate;
 
-[BepInPlugin("org.silkconnect.spectate", "SilkConnect Spectate", "0.1.0")]
+[BepInPlugin("org.silkconnect.spectate", "SilkConnect Spectate", PluginVersion.Current)]
 [BepInDependency("ssmp")]
 public sealed class SpectatePlugin : BaseUnityPlugin
 {

@@ -33,6 +33,18 @@ for (int i = 0; i < args.Length; i++)
 
 var groups = new List<(string Name, Action<Action<bool, string>> Body)>
 {
+    ("DeathPresentation", Expect =>
+    {
+        Expect(CorpseRules.VisualScript("ActiveCorpse") && CorpseRules.VisualScript("CorpseRegular") &&
+            CorpseRules.VisualScript("FlingChildrenOnStart") && CorpseRules.VisualMachine("corpse_chunk_flinger") &&
+            CorpseRules.VisualMachine("Shove From Wall"), "ordinary bodies, chunk flingers and wall shove are cosmetic");
+        foreach (string sideEffect in new[] { "CorpseItems", "DamageHero", "DamageEnemies", "CollectableItemPickup", "PersistentBoolItem", "EventRegister", "HealthManager", "UnknownScript" })
+            Expect(!CorpseRules.VisualScript(sideEffect), "never run " + sideEffect + " as a death visual");
+        Expect(!CorpseRules.VisualMachine("Death") && !CorpseRules.VisualMachine("Control"), "scripted boss outcomes stay separate");
+        var keys = Enumerable.Range(0, 5).Select(i => CorpseRules.ChildKey("Corpse Coral Big Jellyfish", i)).ToArray();
+        Expect(keys.Distinct().Count() == 5 && keys.All(CorpseRules.IsChild) && !CorpseRules.IsChild("Coral Swimmer Small (5)") &&
+            keys[0] != CorpseRules.ChildKey("Other", 0), "offspring use distinct prefab slots, not ambient enemy names");
+    }),
     ("LocalTraversal", Expect =>
     {
         Expect(LocalTraversalRules.IsLocal("Understore Automaton") && LocalTraversalRules.IsLocal("Understore Automaton (10)(Clone)") &&
@@ -796,12 +808,37 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
     ("CutsceneVisibility", Expect =>
     {
         bool Hide(bool unavailable = false, bool sequence = false, bool cutscene = false, bool movement = false,
-            bool locked = false, bool pause = false, bool replaced = false) =>
-            CutsceneVisibilityRules.ShouldHide(unavailable, sequence, cutscene, movement, locked, pause, replaced);
+            bool locked = false, bool pause = false, bool replaced = false, bool toolActor = false) =>
+            CutsceneVisibilityRules.ShouldHide(unavailable, sequence, cutscene, movement, locked, pause, replaced, toolActor);
         Expect(Hide(sequence: true) && Hide(cutscene: true) && Hide(movement: true), "native and authored sequences hide peers");
         Expect(Hide(locked: true, pause: true) && Hide(locked: true, replaced: true), "local cinematic control hides peers");
+        Expect(!Hide(locked: true, replaced: true, toolActor: true), "Linecaster/tool renderer swaps keep teammates visible");
+        Expect(Hide(locked: true, pause: true, replaced: true, toolActor: true) && Hide(cutscene: true, toolActor: true),
+            "true cutscenes and pause locks still hide peers even if a tool actor is active");
         Expect(!Hide() && !Hide(locked: true) && !Hide(pause: true) && !Hide(replaced: true), "ordinary gameplay and isolated locks leave peers visible");
         Expect(!Hide(unavailable: true, sequence: true, cutscene: true, movement: true), "rescue and spectating retain their own visibility policy");
+    }),
+    ("ServerSendBudget", Expect =>
+    {
+        int used = 0;
+        long resetAt = 0;
+        const long window = 1000;
+        Expect(ServerSendBudget.TryConsume(ref used, ref resetAt, 100, window, 30000) && used == 30000 && resetAt == 1100,
+            "first packet consumes budget in a fresh window");
+        Expect(!ServerSendBudget.TryConsume(ref used, ref resetAt, 200, window, 25000) && used == 30000,
+            "second packet exceeding 48KB defers to the next window");
+        Expect(ServerSendBudget.TryConsume(ref used, ref resetAt, 1100, window, 55000) && used == 55000,
+            "fresh window allows a single large packet up to the 65KB SSMP cap");
+        Expect(!ServerSendBudget.TryConsume(ref used, ref resetAt, 1200, window, 100),
+            "subsequent packets defer after a single oversized-window packet");
+        ServerSendBudget.MarkWindowFull(ref used, ref resetAt, 1300, window);
+        Expect(!ServerSendBudget.TryConsume(ref used, ref resetAt, 1400, window, 100) && resetAt == 2300,
+            "SSMP addon overflow marks the window full until the next tick");
+        Expect(ServerSendBudget.RequiresChunk(65536) && !ServerSendBudget.RequiresChunk(65535),
+            "chunk threshold matches SSMP 65535-byte limit");
+        Expect(ServerSendBudget.IsAddonOverflow(new InvalidOperationException("Addon packet data size (65636 bytes) exceeds the 65535 bytes limit for normal updates.")) &&
+            !ServerSendBudget.IsAddonOverflow(new InvalidOperationException("other")),
+            "overflow classifier matches SSMP addon size exception");
     }),
     ("BossOutcomeRules", Expect =>
     {
@@ -826,6 +863,15 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]", out var companion) &&
             companion == "Boss Scene[0]/Dancer Control[0]/Dancer B[0]",
             "Clover Dancers spawns local Corpse Green Prince and hides Dancer B");
+        Expect(!BossOutcomeRules.IsSyncableDefeatFlag("UnlockedFastTravelTeleport") && BossOutcomeRules.IsSyncableDefeatFlag("defeatedMossMother"),
+            "the Bell Eater NPC grants Beastling Call locally; only pure defeat flags propagate");
+        Expect(BossOutcomeRules.GetCorpsePresentation("Shellwood_11b_Memory", "Boss Scene[0]/Flower Queen Boss[0]")?.MemoryVictory == true &&
+            BossOutcomeRules.GetCorpsePresentation("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]")?.MemoryVictory == true &&
+            BossOutcomeRules.GetCorpsePresentation("Memory_Ant_Queen", "Boss Scene[0]/Flower Queen Boss[0]") == null &&
+            BossOutcomeRules.GetCorpsePresentation("Bone_05", bellBeast)?.MemoryVictory == false &&
+            BossOutcomeRules.GetSceneAftermathAction("Memory_Coral_Tower", BossOutcomeRules.CoralKingSpearEndEvent) == LocalAftermathAction.None &&
+            BossOutcomeRules.GetSceneAftermathAction("Memory_Coral_Tower", BossOutcomeRules.CoralKingExitEvent) == LocalAftermathAction.None,
+            "only final memory outcomes can witness victory, never an unrelated corpse, attack or exit");
         Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Shellwood_11b_memory", "Boss Scene[0]/Flower Queen Boss[0]", out companion) && companion == null,
             "Flower Queen spawns local Corpse Flower Queen");
         Expect(BossOutcomeRules.TryGetLocalCorpseAftermath("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]", out companion) && companion == null,
@@ -907,6 +953,12 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
     ("NativeBossAdmissionAndJournal", Expect =>
     {
         var whale = NativeBossCatalog.Definitions.Single(item => item.Encounter.Id == NativeBossCatalog.WhaleId);
+        Expect(whale.ContainsSimulationObject(NativeBossCatalog.WhaleSimulation, NativeBossCatalog.WhaleHead) &&
+            whale.ContainsSimulationObject(NativeBossCatalog.WhaleSimulation, NativeBossCatalog.WhaleRoot) &&
+            !whale.ContainsSimulationObject(NativeBossCatalog.WhaleScene, NativeBossCatalog.WhaleHead) &&
+            !whale.ContainsSimulationObject(NativeBossCatalog.WhaleSimulation, NativeBossCatalog.WhaleRoot + "Extra[0]") &&
+            !whale.ContainsSimulationObject(NativeBossCatalog.WhaleSimulation, "Boss Scene[0]/Escape Scene[0]"),
+            "queued authored health stays in the exact boss subtree even before the simulation root rebinds");
         Expect(whale.MatchesControllerObject(NativeBossCatalog.WhaleSimulation, NativeBossCatalog.WhaleHead) &&
             !whale.MatchesControllerObject(NativeBossCatalog.WhaleScene, NativeBossCatalog.WhaleHead) &&
             !whale.MatchesControllerObject(NativeBossCatalog.WhaleSimulation, NativeBossCatalog.WhaleRoot),
@@ -1565,7 +1617,9 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
                 "terminal baseline keeps the corpse origin without retaining or mutating visual and recovery data");
             Expect(WorldFrameRetention.EvidenceOnly(terminal, false, false, false) &&
                 !WorldFrameRetention.EvidenceOnly(terminal, true, false, false) && !WorldFrameRetention.EvidenceOnly(terminal, false, true, false) &&
-                !WorldFrameRetention.EvidenceOnly(terminal, false, false, true), "bound actors, queued snapshots and effects still require application");
+                !WorldFrameRetention.EvidenceOnly(terminal, false, false, true) &&
+                !WorldFrameRetention.EvidenceOnly(terminal, false, false, false, hasAdoptableNative: true),
+                "bound actors, queued snapshots, effects, and adoptable native intro clones still require application");
             references.Clear();
             Expect(references.Observe(2, terminal.Entity, terminal.Lifecycle, terminal.Revision, terminal.Life) &&
                 references.IsExpired("$entity:501:7:9:1", 501, 7) && !references.Observe(3, 9, 1, 3, EnemyLife.Alive) &&
@@ -1585,6 +1639,54 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(!ledger.Publish(host, 1, State(1, 1, 100)), "baseline barrier");
         Expect(ledger.Acknowledge(host, 1), "authority ready");
         Expect(ledger.Publish(host, 1, State(1, 1, 100)), "initial lifecycle");
+        // Authored scope-0 enemies absent on authority (persistent-dead or world-variant gated)
+        // can publish an initial Retired tombstone and still activate cleanly on lifecycle 2.
+        var absentLedger = new WorldCombatLedger();
+        Expect(absentLedger.Enter(host) && absentLedger.Enter(guest) && absentLedger.Acknowledge(host, 1), "absent ledger setup");
+        WorldEntityState Absent(ulong id, uint life, uint revision, EnemyLife phase, bool spawned = false) =>
+            new(id, life, revision, "Normal World[0]/Bone Thumper[0]", "Bone Thumper", spawned, phase == EnemyLife.Alive ? 45 : 0, phase);
+        Expect(absentLedger.Publish(host, 1, Absent(101, 1, 1, EnemyLife.Retired)), "authored scope-0 absent enemy can publish initial Retired tombstone");
+        Expect(!absentLedger.IsLive(101, 1) && !absentLedger.AcceptPose(host, 1, 101, 1, 1), "initially retired authored enemy rejects live poses");
+        Expect(!absentLedger.Publish(host, 1, Absent(101, 1, 2, EnemyLife.Alive)), "retired lifecycle 1 cannot become alive without lifecycle increment");
+        Expect(absentLedger.Publish(host, 1, Absent(101, 2, 1, EnemyLife.Alive)), "initially retired authored enemy can activate cleanly on lifecycle 2");
+        Expect(!absentLedger.Publish(host, 1, Absent(102, 1, 1, EnemyLife.Dead)), "initial authored tombstone must use Retired rather than Dead");
+        Expect(!absentLedger.Publish(host, 1, Absent(103, 1, 1, EnemyLife.Retired, spawned: true)), "dynamic spawns still require initial Alive publication");
+        var scopedAbsent = new WorldCombatLedger(5);
+        scopedAbsent.FollowEncounter(host, 1, 1, true);
+        Expect(!scopedAbsent.Publish(host, 1, Absent(104, 1, 1, EnemyLife.Retired)), "encounter-scoped ledgers do not publish initial Retired tombstones");
+        Expect(AbsentAuthoredEnemyRules.ShouldDeferInitialAbsentCheck(0, true, true, false, false, false, false, 0, false, 1, 2) &&
+            !AbsentAuthoredEnemyRules.ShouldDeferInitialAbsentCheck(0, true, true, false, false, false, false, 0, false, 2, 2),
+            "authority waits settle frames before deciding an inactive authored enemy is absent");
+        Expect(AbsentAuthoredEnemyRules.CanPublishInitialAbsent(0, true, true, false, false, false, false, 0, isDead: true, activeInHierarchy: false, hasSaveOrWorldGate: false, 2, 2) &&
+            AbsentAuthoredEnemyRules.CanPublishInitialAbsent(0, true, true, false, false, false, false, 0, isDead: false, activeInHierarchy: false, hasSaveOrWorldGate: true, 2, 2) &&
+            !AbsentAuthoredEnemyRules.CanPublishInitialAbsent(0, true, true, false, false, false, false, 0, isDead: false, activeInHierarchy: false, hasSaveOrWorldGate: false, 2, 2) &&
+            !AbsentAuthoredEnemyRules.CanPublishInitialAbsent(0, true, true, false, hasSpecialDeath: true, false, false, 0, isDead: true, activeInHierarchy: false, hasSaveOrWorldGate: true, 2, 2) &&
+            !AbsentAuthoredEnemyRules.CanPublishInitialAbsent(0, true, true, false, false, isBossActor: true, false, 0, isDead: true, activeInHierarchy: false, hasSaveOrWorldGate: true, 2, 2) &&
+            !AbsentAuthoredEnemyRules.CanPublishInitialAbsent(0, true, true, false, false, false, isAuthoredBell: true, 0, isDead: true, activeInHierarchy: false, hasSaveOrWorldGate: true, 2, 2),
+            "only settled non-boss authored enemies that are dead or save/world-gated publish initial absent tombstones");
+        Expect(AbsentAuthoredEnemyRules.ShouldDeactivateOnTerminal(EnemyLife.Dead, false) &&
+            AbsentAuthoredEnemyRules.ShouldDeactivateOnTerminal(EnemyLife.Retired, true) &&
+            !AbsentAuthoredEnemyRules.ShouldDeactivateOnTerminal(EnemyLife.Retired, false),
+            "Retired tombstones hide visible replicas without mutating activeSelf under inactive parents");
+        Expect(!AbsentAuthoredEnemyRules.ShouldHideUnconfirmedReplica(0, false, true, 1, false, true, false, false, false, true, 0, 0, false, true, false, 2.0f, 2.5f, true) &&
+            AbsentAuthoredEnemyRules.ShouldHideUnconfirmedReplica(0, false, true, 1, false, true, false, false, false, true, 0, 0, false, true, false, 2.5f, 2.5f, true) &&
+            !AbsentAuthoredEnemyRules.ShouldHideUnconfirmedReplica(0, false, true, 1, false, true, false, false, false, true, 0, 0, false, true, false, 3.0f, 3.0f, false) &&
+            AbsentAuthoredEnemyRules.ShouldHideUnconfirmedReplica(0, false, true, 1, false, true, false, false, false, true, 0, 0, false, true, false, 4.0f, 4.0f, false) &&
+            !AbsentAuthoredEnemyRules.ShouldHideUnconfirmedReplica(0, false, true, 1, false, true, false, false, false, true, 1, 1, false, true, false, 5.0f, 5.0f, true) &&
+            !AbsentAuthoredEnemyRules.ShouldHideUnconfirmedReplica(0, false, true, 1, false, true, false, false, false, true, 0, 0, true, true, false, 5.0f, 5.0f, true) &&
+            !AbsentAuthoredEnemyRules.ShouldHideUnconfirmedReplica(0, false, true, 1, false, true, false, false, false, true, 0, 0, false, false, false, 5.0f, 5.0f, true) &&
+            AbsentAuthoredEnemyRules.ShouldRestoreUnconfirmedHidden(true, 0) &&
+            !AbsentAuthoredEnemyRules.ShouldRestoreUnconfirmedHidden(true, 1) &&
+            AbsentAuthoredEnemyRules.NormalizeInitialAbsentLife(true, EnemyLife.Dead) == EnemyLife.Retired &&
+            AbsentAuthoredEnemyRules.NormalizeInitialAbsentLife(true, EnemyLife.Retired) == EnemyLife.Retired &&
+            AbsentAuthoredEnemyRules.NormalizeInitialAbsentLife(true, EnemyLife.Alive) == EnemyLife.Alive &&
+            AbsentAuthoredEnemyRules.NormalizeInitialAbsentLife(false, EnemyLife.Dead) == EnemyLife.Dead,
+            "unconfirmed replica fallback hides stale ghosts after grace and keeps initial absent tombstones from upgrading to Dead");
+        Expect(PresenceCadence.IsPeerOnline(true, false, false) &&
+            PresenceCadence.IsPeerOnline(false, true, false) &&
+            PresenceCadence.IsPeerOnline(false, false, true) &&
+            !PresenceCadence.IsPeerOnline(false, false, false),
+            "peer liveness accepts SSMP client table, authoritative local server, or fresh Presence without accepting dead orphans");
         Expect(ledger.AcceptPose(host, 1, 100, 1, 100), "pose sequence belongs to incarnation");
         Expect(!ledger.AcceptPose(host, 1, 100, 1, 99), "out of order pose rejected");
         Expect(ledger.Publish(host, 1, State(1, 2, 20)), "accepted damage");
@@ -2129,6 +2231,48 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
         Expect(ranking.Ranking.Snapshot()[1].Damage == 3, "overkill is capped by remaining HP");
         Expect(ranking.Leave(second) && ranking.Ranking.Snapshot().Length == 0, "an empty scene clears ranking with the encounter");
     }),
+    ("MemoryEncounterLifetime", Expect =>
+    {
+        var host = new SceneParticipant(1, 31, 5);
+        var guest = new SceneParticipant(2, 32, 6);
+        var tower = EncounterCatalog.ForScene("Memory_Coral_Tower");
+        var chamber = tower.Single(d => d.Id == 133);
+        var roof = tower.Single(d => d.Id == 135);
+        Expect(tower.Count(d => d.IsSealedEntrance("BG Control", true, "Stay Closed")) == 3,
+            "the first three native tower entrances stay closed after completion");
+        Expect(roof.HasRoofExit && roof.IsSealedEntrance("BG Control", true, "Close 2", true) &&
+            !roof.IsSealedEntrance("BG Control", true, "Close 2", false) &&
+            !roof.IsSealedEntrance("BG Control", false, "Close 2", true) &&
+            !chamber.IsSealedEntrance("BG Control", true, "Close 2", true),
+            "only the final tower chamber leaves its entrance in Close 2 once the roof opens");
+        Expect(!chamber.IsSealedEntrance("BG Control", false, "Stay Closed") &&
+            !chamber.IsSealedEntrance("BG Control", true, "Close 2") &&
+            !chamber.IsSealedEntrance("Control", true, "Stay Closed") &&
+            !EncounterCatalog.Song04.IsSealedEntrance("BG Control", true, "Stay Closed"),
+            "exit colliders, unfinished gates, unrelated FSMs and other scenes must still block settlement");
+        const string parent = "Battle Scenes[0]/Battle Scene Chamber 2[0]/Wave 3a - Big Jellyfish[0]/Coral Big Jellyfish[0]";
+        const string child = parent + "/Corpse Coral Big Jellyfish(Clone)[0]/Jellyfish[0]/Coral Swimmer Small";
+        int wave = chamber.Enemy(Enumerable.Range(0, chamber.EnemyCount).Single(i => chamber.EnemyPath(i) == parent)).Wave;
+        Expect(chamber.IsPreloadedSwimmer(wave, child + "[0]") && chamber.IsPreloadedSwimmer(wave, child + " (5)[0]"),
+            "prewarmed jellyfish children do not count as native wave slots");
+        Expect(!chamber.IsPreloadedSwimmer(wave, parent) && !chamber.IsPreloadedSwimmer(wave, parent + "/Coral Swimmer Small[0]") &&
+            !chamber.IsPreloadedSwimmer(wave, child + " Enemy[0]") && !chamber.IsPreloadedSwimmer(wave + 1, child + "[0]") &&
+            !chamber.IsPreloadedSwimmer(wave, child.Replace(parent, "Other[0]") + "[0]"),
+            "unregistered parents, other waves and unrelated enemies remain subject to strict binding");
+        foreach (var definition in tower.Concat(EncounterCatalog.ForScene("Memory_Ant_Queen")))
+        foreach (var phase in new[] { EncounterPhase.Settling, EncounterPhase.Completed })
+        {
+            var ledger = new EncounterLedger(definition);
+            var end = new EncounterSnapshot(1, 2, phase, (byte)definition.WaveCount, 0, new int[definition.EnemyCount]);
+            Expect(ledger.Enter(host) && ledger.Enter(guest) && ledger.Admit(host, 0, 0) == EncounterAdmission.NewAuthority &&
+                ledger.Acknowledge(host, ledger.Epoch, 1) && ledger.Publish(host, ledger.Epoch, end) && ledger.Leave(host) &&
+                ledger.Snapshot == end, "a remaining visitor retains the same memory run");
+            ledger.Leave(guest);
+            Expect(ledger.Snapshot == null && ledger.Enter(host) && ledger.Admit(host, ledger.Epoch, 1) == EncounterAdmission.Rejected &&
+                ledger.Admit(host, ledger.Epoch, 0) == EncounterAdmission.NewAuthority && ledger.Snapshot?.Attempt == 2 &&
+                ledger.Snapshot.Phase == EncounterPhase.Opening, "an empty memory resets terminal state but never reuses the attempt");
+        }
+    }),
     ("Song04EncounterLedger", Expect =>
     {
         var encounter = new EncounterLedger(EncounterCatalog.Song04);
@@ -2229,6 +2373,16 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             "a valid three-slot publication cannot advance a one-slot controller");
         var invalidSmall = new EncounterSnapshot(smallOpen.Attempt, 3, EncounterPhase.Fighting, 1, 0, new int[] { 5, -1, -1 });
         Expect(!small.Publish(entrant, small.Epoch, invalidSmall), "enemy HP cannot exceed the controller's slot limit");
+        var blackThread = EncounterCatalog.Song04;
+        var btDouble = new EncounterSnapshot(1, 2, EncounterPhase.Fighting, 1, 0,
+            new int[] { 110, 220, -1, -1, -1, -1, -1, -1, -1, -1 });
+        var btOver = new EncounterSnapshot(1, 3, EncounterPhase.Fighting, 1, 0,
+            new int[] { 221, 55, -1, -1, -1, -1, -1, -1, -1, -1 });
+        Expect(blackThread.SupportsBlackThread && btDouble.IsValid(blackThread) && !btOver.IsValid(blackThread),
+            "Act 3 black-threadable gauntlets accept up to 4x native HP and reject values above that bound");
+        var bayFort04 = EncounterCatalog.ForScene("Bay_Fort_04").Single(item => item.Id == 154);
+        Expect(!bayFort04.SupportsBlackThread && bayFort04.MaxEnemyHp(0) == bayFort04.Enemy(0).Hp,
+            "non-BlackThread gauntlets retain their exact base HP cap");
         Expect(small.AcceptHitSequence(entrant, 7) && neighbor.AcceptHitSequence(entrant, 7) && !small.AcceptHitSequence(entrant, 7),
             "each controller deduplicates the same attack sequence independently");
         Expect(small.Withdraw(entrant, small.Epoch, smallOpen.Attempt) &&

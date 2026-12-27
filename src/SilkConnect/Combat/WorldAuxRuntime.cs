@@ -98,6 +98,12 @@ internal sealed class WorldAuxRuntime
     {
         if (__0 != null)
         {
+            // The call, its landing test and the destination all belong to the local hero.
+            // Log the native branch, never replay it or infer a grant from the room ledger.
+            if (__0.Name is "Fast Travel Check" or "Needolin FT In" or "Can Fast Travel?" or "Fast Travel Fail" or
+                "Needolin FT Antic" or "Begin Fast Travel" or "Fast Travel Error" or "Children Arrive" or "Children Leave Fade" &&
+                active is { } travel && travel.room.IsConnected && PlayerData.instance is { } pd)
+                travel.log($"[beastling] scene={SceneManager.GetActiveScene().name} visit={travel.visit} state={__0.Name} unlocked={pd.UnlockedFastTravelTeleport} station={pd.FastTravelNPCLocation} silk={pd.silk}");
             if (__0.Name is "Disable As Opens?" or "Spotlight Scan" or "Appear Antic" or "Quick Entrance 2" or "Quick Entrance 3" or
                 "To P2 Pause" or "Death Pause" or "Boss Entry" or "Start Idle" or "Set P2" or "P3 Roar" or "Set P4" or "Stop Control" or "TK Final" ||
                 NativeStageSync.IsWardControlState(__0.Name))

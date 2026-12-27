@@ -28,7 +28,10 @@ internal sealed class DebugInputRoute : IDisposable
         Cast = 512,
         QuickCast = 1024,
         Needolin = 2048,
-        MenuSubmit = 4096
+        MenuSubmit = 4096,
+        MenuCancel = 8192,
+        OpenInventoryTools = 16384,
+        QuickMap = 32768
     }
 
     private readonly struct StepSpec
@@ -46,7 +49,8 @@ internal sealed class DebugInputRoute : IDisposable
         ["Left"] = Keys.Left, ["Right"] = Keys.Right, ["Up"] = Keys.Up, ["Down"] = Keys.Down,
         ["Jump"] = Keys.Jump, ["Dash"] = Keys.Dash, ["SuperDash"] = Keys.SuperDash, ["Evade"] = Keys.Evade,
         ["Attack"] = Keys.Attack, ["Cast"] = Keys.Cast, ["QuickCast"] = Keys.QuickCast, ["Needolin"] = Keys.Needolin,
-        ["MenuSubmit"] = Keys.MenuSubmit
+        ["MenuSubmit"] = Keys.MenuSubmit, ["MenuCancel"] = Keys.MenuCancel,
+        ["OpenInventoryTools"] = Keys.OpenInventoryTools, ["QuickMap"] = Keys.QuickMap
     };
 
     private static DebugInputRoute? active;
@@ -61,6 +65,12 @@ internal sealed class DebugInputRoute : IDisposable
     private readonly StepSpec[] steps;
     private readonly Action<OneAxisInputControl, float, ulong> setValue;
     private readonly JArray trace = new();
+#if WITH_SSMP
+    private readonly JArray gameplayTrace = new();
+    private string? lastGameplaySignature;
+    private readonly Room.SkinActionProbe? skinProbe;
+    private readonly Room.QuickMapProbe? mapProbe;
+#endif
     private readonly JArray sprintTrace = new();
     private readonly JArray doubleJumpFxTrace = new();
     private readonly GameObject? doubleJumpFxPrefab;
@@ -80,13 +90,18 @@ internal sealed class DebugInputRoute : IDisposable
     private float maxMoveInputAbs;
     private int stepTicks;
     private float stepStarted;
+    // Inventory panes may pause gameplay while still polling InControl.
+    private readonly bool unscaled;
+    private float Clock => unscaled ? Time.unscaledTime : Time.time;
     private Keys held;
     private bool released;
     private bool transition;
 
     internal DebugInputRoute(GameManager manager, HeroController hero, JArray plan, string requestId, string sourceScene, int sourceVisit,
-        bool traceDoubleJumpFx = false, JObject? traversal = null)
+        bool traceDoubleJumpFx = false, JObject? traversal = null, string? skinShots = null, bool uiRoute = false,
+        string? mapShots = null)
     {
+        unscaled = uiRoute;
         RequestId = requestId;
         SourceScene = sourceScene;
         SourceVisit = sourceVisit;
@@ -94,6 +109,11 @@ internal sealed class DebugInputRoute : IDisposable
         this.manager = manager;
         this.hero = hero;
         steps = Parse(plan);
+        if (!uiRoute && steps.Any(step => (step.Held & (Keys.OpenInventoryTools | Keys.MenuCancel | Keys.QuickMap)) != 0))
+            throw new ArgumentException("Inventory and map input require a RoomTest UI route.");
+#if WITH_SSMP
+        if (skinShots != null) skinProbe = new Room.SkinActionProbe(skinShots);
+#endif
         if (traceDoubleJumpFx)
         {
             doubleJumpFxPrefab = AccessTools.Field(typeof(HeroController), "doubleJumpEffectPrefab")?.GetValue(hero) as GameObject;
@@ -110,6 +130,9 @@ internal sealed class DebugInputRoute : IDisposable
             [actions.QuickCast] = Keys.QuickCast, [actions.DreamNail] = Keys.Needolin
         };
         if (steps.Any(step => (step.Held & Keys.MenuSubmit) != 0)) input[actions.MenuSubmit] = Keys.MenuSubmit;
+        if (steps.Any(step => (step.Held & Keys.MenuCancel) != 0)) input[actions.MenuCancel] = Keys.MenuCancel;
+        if (steps.Any(step => (step.Held & Keys.OpenInventoryTools) != 0)) input[actions.OpenInventoryTools] = Keys.OpenInventoryTools;
+        if (steps.Any(step => (step.Held & Keys.QuickMap) != 0)) input[actions.QuickMap] = Keys.QuickMap;
         setValue = AccessTools.MethodDelegate<Action<OneAxisInputControl, float, ulong>>(
             AccessTools.Method(typeof(OneAxisInputControl), "SetValue"));
         priorSuspendInBackground = InputManager.SuspendInBackground;
@@ -128,10 +151,18 @@ internal sealed class DebugInputRoute : IDisposable
                     postfix: new HarmonyMethod(typeof(DebugInputRoute), nameof(RecordDoubleJumpFx)));
             }
             if (traversal != null) this.traversal = new DebugTraversalContact(hero, sourceScene, traversal);
+#if WITH_SSMP
+            if (mapShots != null && input.ContainsKey(actions.QuickMap))
+                mapProbe = new Room.QuickMapProbe(manager.gameMap, hero, mapShots);
+#endif
             active = this;
+            RecordGameplaySample();
         }
         catch
         {
+#if WITH_SSMP
+            mapProbe?.Dispose();
+#endif
             InputManager.SuspendInBackground = priorSuspendInBackground;
             harmony.UnpatchSelf();
             throw;
@@ -187,7 +218,7 @@ internal sealed class DebugInputRoute : IDisposable
         }
         if (released || !actions.Enabled) return;
 
-        float now = Time.time;
+        float now = Clock;
         bool stepStopped = false;
         if (index >= 0)
         {
@@ -217,6 +248,7 @@ internal sealed class DebugInputRoute : IDisposable
         if (mv > maxMoveVecAbs) maxMoveVecAbs = mv;
         float mi = Mathf.Abs(hero.move_input);
         if (mi > maxMoveInputAbs) maxMoveInputAbs = mi;
+        RecordGameplaySample();
     }
 
     private static bool ApplyInput(PlayerAction __instance, ulong __0, float __1)
@@ -249,6 +281,9 @@ internal sealed class DebugInputRoute : IDisposable
 
     internal string? Observe(HeroController? currentHero, string scene, int visit, bool ready)
     {
+#if WITH_SSMP
+        mapProbe?.Observe(actions.QuickMap.IsPressed);
+#endif
         if (SourceScene == "Chapel_Wanderer" && scene == SourceScene && currentHero == hero && hero != null && sprintTrace.Count < 128)
         {
             string? sprint = hero.sprintFSM?.ActiveStateName;
@@ -298,9 +333,39 @@ internal sealed class DebugInputRoute : IDisposable
         return sample;
     }
 
+    private void RecordGameplaySample()
+    {
+#if WITH_SSMP
+        if (skinProbe == null) return;
+        skinProbe.Observe(hero);
+        var animator = hero.GetComponent<tk2dSpriteAnimator>();
+        string clip = animator?.CurrentClip?.name ?? "";
+        bool grounded = hero.cState.onGround;
+        bool attacking = hero.cState.attacking;
+        bool dashing = hero.cState.dashing;
+        bool canInput = hero.CanInput();
+        var velocity = hero.GetComponent<Rigidbody2D>()?.linearVelocity ?? Vector2.zero;
+        string signature = string.Join("|", held, clip, grounded, attacking, dashing, canInput, Math.Sign(velocity.y), Math.Sign(velocity.x));
+        if (signature == lastGameplaySignature) return;
+        lastGameplaySignature = signature;
+
+        var sample = Sample(hero, "gameplay");
+        sample["ms"] = Mathf.RoundToInt((Time.realtimeSinceStartup - startReal) * 1000);
+        sample["keys"] = new JArray(KeyNames.Where(entry => (held & entry.Value) != 0).Select(entry => entry.Key));
+        sample["clip"] = clip;
+        sample["attacking"] = attacking;
+        sample["dashing"] = dashing;
+        sample["canInput"] = canInput;
+        sample["moveInput"] = hero.move_input;
+        sample["vx"] = velocity.x;
+        sample["vy"] = velocity.y;
+        gameplayTrace.Add(sample);
+#endif
+    }
+
     internal JObject Report(string outcome, string scene, int visit, int? slot, HeroController? currentHero)
     {
-        if (!released && index >= 0) trace.Add(StepSample(index, held, Time.time));
+        if (!released && index >= 0) trace.Add(StepSample(index, held, Clock));
         var report = Sample(currentHero, outcome);
         report["scene"] = scene;
         report["visit"] = visit;
@@ -314,6 +379,14 @@ internal sealed class DebugInputRoute : IDisposable
         report["actionsEnabled"] = actions.Enabled;
         report["transition"] = transition;
         report["trace"] = trace;
+#if WITH_SSMP
+        if (mapProbe != null) report["quickMap"] = mapProbe.Report;
+        if (skinProbe != null)
+        {
+            report["gameplayTrace"] = gameplayTrace;
+            report["skinTrace"] = skinProbe.Frames;
+        }
+#endif
         if (traversal != null) report["traversal"] = traversal.Report();
         if (doubleJumpFxPrefab != null) report["doubleJumpFxTrace"] = doubleJumpFxTrace;
         if (sprintTrace.Count != 0)
@@ -342,6 +415,9 @@ internal sealed class DebugInputRoute : IDisposable
         }
         finally
         {
+#if WITH_SSMP
+            mapProbe?.Dispose();
+#endif
             traversal?.Dispose();
             if (ReferenceEquals(active, this)) active = null;
             InputManager.SuspendInBackground = priorSuspendInBackground;

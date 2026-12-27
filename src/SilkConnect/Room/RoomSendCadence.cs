@@ -42,4 +42,10 @@ internal static class PresenceCadence
         float dx = x - priorX, dy = y - priorY;
         return dx * dx + dy * dy >= threshold * threshold;
     }
+
+    // Treat a remote member as online when SSMP's ClientManager tracks it, when our
+    // co-located RoomServer confirms its connection, or when fresh Presence traffic
+    // proves liveness (recovering from SSMP concurrent-join ClientManager races).
+    internal static bool IsPeerOnline(bool inNativeClient, bool inLocalServer, bool hasFreshPresence) =>
+        inNativeClient || inLocalServer || hasFreshPresence;
 }

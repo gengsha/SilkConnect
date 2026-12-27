@@ -12,6 +12,9 @@ internal sealed class CutsceneAvatarVisibility
 {
     private readonly Dictionary<ushort, RescueVisualHide> hidden = new();
     private readonly List<ushort> stale = new();
+    private HeroController? cachedHero;
+    private Transform? cachedToolHornet;
+    private bool toolHornetResolved;
     private int sceneHandle, visit;
 
     internal void Tick(RoomClient? room)
@@ -30,15 +33,17 @@ internal sealed class CutsceneAvatarVisibility
             Restore();
             sceneHandle = scene.handle;
             visit = room.CurrentVisit;
+            toolHornetResolved = false;
         }
         bool unavailable = hero.cState.dead || hero.cState.hazardDeath || hero.cState.hazardRespawning ||
             RescueClient.IsLocalHeroUnavailableForDeathCocoon || Spectate.SpectateRuntime.IsActive;
         bool pauseLocked = PlayerData.instance != null && PlayerData.instance.disablePause;
         bool authored = (scene.name == SilkMotherIntro.Scene && SilkMotherPresentation.InAftermath) ||
             (scene.name == BossOutcomeRules.PhantomScene && BossOutcomeSync.InPhantomFinale && pauseLocked);
+        bool usingToolActor = IsToolActorActive(hero);
         if (!CutsceneVisibilityRules.ShouldHide(unavailable, authored, game.GameState == GlobalEnums.GameState.CUTSCENE,
             hero.cState.isInCutsceneMovement, hero.controlReqlinquished, pauseLocked,
-            hero.controlReqlinquished && !hero.IsRendererEnabled))
+            hero.controlReqlinquished && !hero.IsRendererEnabled, usingToolActor))
         {
             Restore();
             return;
@@ -63,6 +68,18 @@ internal sealed class CutsceneAvatarVisibility
         if (hidden.Count == 0) return;
         foreach (var hide in hidden.Values) hide.Restore();
         hidden.Clear();
+    }
+
+    private bool IsToolActorActive(HeroController hero)
+    {
+        if (hero.cState.lineCasterActive) return true;
+        if (!ReferenceEquals(cachedHero, hero) || (!toolHornetResolved && cachedToolHornet == null))
+        {
+            cachedHero = hero;
+            cachedToolHornet = hero.transform.Find("Tool Effects/Tool Hornet");
+            toolHornetResolved = true;
+        }
+        return cachedToolHornet != null && cachedToolHornet.gameObject.activeInHierarchy;
     }
 }
 #endif

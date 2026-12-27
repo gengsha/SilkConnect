@@ -35,6 +35,7 @@ internal enum SteamBridgeClientState {
 /// </summary>
 internal sealed class SteamBridgeClientCore : ISteamBridgePump {
     private readonly ISteamBridgeLink _link;
+    private readonly BridgeMetrics _metrics;
     private readonly string _password;
     private readonly SteamBridgeLimits _limits;
     private readonly Func<long> _clock;
@@ -86,6 +87,7 @@ internal sealed class SteamBridgeClientCore : ISteamBridgePump {
 
     public SteamBridgeClientCore(ISteamBridgeLink link, string password, SteamBridgeLimits limits = null, Func<long> clock = null) {
         _link = link;
+        _metrics = new BridgeMetrics("guest", link as ISteamLinkStats);
         _password = SteamBridgeProtocol.TrimPassword(password);
         _limits = limits ?? new SteamBridgeLimits();
         _clock = clock ?? SteamBridgeClock.NowMs;
@@ -169,7 +171,7 @@ internal sealed class SteamBridgeClientCore : ISteamBridgePump {
 
                     _lastActivity = now;
                     SetState(SteamBridgeClientState.Ready);
-                    BridgeLog.Info($"Steam bridge client: accepted by host, local port {LocalPort}");
+                    BridgeLog.Info($"Steam bridge client: accepted by host, local port {LocalPort} peer={_metrics.Id}");
                 } else if (now - _handshakeStartedAt > _limits.ResponseTimeoutMs) {
                     Fail(SteamBridgeClientState.Failed, SteamBridgeProtocol.Describe(SteamBridgeResult.TimedOut));
                 }
@@ -182,6 +184,7 @@ internal sealed class SteamBridgeClientCore : ISteamBridgePump {
     }
 
     private void Forward(long now) {
+        _metrics.Tick(now);
         // Local HKMP client -> host
         var received = 0;
         while (received < _limits.MaxMessagesPerPump &&
@@ -199,7 +202,8 @@ internal sealed class SteamBridgeClientCore : ISteamBridgePump {
 
             if (_link.Send(_buffer, length, false)) {
                 ForwardedToHost++;
-            }
+                _metrics.Sent++;
+            } else _metrics.SendFailed++;
         }
 
         // Host -> local SSMP client
@@ -210,9 +214,10 @@ internal sealed class SteamBridgeClientCore : ISteamBridgePump {
                 continue;
             }
 
+            _metrics.OnReceive(now);
             if (SteamBridgeUdp.TrySend(_socket, data, data.Length, _localClient)) {
                 ForwardedToLocal++;
-            }
+            } else _metrics.UdpFailed++;
         }
 
         if (received > 0 || moved > 0) {
@@ -255,6 +260,7 @@ internal sealed class SteamBridgeClientCore : ISteamBridgePump {
         }
 
         _disposed = true;
+        _metrics.Flush(_clock());
 
         var state = State;
         if (state != SteamBridgeClientState.Failed && state != SteamBridgeClientState.Closed) {

@@ -979,6 +979,17 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         return sb.ToString();
     }
 
+    // A downed simulation owner cannot report a victory. A living peer can
+    // witness the validated final outcome even when its replica never runs Die.
+    internal static void ObserveMemoryVictory(string scene)
+    {
+        if (current is not { } client || !client.Connected || client.Down || client.Spectating || client.ChangingScene ||
+            client.Resetting || client.Returning || !(client.RescueEnabled && client.BossVictoryRescue || client.SpectateAfterExhaustion) ||
+            client.localSceneHandle != UnitySceneManager.GetActiveScene().handle || client.LocalScene != scene || !client.IsInGameplayOrCutscene()) return;
+        // Zero is not a live Unity instance ID. Reserve it for one final cue per visit, independent of wave controllers.
+        if (client.reportedBossDefeats.Add(0)) client.ReportBossDefeated("MemoryOutcome");
+    }
+
     private void ReportBossDefeated(string source)
     {
         if (!Connected || !(RescueEnabled && BossVictoryRescue || SpectateAfterExhaustion) ||

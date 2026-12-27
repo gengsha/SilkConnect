@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace SilkConnect.Skins;
 
-internal enum SkinDecodeAdmission { Ready, Wait, Trim, Decline }
+internal enum SkinDecodeAdmission { Ready, Wait, Trim, Defer, Decline }
 
 internal sealed class SkinAtlas<T> where T : class
 {
@@ -68,6 +68,24 @@ internal sealed class SkinTextureBudget
         return pngBytes + 2 * rgba + 3 * originalBytes;
     }
 
+    // Let a small, useful texture initialize the decoder, without taking space
+    // needed for the body. Allow for the largest transient copy going last.
+    internal bool CanLoadSlashFirst(SkinPackMetadata pack)
+    {
+        if (!pack.Collections.TryGetValue("Knight Slash Cln", out var effects) || effects.Count != 1 ||
+            !effects.TryGetValue(0, out var slash) || !pack.Collections.TryGetValue("Knight", out var body)) return false;
+        long total = PixelBytes(slash.Width, slash.Height, 4, 1);
+        if (total > 4 * MiB || PeakBytes(slash.Width, slash.Height, slash.ByteLength) > Limit) return false;
+        long transient = 0;
+        foreach (var entry in body.Values)
+        {
+            long bytes = PixelBytes(entry.Width, entry.Height, 4, 1);
+            total += bytes;
+            transient = Math.Max(transient, bytes + entry.ByteLength);
+        }
+        return total + transient <= Limit;
+    }
+
     internal long Releasing(int frame) => frame == releaseFrame ? releasing : 0;
 
     internal void Released(int frame, long bytes)
@@ -79,10 +97,11 @@ internal sealed class SkinTextureBudget
     internal void Started(int frame) => workFrame = frame;
     internal bool Busy(int frame) => frame == workFrame;
 
-    internal SkinDecodeAdmission Plan(int frame, long resident, long peak, long idle)
+    internal SkinDecodeAdmission Plan(int frame, long resident, long peak, long idle, bool deferPinned = false)
     {
         if (Busy(frame)) return SkinDecodeAdmission.Wait;
-        if (peak > Limit - (resident - idle)) return SkinDecodeAdmission.Decline;
+        if (peak > Limit - (resident - idle))
+            return deferPinned && peak <= Limit ? SkinDecodeAdmission.Defer : SkinDecodeAdmission.Decline;
         if (peak > Limit - resident) return SkinDecodeAdmission.Trim;
         if (peak > Limit - resident - Releasing(frame)) return SkinDecodeAdmission.Wait;
         return SkinDecodeAdmission.Ready;

@@ -19,7 +19,7 @@ using UnitySceneManager = UnityEngine.SceneManagement.SceneManager;
 
 namespace SilkConnect.Visuals;
 
-[BepInPlugin("org.silkconnect.visuals", "SilkConnect Visuals", "0.1.0")]
+[BepInPlugin("org.silkconnect.visuals", "SilkConnect Visuals", PluginVersion.Current)]
 [BepInDependency("ssmp")]
 public sealed class VisualsPlugin : BaseUnityPlugin
 {

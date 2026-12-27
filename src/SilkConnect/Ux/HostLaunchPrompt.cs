@@ -29,6 +29,9 @@ internal sealed class HostLaunchPrompt : IDisposable
 
     private Harmony? harmony;
     private FieldInfo? selectionActiveField;
+    private FieldInfo? callbackField;
+    private MethodInfo? restoreBackButton;
+    private Action<bool>? hostCallback;
     private object? hostSelector;
     private UIManager? activeUi;
     private bool hostSelectionArmed;
@@ -67,7 +70,10 @@ internal sealed class HostLaunchPrompt : IDisposable
             var onStartHost = AccessTools.Method(ssmpUi, "OnStartHostRequested");
             var onBack = AccessTools.Method(ssmpUi, "OnSaveMenuBackPressed");
             selectionActiveField = AccessTools.Field(ssmpUi, "_isSlotSelectionActive");
-            if (onStartHost == null || onBack == null || selectionActiveField == null)
+            callbackField = AccessTools.Field(ssmpUi, "_saveSlotSelectedAction");
+            restoreBackButton = AccessTools.Method(ssmpUi, "RestoreSaveMenuBackButton");
+            if (onStartHost == null || onBack == null || selectionActiveField == null ||
+                callbackField == null || restoreBackButton == null)
             {
                 log("[ux] host-prompt.skipped reason=missing-ssmp-hooks");
                 return;
@@ -75,7 +81,13 @@ internal sealed class HostLaunchPrompt : IDisposable
 
             harmony = new Harmony("org.silkconnect.ux.host-prompt");
             harmony.Patch(onStartHost, postfix: new HarmonyMethod(typeof(HostLaunchPrompt), nameof(AfterStartHostRequested)));
-            harmony.Patch(onBack, prefix: new HarmonyMethod(typeof(HostLaunchPrompt), nameof(BeforeSaveMenuBackPressed)));
+            harmony.Patch(onBack, prefix: new HarmonyMethod(typeof(HostLaunchPrompt), nameof(EndHostSelection)));
+            harmony.Patch(AccessTools.Method(ssmpUi, "OnSaveSlotSelected"),
+                prefix: new HarmonyMethod(typeof(HostLaunchPrompt), nameof(EndHostSelection)));
+            harmony.Patch(AccessTools.Method(typeof(UIManager), nameof(UIManager.UIGoToMainMenu)),
+                prefix: new HarmonyMethod(typeof(HostLaunchPrompt), nameof(LeavingForTitle)));
+            harmony.Patch(AccessTools.Method(typeof(UIManager), nameof(UIManager.UIGoToProfileMenu)),
+                prefix: new HarmonyMethod(typeof(HostLaunchPrompt), nameof(OpeningSoloProfiles)));
             harmony.Patch(AccessTools.Method(typeof(UIManager), nameof(UIManager.UIGoBack)),
                 prefix: new HarmonyMethod(typeof(HostLaunchPrompt), nameof(BeforeNativeGoBack)));
             harmony.Patch(AccessTools.Method(typeof(UIManager), nameof(UIManager.UIContinueGame), new[] { typeof(int) }),
@@ -98,7 +110,7 @@ internal sealed class HostLaunchPrompt : IDisposable
     internal void Tick()
     {
         if (probeMode) return;
-        if (!hostSelectionArmed && !promptActive) return;
+        if (hostSelector == null) return;
 
         var gm = GameManager.instance;
         if (gm == null || gm.GameState != GameState.MAIN_MENU || isConnected())
@@ -107,21 +119,18 @@ internal sealed class HostLaunchPrompt : IDisposable
             return;
         }
 
-        if (waitingForProfiles && activeUi != null && activeUi.menuState == MainMenuState.SAVE_PROFILES &&
+        if (waitingForProfiles && !promptActive && activeUi != null && activeUi.menuState == MainMenuState.SAVE_PROFILES &&
             !UIManager.IsSaveProfileMenu && activeUi.saveProfileScreen != null &&
             activeUi.saveProfileScreen.gameObject.activeInHierarchy && activeUi.saveProfileScreen.interactable)
         {
             waitingForProfiles = false;
             IsFadingMenuField?.SetValue(activeUi, false);
+            activeUi.saveProfileScreen.blocksRaycasts = true;
         }
 
-        if (hostSelectionArmed && hostSelector != null && selectionActiveField != null)
-        {
-            if (selectionActiveField.GetValue(hostSelector) is not true && !promptActive)
-            {
-                Clear();
-            }
-        }
+        if (!OwnsSelection) Clear();
+        else if (!waitingForProfiles && activeUi != null && activeUi.menuState == MainMenuState.MAIN_MENU)
+            AbandonHostSelection();
     }
 
     internal bool ProbeOpen(Action onConfirmed, Action onCancelled)
@@ -165,7 +174,35 @@ internal sealed class HostLaunchPrompt : IDisposable
         instance?.ArmForHost(__instance);
     }
 
-    private static void BeforeSaveMenuBackPressed(object __instance)
+    private bool OwnsSelection => hostSelector != null && hostCallback != null &&
+        selectionActiveField?.GetValue(hostSelector) is true && ReferenceEquals(callbackField?.GetValue(hostSelector), hostCallback);
+
+    // Cancel on a slot goes directly to the title, bypassing SSMP's replacement Back
+    // button. Its callback(false) removes BOTH GameManager launch hooks without
+    // opening another multiplayer screen on top of the native title transition.
+    private void AbandonHostSelection()
+    {
+        if (OwnsSelection)
+        {
+            hostCallback!(false);
+            restoreBackButton!.Invoke(hostSelector, Array.Empty<object>());
+            log("[ux] host-prompt.abandoned");
+        }
+        Clear();
+    }
+
+    private static void LeavingForTitle(UIManager __instance)
+    {
+        if (instance is { } p && p.activeUi == __instance) p.AbandonHostSelection();
+    }
+
+    private static void OpeningSoloProfiles(UIManager __instance)
+    {
+        // SSMP calls GoToProfileMenu directly, not the native Start Game wrapper.
+        if (__instance.menuState == MainMenuState.MAIN_MENU) LeavingForTitle(__instance);
+    }
+
+    private static void EndHostSelection(object __instance)
     {
         if (instance is { } p && ReferenceEquals(p.hostSelector, __instance))
             p.Clear();
@@ -192,15 +229,26 @@ internal sealed class HostLaunchPrompt : IDisposable
     private static bool BeforeContinueLoadedSlot(UIManager __instance, int __0, SaveGameData __1) =>
         instance?.TryIntercept(__instance, newGame: false, () => __instance.UIContinueGame(__0, __1)) ?? true;
 
-    private static bool BeforeStartNewGame(UIManager __instance, bool __0, bool __1) =>
-        instance?.TryIntercept(__instance, newGame: true, () => __instance.StartNewGame(__0, __1)) ?? true;
+    private static bool BeforeStartNewGame(UIManager __instance, bool __0, bool __1)
+    {
+        // Unlike ContinueGame, StartNewGame reads the slot from mutable global state.
+        if (instance is not { hostSelectionArmed: true } p) return true;
+        int slot = GameManager.instance.profileID;
+        return p.TryIntercept(__instance, newGame: true, () =>
+        {
+            GameManager.instance.profileID = slot;
+            __instance.StartNewGame(__0, __1);
+        });
+    }
 
     private void ArmForHost(object selector)
     {
         Clear();
         if (isConnected()) return;
-        if (selectionActiveField?.GetValue(selector) is not true) return;
+        if (selectionActiveField?.GetValue(selector) is not true ||
+            callbackField?.GetValue(selector) is not Action<bool> callback) return;
         hostSelector = selector;
+        hostCallback = callback;
         activeUi = UIManager.instance;
         hostSelectionArmed = true;
         waitingForProfiles = true;
@@ -216,19 +264,13 @@ internal sealed class HostLaunchPrompt : IDisposable
             Clear();
             return true;
         }
-        if (selectionActiveField?.GetValue(hostSelector) is not true)
-        {
-            Clear();
-            return true;
-        }
-        if (GameManager.instance?.GameState != GameState.MAIN_MENU)
+        if (manager != activeUi || !OwnsSelection || GameManager.instance?.GameState != GameState.MAIN_MENU)
         {
             Clear();
             return true;
         }
         if (promptActive) return false;
 
-        activeUi = manager;
         promptActive = true;
         previousSelection = EventSystem.current?.currentSelectedGameObject;
         HideCanvasGroup(manager.saveProfileScreen);
@@ -248,6 +290,11 @@ internal sealed class HostLaunchPrompt : IDisposable
     private void ResolveLaunch(int ticket, bool confirmed, bool newGame, Action nativeLaunch)
     {
         if (ticket != generation || !promptActive) return;
+        if (!OwnsSelection || isConnected() || activeUi == null || GameManager.instance?.GameState != GameState.MAIN_MENU)
+        {
+            Clear();
+            return;
+        }
 
         var manager = activeUi;
         var restoreFocus = previousSelection;
@@ -259,6 +306,7 @@ internal sealed class HostLaunchPrompt : IDisposable
         {
             if (newGame && manager != null && manager.menuState == MainMenuState.PLAY_MODE_MENU)
             {
+                waitingForProfiles = true;
                 manager.UIGoBackToSaveProfiles();
             }
             else if (restoreFocus != null)
@@ -269,9 +317,9 @@ internal sealed class HostLaunchPrompt : IDisposable
             return;
         }
 
+        // Display calibration and save-space checks may still return to the title.
+        // Keep ownership until SSMP actually consumes the GameManager launch.
         hostSelectionArmed = false;
-        hostSelector = null;
-        activeUi = null;
 
         resuming = true;
         try
@@ -319,6 +367,7 @@ internal sealed class HostLaunchPrompt : IDisposable
         waitingForProfiles = false;
         probeMode = false;
         hostSelector = null;
+        hostCallback = null;
         activeUi = null;
         previousSelection = null;
     }

@@ -67,6 +67,18 @@ namespace SilkConnect.Tests
                     restored.Y = 0; restored.Revision = 0; expect(!restored.ValidClash, "reject unsequenced clash");
                     continue;
                 }
+                if (source.IsDeathEffect)
+                {
+                    expect(restored.IsReliable && restored.HasDeathCorpse && restored.AttackType == source.AttackType &&
+                        restored.SpecialType == source.SpecialType && restored.Direction == source.Direction && restored.Facing == source.Facing &&
+                        restored.VelocityX == source.VelocityX && restored.VelocityY == source.VelocityY && restored.FirstHit,
+                        kind + " preserves corpse choice, elements and native fling");
+                    source.HasDeathCorpse = false;
+                    var particles = Packet(); source.WriteData(particles);
+                    var burst = new CombatPacket(); burst.ReadData(Packet(Bytes(particles)));
+                    expect(!burst.HasDeathCorpse, kind + " particle-only event never invents a body");
+                }
+                else expect(!restored.HasDeathCorpse, kind + " cannot trigger a corpse");
                 expect(restored.Presentation == source.Presentation, kind + " compressed presentation round trip");
                 if (kind == CombatKind.WorldPose)
                 {

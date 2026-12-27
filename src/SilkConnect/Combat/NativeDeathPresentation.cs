@@ -11,8 +11,41 @@ using UnityEngine;
 
 namespace SilkConnect.Combat;
 
-// The native death receiver also records kills, writes progress and may recycle
-// the actor. Replicas only invoke its FX emitter, with no corpse callbacks.
+// The killing blow selects alternate bodies and elemental burns. The native
+// launcher has already rolled its arc; carry that velocity, not a second roll.
+internal readonly struct DeathCue
+{
+    private readonly bool skipFreeze, hasBody;
+    private readonly float? direction;
+    private readonly AttackTypes attack;
+    private readonly NailElements elements;
+    private readonly Vector2 velocity;
+
+    internal DeathCue(bool skipFreeze, GameObject? body, float? direction, AttackTypes attack, NailElements elements)
+    {
+        this.skipFreeze = skipFreeze;
+        hasBody = body != null;
+        this.direction = direction;
+        this.attack = attack;
+        this.elements = elements;
+        velocity = body != null && body.TryGetComponent<Rigidbody2D>(out var rb) ? rb.linearVelocity : Vector2.zero;
+    }
+
+    internal void Write(CombatPacket packet, HealthManager target)
+    {
+        packet.FirstHit = skipFreeze;
+        packet.HasDeathCorpse = hasBody;
+        packet.Facing = target.transform.localScale.x < 0f ? -1f : 1f;
+        packet.Direction = direction ?? (packet.Facing < 0f ? 180f : 0f);
+        packet.AttackType = (int)attack;
+        packet.SpecialType = (int)elements;
+        packet.VelocityX = velocity.x;
+        packet.VelocityY = velocity.y;
+    }
+}
+
+// ReceiveDeathEvent also records kills, writes progress and recycles the actor.
+// Replicas use only the native presentation steps, never the death receiver.
 internal static class NativeDeathPresentation
 {
     private static readonly AccessTools.FieldRef<HealthManager, EnemyDeathEffects> DeathEffects =
@@ -24,6 +57,8 @@ internal static class NativeDeathPresentation
         AttackTypes attack, NailElements elements, GameObject? attacker, Action<Transform>? onBegin, out bool didBegin);
     private static readonly EmitCorpse EmitNativeCorpse =
         AccessTools.MethodDelegate<EmitCorpse>(AccessTools.Method(typeof(EnemyDeathEffects), "EmitCorpse"));
+    private static readonly Func<EnemyDeathEffects, AttackTypes, GameObject> PreloadedBody =
+        AccessTools.MethodDelegate<Func<EnemyDeathEffects, AttackTypes, GameObject>>(AccessTools.Method(typeof(EnemyDeathEffects), "GetInstantiatedCorpse"));
     private static readonly HashSet<string> LocalQuestCorpsePrefabs = new(StringComparer.Ordinal)
     {
         "Corpse Pilgrim 01", "Corpse Pilgrim 02", "Corpse Pilgrim 03", "Corpse Pilgrim 04",
@@ -39,6 +74,8 @@ internal static class NativeDeathPresentation
             typeof(float?), typeof(AttackTypes), typeof(NailElements), typeof(GameObject), typeof(float), typeof(bool),
             typeof(Action<Transform>), typeof(bool).MakeByRefType(), typeof(GameObject).MakeByRefType()
         }), transpiler: new HarmonyMethod(typeof(NativeDeathPresentation), nameof(ObserveEmitterCall)));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(EnemyDeathEffects), "InitInstantiatedCorpse"),
+            postfix: new HarmonyMethod(typeof(NativeCorpseParts), nameof(NativeCorpseParts.Prewarmed)));
         harmony.Patch(AccessTools.DeclaredMethod(typeof(CreateObject), nameof(CreateObject.OnEnter)),
             prefix: new HarmonyMethod(typeof(NativeDeathPresentation), nameof(ReuseLocalFinalHit)),
             postfix: new HarmonyMethod(typeof(NativeDeathPresentation), nameof(ObserveAuthoredFinalHit)));
@@ -102,6 +139,9 @@ internal static class NativeDeathPresentation
             if (instruction.Calls(emit))
             {
                 found++;
+                yield return new CodeInstruction(OpCodes.Ldarg_1); // direction
+                yield return new CodeInstruction(OpCodes.Ldarg_2); // attack
+                yield return new CodeInstruction(OpCodes.Ldarg_3); // nail elements
                 instruction.opcode = OpCodes.Call;
                 instruction.operand = AccessTools.Method(typeof(NativeDeathPresentation), nameof(EmitLive));
             }
@@ -110,11 +150,13 @@ internal static class NativeDeathPresentation
         if (found != 1) throw new InvalidOperationException("Unsupported native death emitter call.");
     }
 
-    private static void EmitLive(EnemyDeathEffects effects, GameObject? corpse)
+    private static void EmitLive(EnemyDeathEffects effects, GameObject? corpse, float? direction, AttackTypes attack, NailElements elements)
     {
         if (effects.GetComponent<HealthManager>() is { } health && health != null && DeathEffects(health) == effects)
         {
-            CombatRuntime.ObserveDeathEffect(health, effects.SkipKillFreeze);
+            CombatRuntime.ObserveDeathEffect(health, new DeathCue(effects.SkipKillFreeze, corpse, direction, attack, elements));
+            if (corpse != null && NativeCorpseParts.Branches(health.transform)?.Contains(corpse.transform) == true)
+                WorldCombat.ObserveCorpseEnemies(health, effects.CorpsePrefab, corpse);
             BossOutcomeSync.ObserveAuthoritativeDeathEffects(effects, health, corpse);
         }
         Emit(effects, corpse);
@@ -136,26 +178,45 @@ internal static class NativeDeathPresentation
         finally { effects.transform.position = prior; }
     }
 
-    internal static bool PlayCarmelitaWaveDeath(HealthManager target, Vector2 position, bool skipKillFreeze)
+    internal static GameObject? PlayBody(HealthManager target, CombatPacket packet)
     {
-        if (DeathEffects(target) is not { } effects || effects == null || effects.CorpsePrefab is not { } prefab || prefab == null ||
-            prefab.name is not ("Corpse Bone Hunter TransientAllPieces" or "Corpse Bone Hunter Fly TransientAllPieces" or
-                "Corpse Bone Hunter Child TransientAllPieces" or "Corpse Bone Hunter Fly Chief")) return false;
-
-        // These authored corpses contain the falling body and chunks, with no pickup or progress actions.
-        // EmitCorpse supplies the native setup and fling without invoking ReceiveDeathEvent.
+        if (!packet.HasDeathCorpse || target.hasSpecialDeath || target.TryGetComponent<RespawnEnemyInScene>(out _) ||
+            !Enum.IsDefined(typeof(AttackTypes), packet.AttackType) || !Enum.IsDefined(typeof(NailElements), packet.SpecialType) ||
+            !(Math.Abs(packet.Direction) <= 3600f) || DeathEffects(target) is not { } effects || effects == null) return null;
+        var attack = (AttackTypes)packet.AttackType;
+        if (effects.IsCorpseRecyclable)
+        {
+            var prefab = effects.CorpsePrefab;
+            if (prefab == null || !NativeCorpseParts.IsVisual(prefab) || prefab.GetComponentInChildren<HealthManager>(true) != null) return null;
+        }
+        else
+        {
+            var body = PreloadedBody(effects, attack);
+            if (body == null || body.activeSelf || !body.transform.IsChildOf(target.transform) ||
+                NativeCorpseParts.Branches(target.transform)?.Contains(body.transform) != true) return null;
+            // Keep the visual parent and its original animation. Children with HP
+            // arrive independently via WorldPublish, including for late joiners.
+            foreach (var child in body.GetComponentsInChildren<HealthManager>(true)) child.gameObject.SetActive(false);
+        }
         var prior = effects.transform.position;
+        var scale = effects.transform.localScale;
         try
         {
-            var point = new Vector3(position.x, position.y, prior.z);
+            var point = new Vector3(packet.X, packet.Y, prior.z);
             effects.transform.position = point;
-            float direction = target.transform.localScale.x < 0f ? 180f : 0f;
-            var corpse = EmitNativeCorpse(effects, direction, 1f, AttackTypes.Nail, default, null, null, out _);
-            if (corpse == null) return false;
-            Play(effects, point, skipKillFreeze, corpse);
-            return true;
+            effects.transform.localScale = new Vector3(Mathf.Abs(scale.x) * packet.Facing, scale.y, scale.z);
+            var corpse = EmitNativeCorpse(effects, packet.Direction, 1f, attack, (NailElements)packet.SpecialType, null, null, out _);
+            if (corpse == null) return null;
+            if (corpse.TryGetComponent<Rigidbody2D>(out var body) && body.bodyType == RigidbodyType2D.Dynamic)
+                body.linearVelocity = new Vector2(packet.VelocityX, packet.VelocityY);
+            Play(effects, point, packet.FirstHit, corpse);
+            return corpse;
         }
-        finally { effects.transform.position = prior; }
+        finally
+        {
+            effects.transform.localScale = scale;
+            effects.transform.position = prior;
+        }
     }
 
     internal static void Play(HealthManager target, Vector2 position, bool skipKillFreeze)

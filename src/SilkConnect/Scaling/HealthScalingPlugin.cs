@@ -16,7 +16,7 @@ using UnityEngine.SceneManagement;
 
 namespace SilkConnect.Scaling;
 
-[BepInPlugin("org.silkconnect.scaling", "SilkConnect Scaling", "0.1.0")]
+[BepInPlugin("org.silkconnect.scaling", "SilkConnect Scaling", PluginVersion.Current)]
 [BepInDependency("ssmp")]
 public sealed class HealthScalingPlugin : BaseUnityPlugin
 {

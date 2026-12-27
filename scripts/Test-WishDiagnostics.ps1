@@ -46,9 +46,15 @@ try {
     } until ([DateTime]::UtcNow -gt $deadline)
     $lines.Line | ForEach-Object { Write-Host $_ }
     $steps = @($lines | ForEach-Object { if ($_.Line -match 'wish\.(\w+)') { $Matches[1] } })
-    if (($steps -join ',') -ne 'Prompt,Begin,Result,Waiting,InputReady' -or
-        $lines[2].Line -notmatch 'accepted=True completed=False' -or $lines[3].Line -notmatch 'acceptUI=True') {
-        throw 'Missing or duplicate guest acceptance, waiting or recovery event.'
+    $stepText = $steps -join ','
+    if ($stepText -notin @('Prompt,Begin,Result,InputReady', 'Prompt,Begin,Result,Waiting,InputReady') -or
+        @($lines | Where-Object Line -Match 'wish\.Result .*accepted=True completed=False').Count -ne 1 -or
+        @($lines | Where-Object Line -Match 'wish\.InputReady .*stage=Result').Count -ne 1) {
+        throw 'Missing or duplicate guest acceptance or recovery event.'
+    }
+    if ($stepText -eq 'Prompt,Begin,Result,Waiting,InputReady' -and
+        $lines[3].Line -notmatch 'wish\.Waiting .*acceptUI=True') {
+        throw 'Long guest wish wait did not record acceptUI=True.'
     }
     if ((Probe-Wish 0).accepted -or @(Wish-Lines 0).Count) { throw 'Local acceptance leaked to host.' }
     $journal = Join-Path (Split-Path -Parent $guest.liveBepInExLog) 'SilkConnect-wishes.log'

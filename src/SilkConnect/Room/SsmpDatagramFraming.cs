@@ -84,6 +84,7 @@ internal static class SsmpDatagramFraming
             code[reset - 1].operand is not MethodInfo { Name: "CreateInstance" } || get.ReturnType.Name != "ClientUpdatePacket")
             throw new NotSupportedException("Unexpected SSMP server update layout.");
         var tail = generator.DeclareLocal(typeof(object));
+        var recovered = generator.DeclareLocal(SsmpFragmentPackets.PacketType);
         var log = generator.DefineLabel();
         var create = generator.DefineLabel();
         var assign = generator.DefineLabel();
@@ -109,8 +110,9 @@ internal static class SsmpDatagramFraming
             new CodeInstruction(OpCodes.Call, TestRuntime.IsRoomTest
                 ? AccessTools.Method(typeof(SsmpDatagramFraming), nameof(TraceRecovery))
                 : AccessTools.Method(typeof(SsmpUpdateOverflow), nameof(SsmpUpdateOverflow.Recover))),
-            new CodeInstruction(OpCodes.Castclass, SsmpFragmentPackets.PacketType), new CodeInstruction(OpCodes.Stloc_0),
-            new CodeInstruction(OpCodes.Ldloc_0), new CodeInstruction(OpCodes.Brfalse, log),
+            new CodeInstruction(OpCodes.Castclass, SsmpFragmentPackets.PacketType), new CodeInstruction(OpCodes.Stloc, recovered),
+            new CodeInstruction(OpCodes.Ldloc, recovered), new CodeInstruction(OpCodes.Brfalse, log),
+            new CodeInstruction(OpCodes.Ldloc, recovered), new CodeInstruction(OpCodes.Stloc_0),
             new CodeInstruction(OpCodes.Leave, success)
         });
         return code;
@@ -118,6 +120,7 @@ internal static class SsmpDatagramFraming
 
     private static bool Send(object __instance, object __0, bool __1)
     {
+        if (__0 == null) return false;
         var sender = senders.GetValue(__instance, static manager => new Sender(manager.GetType()));
         // Read the connection's current MTU on each send.
         int mtu = (int)sender.Mtu.GetValue(__instance);

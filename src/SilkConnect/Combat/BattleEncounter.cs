@@ -52,6 +52,7 @@ internal sealed class BattleEncounter
     private readonly Dictionary<Fsm, int> enemyMachines = new();
     private readonly Dictionary<HealthManager, int> enemyIds = new();
     private readonly HashSet<Fsm> gateMachines = new();
+    private Collider2D? roofExit;
     private Collider2D[] gateColliders = Array.Empty<Collider2D>();
     private readonly HashSet<GameObject> borrowedAttacks = new();
     private readonly Enemy[] enemies;
@@ -178,7 +179,33 @@ internal sealed class BattleEncounter
         true, (bool)Completed.GetValue(battle), nativeEnding || Definition.RequiresNativeEnd, nativeEndFinished,
         Definition.CompletionFlag.Length != 0,
         Definition.CompletionFlag.Length != 0 && PlayerData.instance.GetBool(Definition.CompletionFlag),
-        (Definition.RequiresNativeEnd || gateColliders.All(gate => gate == null || !gate.isActiveAndEnabled)));
+        (Definition.RequiresNativeEnd || GatesSettled()));
+
+    private bool GatesSettled()
+    {
+        bool roofOpen = roofExit != null && !roofExit.enabled;
+        if (Definition.HasRoofExit && !roofOpen) return false;
+        foreach (var gate in gateColliders)
+        {
+            if (gate == null || !gate.isActiveAndEnabled) continue;
+            if (Definition.Scene != "Memory_Coral_Tower") return false;
+            // Both the door and its child Wall Collider remain solid on the entry
+            // side. Keep them in gateColliders for admission and arena bounds.
+            var control = gate.GetComponentInParent<PlayMakerFSM>();
+            if (control == null || !gateMachines.Contains(control.Fsm) || !Definition.IsSealedEntrance(control.FsmName,
+                control.FsmVariables.FindFsmBool("Stay Closed")?.Value == true, control.ActiveStateName, roofOpen)) return false;
+        }
+        return true;
+    }
+
+    private string? lastBindFailure;
+    private bool RejectBinding(string reason)
+    {
+        if (lastBindFailure != reason)
+            log($"[encounter] bind.rejected scene={Definition.Scene} visit={visit} id={Definition.Id} reason={reason}");
+        lastBindFailure = reason;
+        return false;
+    }
 
     private bool Bind(BattleScene controller)
     {
@@ -186,7 +213,8 @@ internal sealed class BattleEncounter
         if (battle != null || !controller.isActiveAndEnabled || (bool)Started.GetValue(controller) || (bool)Completed.GetValue(controller) ||
             (Definition.CompletionFlag.Length != 0 && PlayerData.instance.GetBool(Definition.CompletionFlag)) ||
             Waves.GetValue(controller) is not List<BattleWave> candidateWaves || candidateWaves.Count != Definition.WaveCount ||
-            Gates.GetValue(controller) is not GameObject && !Definition.ScannedLayout) return false;
+            Gates.GetValue(controller) is not GameObject && !Definition.ScannedLayout)
+            return RejectBinding($"controller active={controller.isActiveAndEnabled} started={Started.GetValue(controller)} completed={Completed.GetValue(controller)} waves={(Waves.GetValue(controller) as List<BattleWave>)?.Count}/{Definition.WaveCount}");
         var gates = Gates.GetValue(controller) as GameObject;
         PlayMakerFSM? kelpInspect = null;
         if (Definition.Id == EncounterCatalog.KelpPirateCrewId)
@@ -200,7 +228,8 @@ internal sealed class BattleEncounter
         var trigger = wake != null ? wake.GetComponents<Collider2D>().FirstOrDefault(area => area.isTrigger) : null;
         if (Definition.WakeObject is { } expectedWake)
         {
-            if (wake == null || wake.name != expectedWake || !Definition.ScannedLayout && (trigger == null || !trigger.isTrigger)) return false;
+            if (wake == null || wake.name != expectedWake || !Definition.ScannedLayout && (trigger == null || !trigger.isTrigger))
+                return RejectBinding($"wake expected={expectedWake} actual={wake?.name}");
         }
         else if (!Definition.ScannedLayout && (wake != null || !controller.GetComponents<Collider2D>().Any(area => area.isTrigger))) return false;
 
@@ -217,9 +246,13 @@ internal sealed class BattleEncounter
         for (int wave = 1; wave <= candidateWaves.Count; wave++)
         {
             var nativeWave = candidateWaves[wave - 1];
-            if ((int)RemainingEnemies.GetValue(nativeWave) != Definition.RemainingToAdvance(wave)) return false;
+            if (nativeWave == null || (int)RemainingEnemies.GetValue(nativeWave) != Definition.RemainingToAdvance(wave))
+                return RejectBinding($"wave={wave} invalid survivor limit or missing wave");
             var actors = nativeWave.GetComponentsInChildren<HealthManager>(true)
-                .Where(item => !Definition.NestedWaveActors || item.transform.parent != nativeWave.transform)
+                .Where(item => !NativeCorpseParts.PreloadedEnemy(item))
+                .Where(item => !Definition.NestedWaveActors || !IsNestedActorContainer(nativeWave, item))
+                .Where(item => Definition.Scene != "Memory_Coral_Tower" || item.transform.parent == nativeWave.transform ||
+                    !Definition.IsPreloadedSwimmer(wave, TransformPath.PathOf(item.transform)))
                 .ToLookup(item => item.name);
             boundEnemies += actors.Sum(group => group.Count());
             for (int i = 0; i < enemies.Length; i++)
@@ -229,7 +262,8 @@ internal sealed class BattleEncounter
                 var expectedPath = Definition.EnemyPath(i);
                 var matches = actors[identity.Name].Where(actor => expectedPath == null ||
                     TransformPath.PathOf(actor.transform) == expectedPath).Take(2).ToArray();
-                if (matches.Length != 1 || !Definition.ScannedLayout && matches[0].transform.parent != nativeWave.transform) return false;
+                if (matches.Length != 1 || !Definition.ScannedLayout && matches[0].transform.parent != nativeWave.transform)
+                    return RejectBinding($"wave={wave} expected={expectedPath ?? identity.Name} matches={matches.Length}");
                 enemies[i] = new Enemy(matches[0]);
                 if (entry is { ControllerOwnsRange: false, WakeEvent: null } && entry.Wave == wave && entry.Enemy == identity.Name)
                 {
@@ -239,7 +273,8 @@ internal sealed class BattleEncounter
                 }
             }
         }
-        if (boundEnemies != enemies.Length || entry is { ControllerOwnsRange: false, WakeEvent: null } && alertMachine == null) return false;
+        if (boundEnemies != enemies.Length || entry is { ControllerOwnsRange: false, WakeEvent: null } && alertMachine == null)
+            return RejectBinding($"actors={boundEnemies}/{enemies.Length} alert={alertMachine != null}");
         // Wave entrances can animate toward or away from the perspective camera.
         // Keep the world depth authoritative along with the existing visual scale.
         foreach (var actor in enemies)
@@ -257,6 +292,8 @@ internal sealed class BattleEncounter
         kelpInspectPrompt = kelpInspect != null ? kelpInspect.GetComponent<PlayMakerNPC>() : null;
         controllerEntryRange = entryRange;
         controllerWakeMachine = wakeMachine;
+        roofExit = Definition.HasRoofExit
+            ? controller.transform.Find("End Scene/Chamber_04_roof_break/roof")?.GetComponent<BoxCollider2D>() : null;
         gateColliders = gates != null ? gates.GetComponentsInChildren<Collider2D>(true).Where(collider => !collider.isTrigger).ToArray() : Array.Empty<Collider2D>();
         hasOwnTriggerCollider = controller.GetComponents<Collider2D>().Any(area => area != null && area.isActiveAndEnabled && area.isTrigger);
         childStartTrigger = !hasOwnTriggerCollider && trigger == null
@@ -306,6 +343,11 @@ internal sealed class BattleEncounter
         log($"[encounter] bound scene={Definition.Scene} visit={visit} controller={Definition.ControllerPath} id={Definition.Id}");
         return true;
     }
+
+    private static bool IsNestedActorContainer(BattleWave wave, HealthManager item) =>
+        item.transform.parent == wave.transform &&
+        item.GetComponentsInChildren<HealthManager>(true)
+            .Any(child => child != item && !NativeCorpseParts.PreloadedEnemy(child));
 
     private void TraceInitialization(HealthManager health)
     {
@@ -551,6 +593,11 @@ internal sealed class BattleEncounter
     internal bool AllowsEnemyUpdate(HealthManager health) => applying || !enemyIds.TryGetValue(health, out int id) ||
         EncounterEntryRules.AllowsPreBattleSimulation(IsNativeEntryActor(id), Definition.Enemy(id).Wave, appliedWave, HasRemoteActiveFight) ||
         authority && admitted && Definition.Enemy(id).Wave <= Math.Max(appliedWave, runningQueue) && enemies[id].WasAlive;
+
+    internal bool AllowsEnemyUpdate(Component owner, HealthManager health) =>
+        (kelpInspectPrompt != null && owner.transform.IsChildOf(kelpInspectPrompt.transform)) ||
+        (kelpInspectMachine != null && owner.transform.IsChildOf(kelpInspectMachine.transform)) ||
+        AllowsEnemyUpdate(health);
 
     internal void ObserveControllerWake(Fsm machine, string wakeEvent)
     {
@@ -1051,7 +1098,8 @@ internal sealed class BattleEncounter
             else if (prior.Hp[i] == 0 || !enemy.WasAlive || health == null ||
                 (Definition.Id == EncounterCatalog.TownAssaultId && slot.Name == "Bay Pirate Boss" ? townCaptainDefeated : health.isDead)) sampledHp[i] = 0;
             // A special-death transition can hit zero before the native terminal state.
-            else sampledHp[i] = Mathf.Clamp(health.hp, health.hasSpecialDeath ? 1 : 0, slot.Hp);
+            // Act 3 BlackThreadState can multiply authority HP up to Definition.MaxEnemyHp(i).
+            else sampledHp[i] = Mathf.Clamp(health.hp, health.hasSpecialDeath ? 1 : 0, Definition.MaxEnemyHp(i));
             changed |= sampledHp[i] != prior.Hp[i];
         }
         if (!changed) return;
@@ -1253,7 +1301,7 @@ internal sealed class BattleEncounter
         return false;
     }
 
-    internal void SendPresentation(HealthManager health, HitInstance? hit, bool skipKillFreeze)
+    internal void SendPresentation(HealthManager health, HitInstance? hit, DeathCue death)
     {
         if (!room.HasSceneAudience || !CanSimulate || !enemyIds.TryGetValue(health, out int id) || published is not { Phase: EncounterPhase.Fighting } prior ||
             !prior.IsLive((ulong)id + 1)) return;
@@ -1261,8 +1309,8 @@ internal sealed class BattleEncounter
         {
             Kind = hit.HasValue ? CombatKind.EncounterImpact : CombatKind.EncounterDeathEffect,
             Entity = (ulong)id + 1, Visit = visit, Epoch = epoch, Attempt = prior.Attempt,
-            EncounterId = Definition.Id, FirstHit = skipKillFreeze
-        }, health, hit);
+            EncounterId = Definition.Id
+        }, health, hit, death);
     }
 
     internal bool BeforeDamage(HealthManager health) => !enemyIds.TryGetValue(health, out int id) ||
@@ -1536,6 +1584,7 @@ internal sealed class BattleEncounter
         enemyIds.Clear();
         enemyMachines.Clear();
         gateMachines.Clear();
+        roofExit = null;
         gateColliders = Array.Empty<Collider2D>();
         Array.Clear(enemies, 0, enemies.Length);
         Array.Clear(poses, 0, poses.Length);
@@ -1547,6 +1596,7 @@ internal sealed class BattleEncounter
         attackSequence = poseSequence = 0;
         state = published = appliedSnapshot = null;
         futureSnapshot = null;
+        lastBindFailure = null;
         BindingChecked = checkedCompletionObjects = finishedCarmelitaChallenge = false;
         hasBaseline = entryRequested = admitted = dead = authority = pendingOwner = sentReady = nativeStarted = nativeEnding = nativeEndFinished = false;
         poseAudienceRevision = null;

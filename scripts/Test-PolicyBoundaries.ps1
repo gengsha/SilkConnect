@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,29}$')][string]$HostProfile = 'pbound-a',
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,29}$')][string]$GuestProfile = 'pbound-b',
@@ -471,9 +471,9 @@ try {
     $report.cases.case4_timePassesAndStoryGateGuards = 'passed'
 
     # =========================================================================
-    # CASE 5: Save, restart Guest, verify Act 2 / 4/8 summary on rejoin, zero duplicate popups
+    # CASE 5: Save, restart Guest, verify Act 2 / 5/8 summary on rejoin, zero duplicate popups
     # =========================================================================
-    Write-Host "`n=== Case 5: Guest restart, Act 2 (4/8) join summary, persistence & zero duplicate popups ==="
+    Write-Host "`n=== Case 5: Guest restart, Act 2 (5/8) join summary, persistence & zero duplicate popups ==="
     $null = Invoke-RoomRpc $guestRun.Data 'legacy' @{ target = '@save'; slot = 2 } 20
     Start-Sleep -Milliseconds 1200
     Stop-Isolated $GuestProfile
@@ -489,7 +489,7 @@ try {
     Start-Sleep -Milliseconds 250
     $rejoinFocus = Invoke-JoinProbe $GuestProfile '@room-join-probe'
     $summary2 = [string]$rejoinFocus.summary
-    Assert-True 'Case5.rejoinSummaryShowsAct2And4Of8Abilities' ($summary2 -match '2' -and $summary2 -match '(第 2 幕|Act 2)' -and $summary2 -match '4/8') $summary2
+    Assert-True 'Case5.rejoinSummaryShowsAct2And5Of8Abilities' ($summary2 -match '2' -and $summary2 -match '(第 2 幕|Act 2)' -and $summary2 -match '5/8') $summary2
 
     $null = Invoke-JoinProbe $GuestProfile '@room-join-confirm'
     $null = Invoke-RoomRpc $guestRun2.Data 'wait.until' @{ timeoutMs = 30000; ready = $true; connected = $true; roomReady = $true } 35

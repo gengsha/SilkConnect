@@ -86,6 +86,10 @@ internal sealed partial class QuestProgress
                 prefix: new HarmonyMethod(typeof(QuestProgress), nameof(BeforeBoardDialogue)));
         }
 
+        var donate = AccessTools.Method(typeof(QuestBoardInteractable), "OnDonateQuestAccepted", new[] { typeof(FullQuestBase) });
+        if (donate != null)
+            harmony.Patch(donate, prefix: new HarmonyMethod(typeof(QuestProgress), nameof(BeforeDonation)));
+
         var takeDonateCurrency = AccessTools.Method(typeof(QuestBoardInteractable), "TakeDonateCurrency");
         if (takeDonateCurrency != null)
         {
@@ -172,6 +176,7 @@ internal sealed partial class QuestProgress
 
     internal void Clear()
     {
+        donationBoard = null;
         wishWatch.Clear();
         queue.Clear();
         loggedConflicts.Clear();

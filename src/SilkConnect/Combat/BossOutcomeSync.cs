@@ -13,7 +13,7 @@ namespace SilkConnect.Combat;
 // Universal Boss outcome, explicit journal, EDE setPlayerDataBool, and per-player
 // aftermath cue synchronization across all 47 Silksong Bosses (Protocol 62).
 // Policy confirmed from refined 47-Boss static scan (20261207T155100Z-b84c2e91):
-// - Pure-flag Bosses (32 non-H5 flags + roofCrabDefeated) broadcast authoritative
+// - Pure-flag Bosses broadcast authoritative
 //   PlayerData defeat flags and release standard BG Control gates on peers.
 // - The 12 H5 per-player aftermath Bosses (Silk Heart / Memory Heart / Bind / Extract)
 //   NEVER overwrite peer defeat flags remotely; instead they relay safe native local
@@ -43,45 +43,6 @@ internal static class BossOutcomeSync
         "Song_Tower_01", "Belltown_08", "Crawl_04", CombatCatalog.BlueAngelScene,
         EncounterCatalog.FortHulkScene, EncounterCatalog.ArmadaScene, EncounterCatalog.TownAssaultScene,
         NativeBossCatalog.TreasureScene, NativeBossCatalog.WhaleScene, NativeBossCatalog.GullScene
-    };
-
-    // Pure-flag Boss defeat PlayerData bools (verified in completion_mechanisms.csv).
-    // Explicitly EXCLUDES all 12 H5 per-player aftermath flags so teammates never lose
-    // local Silk Heart / Memory Heart / Bind / Extract sequences.
-    private static readonly HashSet<string> SyncableDefeatFlags = new(StringComparer.Ordinal)
-    {
-        "UnlockedFastTravelTeleport",
-        "skullKingKilled",
-        "skullKingDefeated",
-        "skullKingDefeatedBlackThreaded",
-        "defeatedBoneFlyerGiantGolemScene",
-        "defeatedCogworkDancers",
-        "defeatedVampireGnatBoss",
-        CombatCatalog.BlueAngelDefeated,
-        "defeatedBoneFlyerGiant",
-        "defeatedWhiteCloverstag",
-        "defeatedCoralDrillers",
-        "defeatedCoralDrillerSolo",
-        "defeatedZapCoreEnemy",
-        "garmondBlackThreadDefeated",
-        "defeatedGreyWarrior",
-        "defeatedLastJudge",
-        "defeatedDockForemen",
-        "defeatedTrobbio",
-        "defeatedTormentedTrobbio",
-        "DefeatedSwampShaman",
-        "defeatedSplinterQueen",
-        "defeatedSeth",
-        "defeatedBroodMother",
-        "defeatedMossMother",
-        // Phantom awards Cross Stitch and the defeat flag together in each local UI Msg.
-        "defeatedCrowCourt",
-        "defeatedRoachkeeperChef",
-        "defeatedSongChevalierBoss",
-        "defeatedLace1",
-        "defeatedAntTrapper",
-        "defeatedWispPyreEffigy",
-        "roofCrabDefeated"
     };
 
     private static readonly int CoralKingExitHash = EventRegister.GetEventHashCode(BossOutcomeRules.CoralKingExitEvent);
@@ -130,7 +91,6 @@ internal static class BossOutcomeSync
     private static readonly Dictionary<string, (GameObject Prefab, Vector3 SpawnPoint, bool Recyclable)> localCorpseTemplates = new(StringComparer.Ordinal);
 
     internal static bool IsBossScene(string scene) => !string.IsNullOrEmpty(scene) && BossScenes.Contains(scene);
-    internal static bool IsSyncableDefeatFlag(string flag) => !string.IsNullOrEmpty(flag) && SyncableDefeatFlags.Contains(flag);
 
     internal static void Install(Harmony harmony, Action<WorldAuxPacket> send, Action<string> logger)
     {
@@ -219,7 +179,7 @@ internal static class BossOutcomeSync
         }
 
         string pdFlag = EdeSetPdBoolField?.GetValue(effects) as string ?? "";
-        if (pdFlag.Length != 0 && SyncableDefeatFlags.Contains(pdFlag))
+        if (pdFlag.Length != 0 && BossOutcomeRules.IsSyncableDefeatFlag(pdFlag))
             Publish(basePacket, AwardDefeatFlag, pdFlag, false);
 
         if (EdeJournalRecordField?.GetValue(effects) is EnemyJournalRecord record && record != null && !string.IsNullOrEmpty(record.name))
@@ -265,7 +225,7 @@ internal static class BossOutcomeSync
 
     private static void AfterPlayerDataSetBool(string boolName, bool value)
     {
-        if (replaying || !value || string.IsNullOrEmpty(boolName) || !SyncableDefeatFlags.Contains(boolName)) return;
+        if (replaying || !value || string.IsNullOrEmpty(boolName) || !BossOutcomeRules.IsSyncableDefeatFlag(boolName)) return;
         if (!WorldCombat.TryBossOutcomeContext(null, out var packet)) return;
         if (packet.Scene == CombatCatalog.MotherScene || packet.Scene == "Bone_East_12" ||
             (packet.Scene == "Coral_Judge_Arena" && boolName == "defeatedLastJudge")) return;
@@ -345,7 +305,7 @@ internal static class BossOutcomeSync
                     }
                     break;
                 case AwardDefeatFlag:
-                    if (!SyncableDefeatFlags.Contains(packet.Prefab) || PlayerData.instance == null ||
+                    if (!BossOutcomeRules.IsSyncableDefeatFlag(packet.Prefab) || PlayerData.instance == null ||
                         (packet.Prefab == CombatCatalog.BlueAngelDefeated && packet.Scene != CombatCatalog.BlueAngelScene)) return;
                     if (packet.Prefab == CombatCatalog.BlueAngelDefeated && BlueAngelLocalRewardPending) break;
                     if (!PlayerData.instance.GetBool(packet.Prefab))
@@ -364,6 +324,8 @@ internal static class BossOutcomeSync
                         ReleaseStandardBattleGates();
                     break;
                 case AwardLocalCorpse:
+                    if (BossOutcomeRules.GetCorpsePresentation(packet.Scene, packet.Prefab)?.MemoryVictory == true)
+                        Rescue.RescueClient.ObserveMemoryVictory(packet.Scene);
                     if (!SpawnLocalAftermathCorpse(packet))
                     {
                         appliedInVisit.Remove(dedupKey);
@@ -383,6 +345,7 @@ internal static class BossOutcomeSync
                             TriggerCradleDeathAftermath();
                             break;
                         case LocalAftermathAction.CoralKingHeartDeath:
+                            Rescue.RescueClient.ObserveMemoryVictory(packet.Scene);
                             TriggerCoralKingAftermath();
                             break;
                         case LocalAftermathAction.WardConductorSilkHeart:

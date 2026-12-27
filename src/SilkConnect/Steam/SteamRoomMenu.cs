@@ -110,6 +110,12 @@ internal sealed class SteamRoomMenu : IDisposable
     private bool Build()
     {
         if (screen != null && entry != null) return true;
+        // The menu controller survives a trip through gameplay, the title canvas
+        // does not. Never resolve selection against buttons on the destroyed list.
+        rowButtons.Clear();
+        renderedRows = null;
+        lastFocus = modalReturnFocus = null;
+        modalOpen = false;
         font = localization.ResolveUiFont();
         screen = NativeMenuHost.CreateScreenShell("SilkConnectSteamRoom", "", font, Back,
             out var oldTitle, out var content, out _, out var nativeBack);

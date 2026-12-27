@@ -25,7 +25,7 @@ using UnityEngine.SceneManagement;
 
 namespace SilkConnect.Skins;
 
-[BepInPlugin("org.silkconnect.skins", "SilkConnect Skins", "0.1.0")]
+[BepInPlugin("org.silkconnect.skins", "SilkConnect Skins", PluginVersion.Current)]
 [BepInDependency("ssmp")]
 public sealed class SkinsPlugin : BaseUnityPlugin
 {
@@ -33,6 +33,7 @@ public sealed class SkinsPlugin : BaseUnityPlugin
 
     private ConfigEntry<string>? selectedSkinConfig;
     private ConfigEntry<bool>? showTeammateSkinsConfig;
+    private ConfigEntry<bool>? shareMySkinConfig;
     private ConfigEntry<bool>? fullThemeConfig;
     private ConfigEntry<string>? extraScanPathsConfig;
 
@@ -44,19 +45,26 @@ public sealed class SkinsPlugin : BaseUnityPlugin
     private List<SkinPackMetadata> catalog = new();
     private bool initialScanDone;
     private bool commandsRegistered;
-    private bool pendingInitialApply;
+    private Action? pendingInitialApply;
+    private bool restoringSelection;
     private float nextHeroWatch;
     private int lastHeroInstanceId;
+    private const string ScanIncomplete = "扫描未完成，请检查皮肤包后重试。";
+    private const string ScanVerifying = "正在验证皮肤，请稍候。";
+    internal SkinSelection Selection { get; } = new();
+    internal bool SelectionFailed { get; private set; }
+    private int selectionWrites;
 
     internal string DefaultSkinsFolder { get; private set; } = "";
     internal bool ShowTeammateSkins => showTeammateSkinsConfig?.Value ?? true;
+    internal bool ShareMySkin => shareMySkinConfig?.Value ?? true;
     internal bool FullThemeEnabled => fullThemeConfig?.Value ?? false;
     internal string SavedSkinId => selectedSkinConfig?.Value ?? "";
     internal IReadOnlyList<SkinPackMetadata> Catalog => catalog;
     internal SkinPackMetadata? ActiveLocalPack => engine?.ActiveLocalPack;
     internal bool IsLoading => engine?.IsLoading ?? false;
-    internal string LoadingStatus => engine?.LoadingStatus ?? "";
     internal bool IsConnected => client?.IsConnected ?? false;
+    internal string LastScanNotice { get; private set; } = "";
 
     private void Awake()
     {
@@ -69,6 +77,8 @@ public sealed class SkinsPlugin : BaseUnityPlugin
             "Selected local skin pack ID or display name (empty = native Hornet default).");
         showTeammateSkinsConfig = Config.Bind("Skins", "ShowTeammateSkins", true,
             "Show teammates' custom skins when matching skin packs are installed locally. Enabled by default.");
+        shareMySkinConfig = Config.Bind("Skins", "ShareMySkin", true,
+            "Allow teammates to display my matched custom skin. Does not change my local appearance.");
         fullThemeConfig = Config.Bind("Skins", "FullThemeEnabled", false,
             "Local-only full theme mode: also apply HUD, Texture2D, and world/Boss overrides lazily. Does not affect teammates.");
         extraScanPathsConfig = Config.Bind("Skins", "ExtraScanPaths", "",
@@ -80,16 +90,25 @@ public sealed class SkinsPlugin : BaseUnityPlugin
             LogSkins($"[skins] teammates.visibility show={ShowTeammateSkins}");
         };
 
+        shareMySkinConfig.SettingChanged += (_, _) =>
+        {
+            client?.AnnounceLocalSkin();
+            LogSkins($"[skins] share.visibility share={ShareMySkin}");
+        };
+
         fullThemeConfig.SettingChanged += (_, _) =>
         {
             if (engine != null)
             {
-                engine.SetLocalSkin(engine.ActiveLocalPack, FullThemeEnabled);
+                if (engine.IsStaging || pendingInitialApply != null) RescanSkins();
+                else engine.SetLocalSkin(engine.ActiveLocalPack, FullThemeEnabled);
             }
         };
 
         int textureBudgetMiB = Config.Bind("Skins", "TextureBudgetMiB", 1024,
             "Estimated skin texture and decode budget in MiB, including readable theme backups. Read at startup.").Value;
+        if (TestRuntime.IsRoomTest && int.TryParse(TestRuntime.GetArgumentValue("--silkconnect-skin-budget-mib"), out int testBudget)
+            && testBudget is >= 1 and <= 4096) textureBudgetMiB = testBudget;
         engine = new SkinRuntimeEngine(this, LogSkins, textureBudgetMiB);
         server = new SkinSyncServer(LogSkins);
         client = new SkinSyncClient(LogSkins, this, engine, () => catalog);
@@ -105,15 +124,31 @@ public sealed class SkinsPlugin : BaseUnityPlugin
         SceneManager.sceneLoaded += OnSceneLoaded;
 
         EnsureInitialScan();
-        pendingInitialApply = !string.IsNullOrWhiteSpace(selectedSkinConfig.Value);
 
-        LogSkins($"[skins] ready packs={catalog.Count} selected=\"{selectedSkinConfig.Value}\" showTeammates={ShowTeammateSkins} fullTheme={FullThemeEnabled}");
+        LogSkins($"[skins] ready packs={catalog.Count} selected=\"{selectedSkinConfig.Value}\" showTeammates={ShowTeammateSkins} share={ShareMySkin} fullTheme={FullThemeEnabled}");
     }
 
     private void Update()
     {
         server?.Tick();
         client?.Tick();
+        engine?.RetryDeferred();
+        if (Selection.Pending) AdvanceSelection(false);
+        if (restoringSelection && engine is { IsLoading: false })
+        {
+            restoringSelection = false;
+            engine.ReleasePreviewFallback();
+            if (!engine.LocalUsable)
+            {
+                // No cached rollback and the old source is no longer usable.
+                // Keep the saved ID for a later retry, but withdraw the skin.
+                engine.SetLocalSkin(null, FullThemeEnabled);
+                Selection.Reset(null);
+                SelectionFailed = false;
+                LastScanNotice = ScanIncomplete;
+                client?.AnnounceLocalSkin();
+            }
+        }
 
         if (Time.unscaledTime >= nextHeroWatch)
         {
@@ -122,18 +157,21 @@ public sealed class SkinsPlugin : BaseUnityPlugin
             if (hero != null)
             {
                 int heroId = hero.GetInstanceID();
-                if (heroId != lastHeroInstanceId)
+                if (heroId != lastHeroInstanceId || pendingInitialApply != null)
                 {
                     lastHeroInstanceId = heroId;
-                    if (pendingInitialApply || engine?.ActiveLocalPack != null)
+                    if (pendingInitialApply is { } apply)
                     {
-                        pendingInitialApply = false;
-                        ApplySavedSkinIfPresent();
+                        pendingInitialApply = null;
+                        apply();
                     }
+                    else if (!Selection.Pending && engine?.ActiveLocalPack != null) engine.RefreshLocalForCurrentScene();
                 }
             }
         }
     }
+
+    private void LateUpdate() => engine?.UpdateAvatarActions();
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
@@ -180,11 +218,73 @@ public sealed class SkinsPlugin : BaseUnityPlugin
 
     internal void RescanSkins()
     {
+        if (engine == null) return;
+        bool initialScan = !initialScanDone;
+        var prior = Selection.Committed;
+        string saved = SavedSkinId;
         initialScanDone = true;
+        pendingInitialApply = null;
+        restoringSelection = false;
+        engine.CancelRescan();
+        Selection.Reset(prior);
+        SelectionFailed = false;
+        LastScanNotice = "";
+        embeddedView?.ResetTransientState();
+
+        // Discovery runs on the game thread. The only asynchronous part is the
+        // staged application, cancelled by the next browse, reset or scan.
         var roots = BuildScanRoots();
-        catalog = SkinCatalogRules.DiscoverFromRoots(roots);
-        LogSkins($"[skins] scan.done roots={roots.Count} packs={catalog.Count}");
-        client?.ReResolveAllPeers();
+        var scan = SkinCatalogRules.Scan(roots, prior);
+        var (result, replacement) = SkinCatalogRules.ResolveRescannedSelection(prior, saved, scan);
+        if (initialScan) catalog = scan.Packs;
+
+        void Finish(bool verified)
+        {
+            if (!verified)
+            {
+                if (engine.ActiveLocalPack != prior) RestoreCommittedSkin();
+                else engine.ReleasePreviewFallback();
+                LastScanNotice = ScanIncomplete;
+                LogSkins($"[skins] scan.incomplete kept={catalog.Count} reason={scan.Error ?? "incomplete source or failed load"}");
+                return;
+            }
+            if (replacement == null && engine.ActiveLocalPack != null) engine.SetLocalSkin(null, FullThemeEnabled);
+            catalog = scan.Packs;
+            Selection.Reset(replacement);
+            engine.ReleasePreviewFallback();
+            // On a cold start there is no original path to confirm that an
+            // ambiguous saved selection was deleted. Leave it available for retry.
+            if (prior != null || result != SkinRescanResult.Ambiguous) SaveSelectedSkin(replacement?.Id ?? "");
+            LastScanNotice = result switch
+            {
+                SkinRescanResult.Removed => "当前皮肤已移除，已恢复原版外观。",
+                SkinRescanResult.Ambiguous => "无法确认原皮肤，请重新选择。",
+                _ when replacement != null && replacement.Id != saved => "已验证并更新当前皮肤。",
+                _ => ""
+            };
+            LogSkins($"[skins] scan.done roots={roots.Count} packs={catalog.Count} result={result}");
+            client?.ReResolveAllPeers();
+            client?.AnnounceLocalSkin();
+        }
+
+        if (result == SkinRescanResult.Incomplete || replacement == null)
+        {
+            Finish(result != SkinRescanResult.Incomplete);
+            return;
+        }
+        LastScanNotice = ScanVerifying;
+        void Apply() => engine.StageRescan(replacement, FullThemeEnabled, Finish);
+        if (initialScan || HeroController.instance == null) pendingInitialApply = Apply;
+        else Apply();
+    }
+
+    private void SaveSelectedSkin(string id)
+    {
+        if (selectedSkinConfig == null) return;
+        if (string.Equals(selectedSkinConfig.Value, id, StringComparison.Ordinal)) return;
+        selectedSkinConfig.Value = id;
+        selectionWrites++;
+        if (!Config.SaveOnConfigSet) Config.Save();
     }
 
     internal bool SelectLocalSkin(string? idOrName)
@@ -196,27 +296,66 @@ public sealed class SkinsPlugin : BaseUnityPlugin
             string.Equals(target, "off", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(target, "none", StringComparison.OrdinalIgnoreCase))
         {
-            if (selectedSkinConfig != null)
-            {
-                selectedSkinConfig.Value = "";
-                Config.Save();
-            }
-            engine?.SetLocalSkin(null, FullThemeEnabled);
-            client?.AnnounceLocalSkin();
+            BeginSelection(null, true);
             return true;
         }
-
-        var found = FindPackByQuery(target);
-        if (found == null) return false;
-
-        if (selectedSkinConfig != null)
-        {
-            selectedSkinConfig.Value = found.Id;
-            Config.Save();
-        }
-        engine?.SetLocalSkin(found, FullThemeEnabled);
-        client?.AnnounceLocalSkin();
+        var found = SkinCatalogRules.ResolveLocalSelection(catalog, target, allowPartialName: true);
+        if (found == null || !CanReadPrimaryAtlas(found)) return false;
+        BeginSelection(found, true);
         return true;
+    }
+
+    internal bool PreviewLocalSkin(string id)
+    {
+        var pack = id.Length == 0 ? null : SkinCatalogRules.ResolveLocalSelection(catalog, id);
+        if (id.Length != 0 && (pack == null || !CanReadPrimaryAtlas(pack))) return false;
+        BeginSelection(pack, false);
+        return true;
+    }
+
+    private void BeginSelection(SkinPackMetadata? pack, bool immediate)
+    {
+        pendingInitialApply = null;
+        restoringSelection = false;
+        engine?.CancelRescan();
+        engine?.KeepPreviewFallback(Selection.Committed);
+        SelectionFailed = false;
+        LastScanNotice = "";
+        Selection.Browse(pack, Time.unscaledTimeAsDouble);
+        if (engine?.ActiveLocalPack != pack) engine?.SetLocalSkin(pack, FullThemeEnabled);
+        if (TestRuntime.IsRoomTest) LogSkins($"[skins] preview fp={pack?.Fingerprint ?? "none"} immediate={immediate} at={Time.unscaledTimeAsDouble:F4}");
+        if (immediate) CommitPreviewSelection();
+    }
+
+    internal void CommitPreviewSelection() => AdvanceSelection(true);
+
+    private void RestoreCommittedSkin()
+    {
+        restoringSelection = true;
+        engine?.SetLocalSkin(Selection.Committed, FullThemeEnabled);
+    }
+
+    private void AdvanceSelection(bool flush)
+    {
+        if (engine == null || !Selection.Pending) return;
+        var change = Selection.Advance(Time.unscaledTimeAsDouble, engine.ActiveLocalPack,
+            engine.IsLoading, engine.LocalUsable, flush);
+        if (change == SkinSelectionChange.Restore)
+        {
+            SelectionFailed = true;
+            RestoreCommittedSkin();
+            LogSkins("[skins] preview.failed restored previous selection");
+            return;
+        }
+        if (change == SkinSelectionChange.None) return;
+        engine.ReleasePreviewFallback();
+        if (change == SkinSelectionChange.Commit)
+        {
+            SaveSelectedSkin(Selection.Committed?.Id ?? "");
+            client?.AnnounceLocalSkin();
+        }
+        else if (change == SkinSelectionChange.Unchanged && Selection.Committed == null && flush)
+            SaveSelectedSkin("");
     }
 
     internal void SetShowTeammateSkins(bool enabled)
@@ -224,22 +363,25 @@ public sealed class SkinsPlugin : BaseUnityPlugin
         if (showTeammateSkinsConfig == null) return;
         bool changed = showTeammateSkinsConfig.Value != enabled;
         showTeammateSkinsConfig.Value = enabled;
-        Config.Save();
+        if (changed && !Config.SaveOnConfigSet) Config.Save();
         if (!changed)
         {
             client?.RefreshTeammateSkinVisibility();
         }
     }
 
+    internal void SetShareMySkin(bool enabled)
+    {
+        if (shareMySkinConfig == null || shareMySkinConfig.Value == enabled) return;
+        shareMySkinConfig.Value = enabled;
+        if (!Config.SaveOnConfigSet) Config.Save();
+    }
+
     internal void SetFullThemeEnabled(bool enabled)
     {
         if (fullThemeConfig == null) return;
         fullThemeConfig.Value = enabled;
-        Config.Save();
-        if (engine != null && engine.ActiveLocalPack != null)
-        {
-            engine.SetLocalSkin(engine.ActiveLocalPack, enabled);
-        }
+        if (!Config.SaveOnConfigSet) Config.Save();
     }
 
     // HC SkinLibraryMenu selector semantics: index 0 = native default, 1..N = discovered packs.
@@ -259,13 +401,12 @@ public sealed class SkinsPlugin : BaseUnityPlugin
         {
             if (candidate == 0)
             {
-                SelectLocalSkin("");
-                return true;
+                return PreviewLocalSkin("");
             }
             var pack = catalog[candidate - 1];
             if (CanReadPrimaryAtlas(pack))
             {
-                SelectLocalSkin(pack.Id);
+                BeginSelection(pack, false);
                 return true;
             }
             skippedName ??= pack.DisplayName;
@@ -317,54 +458,12 @@ public sealed class SkinsPlugin : BaseUnityPlugin
         {
             if (!pack.Collections.TryGetValue("Knight", out var atlases) || atlases.Count == 0)
                 return pack.Collections.Count > 0;
-            var bytes = pack.ReadBytes(atlases[0]);
-            return bytes != null && SkinCatalogRules.TryReadPngDimensions(bytes, out int w, out int h) && w > 0 && h > 0;
+            return atlases.TryGetValue(0, out var primary) && SkinAtlasSource.HasCurrentHeader(pack, primary);
         }
         catch
         {
             return false;
         }
-    }
-
-    private void ApplySavedSkinIfPresent()
-    {
-        string saved = selectedSkinConfig?.Value ?? "";
-        if (string.IsNullOrWhiteSpace(saved)) return;
-        var pack = FindPackByQuery(saved);
-        if (pack != null)
-        {
-            engine?.SetLocalSkin(pack, FullThemeEnabled);
-            client?.AnnounceLocalSkin();
-        }
-    }
-
-    private SkinPackMetadata? FindPackByQuery(string query)
-    {
-        if (string.IsNullOrWhiteSpace(query)) return null;
-        string q = query.Trim();
-
-        // Exact ID or DisplayName or Fingerprint
-        foreach (var p in catalog)
-        {
-            if (string.Equals(p.Id, q, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(p.DisplayName, q, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(p.Fingerprint, q, StringComparison.OrdinalIgnoreCase))
-            {
-                return p;
-            }
-        }
-
-        // Prefix or substring match (convenient for /scskin set 吸血鬼 or /scskin set Pure)
-        string normQ = SkinCatalogRules.NormalizeSkinDisplayName(q);
-        foreach (var p in catalog)
-        {
-            if (p.DisplayName.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                (normQ.Length > 0 && SkinCatalogRules.NormalizeSkinDisplayName(p.DisplayName).IndexOf(normQ, StringComparison.OrdinalIgnoreCase) >= 0))
-            {
-                return p;
-            }
-        }
-        return null;
     }
 
     private List<string> BuildScanRoots()
@@ -390,10 +489,18 @@ public sealed class SkinsPlugin : BaseUnityPlugin
         }
 
         AddPath(DefaultSkinsFolder);
-        AddPath(Path.Combine(Application.dataPath, "Mods", "Customizer"));
-        AddPath(Path.Combine(Paths.PluginPath, "Customizer", "Skins"));
-        AddPath(Path.Combine(Paths.PluginPath, "SSCustomizer", "Skins"));
-        AddPath(Path.Combine(Paths.PluginPath, "SilksongCustomizer", "Skins"));
+        void AddOptional(string path)
+        {
+            try { File.GetAttributes(path); }
+            catch (FileNotFoundException) { return; }
+            catch (DirectoryNotFoundException) { return; }
+            catch (Exception) { /* Let the scan report the error. */ }
+            AddPath(path);
+        }
+        AddOptional(Path.Combine(Application.dataPath, "Mods", "Customizer"));
+        AddOptional(Path.Combine(Paths.PluginPath, "Customizer", "Skins"));
+        AddOptional(Path.Combine(Paths.PluginPath, "SSCustomizer", "Skins"));
+        AddOptional(Path.Combine(Paths.PluginPath, "SilksongCustomizer", "Skins"));
 
         string extra = extraScanPathsConfig?.Value ?? "";
         if (!string.IsNullOrWhiteSpace(extra))
@@ -470,7 +577,9 @@ public sealed class SkinsPlugin : BaseUnityPlugin
 
             case "rescan":
                 RescanSkins();
-                api.UiManager.ChatBox.AddMessage($"SilkConnect: 已重新扫描，找到 {catalog.Count} 套皮肤");
+                string lang = Ux.UxPlugin.Instance?.ActiveLanguageCode ?? "ZH";
+                api.UiManager.ChatBox.AddMessage("SilkConnect: " + (LastScanNotice.Length > 0
+                    ? Ux.UxLocalization.Get(LastScanNotice, lang) : Ux.UxLocalization.Format("已扫描到 {0} 套皮肤", lang, catalog.Count)));
                 break;
 
             case "teammates":
@@ -482,6 +591,17 @@ public sealed class SkinsPlugin : BaseUnityPlugin
                 api.UiManager.ChatBox.AddMessage(nextPeers
                     ? "SilkConnect: 已开启显示队友皮肤"
                     : "SilkConnect: 已关闭显示队友皮肤（队友均显示原版）");
+                break;
+
+            case "share":
+            case "showme":
+                bool nextShare = args.Length >= 3
+                    ? string.Equals(args[2], "on", StringComparison.OrdinalIgnoreCase) || string.Equals(args[2], "true", StringComparison.OrdinalIgnoreCase)
+                    : !ShareMySkin;
+                SetShareMySkin(nextShare);
+                api.UiManager.ChatBox.AddMessage(nextShare
+                    ? "SilkConnect: 已开启向队友展示我的皮肤"
+                    : "SilkConnect: 已关闭向队友展示我的皮肤（队友显示原版）");
                 break;
 
             case "fulltheme":
@@ -520,7 +640,7 @@ public sealed class SkinsPlugin : BaseUnityPlugin
                 }
                 else
                 {
-                    api.UiManager.ChatBox.AddMessage("SilkConnect: 用法 /scskin [show|list|default|set <皮肤名>|rescan|teammates on|off|fulltheme on|off]");
+                    api.UiManager.ChatBox.AddMessage("SilkConnect: 用法 /scskin [show|list|default|set <皮肤名>|rescan|teammates on|off|share on|off|fulltheme on|off]");
                 }
                 break;
         }
@@ -549,10 +669,20 @@ public sealed class SkinsPlugin : BaseUnityPlugin
                 LogSkins(
                     $"[skins] probe.status packs={catalog.Count} active=\"{engine.ActiveLocalPack?.DisplayName ?? "Default"}\" " +
                     $"activeFp={engine.ActiveLocalPack?.Fingerprint ?? "none"} loading={engine.IsLoading} " +
-                    $"showTeammates={ShowTeammateSkins} fullTheme={FullThemeEnabled} localCols={engine.LocalAppliedCollections} cache={engine.CachedPackCount} " +
+                    $"committedFp={Selection.Committed?.Fingerprint ?? "none"} pending={Selection.Pending} saved={selectionWrites} announces={client.Announcements} " +
+                    $"myView={peers.FirstOrDefault()?.MyView} receipt={peers.FirstOrDefault()?.MySkinOnPeer} " +
+                    $"localLoads={engine.LocalLoads} remoteLoads={engine.RemoteLoads} decodes={engine.Decodes} " +
+                    $"showTeammates={ShowTeammateSkins} share={ShareMySkin} fullTheme={FullThemeEnabled} localCols={engine.LocalAppliedCollections} cache={engine.CachedPackCount} " +
                     $"localTex=\"{localTex}\" remoteTex=\"{remoteTex}\" peer=\"{peerSummary}\" uiOpen={uiOpen} {engine.TextureStatus()}");
                 break;
             }
+            case "receipts":
+                client.PauseTestReceipts = args.Length >= 3 && args[2] == "pause";
+                LogSkins($"[skins] probe.receipts paused={client.PauseTestReceipts}");
+                break;
+            case "replay":
+                LogSkins($"[skins] probe.replay accepted={client.ReplayTestReceipt()}");
+                break;
             case "select":
             {
                 string query = args.Length >= 3 ? string.Join(" ", args, 2, args.Length - 2).Replace('_', ' ') : "";
@@ -577,6 +707,13 @@ public sealed class SkinsPlugin : BaseUnityPlugin
                 bool enable = args.Length < 3 || string.Equals(args[2], "on", StringComparison.OrdinalIgnoreCase) || string.Equals(args[2], "true", StringComparison.OrdinalIgnoreCase);
                 SetShowTeammateSkins(enable);
                 LogSkins($"[skins] probe.teammates show={ShowTeammateSkins}");
+                break;
+            }
+            case "share":
+            {
+                bool enable = args.Length < 3 || string.Equals(args[2], "on", StringComparison.OrdinalIgnoreCase) || string.Equals(args[2], "true", StringComparison.OrdinalIgnoreCase);
+                SetShareMySkin(enable);
+                LogSkins($"[skins] probe.share share={ShareMySkin}");
                 break;
             }
             case "ui":

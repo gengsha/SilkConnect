@@ -21,7 +21,7 @@ using UnityEngine;
 
 namespace SilkConnect.Ux;
 
-[BepInPlugin("org.silkconnect.ux", "SilkConnect UX", "0.1.0")]
+[BepInPlugin("org.silkconnect.ux", "SilkConnect UX", PluginVersion.Current)]
 [BepInDependency("ssmp")]
 public sealed class UxPlugin : BaseUnityPlugin
 {
@@ -31,7 +31,6 @@ public sealed class UxPlugin : BaseUnityPlugin
     private ConfigEntry<bool>? offscreenIndicators;
     private ConfigEntry<bool>? chatHistoryAndCompletion;
     private ConfigEntry<bool>? emergencyBenchEnabled;
-    private ConfigEntry<bool>? showSsmpSteamLobbyEntry;
     private ConfigEntry<KeyCode>? settingsKey;
     private ConfigEntry<KeyCode>? diagnosticsKey;
 
@@ -64,8 +63,6 @@ public sealed class UxPlugin : BaseUnityPlugin
             "Hotkey to toggle the read-only F9 diagnostics panel.");
         emergencyBenchEnabled = Config.Bind("Diagnostics", "EmergencyBenchEnabled", true,
             "Allow Ctrl+Alt+F12 to disconnect, clear softlocks, return to a safe bench, and save.");
-        showSsmpSteamLobbyEntry = Config.Bind("Experimental", "ShowSsmpSteamLobbyEntry", false,
-            "Show a switch to SSMP's native Steam / Matchmaking tabs inside the LAN Multiplayer menu (hidden by default; use at your own risk).");
 
         localization = new UxLocalizationRuntime(() => languagePref.Value);
         menuHost = new NativeMenuHost(localization, () => settings?.OpenFromOrigin(NativeMenuOrigin.OptionsMenu), LogUx);
@@ -75,7 +72,6 @@ public sealed class UxPlugin : BaseUnityPlugin
         lanMenu = new LanMultiplayerMenu(
             localization,
             menuHost,
-            () => showSsmpSteamLobbyEntry?.Value == true,
             () => settings?.IsOpen == true,
             () => settings?.OpenFromOrigin(NativeMenuOrigin.SsmpMultiplayer),
             LogUx);
@@ -107,7 +103,7 @@ public sealed class UxPlugin : BaseUnityPlugin
             lanMenu.Install(ssmpAsm);
             steamRoom = new SteamRoom(lanMenu, () => addon?.Api?.NetClient.IsConnected == true,
                 () => RoomPlugin.Server?.Api?.NetServer.IsStarted == true,
-                () => showSsmpSteamLobbyEntry.Value, IsChatOpen, LogUx);
+                IsChatOpen, LogUx);
             steamRoom.Install(ssmpAsm);
             steamMenu = new SteamRoomMenu(steamRoom, menuHost, localization);
             lanMenu.AttachSteamMenu(() => steamMenu.Title, steamMenu.Open);
@@ -119,7 +115,7 @@ public sealed class UxPlugin : BaseUnityPlugin
         ClientAddon.RegisterAddon(addon);
         SilkConnectApiBridge.AttachSettings(localization, IsConnectedOrHosting, () => settings?.OnExtensionsChanged());
 
-        LogUx($"[ux] ready lang={localization.ActiveLanguage} offscreen={offscreenIndicators.Value} chat={chatHistoryAndCompletion.Value} steamEntry={showSsmpSteamLobbyEntry.Value}");
+        LogUx($"[ux] ready lang={localization.ActiveLanguage} offscreen={offscreenIndicators.Value} chat={chatHistoryAndCompletion.Value}");
     }
 
     private void Update()
@@ -361,18 +357,14 @@ public sealed class UxPlugin : BaseUnityPlugin
                 {
                     case "open":
                         lanMenu.ProbeOpen();
-                        LogUx($"[ux] probe.lan installed={lanMenu.IsInstalled} open={lanMenu.IsOpen} steamVisible={lanMenu.IsSteamEntryVisible} nativeMenu={lanMenu.IsShowingNativeSsmpMenu} button=\"{lanMenu.ReadMainMenuButtonLabel()}\"");
+                        LogUx($"[ux] probe.lan installed={lanMenu.IsInstalled} open={lanMenu.IsOpen} button=\"{lanMenu.ReadMainMenuButtonLabel()}\"");
                         break;
                     case "close":
                         lanMenu.ProbeClose();
-                        LogUx($"[ux] probe.lan installed={lanMenu.IsInstalled} open={lanMenu.IsOpen} steamVisible={lanMenu.IsSteamEntryVisible} nativeMenu={lanMenu.IsShowingNativeSsmpMenu}");
-                        break;
-                    case "steam-open":
-                        bool steamOk = lanMenu.TryOpenExperimentalSsmpMenu();
-                        LogUx($"[ux] probe.lanSteam ok={steamOk} steamVisible={lanMenu.IsSteamEntryVisible} nativeMenu={lanMenu.IsShowingNativeSsmpMenu}");
+                        LogUx($"[ux] probe.lan installed={lanMenu.IsInstalled} open={lanMenu.IsOpen}");
                         break;
                     default:
-                        LogUx($"[ux] probe.lan installed={lanMenu.IsInstalled} open={lanMenu.IsOpen} steamVisible={lanMenu.IsSteamEntryVisible} nativeMenu={lanMenu.IsShowingNativeSsmpMenu} locked={IsConnectedOrHosting()} serverRunning={RoomPlugin.Server?.Api?.NetServer.IsStarted == true} rankingActive={RoomPlugin.Server?.RankingEnabled == true} button=\"{lanMenu.ReadMainMenuButtonLabel()}\"");
+                        LogUx($"[ux] probe.lan installed={lanMenu.IsInstalled} open={lanMenu.IsOpen} locked={IsConnectedOrHosting()} serverRunning={RoomPlugin.Server?.Api?.NetServer.IsStarted == true} rankingActive={RoomPlugin.Server?.RankingEnabled == true} button=\"{lanMenu.ReadMainMenuButtonLabel()}\"");
                         break;
                 }
                 break;

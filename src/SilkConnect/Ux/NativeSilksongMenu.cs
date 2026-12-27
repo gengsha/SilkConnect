@@ -61,6 +61,8 @@ internal sealed class NativeMenuHost : IDisposable
     private static readonly FieldInfo? MenuButtonListEntriesField = AccessTools.Field(typeof(MenuButtonList), "entries");
     private static readonly MethodInfo? MenuButtonListSetupActiveMethod = AccessTools.Method(typeof(MenuButtonList), "SetupActive");
     private static readonly MethodInfo? MenuSelectableCacheCancelMethod = AccessTools.Method(typeof(MenuSelectable), "CacheCancelEvent");
+    private static readonly FieldInfo? MenuSelectableDeselectForcedField = AccessTools.Field(typeof(MenuSelectable), "deselectWasForced");
+    private static readonly FieldInfo? MenuPreventDeselectForcedField = AccessTools.Field(typeof(MenuPreventDeselect), "deselectWasForced");
 
     private static NativeMenuHost? instance;
 
@@ -496,6 +498,10 @@ internal sealed class NativeMenuHost : IDisposable
     {
         if (target == null || TopScreen != target) yield break;
         showingScreen = target;
+        // Immediate hides cancel MenuSelectable.ValidateDeselect coroutines mid-frame;
+        // clear any stale deselectWasForced flag before reactivating the screen so
+        // hover-to-empty-space cannot drop focus to null on reopen.
+        ResetMenuSelectableDeselectFlags(target);
         target.gameObject.SetActive(true);
         target.transform.SetAsLastSibling();
         yield return ui.ShowMenu(target);
@@ -539,6 +545,22 @@ internal sealed class NativeMenuHost : IDisposable
             cg.blocksRaycasts = false;
         }
         screen.gameObject.SetActive(false);
+        ResetMenuSelectableDeselectFlags(screen);
+    }
+
+    private static void ResetMenuSelectableDeselectFlags(MenuScreen? screen)
+    {
+        if (screen == null) return;
+        if (MenuSelectableDeselectForcedField != null)
+        {
+            foreach (var selectable in screen.GetComponentsInChildren<MenuSelectable>(true))
+                MenuSelectableDeselectForcedField.SetValue(selectable, false);
+        }
+        if (MenuPreventDeselectForcedField != null)
+        {
+            foreach (var prevent in screen.GetComponentsInChildren<MenuPreventDeselect>(true))
+                MenuPreventDeselectForcedField.SetValue(prevent, false);
+        }
     }
 
     private static void FadeOutMainMenuTitleAndButtons(UIManager ui)

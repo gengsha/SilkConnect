@@ -23,7 +23,7 @@ using UnityEngine;
 
 namespace SilkConnect.Room;
 
-[BepInPlugin("org.silkconnect.room", "SilkConnect Room", "0.1.0")]
+[BepInPlugin("org.silkconnect.room", "SilkConnect Room", PluginVersion.Current)]
 [BepInDependency("ssmp")]
 public sealed class RoomPlugin : BaseUnityPlugin
 {
@@ -72,6 +72,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
     private void OnDestroy()
     {
         cutsceneAvatars.Restore();
+        RoomPause.Uninstall();
         ModPackCompatibility.Release();
         SsmpLocalNameplate.ReleaseMaterials();
         DisconnectReturn.Reset();
@@ -135,6 +136,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
         SsmpCrestCompatibility.Install(ssmp, message => Logger.LogWarning(message));
         SsmpSlashCompatibility.Install(ssmp, message => Logger.LogWarning(message));
         Client = new RoomClient(LogRoom);
+        RoomPause.Install(LogRoom);
         var status = Config.Bind("Interface", "TeammateStatus", false, "Show read-only health and connection state for teammates.");
         randomTeleportKey = Config.Bind("Interface", "RandomTeleportKey", KeyCode.F3,
             "Hotkey to teleport to online teammates in a random sequence.");
@@ -161,7 +163,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "76";
+    internal const string Protocol = "77";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -231,7 +233,15 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     internal uint PresentationAudienceRevision { get; private set; }
     internal bool HasSceneAudience { get; private set; }
 
-    private bool IsRemotePlayerOnline(ushort id) => Api?.ClientManager.GetPlayer(id) != null;
+    private bool IsRemotePlayerOnline(ushort id)
+    {
+        bool inNativeClient = Api?.ClientManager.GetPlayer(id) != null;
+        bool inLocalServer = RoomPlugin.Server?.HasConnectedPlayer(id) == true;
+        bool hasFreshPresence = teammateStatus.TryGetValue(id, out var status) &&
+            status.Presence != null &&
+            Time.unscaledTime - status.Received < PresenceCadence.FreshnessSeconds;
+        return PresenceCadence.IsPeerOnline(inNativeClient, inLocalServer, hasFreshPresence);
+    }
 
     private void RefreshSceneAudience()
     {
@@ -406,6 +416,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         api.ClientManager.PlayerEnterSceneEvent += player =>
         {
             Native("enter", player);
+            RefreshSceneAudience();
             // SSMP routes entry to the destination scene and positions the avatar before this event.
             // The add-on visit arrives separately, after gameplay is ready, for combat and progress.
             if (player.PlayerContainer is not { } container || !container.activeInHierarchy) return;
@@ -480,6 +491,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
         published = null;
         log($"[room] client.disconnected localConnection={localConnection}");
         SilkConnectApiBridge.NotifyConnectionChanged(false);
+        RoomPause.Interrupt();
         JoinConfirmation?.Disconnected();
     }
 
@@ -837,6 +849,8 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             !teammateStatus.TryGetValue(packet.Player, out var prior) ||
             prior.Presence != null && packet.Sequence <= prior.Presence.Sequence) return;
         teammateStatus[packet.Player] = (prior.Name, packet, Time.unscaledTime);
+        if (!HasSceneAudience && localScene.Length != 0 && member.IsInScene(localScene))
+            RefreshSceneAudience();
     }
 
     internal IEnumerable<TeammateRow> Teammates()
@@ -1018,6 +1032,7 @@ internal sealed partial class RoomServer : ServerAddon
                 FlushPendingVisits();
                 FlushWorldReadyDeadlines();
                 FlushCombatReadyDeadlines();
+                FlushPendingReliableSends();
                 FlushWorldPoseBatches();
                 if (rankBoss) FlushRankings();
             }
@@ -1053,6 +1068,10 @@ internal sealed partial class RoomServer : ServerAddon
         internal PresencePacket? LatestPresence, LastPresenceRelay;
         internal long PresenceAt, PresenceRelayAt;
         internal readonly Dictionary<ushort, RankingPush> RankingPushes = new();
+        internal readonly Queue<(RoomMessage Message, IPacketData Packet, int Bytes)> PendingReliable = new();
+        internal int ReliableWindowBytes;
+        internal long ReliableWindowResetAt;
+        internal long LastOverflowLogAt;
         internal int ProgressSlot;
         internal bool HasPosition;
         internal float X;
@@ -1850,6 +1869,17 @@ internal sealed partial class RoomServer : ServerAddon
             log($"[projectile] server {disposition} kind={packet.Kind} visit={packet.Visit} epoch={packet.Epoch} shot={packet.Revision}");
     }
 
+    internal bool HasConnectedPlayer(ushort id)
+    {
+        lock (gate)
+        {
+            return Api?.NetServer.IsStarted == true &&
+                entries.TryGetValue(id, out var entry) &&
+                entry.Visit.Connected &&
+                Api.ServerManager.GetPlayer(id) != null;
+        }
+    }
+
     private bool CanSendTo(ushort id) => Api?.NetServer.IsStarted == true && Api.ServerManager.GetPlayer(id) != null;
 
     private bool SafeSendSingle<TPacket>(RoomMessage message, TPacket packet, ushort id)
@@ -1864,10 +1894,134 @@ internal sealed partial class RoomServer : ServerAddon
         }
     }
 
+    private readonly LengthCountingPacket reliableSizeCounter = new();
+    private static readonly long ReliableWindowTicks = Math.Max(1L, Stopwatch.Frequency / 30);
+
+    private int MeasurePacketBytes(IPacketData packet)
+    {
+        reliableSizeCounter.Reset();
+        packet.WriteData(reliableSizeCounter);
+        return reliableSizeCounter.Length;
+    }
+
+    private void EnqueueDeferredReliable(ushort id, Entry entry, RoomMessage message, IPacketData packet, int bytes, string reason)
+    {
+        if (entry.PendingReliable.Count >= ServerSendBudget.MaxQueuedPackets)
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (now >= entry.LastOverflowLogAt)
+            {
+                entry.LastOverflowLogAt = now + Stopwatch.Frequency;
+                log($"[room] server.send-queue-full kind={message} to={id} queued={entry.PendingReliable.Count} bytes={bytes}");
+            }
+            return;
+        }
+        entry.PendingReliable.Enqueue((message, packet, bytes));
+        if (reason.Length != 0)
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (now >= entry.LastOverflowLogAt)
+            {
+                entry.LastOverflowLogAt = now + Stopwatch.Frequency;
+                log($"[room] server.send-deferred kind={message} to={id} bytes={bytes} queued={entry.PendingReliable.Count} reason={reason}");
+            }
+        }
+    }
+
+    private void FlushPendingReliableSends()
+    {
+        if (Api?.NetServer.IsStarted != true || entries.Count == 0) return;
+        long now = Stopwatch.GetTimestamp();
+        var sender = Api.NetServer.GetNetworkSender<RoomMessage>(this);
+        foreach (var pair in entries)
+        {
+            ushort id = pair.Key;
+            var entry = pair.Value;
+            if (entry.PendingReliable.Count == 0) continue;
+            if (!CanSendTo(id))
+            {
+                entry.PendingReliable.Clear();
+                continue;
+            }
+            while (entry.PendingReliable.Count > 0)
+            {
+                var next = entry.PendingReliable.Peek();
+                int priorUsed = entry.ReliableWindowBytes;
+                long priorReset = entry.ReliableWindowResetAt;
+                if (!ServerSendBudget.TryConsume(ref entry.ReliableWindowBytes, ref entry.ReliableWindowResetAt, now, ReliableWindowTicks, next.Bytes))
+                    break;
+                try
+                {
+                    SendTypedCollection(sender, next.Message, next.Packet, id);
+                    entry.PendingReliable.Dequeue();
+                }
+                catch (Exception error) when (ServerSendBudget.IsAddonOverflow(error))
+                {
+                    ServerSendBudget.MarkWindowFull(ref entry.ReliableWindowBytes, ref entry.ReliableWindowResetAt, now, ReliableWindowTicks);
+                    break;
+                }
+                catch (Exception error)
+                {
+                    entry.ReliableWindowBytes = priorUsed;
+                    entry.ReliableWindowResetAt = priorReset;
+                    entry.PendingReliable.Dequeue();
+                    log($"[room] server.send-failed kind={next.Message} to={id}: {error.GetType().Name}: {error.Message}");
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void SendTypedCollection(IServerAddonNetworkSender<RoomMessage> sender, RoomMessage message, IPacketData packet, ushort id)
+    {
+        switch (packet)
+        {
+            case CombatPacket combat: sender.SendCollectionData(message, combat, id); break;
+            case WorldAuxPacket aux: sender.SendCollectionData(message, aux, id); break;
+            case RoomPacket room: sender.SendCollectionData(message, room, id); break;
+            case ProgressPacket progress: sender.SendCollectionData(message, progress, id); break;
+            case RankingPacket ranking: sender.SendCollectionData(message, ranking, id); break;
+            case TeleportPacket teleport: sender.SendCollectionData(message, teleport, id); break;
+            default: throw new InvalidOperationException("Unsupported queued collection packet type: " + packet.GetType().Name);
+        }
+    }
+
     private bool SafeSendCollection<TPacket>(RoomMessage message, TPacket packet, ushort id)
         where TPacket : IPacketData, new()
     {
         if (!CanSendTo(id)) return false;
+        if (packet.IsReliable)
+        {
+            int bytes = MeasurePacketBytes(packet);
+            if (ServerSendBudget.RequiresChunk(bytes))
+                return SafeSendChunk(message, packet, id);
+            if (entries.TryGetValue(id, out var entry))
+            {
+                long now = Stopwatch.GetTimestamp();
+                if (entry.PendingReliable.Count > 0 ||
+                    !ServerSendBudget.TryConsume(ref entry.ReliableWindowBytes, ref entry.ReliableWindowResetAt, now, ReliableWindowTicks, bytes))
+                {
+                    EnqueueDeferredReliable(id, entry, message, packet, bytes, "");
+                    return true;
+                }
+                try
+                {
+                    Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(message, packet, id);
+                    return true;
+                }
+                catch (Exception error) when (ServerSendBudget.IsAddonOverflow(error))
+                {
+                    ServerSendBudget.MarkWindowFull(ref entry.ReliableWindowBytes, ref entry.ReliableWindowResetAt, now, ReliableWindowTicks);
+                    EnqueueDeferredReliable(id, entry, message, packet, bytes, error.Message);
+                    return true;
+                }
+                catch (Exception error)
+                {
+                    log($"[room] server.send-failed kind={message} to={id}: {error.GetType().Name}: {error.Message}");
+                    return false;
+                }
+            }
+        }
         try { Api!.NetServer.GetNetworkSender<RoomMessage>(this).SendCollectionData(message, packet, id); return true; }
         catch (Exception error)
         {

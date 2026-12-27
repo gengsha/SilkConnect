@@ -196,6 +196,15 @@ internal sealed class EncounterRuntime
             if (bosses[i].Phase is EncounterPhase.Fighting or EncounterPhase.Settling) return true;
         return false;
     }
+    internal ushort AuthoredBossScope(Transform target)
+    {
+        if (bosses.Length == 0) return 0;
+        string sceneName = target.gameObject.scene.name;
+        foreach (var boss in bosses)
+            if (!boss.KeepsCompletedSceneLocal && boss.Profile.SimulationScene == sceneName &&
+                boss.Profile.ContainsSimulationObject(sceneName, TransformPath.PathOf(target))) return boss.Id;
+        return 0;
+    }
     internal bool IsBossAdmissionController(ushort id, Transform target)
     {
         for (int i = 0; i < bosses.Length; i++)

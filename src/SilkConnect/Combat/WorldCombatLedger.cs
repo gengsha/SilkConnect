@@ -22,6 +22,54 @@ internal static class PromotionBarrierRules
         elapsedSeconds >= RestoreFailureGraceSeconds;
 }
 
+internal static class AbsentAuthoredEnemyRules
+{
+    // Wait two frames after readiness/binding so native Start() and one-frame
+    // DelayEvaluate() activators finish before deciding an authored enemy is absent.
+    internal const int AuthoritySettleFrames = 2;
+    internal const float UnconfirmedHideGraceSeconds = 2.5f;
+    internal const float UnconfirmedEmptyRoomGraceSeconds = 4.0f;
+
+    internal static bool ShouldDeferInitialAbsentCheck(ushort scopeId, bool owns, bool ready, bool spawned,
+        bool hasSpecialDeath, bool isBossActor, bool isAuthoredBell, uint revision, bool activeInHierarchy,
+        int framesSinceReady, int framesSinceBound) =>
+        scopeId == 0 && owns && ready && !spawned && !hasSpecialDeath && !isBossActor && !isAuthoredBell &&
+        revision == 0 && !activeInHierarchy &&
+        (framesSinceReady < AuthoritySettleFrames || framesSinceBound < AuthoritySettleFrames);
+
+    internal static bool CanPublishInitialAbsent(ushort scopeId, bool owns, bool ready, bool spawned,
+        bool hasSpecialDeath, bool isBossActor, bool isAuthoredBell, uint revision, bool isDead,
+        bool activeInHierarchy, bool hasSaveOrWorldGate, int framesSinceReady, int framesSinceBound) =>
+        scopeId == 0 && owns && ready && !spawned && !hasSpecialDeath && !isBossActor && !isAuthoredBell &&
+        revision == 0 && framesSinceReady >= AuthoritySettleFrames && framesSinceBound >= AuthoritySettleFrames &&
+        (isDead || !activeInHierarchy && hasSaveOrWorldGate);
+
+    // Retired tombstones hide an enemy visible on a replica without mutating
+    // HealthManager.isDead (protecting PersistentBoolItem saves) and without
+    // clearing activeSelf on children already hidden under an inactive parent.
+    internal static bool ShouldDeactivateOnTerminal(EnemyLife life, bool activeInHierarchy) =>
+        life == EnemyLife.Dead || life == EnemyLife.Retired && activeInHierarchy;
+
+    internal static bool ShouldHideUnconfirmedReplica(ushort scopeId, bool owns, bool ready, ulong epoch,
+        bool spawned, bool hasHealth, bool hasSpecialDeath, bool isBossActor, bool isAuthoredBell,
+        bool frozen, uint revision, ulong snapshotEpoch, bool hasPendingSnapshot,
+        bool activeInHierarchy, bool alreadyHidden, float secondsSinceEpochReady, float secondsSinceBound,
+        bool hasAnyConfirmedActorInEpoch) =>
+        scopeId == 0 && !owns && ready && epoch != 0 && !spawned && hasHealth && !hasSpecialDeath &&
+        !isBossActor && !isAuthoredBell && frozen && revision == 0 && snapshotEpoch != epoch &&
+        !hasPendingSnapshot && activeInHierarchy && !alreadyHidden &&
+        secondsSinceBound >= UnconfirmedHideGraceSeconds &&
+        secondsSinceEpochReady >= (hasAnyConfirmedActorInEpoch ? UnconfirmedHideGraceSeconds : UnconfirmedEmptyRoomGraceSeconds);
+
+    internal static bool ShouldRestoreUnconfirmedHidden(bool unconfirmedHidden, uint revision) =>
+        unconfirmedHidden && revision == 0;
+
+    // Keep an initially absent pre-dead actor parked as Retired rather than letting
+    // ReadLife upgrade it to Dead on the next WakeParked tick (which would mark isDead on replicas).
+    internal static EnemyLife NormalizeInitialAbsentLife(bool initialAbsent, EnemyLife life) =>
+        initialAbsent && life != EnemyLife.Alive ? EnemyLife.Retired : life;
+}
+
 // A scene contains independent entity incarnations. A phase HP refill is not a
 // victory; only the native controller can complete an encounter.
 internal sealed class WorldCombatLedger
@@ -94,7 +142,8 @@ internal sealed class WorldCombatLedger
                 (state.Revision <= prior.Revision || prior.Life != EnemyLife.Alive && state.Life == EnemyLife.Alive) ||
                 state.Lifecycle > prior.Lifecycle && (state.Lifecycle != prior.Lifecycle + 1 || state.Revision != 1 || state.Life != EnemyLife.Alive)) return false;
         }
-        else if (state.Lifecycle != 1 || state.Revision != 1 || state.Life != EnemyLife.Alive) return false;
+        else if (state.Lifecycle != 1 || state.Revision != 1 ||
+            state.Life != EnemyLife.Alive && !(ScopeId == 0 && !state.Spawned && state.Life == EnemyLife.Retired)) return false;
         if (prior == null || prior.Lifecycle != state.Lifecycle || state.Life != EnemyLife.Alive) poses.Remove(state.Id);
         entities[state.Id] = state; return true;
     }
@@ -126,8 +175,8 @@ internal static class WorldFrameRetention
         retained.ProjectileVisual = source.ProjectileVisual;
     }
 
-    internal static bool EvidenceOnly(CombatPacket snapshot, bool bound, bool pending, bool hasEffects) =>
-        snapshot.Spawned && snapshot.Life != EnemyLife.Alive && !bound && !pending && !hasEffects;
+    internal static bool EvidenceOnly(CombatPacket snapshot, bool bound, bool pending, bool hasEffects, bool hasAdoptableNative = false) =>
+        snapshot.Spawned && snapshot.Life != EnemyLife.Alive && !bound && !pending && !hasEffects && !hasAdoptableNative;
 }
 #endif
 

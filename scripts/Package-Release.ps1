@@ -23,6 +23,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'BuildOnly')][switch]$BuildOnly,
     [string]$GamePath = $env:SILKSONG_PATH,
     [ValidatePattern('^[a-z0-9]+(?:-[a-z0-9]+)*$')][string]$PackageSuffix,
+    [ValidateRange(1, 9999)][int]$TestNumber,
     [string]$CoopActionsRepo = '',
     [switch]$SkipCoopActions,
     [switch]$Overwrite
@@ -33,6 +34,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 . (Join-Path $PSScriptRoot 'ComprehensiveHelpers.ps1')
 
 $repo = Get-RepoRoot
+if ($TestNumber -and $Channel -ne 'test') { throw '-TestNumber requires the test channel.' }
 if ($BuildOnly -and $Channel -cne 'test') { throw '-BuildOnly is only supported for the test channel.' }
 
 # Verify declared project version matches requested Version
@@ -208,6 +210,10 @@ try {
 
 $label = if ($Channel -eq 'release') { "SilkConnect-$Version" } else { "SilkConnect-$Version-$Channel" }
 $displayVersion = if ($Channel -eq 'release') { $Version } else { "$Version-$Channel" }
+if ($TestNumber) {
+    $label = "$label$TestNumber"
+    $displayVersion = "$displayVersion$TestNumber"
+}
 if ($PackageSuffix) {
     $label = "$label-$PackageSuffix"
     $displayVersion = "$displayVersion-$PackageSuffix"

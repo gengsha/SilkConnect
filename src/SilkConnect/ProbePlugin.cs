@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 namespace SilkConnect;
 
-[BepInPlugin("org.silkconnect.probe", "SilkConnect", "0.1.0")]
+[BepInPlugin("org.silkconnect.probe", "SilkConnect", PluginVersion.Current)]
 public sealed class ProbePlugin : BaseUnityPlugin
 {
     private const int SilentTargetFps = 60;

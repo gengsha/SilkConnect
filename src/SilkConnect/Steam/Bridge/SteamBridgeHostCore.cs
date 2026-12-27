@@ -91,6 +91,7 @@ internal sealed class SteamBridgeHostCore : ISteamBridgePump {
         public Socket Socket;
         public long CreatedAt;
         public long LastActivity;
+        public BridgeMetrics Metrics;
         public long ForwardedToServer;
         public long ForwardedToClient;
     }
@@ -237,15 +238,17 @@ internal sealed class SteamBridgeHostCore : ISteamBridgePump {
             }
 
             session.Socket = SteamBridgeUdp.CreateLoopbackSocket(true);
+            session.Metrics = new BridgeMetrics("host", link as ISteamLinkStats);
             session.State = SessionState.Forwarding;
             session.LastActivity = now;
             Interlocked.Increment(ref _activeCount);
             BridgeLog.Info(
                 $"Steam bridge: accepted {link.Description}, forwarding via local port " +
-                $"{((IPEndPoint) session.Socket.LocalEndPoint).Port} to {Target}"
+                $"{((IPEndPoint) session.Socket.LocalEndPoint).Port} to {Target} peer={session.Metrics.Id}"
             );
         }
 
+        session.Metrics.Tick(now);
         // Remote -> HKMP server
         var moved = 0;
         while (moved < _limits.MaxMessagesPerPump && link.TryReceive(out var data)) {
@@ -254,9 +257,10 @@ internal sealed class SteamBridgeHostCore : ISteamBridgePump {
                 continue;
             }
 
+            session.Metrics.OnReceive(now);
             if (SteamBridgeUdp.TrySend(session.Socket, data, data.Length, Target)) {
                 session.ForwardedToServer++;
-            }
+            } else session.Metrics.UdpFailed++;
         }
 
         // HKMP server -> remote
@@ -270,7 +274,8 @@ internal sealed class SteamBridgeHostCore : ISteamBridgePump {
 
             if (link.Send(_buffer, length, false)) {
                 session.ForwardedToClient++;
-            }
+                session.Metrics.Sent++;
+            } else session.Metrics.SendFailed++;
         }
 
         if (moved > 0 || received > 0) {
@@ -343,6 +348,7 @@ internal sealed class SteamBridgeHostCore : ISteamBridgePump {
 
         if (session.State == SessionState.Forwarding) {
             Interlocked.Decrement(ref _activeCount);
+            session.Metrics.Flush(_clock());
         }
 
         if (session.Socket != null) {

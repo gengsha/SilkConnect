@@ -685,6 +685,9 @@ Check("Ledger merges LastJudgeGate when host rule is ON", ledger.Merge(ProgressI
 
 // A long read is not a freeze. Capture one snapshot per stage, not one per poll.
 var watch = new WishWatch();
+Check("Donation without BeginQuest observes one wait and recovery", watch.Enter(ProgressId.QuestBayDonation1, 7, 2, WishStep.Donate, 0) &&
+    watch.Sample(7, 2, false, 15) == WishStep.Waiting && watch.Stage == WishStep.Donate &&
+    watch.Sample(7, 2, false, 20) == WishStep.None && watch.Sample(7, 2, true, 21) == WishStep.InputReady);
 const ProgressId flowers = ProgressId.QuestShellFlowers;
 Check("Wish prompt deduplicates", watch.Enter(flowers, 8, 2, WishStep.Prompt, 0) &&
     !watch.Enter(flowers, 8, 2, WishStep.Prompt, 10));

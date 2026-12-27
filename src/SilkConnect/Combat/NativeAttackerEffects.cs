@@ -65,6 +65,23 @@ internal static class NativeAttackerEffects
             FSMUtility.SendEventToGameObject(hit.Source, "HIT LANDED", false);
         PlayImpact(target, hit);
         NativeHitSettlement.NotePreview();
+        PreviewSeafarerHook(target, hit);
+    }
+
+    private static readonly AccessTools.FieldRef<HealthManager, bool> DamageOverride =
+        AccessTools.FieldRefAccess<HealthManager, bool>("damageOverride");
+
+    private static void PreviewSeafarerHook(HealthManager target, HitInstance hit)
+    {
+        // seafarer_slash_hook consumes these signals while DamageEnemies still has
+        // this swing's hook targets. A network receipt can arrive after they clear.
+        // Predict only the attacker's branch; never debit HP or award resources here.
+        if (hit.Source == null || target == null || target.isDead || target.hp <= 0 ||
+            hit.Source.transform.parent is not { name: "Seafarer" } attacks ||
+            HeroController.UnsafeInstance is not { } hero || !attacks.IsChildOf(hero.transform)) return;
+        int damage = DamageOverride(target) ? 1 : Mathf.RoundToInt(hit.DamageDealt * hit.Multiplier);
+        bool lethal = !hit.NonLethal && NativeDamageCapture.RedirectedTarget(target) == null && damage >= target.hp;
+        FSMUtility.SendEventToGameObject(hit.Source, lethal ? "DEALT LETHAL DAMAGE" : "DEALT NONLETHAL DAMAGE", false);
     }
 
     private static IEnumerable<CodeInstruction> IsolateHitEffects(IEnumerable<CodeInstruction> source)

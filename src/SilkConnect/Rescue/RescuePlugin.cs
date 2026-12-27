@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace SilkConnect.Rescue;
 
-[BepInPlugin("org.silkconnect.rescue", "SilkConnect Rescue", "0.1.0")]
+[BepInPlugin("org.silkconnect.rescue", "SilkConnect Rescue", PluginVersion.Current)]
 [BepInDependency("ssmp")]
 public sealed class RescuePlugin : BaseUnityPlugin
 {

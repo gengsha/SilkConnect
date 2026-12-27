@@ -158,7 +158,7 @@ internal static class PlayerMotion
         return baseClip;
     }
 
-    private static tk2dSpriteAnimationClip? TryResolveCrestClip(CrestType crestType, string clipName)
+    internal static tk2dSpriteAnimationClip? TryResolveCrestClip(CrestType crestType, string clipName)
     {
         if (HeroController.instance == null ||
             !AnimationUtil.GetConfigsFromCrestType(crestType, out var configGroup, out var overrideGroup, false))

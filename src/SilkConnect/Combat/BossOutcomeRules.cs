@@ -19,6 +19,47 @@ internal enum LocalAftermathAction : byte
 // teammate finishes their own Heart Death / Bind / NPC / Superjump sequence.
 internal static class BossOutcomeRules
 {
+    // Pure-flag Boss defeat PlayerData bools (verified in completion_mechanisms.csv).
+    // Explicitly EXCLUDES all 12 H5 per-player aftermath flags so teammates never lose
+    // local Silk Heart / Memory Heart / Bind / Extract sequences.
+    private static readonly HashSet<string> SyncableDefeatFlags = new(StringComparer.Ordinal)
+    {
+        // UnlockedFastTravelTeleport belongs to each player's Bell Eater NPC sequence.
+        "skullKingKilled",
+        "skullKingDefeated",
+        "skullKingDefeatedBlackThreaded",
+        "defeatedBoneFlyerGiantGolemScene",
+        "defeatedCogworkDancers",
+        "defeatedVampireGnatBoss",
+        CombatCatalog.BlueAngelDefeated,
+        "defeatedBoneFlyerGiant",
+        "defeatedWhiteCloverstag",
+        "defeatedCoralDrillers",
+        "defeatedCoralDrillerSolo",
+        "defeatedZapCoreEnemy",
+        "garmondBlackThreadDefeated",
+        "defeatedGreyWarrior",
+        "defeatedLastJudge",
+        "defeatedDockForemen",
+        "defeatedTrobbio",
+        "defeatedTormentedTrobbio",
+        "DefeatedSwampShaman",
+        "defeatedSplinterQueen",
+        "defeatedSeth",
+        "defeatedBroodMother",
+        "defeatedMossMother",
+        // Phantom awards Cross Stitch and the defeat flag together in each local UI Msg.
+        "defeatedCrowCourt",
+        "defeatedRoachkeeperChef",
+        "defeatedSongChevalierBoss",
+        "defeatedLace1",
+        "defeatedAntTrapper",
+        "defeatedWispPyreEffigy",
+        "roofCrabDefeated"
+    };
+
+    internal static bool IsSyncableDefeatFlag(string flag) => !string.IsNullOrEmpty(flag) && SyncableDefeatFlags.Contains(flag);
+
     internal const string PhantomScene = "Organ_01";
     internal const string PhantomPath = "Boss Scene[0]/Phantom[0]";
     // Private aftermath cue, never broadcast as a global PlayMaker event.
@@ -89,11 +130,11 @@ internal static class BossOutcomeRules
         scene == GiantConchflyScene && (path is GiantConchflyA or GiantConchflyB);
 
     internal sealed class CorpsePresentation(string? companionPath = null, bool useNativePose = false,
-        bool hideActor = true, bool releaseGates = true, bool playOpeningEffects = false)
+        bool hideActor = true, bool releaseGates = true, bool playOpeningEffects = false, bool memoryVictory = false)
     {
         internal readonly string? CompanionPath = companionPath;
         internal readonly bool UseNativePose = useNativePose, HideActor = hideActor, ReleaseGates = releaseGates,
-            PlayOpeningEffects = playOpeningEffects;
+            PlayOpeningEffects = playOpeningEffects, MemoryVictory = memoryVictory;
     }
 
     private static readonly Dictionary<(string Scene, string Path), CorpsePresentation> LocalCorpseBosses = new()
@@ -113,8 +154,8 @@ internal static class BossOutcomeRules
         [(GiantConchflyScene, GiantConchflyA)] = new(useNativePose: true, hideActor: false, releaseGates: false),
         [(GiantConchflyScene, GiantConchflyB)] = new(useNativePose: true, hideActor: false, releaseGates: false),
         [("Clover_10", "Boss Scene[0]/Dancer Control[0]/Dancer A[0]")] = new("Boss Scene[0]/Dancer Control[0]/Dancer B[0]"),
-        [("Shellwood_11b_memory", "Boss Scene[0]/Flower Queen Boss[0]")] = new(),
-        [("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]")] = new(),
+        [("Shellwood_11b_memory", "Boss Scene[0]/Flower Queen Boss[0]")] = new(memoryVictory: true),
+        [("Memory_Ant_Queen", "Boss Scene[0]/Hunter Queen Boss[0]")] = new(memoryVictory: true),
         [("Song_Tower_01", "Boss Scene[0]/Lace Boss2 New[0]")] = new()
     };
 

@@ -87,17 +87,25 @@ try {
         }
     }
 
-    # Skip the long upper shaft. Gravity carries both clients into the native start trigger.
-    $routes = foreach ($side in 0, 1) {
-        @{ RunData = $roomCase.Runs[$side].Data; Method = 'legacy'; TimeoutSeconds = 15; Params = @{
-            target = '@combat-approach-blue-whale'; slot = $side + 1
-        } }
-    }
-    $approaches = @(Invoke-RoomRpcParallel $routes)
+    # Admission is first-arrival, not host priority. Stage the second descent only
+    # once the host has triggered the native intro; both clients already loaded top1.
     foreach ($side in 0, 1) {
-        Save-Side $side 'arena-approach' $approaches[$side]
-        if ($approaches[$side].status -cne 'combatApproach' -or $null -eq $approaches[$side].data.startRangeTop) {
-            throw "Side $side could not stage above Start Range. $($approaches[$side].data.error)"
+        $approach = Call-Side $side 'legacy' @{target = '@combat-approach-blue-whale'; slot = $side + 1}
+        Save-Side $side 'arena-approach' $approach
+        if ($approach.status -cne 'combatApproach' -or $null -eq $approach.data.startRangeTop) {
+            throw "Side $side could not stage above Start Range. $($approach.data.error)"
+        }
+        if ($side -eq 0) {
+            $deadline = [DateTime]::UtcNow.AddSeconds(8)
+            do {
+                $arena = (Call-Side 0 'scene.query' $query).data
+                $start = $arena.objects | Where-Object path -CEQ 'Boss Scene[0]' | Select-Object -First 1
+                $control = Read-Control $start
+                if ($control -and $control -cne 'Idle') { break }
+                Start-Sleep -Milliseconds 100
+            } while ([DateTime]::UtcNow -lt $deadline)
+            Save-Side 0 'intro-start' $arena
+            if (!$control -or $control -ceq 'Idle') { throw 'Host did not trigger the native intro.' }
         }
     }
 
@@ -107,7 +115,8 @@ try {
         $hostWhale = Read-Whale $pair[0]
         $guestWhale = Read-Whale $pair[1]
         $entry = @(Find-CaseLog 0 '\[native-boss\] native-entry .* id=504 state=Roar\b')
-        $fighting = $entry.Count -eq 1 -and $pair[0].playerData.blueWhale_encountered -ceq $true -and
+        $authority = @(Find-CaseLog 0 '\[native-boss\] authority .* id=504 ')
+        $fighting = $authority.Count -eq 1 -and $entry.Count -eq 1 -and $pair[0].playerData.blueWhale_encountered -ceq $true -and
             $pair[1].hero.x -ge 272 -and (Test-Hurtbox $hostWhale) -and (Test-Hurtbox $guestWhale) -and
             $pair[0].hero.canInput -and $pair[1].hero.canInput
         if ($fighting) { break }
@@ -156,6 +165,13 @@ try {
     } while ([DateTime]::UtcNow -lt $deadline)
     Save-Side 1 'guest-needle-strikes' ($attacks.ToArray())
     foreach ($side in 0, 1) { Save-Side $side 'settled' $pair[$side] }
+    foreach ($side in 0, 1) {
+        $bindings = @(Find-CaseLog $side ('\[world-combat\] bind .*path=\$scene:Bay_Island_Basement_boss/' + [regex]::Escape($bossPath) + ' '))
+        Save-Side $side 'head-bindings' @($bindings.Line)
+        if (!($bindings.Line -match ' encounter=504 attempt=[1-9]') -or ($bindings.Line -match ' encounter=0 ')) {
+            throw "Side $side lost the Blue Whale head's encounter scope during admission."
+        }
+    }
     $hitPattern = 'enemy="' + [regex]::Escape($bossPath) + '".*source="SilkConnect forwarded native hit\[0\]".*attack=Nail.*(?:hpAfter=0\b|hpAfter=-\d+\b|dead=True\b)'
     $lethal = @(Find-CaseLog 0 $hitPattern)
     Save-Side 0 'guest-lethal-hit' @($lethal.Line)

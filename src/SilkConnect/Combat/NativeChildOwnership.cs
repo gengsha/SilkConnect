@@ -31,22 +31,30 @@ internal static class NativeChildOwnership
     private static readonly ConditionalWeakTable<Transform, Graph> graphs = new();
     private static readonly ConditionalWeakTable<Transform, Link> links = new();
     private static readonly ConditionalWeakTable<Transform, string> detachedStagePaths = new();
+    private static bool IsIndependentBoundary(Transform current) =>
+        WorldCombat.IsBoundRoot(current) || current.GetComponent<HealthManager>() != null;
     internal static Transform? DetachedOwner(Transform child)
     {
         for (var current = child; current != null; current = current.parent)
+        {
             if (links.TryGetValue(current, out var link) && IsDetached(child, link.Graph))
                 return link.Graph.Root != null ? link.Graph.Root : null;
+            if (IsIndependentBoundary(current)) return null;
+        }
         return null;
     }
     internal static bool TryDetachedIdentity(Transform child, out WorldCombat runtime, out ulong ownerId, out uint lifecycle, out string rootPath, out string relative)
     {
         for (var current = child; current != null; current = current.parent)
+        {
             if (links.TryGetValue(current, out var link) && IsDetached(child, link.Graph) && link.Graph.Runtime != null)
             {
                 runtime = link.Graph.Runtime; ownerId = link.Graph.OwnerId; lifecycle = link.Graph.OwnerLifecycle;
                 rootPath = link.Graph.RootPath; relative = link.Graph.Paths.TryGetValue(child, out var path) ? path : "";
                 return true;
             }
+            if (IsIndependentBoundary(current)) break;
+        }
         runtime = null!; ownerId = 0; lifecycle = 0; rootPath = relative = ""; return false;
     }
     private static bool IsDetached(Transform child, Graph graph) =>
@@ -78,7 +86,7 @@ internal static class NativeChildOwnership
             if (current.GetComponent<HeroController>() != null) return;
             if (current.GetComponent<HealthManager>() != null || WorldCombat.IsBoundRoot(current)) { owner = current; break; }
         }
-        if (owner == null || WorldCombat.IsLocalBossNode(child)) return;
+        if (owner == null || WorldCombat.IsLocalBossNode(child) || NativeCorpseParts.Branches(owner)?.Contains(child) == true) return;
         Register(owner, child);
         WorldCombat.InvalidateDispatchCache();
     }
@@ -103,8 +111,10 @@ internal static class NativeChildOwnership
         { graph.Runtime = runtime; graph.OwnerId = ownerId; graph.OwnerLifecycle = lifecycle; }
         string origin = graph.RootPath;
         bool floater = SpineFloaterVolley.IsFloater(root.name);
+        var corpses = NativeCorpseParts.Branches(root);
         foreach (var item in child.GetComponentsInChildren<Transform>(true))
         {
+            if (corpses?.Contains(item) == true) continue;
             // Independent nested enemies/projectiles keep their own stream.
             bool nested = false;
             for (var current = item; current != root && current != null; current = current.parent)
@@ -126,8 +136,9 @@ internal static class NativeChildOwnership
     {
         var seen = new HashSet<Transform>();
         bool floater = SpineFloaterVolley.IsFloater(root.name);
+        var corpses = NativeCorpseParts.Branches(root);
         foreach (var item in root.GetComponentsInChildren<Transform>(true))
-            if ((!floater || !IsLocalSpinePart(item, root)) && seen.Add(item)) yield return item;
+            if (corpses?.Contains(item) != true && (!floater || !IsLocalSpinePart(item, root)) && seen.Add(item)) yield return item;
         if (!graphs.TryGetValue(root, out var graph)) yield break;
         foreach (var item in graph.Paths.Keys.ToArray())
         {
@@ -135,7 +146,15 @@ internal static class NativeChildOwnership
             if (!seen.Add(item)) continue;
             yield return item;
             foreach (var child in item.GetComponentsInChildren<Transform>(true))
-                if (seen.Add(child)) yield return child;
+            {
+                if (child == item || !seen.Add(child)) continue;
+                bool nested = false;
+                for (var current = child; current != item && current != null; current = current.parent)
+                    if ((current.GetComponent<HealthManager>() is { } health && !WorldCombat.IsActorHealthForRoot(root, health)) ||
+                        WorldCombat.IsBoundRoot(current) || floater && SpineFloaterVolley.IsSpine(current.name))
+                    { nested = true; break; }
+                if (!nested) yield return child;
+            }
         }
     }
     internal static bool IsLocalSpinePart(Transform child, Transform? root = null)

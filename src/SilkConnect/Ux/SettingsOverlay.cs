@@ -145,6 +145,7 @@ internal sealed class SettingsOverlay
 
         bool wasSkinManagerOpen = skinManagerViewOpen;
         var wasExtensionOpen = openExtensionPage;
+        if (wasSkinManagerOpen) Skins.SkinsPlugin.Instance?.CommitPreviewSelection();
         open = false;
         skinManagerViewOpen = false;
         openExtensionPage = null;
@@ -171,11 +172,15 @@ internal sealed class SettingsOverlay
         hostOnCancel = onCancel;
         RefreshBindings(force: true);
 
-        if (EnsureScreenBuilt(forHostLaunch: true))
+        if (!EnsureScreenBuilt(forHostLaunch: true) || hostConfirmButton == null)
         {
-            RefreshAllVisuals();
-            menuHost.OpenRootScreen(screenEntry!, origin);
+            // Never strand the native slot/mode picker behind an invisible modal.
+            log("[ux] settings.hostPrompt unavailable; returning to save selection");
+            CancelHostLaunchPrompt();
+            return;
         }
+        RefreshAllVisuals();
+        menuHost.OpenRootScreen(screenEntry!, origin);
         log($"[ux] settings.hostPrompt open=True bound={bindings.Count}");
     }
 
@@ -235,6 +240,7 @@ internal sealed class SettingsOverlay
     internal void StepBackFromSkinManager()
     {
         if (!skinManagerViewOpen) return;
+        Skins.SkinsPlugin.Instance?.CommitPreviewSelection();
         skinManagerViewOpen = false;
         if (skinManagerOpenedDirectly) open = false;
         var skinScreen = Skins.SkinsPlugin.Instance?.NativeManagerScreen;
@@ -522,8 +528,8 @@ internal sealed class SettingsOverlay
         const float viewportWidth = 1380f;
         const float viewportHeight = 540f;
         var categoryOrder = forHostLaunch
-            ? new[] { SettingCategory.HostRoomRule, SettingCategory.LocalInterface, SettingCategory.Experimental }
-            : new[] { SettingCategory.LocalInterface, SettingCategory.HostRoomRule, SettingCategory.Experimental };
+            ? new[] { SettingCategory.HostRoomRule, SettingCategory.LocalInterface }
+            : new[] { SettingCategory.LocalInterface, SettingCategory.HostRoomRule };
 
         // Compute total vertical layout height cleanly
         float cursorY = -36f;
@@ -892,8 +898,8 @@ internal sealed class SettingsOverlay
         // Relink full vertical navigation cleanly
         var navOrder = new List<Selectable>();
         var catOrder = hostLaunchMode
-            ? new[] { SettingCategory.HostRoomRule, SettingCategory.LocalInterface, SettingCategory.Experimental }
-            : new[] { SettingCategory.LocalInterface, SettingCategory.HostRoomRule, SettingCategory.Experimental };
+            ? new[] { SettingCategory.HostRoomRule, SettingCategory.LocalInterface }
+            : new[] { SettingCategory.LocalInterface, SettingCategory.HostRoomRule };
 
         if (!hostLaunchMode && skinManagerButton != null) navOrder.Add(skinManagerButton);
         foreach (var (_, extBtn) in extensionButtons)
@@ -1183,7 +1189,6 @@ internal sealed class SettingsOverlay
     {
         SettingCategory.LocalInterface => "界面与体验（本机即时生效）",
         SettingCategory.HostRoomRule => "房主联机规则（开房前设置）",
-        SettingCategory.Experimental => "实验性联机（风险自担）",
         _ => "界面与体验（本机即时生效）"
     };
 

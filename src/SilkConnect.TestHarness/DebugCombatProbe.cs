@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 namespace SilkConnect;
 
 // Isolated debug runs can inventory the live room and observe native hit settlement.
-internal sealed class DebugCombatProbe : IDisposable
+internal sealed partial class DebugCombatProbe : IDisposable
 {
     private static DebugCombatProbe? active;
     private readonly Harmony harmony = new("org.silkconnect.debug-combat");

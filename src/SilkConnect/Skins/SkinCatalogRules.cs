@@ -35,6 +35,7 @@ public sealed class SkinAssetEntry
     public long ByteLength { get; }
     public int Width { get; }
     public int Height { get; }
+    internal byte[]? ContentHash { get; set; }
 
     public SkinAssetEntry(string relativePath, long byteLength, int width, int height)
     {
@@ -53,6 +54,8 @@ public sealed class SkinPackMetadata
     public string SourcePath { get; }
     public string InnerPrefix { get; }
     public string Fingerprint { get; }
+    public string AppearanceFingerprint { get; }
+    internal string LegacyId => $"{DisplayName}#{Fingerprint.Substring(0, Math.Min(6, Fingerprint.Length))}";
     public IReadOnlyDictionary<string, IReadOnlyDictionary<int, SkinAssetEntry>> Collections { get; }
     public IReadOnlyDictionary<string, SkinAssetEntry> Texture2Ds { get; }
     public int CoreCollectionCount { get; }
@@ -68,6 +71,7 @@ public sealed class SkinPackMetadata
         string sourcePath,
         string innerPrefix,
         string fingerprint,
+        string appearanceFingerprint,
         IReadOnlyDictionary<string, IReadOnlyDictionary<int, SkinAssetEntry>> collections,
         IReadOnlyDictionary<string, SkinAssetEntry> texture2Ds,
         int coreCollectionCount,
@@ -82,6 +86,7 @@ public sealed class SkinPackMetadata
         SourcePath = sourcePath;
         InnerPrefix = innerPrefix;
         Fingerprint = fingerprint;
+        AppearanceFingerprint = appearanceFingerprint;
         Collections = collections;
         Texture2Ds = texture2Ds;
         CoreCollectionCount = coreCollectionCount;
@@ -132,12 +137,23 @@ public sealed class SkinPackMetadata
     }
 }
 
+internal sealed class SkinScan
+{
+    internal readonly List<SkinPackMetadata> Packs = new();
+    internal string? Error { get; private set; }
+    internal bool Complete => Error == null;
+    internal void Fail(string path, Exception ex) => Error ??= $"{path}: {ex.GetType().Name}: {ex.Message}";
+}
+
+internal enum SkinRescanResult { Ready, Removed, Ambiguous, Incomplete }
+
 public static class SkinCatalogRules
 {
     public const int MaxAtlasDimension = 8192;
     public const long MaxAtlasPixels = 8192L * 8192L;
     public const int MaxAtlasBytes = 64 * 1024 * 1024;
     public const int MaxSkinNameLength = 96;
+    public const int FingerprintHexLength = 16;
     public const int MaxFingerprintLength = 32;
     public const int MaxNestedScanDepth = 3;
 
@@ -371,9 +387,35 @@ public static class SkinCatalogRules
     private static bool IsGenericSkinRootName(string? name) =>
         string.IsNullOrWhiteSpace(name) || GenericSkinRootNames.Contains(name!.Trim());
 
-    public static List<SkinPackMetadata> DiscoverFromRoots(IEnumerable<string> roots)
+    // Keep the public best-effort listing for callers that only need metadata.
+    // Only a complete scan can establish that a saved pack has disappeared.
+    public static List<SkinPackMetadata> DiscoverFromRoots(IEnumerable<string> roots) => Discover(roots, null);
+
+    internal static SkinScan Scan(IEnumerable<string> roots, SkinPackMetadata? prior = null)
     {
-        var results = new List<SkinPackMetadata>();
+        var scan = new SkinScan();
+        Discover(roots, scan);
+        // A present but empty pack is not proof of deletion.
+        if (prior != null && scan.Complete && !scan.Packs.Any(p => SameSource(p, prior)))
+        {
+            try
+            {
+                File.GetAttributes(prior.SourcePath);
+                scan.Fail(prior.SourcePath, new InvalidDataException("Previously installed source has no usable pack."));
+            }
+            catch (FileNotFoundException) { }
+            catch (DirectoryNotFoundException) { }
+            catch (Exception ex) { scan.Fail(prior.SourcePath, ex); }
+        }
+        return scan;
+    }
+
+    private static bool SameSource(SkinPackMetadata a, SkinPackMetadata b) => a.SourceKind == b.SourceKind &&
+        a.SourcePath.Equals(b.SourcePath, StringComparison.OrdinalIgnoreCase);
+
+    private static List<SkinPackMetadata> Discover(IEnumerable<string> roots, SkinScan? scan)
+    {
+        var results = scan?.Packs ?? new List<SkinPackMetadata>();
         var usedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var rawRoot in roots ?? Array.Empty<string>())
@@ -383,21 +425,23 @@ public static class SkinCatalogRules
 
             try
             {
-                if (File.Exists(root) && root.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                // Exists() also returns false for access and I/O errors. Only the
+                // optional, never-installed companion folders may be absent.
+                if ((File.GetAttributes(root) & FileAttributes.Directory) == 0)
                 {
-                    if (TryInspectZipPack(root, out var zipPack) && zipPack != null)
+                    if (!root.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Expected a directory or ZIP.");
+                    if (TryInspectZipPack(root, out var zipPack, scan) && zipPack != null)
                         AddUniquePack(results, usedIds, zipPack);
                     continue;
                 }
-
-                if (!Directory.Exists(root)) continue;
 
                 string rootName = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
                 // 1. Direct unpacked skin folder: root ITSELF directly contains collection folders
                 //    (e.g. root\Knight\atlas0.png) at depth 0, without recursing into sibling skin folders.
                 if (DirectoryHasSkinCollections(root) &&
-                    TryInspectDirectoryPack(root, rootName, out var directPack, allowNestedSearch: false) &&
+                    TryInspectDirectoryPack(root, rootName, out var directPack, false, scan) &&
                     directPack != null)
                 {
                     AddUniquePack(results, usedIds, directPack);
@@ -408,7 +452,7 @@ public static class SkinCatalogRules
                 var childPacks = new List<SkinPackMetadata>();
                 foreach (var zipFile in Directory.GetFiles(root, "*.zip").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
                 {
-                    if (TryInspectZipPack(zipFile, out var pack) && pack != null)
+                    if (TryInspectZipPack(zipFile, out var pack, scan) && pack != null)
                         childPacks.Add(pack);
                 }
 
@@ -429,7 +473,7 @@ public static class SkinCatalogRules
                         continue;
                     }
 
-                    if (TryInspectDirectoryPack(dir, folderName, out var dirPack, allowNestedSearch: true) && dirPack != null)
+                    if (TryInspectDirectoryPack(dir, folderName, out var dirPack, true, scan) && dirPack != null)
                     {
                         childPacks.Add(dirPack);
                     }
@@ -443,7 +487,7 @@ public static class SkinCatalogRules
                     hasCompanionModFolder &&
                     !IsGenericSkinRootName(rootName))
                 {
-                    if (TryInspectDirectoryPack(root, rootName, out var wrappedPack, allowNestedSearch: true) && wrappedPack != null)
+                    if (TryInspectDirectoryPack(root, rootName, out var wrappedPack, true, scan) && wrappedPack != null)
                     {
                         AddUniquePack(results, usedIds, wrappedPack);
                         continue;
@@ -455,9 +499,9 @@ public static class SkinCatalogRules
                     AddUniquePack(results, usedIds, pack);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Keep scanning remaining roots if one directory is inaccessible.
+                scan?.Fail(root, ex);
             }
         }
 
@@ -469,10 +513,12 @@ public static class SkinCatalogRules
         return results;
     }
 
-    public static bool TryInspectZipPack(string zipPath, out SkinPackMetadata? pack)
+    public static bool TryInspectZipPack(string zipPath, out SkinPackMetadata? pack) => TryInspectZipPack(zipPath, out pack, null);
+
+    private static bool TryInspectZipPack(string zipPath, out SkinPackMetadata? pack, SkinScan? scan)
     {
         pack = null;
-        if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath)) return false;
+        if (string.IsNullOrWhiteSpace(zipPath)) return false;
 
         try
         {
@@ -511,9 +557,8 @@ public static class SkinCatalogRules
 
                 if (string.Equals(folder, "Texture2D", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (entry.Length <= 0 || entry.Length > MaxAtlasBytes) continue;
                     using var s = entry.Open();
-                    if (!TryReadPngDimensions(s, out int w, out int h)) continue;
+                    if (!InspectPng(s, entry.Length, entry.FullName, scan, out int w, out int h)) continue;
                     string texKey = NormalizeTexture2DName(rest);
                     if (texKey.Length > 0 && !texture2Ds.ContainsKey(texKey))
                         texture2Ds[texKey] = new SkinAssetEntry(entry.FullName, entry.Length, w, h);
@@ -522,11 +567,9 @@ public static class SkinCatalogRules
 
                 if (IgnoredCollectionFolders.Contains(folder)) continue;
                 if (!TryParseAtlasFileName(folder, rest, out int atlasIdx, out int priority)) continue;
-                if (entry.Length <= 0 || entry.Length > MaxAtlasBytes) continue;
-
                 using (var s = entry.Open())
                 {
-                    if (!TryReadPngDimensions(s, out int w, out int h)) continue;
+                    if (!InspectPng(s, entry.Length, entry.FullName, scan, out int w, out int h)) continue;
                     AddAtlasCandidate(collections, folder, atlasIdx, priority, new SkinAssetEntry(entry.FullName, entry.Length, w, h));
                 }
             }
@@ -534,21 +577,35 @@ public static class SkinCatalogRules
             if (collections.Count == 0 && texture2Ds.Count == 0) return false;
 
             string displayName = Path.GetFileNameWithoutExtension(zipPath);
-            string fingerprint = ComputeZipFingerprint(archive, collections);
-            pack = BuildMetadata(displayName, SkinSourceKind.ZipArchive, zipPath, skinRootPrefix, fingerprint, collections, texture2Ds);
+            var (fingerprint, appearanceFingerprint) = ComputeFingerprints(collections, entry =>
+                archive.GetEntry(entry.RelativePath)?.Open() ?? throw new InvalidDataException(entry.RelativePath), scan);
+            pack = BuildMetadata(displayName, SkinSourceKind.ZipArchive, zipPath, skinRootPrefix,
+                fingerprint, appearanceFingerprint, collections, texture2Ds);
             return pack != null;
         }
-        catch
+        catch (Exception ex)
         {
+            scan?.Fail(zipPath, ex);
             pack = null;
             return false;
         }
     }
 
-    public static bool TryInspectDirectoryPack(string rootDir, string displayName, out SkinPackMetadata? pack, bool allowNestedSearch = true)
+    private static bool InspectPng(Stream stream, long length, string path, SkinScan? scan, out int width, out int height)
+    {
+        width = height = 0;
+        if (length > 0 && length <= MaxAtlasBytes && TryReadPngDimensions(stream, out width, out height)) return true;
+        if (scan != null) throw new InvalidDataException($"Invalid PNG: {path}");
+        return false;
+    }
+
+    public static bool TryInspectDirectoryPack(string rootDir, string displayName, out SkinPackMetadata? pack, bool allowNestedSearch = true) =>
+        TryInspectDirectoryPack(rootDir, displayName, out pack, allowNestedSearch, null);
+
+    private static bool TryInspectDirectoryPack(string rootDir, string displayName, out SkinPackMetadata? pack, bool allowNestedSearch, SkinScan? scan)
     {
         pack = null;
-        if (string.IsNullOrWhiteSpace(rootDir) || !Directory.Exists(rootDir)) return false;
+        if (string.IsNullOrWhiteSpace(rootDir)) return false;
 
         try
         {
@@ -569,15 +626,13 @@ public static class SkinCatalogRules
                 {
                     foreach (var file in Directory.GetFiles(subDir, "*.png").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
                     {
-                        var info = new FileInfo(file);
-                        if (info.Length <= 0 || info.Length > MaxAtlasBytes) continue;
                         using var fs = File.OpenRead(file);
-                        if (!TryReadPngDimensions(fs, out int w, out int h)) continue;
+                        if (!InspectPng(fs, fs.Length, file, scan, out int w, out int h)) continue;
                         string texKey = NormalizeTexture2DName(Path.GetFileName(file));
                         if (texKey.Length > 0 && !texture2Ds.ContainsKey(texKey))
                         {
                             string rel = MakeRelativePath(resolvedRoot, file);
-                            texture2Ds[texKey] = new SkinAssetEntry(rel, info.Length, w, h);
+                            texture2Ds[texKey] = new SkinAssetEntry(rel, fs.Length, w, h);
                         }
                     }
                     continue;
@@ -588,12 +643,10 @@ public static class SkinCatalogRules
                 {
                     string fileName = Path.GetFileName(file);
                     if (!TryParseAtlasFileName(folder, fileName, out int atlasIdx, out int priority)) continue;
-                    var info = new FileInfo(file);
-                    if (info.Length <= 0 || info.Length > MaxAtlasBytes) continue;
                     using var fs = File.OpenRead(file);
-                    if (!TryReadPngDimensions(fs, out int w, out int h)) continue;
+                    if (!InspectPng(fs, fs.Length, file, scan, out int w, out int h)) continue;
                     string rel = MakeRelativePath(resolvedRoot, file);
-                    AddAtlasCandidate(collections, folder, atlasIdx, priority, new SkinAssetEntry(rel, info.Length, w, h));
+                    AddAtlasCandidate(collections, folder, atlasIdx, priority, new SkinAssetEntry(rel, fs.Length, w, h));
                 }
             }
 
@@ -602,15 +655,80 @@ public static class SkinCatalogRules
             string innerPrefix = string.Equals(resolvedRoot, rootDir, StringComparison.OrdinalIgnoreCase)
                 ? ""
                 : MakeRelativePath(rootDir, resolvedRoot);
-            string fingerprint = ComputeDirectoryFingerprint(resolvedRoot, collections);
-            pack = BuildMetadata(displayName, SkinSourceKind.Directory, resolvedRoot, innerPrefix, fingerprint, collections, texture2Ds);
+            var (fingerprint, appearanceFingerprint) = ComputeFingerprints(collections,
+                entry => File.OpenRead(Path.Combine(resolvedRoot, entry.RelativePath)), scan);
+            pack = BuildMetadata(displayName, SkinSourceKind.Directory, resolvedRoot, innerPrefix,
+                fingerprint, appearanceFingerprint, collections, texture2Ds);
             return pack != null;
         }
-        catch
+        catch (Exception ex)
         {
+            scan?.Fail(rootDir, ex);
             pack = null;
             return false;
         }
+    }
+
+    // Old configs used name + six body digits. Never guess which variant an
+    // ambiguous legacy value referred to, even for local chat commands.
+    internal static SkinPackMetadata? ResolveLocalSelection(IReadOnlyList<SkinPackMetadata> packs, string? query, bool allowPartialName = false)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return null;
+        string target = query!.Trim();
+        var exact = packs.Where(p => p.Id.Equals(target, StringComparison.OrdinalIgnoreCase) ||
+            p.LegacyId.Equals(target, StringComparison.OrdinalIgnoreCase) ||
+            p.DisplayName.Equals(target, StringComparison.OrdinalIgnoreCase) ||
+            p.Fingerprint.Equals(target, StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (exact.Length > 0 || !allowPartialName) return exact.Length == 1 ? exact[0] : null;
+
+        string normalized = NormalizeSkinDisplayName(target);
+        if (normalized.Length == 0) return null;
+        var partial = packs.Where(p => NormalizeSkinDisplayName(p.DisplayName)
+            .IndexOf(normalized, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
+        return partial.Length == 1 ? partial[0] : null;
+    }
+
+    internal static (SkinRescanResult Result, SkinPackMetadata? Pack) ResolveRescannedSelection(
+        SkinPackMetadata? prior, string saved, SkinScan scan)
+    {
+        if (!scan.Complete) return (SkinRescanResult.Incomplete, null);
+        string id = prior?.Id ?? saved.Trim();
+        if (id.Length == 0) return (SkinRescanResult.Ready, null);
+        if (prior != null)
+        {
+            var source = scan.Packs.FirstOrDefault(p => SameSource(p, prior));
+            if (source != null)
+            {
+                // An interrupted folder copy can leave structurally valid PNGs
+                // but only part of the previously installed body.
+                if (prior.Collections.TryGetValue("Knight", out var oldSlots) &&
+                    (!source.Collections.TryGetValue("Knight", out var slots) || oldSlots.Keys.Any(i => !slots.ContainsKey(i))))
+                    return (SkinRescanResult.Incomplete, null);
+                return (SkinRescanResult.Ready, source);
+            }
+        }
+        else
+        {
+            var exact = ResolveLocalSelection(scan.Packs, id);
+            if (exact != null) return (SkinRescanResult.Ready, exact);
+            if (scan.Packs.Any(p => p.LegacyId.Equals(id, StringComparison.OrdinalIgnoreCase) ||
+                p.DisplayName.Equals(id, StringComparison.OrdinalIgnoreCase) || p.Fingerprint.Equals(id, StringComparison.OrdinalIgnoreCase)))
+                return (SkinRescanResult.Ambiguous, null);
+        }
+
+        // A saved full ID also permits a unique move while the game was closed.
+        int split = id.LastIndexOf('#');
+        if (split > 0 && TryDecodeNetworkFingerprint(id.Substring(split + 1), out string body, out string appearance, out bool full) && full)
+        {
+            var same = scan.Packs.Where(p => p.Fingerprint.Equals(body, StringComparison.OrdinalIgnoreCase) &&
+                p.AppearanceFingerprint.Equals(appearance, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (same.Length > 1) return (SkinRescanResult.Ambiguous, null);
+            if (same.Length == 1) return (SkinRescanResult.Ready, same[0]);
+            // At startup a name alone cannot identify a changed source.
+            if (prior == null && scan.Packs.Any(p => p.DisplayName.Equals(id.Substring(0, split), StringComparison.OrdinalIgnoreCase)))
+                return (SkinRescanResult.Ambiguous, null);
+        }
+        return (SkinRescanResult.Removed, null);
     }
 
     public static SkinPackMetadata? ResolveRemoteSkin(
@@ -620,38 +738,49 @@ public static class SkinCatalogRules
     {
         if (localPacks == null || localPacks.Count == 0) return null;
 
-        // 1. Content fingerprint match (bridges renamed/translated copies of the exact same skin,
-        //    e.g., "05.吸血鬼.zip" <-> "Vampire Hornet Skin 1.1-856-1-1-1766003069.zip").
+        // A non-empty fingerprint is an assertion about the exact advertised content.
+        // Never fall through to a name match after it fails: two same-named packs with
+        // different contents must render the native avatar instead of guessing.
         if (!string.IsNullOrWhiteSpace(remoteFingerprint))
         {
-            string fp = remoteFingerprint!.Trim();
-            for (int i = 0; i < localPacks.Count; i++)
+            if (!TryDecodeNetworkFingerprint(remoteFingerprint, out string bodyFingerprint,
+                out string appearanceFingerprint, out bool hasAppearance)) return null;
+
+            SkinPackMetadata? match = null;
+            foreach (var pack in localPacks)
             {
-                if (string.Equals(localPacks[i].Fingerprint, fp, StringComparison.OrdinalIgnoreCase))
-                    return localPacks[i];
+                if (pack.CoreCollectionCount == 0 || !pack.Fingerprint.Equals(bodyFingerprint, StringComparison.OrdinalIgnoreCase)) continue;
+                if (hasAppearance)
+                {
+                    if (pack.AppearanceFingerprint.Equals(appearanceFingerprint, StringComparison.OrdinalIgnoreCase)) return pack;
+                    continue;
+                }
+                if (!pack.HasHornetBody) continue;
+                if (match != null && match.AppearanceFingerprint != pack.AppearanceFingerprint) return null;
+                match ??= pack;
             }
+            return match;
         }
 
-        // 2. Exact display name or ID match.
+        // A legacy endpoint may provide only a name. Name matching is allowed only
+        // when exactly one local candidate remains at each fallback level.
         if (!string.IsNullOrWhiteSpace(remoteName))
         {
             string target = remoteName!.Trim();
-            for (int i = 0; i < localPacks.Count; i++)
-            {
-                if (string.Equals(localPacks[i].Id, target, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(localPacks[i].DisplayName, target, StringComparison.OrdinalIgnoreCase))
-                    return localPacks[i];
-            }
+            var exact = localPacks.Where(p => p.CoreCollectionCount > 0 && (
+                string.Equals(p.Id, target, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(p.LegacyId, target, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(p.DisplayName, target, StringComparison.OrdinalIgnoreCase))).ToArray();
+            if (exact.Length == 1) return exact[0];
+            if (exact.Length > 1) return null;
 
-            // 3. Normalized name fallback (strip leading numeric order prefixes like "05.").
+            // Strip leading numeric order prefixes like "05.".
             string normTarget = NormalizeSkinDisplayName(target);
             if (normTarget.Length > 0)
             {
-                for (int i = 0; i < localPacks.Count; i++)
-                {
-                    if (string.Equals(NormalizeSkinDisplayName(localPacks[i].DisplayName), normTarget, StringComparison.OrdinalIgnoreCase))
-                        return localPacks[i];
-                }
+                var normalized = localPacks.Where(p => p.CoreCollectionCount > 0 &&
+                    string.Equals(NormalizeSkinDisplayName(p.DisplayName), normTarget, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (normalized.Length == 1) return normalized[0];
             }
         }
 
@@ -680,6 +809,41 @@ public static class SkinCatalogRules
             if (char.IsControl(value[i])) return false;
         }
         return true;
+    }
+
+    // The legacy wire field carries one 16-hex-character body fingerprint. A
+    // negotiated peer may carry body + appearance, each fixed at 16 characters,
+    // without changing SkinPacket's field order or the old decoder's framing.
+    public static bool TryDecodeNetworkFingerprint(
+        string? value,
+        out string bodyFingerprint,
+        out string appearanceFingerprint,
+        out bool hasAppearance)
+    {
+        bodyFingerprint = "";
+        appearanceFingerprint = "";
+        hasAppearance = false;
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        string text = value!.Trim();
+        if (text.Length == FingerprintHexLength && IsAllHex(text))
+        {
+            bodyFingerprint = text;
+            return true;
+        }
+        if (text.Length == FingerprintHexLength * 2 && IsAllHex(text))
+        {
+            bodyFingerprint = text.Substring(0, FingerprintHexLength);
+            appearanceFingerprint = text.Substring(FingerprintHexLength, FingerprintHexLength);
+            hasAppearance = true;
+            return true;
+        }
+        return false;
+    }
+
+    public static string EncodeNetworkFingerprint(SkinPackMetadata pack, bool includeAppearance)
+    {
+        if (pack == null) return "";
+        return includeAppearance ? pack.Fingerprint + pack.AppearanceFingerprint : pack.Fingerprint;
     }
 
     private static string? DetectZipSkinRootPrefix(List<ZipArchiveEntry> pngEntries)
@@ -727,7 +891,7 @@ public static class SkinCatalogRules
 
     private static string? FindSkinDirectoryRoot(string directory, int depth)
     {
-        if (depth > MaxNestedScanDepth || !Directory.Exists(directory)) return null;
+        if (depth > MaxNestedScanDepth) return null;
         if (DirectoryHasSkinCollections(directory)) return directory;
 
         string? best = null;
@@ -786,41 +950,52 @@ public static class SkinCatalogRules
         }
     }
 
-    private static string ComputeZipFingerprint(
-        ZipArchive archive,
-        Dictionary<string, Dictionary<int, (SkinAssetEntry Entry, int Priority)>> collections)
+    private static (string Body, string Appearance) ComputeFingerprints(
+        Dictionary<string, Dictionary<int, (SkinAssetEntry Entry, int Priority)>> collections,
+        Func<SkinAssetEntry, Stream> open, SkinScan? scan)
     {
-        var fingerprintKeys = SelectFingerprintTargets(collections);
-        using var sha = SHA256.Create();
-        foreach (var (colName, atlasIdx, entry) in fingerprintKeys)
+        // Body targets are an ordered subset. Feed both digests from the same
+        // open stream so an in-place copy cannot mix two versions of an atlas.
+        var bodyEntries = new HashSet<SkinAssetEntry>(SelectFingerprintTargets(collections).Select(t => t.Entry));
+        using var body = SHA256.Create();
+        using var appearance = SHA256.Create();
+        var buffer = new byte[65536];
+        foreach (var (name, index, entry) in SelectAppearanceFingerprintTargets(collections))
         {
-            AppendLabel(sha, colName, atlasIdx);
-            var zipEntry = archive.GetEntry(entry.RelativePath);
-            if (zipEntry == null) continue;
-            using var s = zipEntry.Open();
-            HashStream(sha, s);
+            bool includeBody = bodyEntries.Contains(entry);
+            if (includeBody) AppendLabel(body, name, index);
+            AppendLabel(appearance, name, index);
+            using var stream = open(entry);
+            using var content = scan == null ? null : SHA256.Create();
+            long left = entry.ByteLength;
+            while (left > 0)
+            {
+                int size = (int)Math.Min(left, buffer.Length);
+                // Keep the final PNG chunk together even on short ZIP reads.
+                if (left > size && left - size < PngEnd.Length) size -= PngEnd.Length;
+                for (int used = 0; used < size;)
+                {
+                    int n = stream.Read(buffer, used, size - used);
+                    if (n == 0) throw new EndOfStreamException(entry.RelativePath);
+                    used += n;
+                }
+                left -= size;
+                if (scan != null && left == 0 && !buffer.AsSpan(size - PngEnd.Length, PngEnd.Length).SequenceEqual(PngEnd))
+                    throw new InvalidDataException($"Incomplete PNG: {entry.RelativePath}");
+                if (includeBody) body.TransformBlock(buffer, 0, size, null, 0);
+                appearance.TransformBlock(buffer, 0, size, null, 0);
+                content?.TransformBlock(buffer, 0, size, null, 0);
+            }
+            if (stream.ReadByte() != -1) throw new InvalidDataException(entry.RelativePath);
+            content?.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+            entry.ContentHash = content?.Hash;
         }
-        sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-        return ToShortHex(sha.Hash!);
+        body.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+        appearance.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+        return (ToShortHex(body.Hash!), ToShortHex(appearance.Hash!));
     }
 
-    private static string ComputeDirectoryFingerprint(
-        string rootDir,
-        Dictionary<string, Dictionary<int, (SkinAssetEntry Entry, int Priority)>> collections)
-    {
-        var fingerprintKeys = SelectFingerprintTargets(collections);
-        using var sha = SHA256.Create();
-        foreach (var (colName, atlasIdx, entry) in fingerprintKeys)
-        {
-            AppendLabel(sha, colName, atlasIdx);
-            string fullPath = Path.Combine(rootDir, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-            if (!File.Exists(fullPath)) continue;
-            using var fs = File.OpenRead(fullPath);
-            HashStream(sha, fs);
-        }
-        sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-        return ToShortHex(sha.Hash!);
-    }
+    private static readonly byte[] PngEnd = { 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130 };
 
     private static List<(string Collection, int Index, SkinAssetEntry Entry)> SelectFingerprintTargets(
         Dictionary<string, Dictionary<int, (SkinAssetEntry Entry, int Priority)>> collections)
@@ -852,12 +1027,28 @@ public static class SkinCatalogRules
         return targets;
     }
 
+    private static List<(string Collection, int Index, SkinAssetEntry Entry)> SelectAppearanceFingerprintTargets(
+        Dictionary<string, Dictionary<int, (SkinAssetEntry Entry, int Priority)>> collections)
+    {
+        var targets = new List<(string, int, SkinAssetEntry)>();
+        foreach (var col in collections.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            // This deliberately includes the body, crest weapons, character
+            // effects and action atlases, while excluding HUD/world/Boss tiers.
+            if (ClassifyCollection(col.Key) != SkinCollectionTier.CoreCharacter) continue;
+            foreach (var kv in col.Value.OrderBy(p => p.Key))
+                targets.Add((col.Key, kv.Key, kv.Value.Entry));
+        }
+        return targets.Count > 0 ? targets : SelectFingerprintTargets(collections);
+    }
+
     private static SkinPackMetadata? BuildMetadata(
         string displayName,
         SkinSourceKind sourceKind,
         string sourcePath,
         string innerPrefix,
         string fingerprint,
+        string appearanceFingerprint,
         Dictionary<string, Dictionary<int, (SkinAssetEntry Entry, int Priority)>> rawCollections,
         Dictionary<string, SkinAssetEntry> texture2Ds)
     {
@@ -892,7 +1083,7 @@ public static class SkinCatalogRules
         bool hasBody = finalCollections.ContainsKey("Knight");
         string cleanName = string.IsNullOrWhiteSpace(displayName) ? "Skin" : displayName.Trim();
         if (cleanName.Length > MaxSkinNameLength) cleanName = cleanName.Substring(0, MaxSkinNameLength);
-        string id = $"{cleanName}#{fingerprint.Substring(0, Math.Min(6, fingerprint.Length))}";
+        string id = $"{cleanName}#{fingerprint}{appearanceFingerprint}";
 
         return new SkinPackMetadata(
             id,
@@ -901,6 +1092,7 @@ public static class SkinCatalogRules
             sourcePath,
             innerPrefix,
             fingerprint,
+            appearanceFingerprint,
             finalCollections,
             texture2Ds,
             coreCount,
@@ -922,16 +1114,6 @@ public static class SkinCatalogRules
     {
         var label = Encoding.UTF8.GetBytes($"{colName.ToLowerInvariant()}:{atlasIdx}|");
         sha.TransformBlock(label, 0, label.Length, null, 0);
-    }
-
-    private static void HashStream(HashAlgorithm sha, Stream stream)
-    {
-        var buf = new byte[16384];
-        int read;
-        while ((read = stream.Read(buf, 0, buf.Length)) > 0)
-        {
-            sha.TransformBlock(buf, 0, read, null, 0);
-        }
     }
 
     private static string ToShortHex(byte[] hash)

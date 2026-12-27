@@ -30,6 +30,8 @@ internal sealed class WorldCombat
     private bool scopeBaseline;
     private readonly Dictionary<ulong, Actor> actors = new();
     private readonly Dictionary<GameObject, Actor> objects = new();
+    private readonly Dictionary<int, Actor> healthActors = new();
+    private readonly HashSet<int> duplicateObjectTraces = new();
     private readonly Dictionary<ulong, CombatPacket> pending = new(), authoredTombstones = new();
     private readonly Queue<ulong> snapshotWork = new();
     private readonly Dictionary<ulong, CombatPacket> poseWork = new(), visualWork = new(), checkpointWork = new();
@@ -38,6 +40,7 @@ internal sealed class WorldCombat
     private float nextPoseFlush;
     private int scanCursor;
     private readonly List<(HealthManager Health, string? SpawnPath)> scannedHealth = new();
+    private readonly HashSet<int> scannedHealthIds = new();
     private IEnumerator<GameObject>? scanRoots;
     private readonly List<HealthManager> rootHealth = new();
     private readonly HashSet<int> scannedScenes = new();
@@ -54,6 +57,8 @@ internal sealed class WorldCombat
     private static readonly long PoseApplyBudgetTicks = Math.Max(1, Stopwatch.Frequency / 1000);
     private static readonly long AudioLifetime = Stopwatch.Frequency / 4;
     private readonly Dictionary<string, GameObject?> replicaPrefabs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GameObject?> corpsePrefabs = new(StringComparer.Ordinal);
+    private float nextCorpseScan;
     private bool replicaPrefabIndexBuilt;
     private Dictionary<string, GameObject?>? attackPrefabs;
     private const ReplicaRootPose AttackRootPose = ReplicaRootPose.Depth | ReplicaRootPose.AngleAndFacing;
@@ -66,6 +71,7 @@ internal sealed class WorldCombat
         internal Actor? Actor;
         internal WorldCombat? Runtime;
         internal bool CombatSource;
+        internal bool UnboundWorldCandidate;
     }
     private static readonly ConditionalWeakTable<Fsm, DispatchCacheEntry> dispatchCache = new();
     private static int dispatchCacheVersion = 1;
@@ -109,7 +115,26 @@ internal sealed class WorldCombat
     private int nativeRestoreFrame = -1, nativeRestores;
     private long nativeRestoreTicks;
     private float nextReplicaPrefabs;
+    private int authorityReadyFrame = -1;
+    private float epochReadyAt = -1f, nextUnconfirmedSweep;
+    private bool hasConfirmedActorInEpoch;
     private string scene = "";
+    private static readonly FieldInfo? TestActivatorActivateField = AccessTools.Field(typeof(TestGameObjectActivator), "activateGameObject");
+    private static readonly FieldInfo? TestActivatorDeactivateField = AccessTools.Field(typeof(TestGameObjectActivator), "deactivateGameObject");
+    private static readonly FieldInfo? TestActivatorStartedField = AccessTools.Field(typeof(TestGameObjectActivator), "hasStarted");
+    private static readonly FieldInfo? ToolActivatorActivateField = AccessTools.Field(typeof(ToolGameObjectActivator), "activateGameObject");
+    private static readonly FieldInfo? ToolActivatorDeactivateField = AccessTools.Field(typeof(ToolGameObjectActivator), "deactivateGameObject");
+    private static readonly FieldInfo? DeactivatePdTrueTargetField = AccessTools.Field(typeof(DeactivateIfPlayerdataTrue), "objectToDeactivate");
+    private static readonly FieldInfo? DeactivatePdTrueStartedField = AccessTools.Field(typeof(DeactivateIfPlayerdataTrue), "hasStarted");
+    private static readonly FieldInfo? DeactivatePdFalseTargetField = AccessTools.Field(typeof(DeactivateIfPlayerdataFalse), "objectToDeactivate");
+    private static readonly FieldInfo? DeactivatePdFalseStartedField = AccessTools.Field(typeof(DeactivateIfPlayerdataFalse), "hasStarted");
+    private static readonly FieldInfo? DeactivatePdTestStartedField = AccessTools.Field(typeof(DeactivatePlayerDataTest), "hasStarted");
+    private static readonly FieldInfo? DeactivateSavedItemStartedField = AccessTools.Field(typeof(DeactivateSavedItemCondition), "hasStarted");
+    private static readonly FieldInfo? ActivatePdTrueTargetField = AccessTools.Field(typeof(ActivateIfPlayerdataTrue), "objectToActivate");
+    private static readonly FieldInfo? ActivatePdFalseTargetField = AccessTools.Field(typeof(ActivateIfPlayerdataFalse), "objectToActivate");
+    private static readonly FieldInfo? ActivateRandomObjectsField = AccessTools.Field(typeof(ActivateRandomObjectsPersistent), "objects");
+    private static readonly FieldInfo? SharedDataBoolObjectsField = AccessTools.Field(typeof(SharedDataBoolActivator), "gameObjects");
+    private static readonly FieldInfo? PersistentBoolDisablePrefabField = AccessTools.Field(typeof(PersistentBoolItem), "disablePrefabIfActivated");
     private bool CanApplyScopeState
     {
         get
@@ -135,7 +160,9 @@ internal sealed class WorldCombat
         internal HealthManager? Health;
         internal readonly PlayMakerFSM? HiveDestruction;
         internal Rigidbody2D? Body;
-        internal bool Frozen, Spawned, AdmissionDriver, LocalAftermath;
+        internal bool Frozen, Spawned, AdmissionDriver, LocalAftermath, UnconfirmedHidden, InitialAbsent;
+        internal int BoundFrame;
+        internal float BoundAt;
         internal uint CurrencyDropLifecycle;
         internal readonly bool AuthoredBell, BossActor, PooledProjectile, SmoothTrobbioBody, Heatseeker;
         internal bool MayReturnReplica, ReusedReplica;
@@ -161,6 +188,7 @@ internal sealed class WorldCombat
         internal Actor(WorldCombat owner, GameObject item, ulong id, string path, string prefab, bool spawned, HealthManager? health)
         {
             Owner = owner; Object = item; Id = id; Path = path; Prefab = prefab; Spawned = spawned;
+            BoundFrame = Time.frameCount; BoundAt = Time.unscaledTime;
             AuthoredBell = BellBeastPresentation.IsBell(item);
             Health = health ?? item.GetComponent<HealthManager>();
             if (!spawned && Health != null && IsShellwoodHive(owner.scene, path) && item.transform.parent is { } hive)
@@ -202,12 +230,18 @@ internal sealed class WorldCombat
             prefix: new HarmonyMethod(typeof(WorldCombat), nameof(BeforeSpineHit)));
         harmony.Patch(AccessTools.Method(typeof(ObjectPool), "RemoveSpawnedObject", new[] { typeof(GameObject) }),
             prefix: new HarmonyMethod(typeof(WorldCombat), nameof(BeforeRecycle)));
+        harmony.Patch(AccessTools.Method(typeof(PlayMakerFSM), nameof(PlayMakerFSM.FindFsmOnGameObject),
+            new[] { typeof(GameObject), typeof(string) }), finalizer: new HarmonyMethod(typeof(WorldCombat), nameof(RecoverFsmLookup)));
+        if (AccessTools.DeclaredMethod(typeof(BlackThreadState), "SetupThreaded", new[] { typeof(bool) }) is { } blackThreadSetup)
+            harmony.Patch(blackThreadSetup, prefix: new HarmonyMethod(typeof(WorldCombat), nameof(BeforeBlackThreadSetup)));
         foreach (var type in new[] { typeof(HealthManager), typeof(PlayMakerFSM) })
             foreach (string name in new[] { "OnEnable", "OnDisable" })
                 if (AccessTools.Method(type, name, Type.EmptyTypes) is { } method)
                 {
                     patched.Add(method);
-                    harmony.Patch(method, prefix: new HarmonyMethod(typeof(WorldCombat), nameof(BeforeVisualLifecycle)));
+                    var hook = type != typeof(PlayMakerFSM) ? nameof(BeforeVisualLifecycle) :
+                        name == "OnEnable" ? nameof(BeforeFsmEnable) : nameof(BeforeFsmDisable);
+                    harmony.Patch(method, prefix: new HarmonyMethod(typeof(WorldCombat), hook));
                 }
     }
     private WorldCombat(WorldCombat root, ushort id)
@@ -257,6 +291,7 @@ internal sealed class WorldCombat
         if (scanRoots == null && Time.unscaledTime >= nextScan && scanCursor == scannedHealth.Count)
         {
             scannedHealth.Clear();
+            scannedHealthIds.Clear();
             scanCursor = 0;
             scanRoots = CombatSceneObjects.Roots().GetEnumerator();
         }
@@ -279,9 +314,12 @@ internal sealed class WorldCombat
             {
                 // The native save can remember a kill across visits even after
                 // the room has created a fresh instance. Only a live snapshot
-                // with this exact authored identity may rebind the local object.
-                if (spawnPath != null || !pending.TryGetValue(StableId(CombatSceneObjects.PathOf(ControlRoot(health, scene))), out var snapshot) ||
-                    snapshot.Life != EnemyLife.Alive) continue;
+                // with this exact authored identity may rebind the local object,
+                // unless the ready scene authority is publishing an absent tombstone.
+                if (spawnPath != null) continue;
+                bool hasLivePending = pending.TryGetValue(StableId(CombatSceneObjects.PathOf(ControlRoot(health, scene))), out var snapshot) &&
+                    snapshot.Life == EnemyLife.Alive;
+                if (!hasLivePending && !(scopeId == 0 && owns && ready && IsDefinitivelyAbsentOnAuthority(health))) continue;
             }
             BindHealth(health, spawnPath);
             bound++;
@@ -290,6 +328,74 @@ internal sealed class WorldCombat
 
     private bool CanBindLivingHealth(HealthManager health) => !health.isDead &&
         (health.hp > 0 || IsGiantConchfly(scene, health.transform));
+
+    private static bool IsPersistentBoolActivated(PersistentBoolItem item) =>
+        item != null && (item.HasLoadedValue && item.LoadedValue || item.ItemData != null && item.ItemData.Value);
+
+    private bool IsDefinitivelyAbsentOnAuthority(HealthManager health) =>
+        health != null && !health.hasSpecialDeath &&
+        (health.isDead || !health.gameObject.activeInHierarchy && HasSaveOrWorldStateDeactivation(health.transform));
+
+    private static bool HasSaveOrWorldStateDeactivation(Transform target)
+    {
+        for (var cur = target; cur != null; cur = cur.parent)
+        {
+            if (cur.gameObject.activeSelf) continue;
+            if (IsNodeDeactivatedBySaveOrWorldGate(cur)) return true;
+        }
+        return false;
+    }
+
+    private static bool IsNodeDeactivatedBySaveOrWorldGate(Transform node)
+    {
+        var go = node.gameObject;
+        foreach (var persistent in node.GetComponents<PersistentBoolItem>())
+            if (IsPersistentBoolActivated(persistent)) return true;
+        if (node.GetComponent<DeactivateIfPlayerdataFalseDelayed>() != null ||
+            node.GetComponent<DeactivateRandomly>() != null) return true;
+        foreach (var pdTest in node.GetComponents<DeactivatePlayerDataTest>())
+            if (DeactivatePdTestStartedField == null || DeactivatePdTestStartedField.GetValue(pdTest) is true) return true;
+        foreach (var savedItem in node.GetComponents<DeactivateSavedItemCondition>())
+            if (DeactivateSavedItemStartedField == null || DeactivateSavedItemStartedField.GetValue(savedItem) is true) return true;
+
+        // Check activators/deactivators on the inactive node itself and its active ancestor chain
+        // (for example Black Thread States / Return Scene switching Normal World vs Black Thread World).
+        for (var host = node; host != null; host = host.parent)
+        {
+            bool same = host == node;
+            if (!same)
+            {
+                foreach (var persistent in host.GetComponents<PersistentBoolItem>())
+                    if (IsPersistentBoolActivated(persistent) &&
+                        ReferenceEquals(PersistentBoolDisablePrefabField?.GetValue(persistent), go)) return true;
+            }
+            foreach (var activator in host.GetComponents<TestGameObjectActivator>())
+                if ((TestActivatorStartedField == null || TestActivatorStartedField.GetValue(activator) is true) &&
+                    (ReferenceEquals(TestActivatorActivateField?.GetValue(activator), go) ||
+                     ReferenceEquals(TestActivatorDeactivateField?.GetValue(activator), go))) return true;
+            foreach (var toolActivator in host.GetComponents<ToolGameObjectActivator>())
+                if (ReferenceEquals(ToolActivatorActivateField?.GetValue(toolActivator), go) ||
+                    ReferenceEquals(ToolActivatorDeactivateField?.GetValue(toolActivator), go)) return true;
+            foreach (var pdTrue in host.GetComponents<DeactivateIfPlayerdataTrue>())
+                if ((DeactivatePdTrueStartedField == null || DeactivatePdTrueStartedField.GetValue(pdTrue) is true) &&
+                    MatchesOptionalTarget(DeactivatePdTrueTargetField?.GetValue(pdTrue) as GameObject, host.gameObject, go)) return true;
+            foreach (var pdFalse in host.GetComponents<DeactivateIfPlayerdataFalse>())
+                if ((DeactivatePdFalseStartedField == null || DeactivatePdFalseStartedField.GetValue(pdFalse) is true) &&
+                    MatchesOptionalTarget(DeactivatePdFalseTargetField?.GetValue(pdFalse) as GameObject, host.gameObject, go)) return true;
+            foreach (var actTrue in host.GetComponents<ActivateIfPlayerdataTrue>())
+                if (MatchesOptionalTarget(ActivatePdTrueTargetField?.GetValue(actTrue) as GameObject, host.gameObject, go)) return true;
+            foreach (var actFalse in host.GetComponents<ActivateIfPlayerdataFalse>())
+                if (MatchesOptionalTarget(ActivatePdFalseTargetField?.GetValue(actFalse) as GameObject, host.gameObject, go)) return true;
+            foreach (var random in host.GetComponents<ActivateRandomObjectsPersistent>())
+                if (ActivateRandomObjectsField?.GetValue(random) is List<GameObject> list && list.Contains(go)) return true;
+            foreach (var shared in host.GetComponents<SharedDataBoolActivator>())
+                if (SharedDataBoolObjectsField?.GetValue(shared) is GameObject[] items && Array.IndexOf(items, go) >= 0) return true;
+        }
+        return false;
+    }
+
+    private static bool MatchesOptionalTarget(GameObject? configured, GameObject host, GameObject target) =>
+        configured == null ? ReferenceEquals(host, target) : ReferenceEquals(configured, target);
 
     // Coral_11's two Drillers use their summed HP and Death Checker FSMs.
     // Driller B can participate in the fight with zero individual HP.
@@ -304,13 +410,22 @@ internal sealed class WorldCombat
         return room.IsConnected && visit > 0 && scene.Length != 0 && scene == activeScene.name &&
             (actorScene == activeScene || scannedScenes.Contains(actorScene.handle)) &&
             !LocalTraversalRules.IsLocal(health) && !reserved(health) && !encounters.IsLocalBossNode(health.transform) &&
+            !NativeCorpseParts.PreloadedEnemy(health) && !BossOutcomeSync.IsLocalAftermathEffect(health.gameObject) &&
             health.GetComponentInParent<BattleWave>(true) == null;
     }
 
     private Actor? BindHealth(HealthManager health, string? spawnPath)
     {
         bool spawned = spawnPath != null;
-        var target = Owner(health.transform)?.Owner ?? this;
+        // A new attempt clears the simulation root between scan batches. A queued
+        // child (notably Blue Whale's Head) must not bind to the scene for the entire visit.
+        var target = Owner(health.transform)?.Owner;
+        if (target == null && !spawned && scopeId == 0)
+        {
+            ushort id = encounters.AuthoredBossScope(health.transform);
+            if (id != 0) target = Scope(id);
+        }
+        target ??= this;
         target.SynchronizeScope();
         if (spawned && !target.owns) return null;
         var controlRoot = spawned ? health.transform : ControlRoot(health, target.scene);
@@ -390,7 +505,7 @@ internal sealed class WorldCombat
             root.GetComponentsInChildren(true, rootHealth);
             foreach (var health in rootHealth)
             {
-                if (health == null || Contains(health)) continue;
+                if (health == null || !scannedHealthIds.Add(health.GetInstanceID()) || Contains(health)) continue;
                 string? spawnPath = health.name.EndsWith("(Clone)", StringComparison.Ordinal)
                     ? CombatSceneObjects.PathOf(health.transform) : null;
                 scannedHealth.Add((health, spawnPath));
@@ -410,6 +525,22 @@ internal sealed class WorldCombat
         HealthManager? health = null, bool admissionDriver = false)
     {
         if (LocalTraversalRules.IsLocal(prefab)) return null;
+        // ObjectPool/scene scanning can observe the same live root through two
+        // paths: once before its HealthManager is initialized and again after
+        // it is ready. Keep the original identity and complete its health slot
+        // instead of registering the GameObject a second time.
+        if (objects.TryGetValue(item, out var existing))
+        {
+            if (existing.Health == null && health != null)
+            {
+                existing.Health = health;
+                existing.Hp = Math.Max(0, health.hp);
+            }
+            if (existing.Health != null) healthActors[existing.Health.GetInstanceID()] = existing;
+            if (TestRuntime.IsRoomTest && (existing.Id != id || existing.Health != health) && duplicateObjectTraces.Add(item.GetInstanceID()))
+                log($"[world-combat] bind-duplicate object={item.name} instance={item.GetInstanceID()} existingEntity={existing.Id} incomingEntity={id} existingPath={existing.Path} incomingPath={objectPath} existingHealth={existing.Health != null} incomingHealth={health != null}");
+            return existing;
+        }
         if (actors.TryGetValue(id, out var prior)) return prior.Object == item ? prior : null;
         // A separately bound authored controller must run alongside the simulation root until admission.
         admissionDriver = admissionDriver || !spawned && scopeId != 0 && encounters.IsBossAdmissionController(scopeId, item.transform);
@@ -420,6 +551,7 @@ internal sealed class WorldCombat
         };
         actors.Add(id, actor);
         RegisterObject(actor);
+        if (actor.Health != null) healthActors[actor.Health.GetInstanceID()] = actor;
         if (scopeId == 0 && !spawned)
         {
             actor.BoneReplica = BoneReplica.Bind(scene, actor.Health, actor.Body);
@@ -500,7 +632,7 @@ internal sealed class WorldCombat
             item.GetComponentsInChildren(true, nativeBehaviours);
             foreach (var behaviour in nativeBehaviours)
             {
-                if (behaviour == null || behaviour is HealthManager || behaviour is DamageHero) continue;
+                if (behaviour == null || behaviour is HealthManager || behaviour is DamageHero || behaviour is InteractableBase) continue;
                 for (var type = behaviour.GetType(); type != null && type.Assembly == typeof(HealthManager).Assembly &&
                      nativeObservedTypes.Add(type); type = type.BaseType)
                     QueueNativeType(type);
@@ -519,7 +651,9 @@ internal sealed class WorldCombat
     {
         // Mono shares reference-type generic code. Patching a closed type can redirect
         // sibling types into the wrong implementation and static fields (e.g. CurrencyObject<T>).
-        if (type.IsGenericType) return;
+        // InteractableBase / NPCControlBase drive local player prompts (e.g. Bay_Cave_11 Inspect Region
+        // nested under Wave Final's Hulk); never freeze their MovePlayer coroutines as enemy AI.
+        if (type.IsGenericType || typeof(InteractableBase).IsAssignableFrom(type)) return;
 
         const BindingFlags declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         foreach (string name in new[] { "OnEnable", "OnDisable" })
@@ -554,6 +688,56 @@ internal sealed class WorldCombat
             nativePatches.Enqueue((method, nameof(BeginCoroutineDispatch), true));
         }
     }
+    // The native callbacks also maintain the global registry used by inventory, travel and journal UI.
+    // Suppress AI callbacks on replicas, never the registration half of an enable/disable pair.
+    private static bool BeforeFsmEnable(PlayMakerFSM __instance)
+    {
+        if (BeforeVisualLifecycle(__instance)) return true;
+        var list = PlayMakerFSM.FsmList;
+        if (!list.Contains(__instance)) list.Add(__instance);
+        return false;
+    }
+
+    private static bool BeforeFsmDisable(PlayMakerFSM __instance)
+    {
+        if (BeforeVisualLifecycle(__instance)) return true;
+        PlayMakerFSM.FsmList.Remove(__instance);
+        return false;
+    }
+
+    // Only pay for a sweep on a failed native lookup. Do not swallow an unrelated UI exception.
+    private static Exception? RecoverFsmLookup(Exception? __exception, GameObject __0, string __1, ref PlayMakerFSM? __result)
+    {
+        if (__exception is not (NullReferenceException or MissingReferenceException)) return __exception;
+        var list = PlayMakerFSM.FsmList;
+        int dead = list.RemoveAll(machine => machine == null);
+        if (dead == 0) return __exception;
+        var seen = new HashSet<PlayMakerFSM>();
+        int duplicates = list.RemoveAll(machine => !seen.Add(machine));
+        active?.log($"[combat] fsm.registry repaired dead={dead} duplicates={duplicates} lookup={__1}");
+        __result = null;
+        foreach (var machine in list)
+            if (machine.gameObject == __0 && machine.FsmName == __1) { __result = machine; break; }
+        return null;
+    }
+
+    // Act 3 BlackThreadState.Start runs SetupThreaded independently per client, rolling
+    // random black-threading, writing SceneData, and multiplying HP. Only the simulating
+    // authority rolls native BlackThreadState; replicas receive HP and visuals from snapshots.
+    private static bool BeforeBlackThreadSetup(BlackThreadState __instance)
+    {
+        if (active is not { } root || !root.room.IsConnected || __instance == null) return true;
+        var health = __instance.GetComponent<HealthManager>();
+        if (health == null || LocalTraversalRules.IsLocal(health)) return true;
+        if (root.encounters.ForEnemy(health) is { } encounter)
+            return encounter.OwnsAuthority(health);
+        if (root.Owner(__instance.transform) is { } actor)
+            return !actor.Frozen && actor.Owner.owns;
+        if (root.epoch != 0 && !root.owns && health.GetComponentInParent<BattleWave>(true) == null)
+            return false;
+        return true;
+    }
+
     private static bool BeforeVisualLifecycle(Component __instance)
     {
         if (active is not { } root) return true;
@@ -653,7 +837,20 @@ internal sealed class WorldCombat
         return result;
     }
     internal bool OwnsAuthority(HealthManager health) => Owner(health.transform) is { } actor && actor.Owner.owns && actor.Owner.ready;
-    internal bool Contains(HealthManager health) => Owner(health.transform)?.Health == health;
+    private Actor? HealthActor(HealthManager health)
+    {
+        int id = health.GetInstanceID();
+        if (healthActors.TryGetValue(id, out var actor))
+        {
+            if (actor.Health == health) return actor;
+            healthActors.Remove(id);
+        }
+        if (objects.TryGetValue(health.gameObject, out actor) && actor.Health == health) return actor;
+        foreach (var scope in scopes.Values)
+            if (scope.healthActors.TryGetValue(id, out actor) && actor.Health == health) return actor;
+        return null;
+    }
+    internal bool Contains(HealthManager health) => HealthActor(health) != null || Owner(health.transform)?.Health == health;
     internal static HealthManager? ActorHealthForRoot(Transform root) =>
         active?.Owner(root) is { } actor && actor.Object == root.gameObject ? actor.Health : null;
     internal static bool IsActorHealthForRoot(Transform root, HealthManager health) =>
@@ -760,32 +957,70 @@ internal sealed class WorldCombat
         request = null;
         if (applying || replaying) return true;
         var actor = FindDamageActor(health, out bool bindingPending);
-        if (actor == null) return !bindingPending;
+        if (actor == null)
+        {
+            TraceHitRoute("BeforeHit", health, null, bindingPending, bindingPending ? "binding-pending" : "unmanaged", hit);
+            return !bindingPending;
+        }
         var owner = actor.Owner;
-        if (owner.applying || owner.replaying || actor.LocalAftermath) return true;
+        if (owner.applying || owner.replaying || actor.LocalAftermath)
+        {
+            TraceHitRoute("BeforeHit", health, actor, false, "allow-bypass", hit);
+            return true;
+        }
         // A joiner can contact an enemy on the same frame its reliable world
         // baseline is delivered. Apply that queued barrier before deciding
         // whether the native hit can become an authoritative request.
         if (!owner.ready && room.IsConnected) owner.room.DrainIncoming();
-        if (!owner.ready || LocalAttackOwnership.IsRemote(hit.Source) && NativeHitSettlement.RemoteAttacker == null) return false;
+        if (!owner.ready)
+        {
+            TraceHitRoute("BeforeHit", health, actor, false, "block-unready", hit);
+            return false;
+        }
+        if (LocalAttackOwnership.IsRemote(hit.Source) && NativeHitSettlement.RemoteAttacker == null)
+        {
+            TraceHitRoute("BeforeHit", health, actor, false, "block-remote-source", hit);
+            return false;
+        }
         if (owner.owns)
         {
             owner.PublishInitialDamageTarget(actor);
+            TraceHitRoute("BeforeHit", health, actor, false, "allow-authority", hit);
             return true;
         }
-        if (actor.Health != health || actor.Life != EnemyLife.Alive || !LocalAttackOwnership.IsLocal(hit.Source)) return false;
+        if (actor.Health != health || actor.Life != EnemyLife.Alive || !LocalAttackOwnership.IsLocal(hit.Source))
+        {
+            TraceHitRoute("BeforeHit", health, actor, false, "block-replica-mismatch", hit);
+            return false;
+        }
         int damage = Mathf.RoundToInt(hit.DamageDealt * hit.Multiplier);
-        if (damage is < 0 or > 100000) return false;
+        if (damage is < 0 or > 100000)
+        {
+            TraceHitRoute("BeforeHit", health, actor, false, "block-invalid-damage", hit);
+            return false;
+        }
         bool confirmed = actor.SnapshotEpoch == owner.epoch && actor.Revision != 0;
         // The scene baseline can arrive before a newly bound authored actor's snapshot.
         // Keep the native contact locally until the exact incarnation is confirmed.
         if (!confirmed && (owner.scopeId != 0 || owner.epoch == 0 || actor.Spawned || actor.Revision != 0 ||
-            owner.entryHits.Count >= MaxDeferredHits)) return false;
+            owner.entryHits.Count >= MaxDeferredHits))
+        {
+            TraceHitRoute("BeforeHit", health, actor, false, "block-unconfirmed", hit);
+            return false;
+        }
         var attack = new CombatPacket { Kind = CombatKind.WorldHitRequest, Visit = owner.visit, Epoch = owner.epoch, EncounterId = owner.scopeId, Attempt = owner.attempt, Entity = actor.Id,
             Lifecycle = actor.Lifecycle, AttackSequence = settlement.NextSequence(), Damage = damage, Direction = hit.Direction };
-        if (confirmed) request = attack;
+        if (confirmed)
+        {
+            request = attack;
+            TraceHitRoute("BeforeHit", health, actor, false, "forward", hit);
+        }
         else if (settlement.Remember(attack, hit, health))
+        {
             owner.entryHits.Enqueue((attack, actor, Stopwatch.GetTimestamp()));
+            TraceHitRoute("BeforeHit", health, actor, false, "entry-deferred", hit);
+        }
+        else TraceHitRoute("BeforeHit", health, actor, false, "remember-failed", hit);
         return false;
     }
 
@@ -802,7 +1037,10 @@ internal sealed class WorldCombat
                 !target.Object.activeInHierarchy || target.Life != EnemyLife.Alive || target.Lifecycle != packet.Lifecycle)
                 settlement.ForgetUnsent(packet);
             else if (ready && target.SnapshotEpoch == epoch && target.Revision != 0)
+            {
+                if (TestRuntime.IsRoomTest) log($"[world-combat] entry-hit.send entity={packet.Entity} lifecycle={packet.Lifecycle} sequence={packet.AttackSequence} revision={target.Revision}");
                 room.SendCombat(packet);
+            }
             else
                 entryHits.Enqueue((packet, target, arrived));
         }
@@ -811,12 +1049,34 @@ internal sealed class WorldCombat
     {
         if (applying || replaying) return true;
         var actor = FindDamageActor(health, out bool bindingPending);
-        if (actor == null) return !bindingPending;
+        if (actor == null)
+        {
+            TraceHitRoute("BeforeDamage", health, null, bindingPending, bindingPending ? "binding-pending" : "unmanaged");
+            return !bindingPending;
+        }
         var owner = actor.Owner;
-        if (owner.applying || actor.LocalAftermath) return true;
-        if (!owner.owns || !owner.ready) return false;
+        if (owner.applying || actor.LocalAftermath)
+        {
+            TraceHitRoute("BeforeDamage", health, actor, false, "allow-bypass");
+            return true;
+        }
+        if (!owner.owns || !owner.ready)
+        {
+            TraceHitRoute("BeforeDamage", health, actor, false, "block-replica");
+            return false;
+        }
         owner.PublishInitialDamageTarget(actor);
+        TraceHitRoute("BeforeDamage", health, actor, false, "allow-authority");
         return true;
+    }
+
+    private void TraceHitRoute(string phase, HealthManager health, Actor? actor, bool bindingPending, string decision, HitInstance? hit = null)
+    {
+        if (!TestRuntime.IsRoomTest) return;
+        var owner = actor?.Owner;
+        string source = hit is { } value ? value.Source?.name ?? "null" : "none";
+        int instance = health == null ? 0 : health.gameObject.GetInstanceID();
+        log($"[world-combat] hit-route phase={phase} decision={decision} entity={(actor?.Id.ToString() ?? "none")} health={health?.name ?? "null"} instance={instance} bindingPending={bindingPending} owns={owner?.owns ?? false} ready={owner?.ready ?? false} revision={actor?.Revision ?? 0} snapshotEpoch={actor?.SnapshotEpoch ?? 0} lifecycle={actor?.Lifecycle ?? 0} life={actor?.Life.ToString() ?? "none"} source={source} local={hit is { } localHit && LocalAttackOwnership.IsLocal(localHit.Source)} remote={hit is { } remoteHit && LocalAttackOwnership.IsRemote(remoteHit.Source)}");
     }
 
     private void PublishInitialDamageTarget(Actor actor)
@@ -827,7 +1087,7 @@ internal sealed class WorldCombat
 
     internal bool IsReplica(HealthManager health) => Owner(health.transform) is { } actor && !actor.Owner.owns;
     internal bool IsInNativeBossScope(HealthManager health) => Owner(health.transform) is { } actor && actor.Owner.scopeId != 0 && encounters.IsBossScope(actor.Owner.scopeId);
-    internal bool SendPresentation(HealthManager health, HitInstance? hit, bool skipKillFreeze)
+    internal bool SendPresentation(HealthManager health, HitInstance? hit, DeathCue death)
     {
         if (Owner(health.transform) is not { } actor || actor.Health != health) return false;
         var owner = actor.Owner;
@@ -837,8 +1097,7 @@ internal sealed class WorldCombat
         if (owner.owns && owner.ready && !owner.applying && actor.Revision != 0 && actor.Life == EnemyLife.Alive)
         {
             var packet = owner.Packet(actor, hit.HasValue ? CombatKind.WorldImpact : CombatKind.WorldDeathEffect);
-            packet.FirstHit = skipKillFreeze;
-            settlement.SendPresentation(packet, health, hit);
+            settlement.SendPresentation(packet, health, hit, death);
         }
         return true;
     }
@@ -863,7 +1122,8 @@ internal sealed class WorldCombat
         BossCueSync.StopRemoteRoars(scopeId);
         NativeCombatActions.StopScopeLoops(scopeId);
         NativeStageSync.ResetScope(scopeId);
-        epoch = next; owns = ready = pendingReady = false; promotionStartedAt = -1f; attacks.Clear(); ClearWork();
+        epoch = next; owns = ready = pendingReady = false; promotionStartedAt = -1f; authorityReadyFrame = -1; epochReadyAt = -1f; hasConfirmedActorInEpoch = false; attacks.Clear(); ClearWork();
+        InvalidateDispatchCache();
         spineVolleys.Clear();
         settlement.Synchronize(true, scopeId, next, attempt);
         bool protectIntro = scopeId != 0 && encounters.ProtectsBossIntro(scopeId);
@@ -907,6 +1167,8 @@ internal sealed class WorldCombat
             }
             owns = packet.Authority; ready = !owns; pendingReady = owns;
             promotionStartedAt = owns ? Time.unscaledTime : -1f;
+            authorityReadyFrame = -1;
+            epochReadyAt = !owns && ready ? Time.unscaledTime : -1f;
             foreach (var actor in actors.Values)
             {
                 if (actor.LocalAftermath) continue;
@@ -924,8 +1186,21 @@ internal sealed class WorldCombat
         {
             case CombatKind.WorldReady when owns:
                 promotionStartedAt = -1f;
+                authorityReadyFrame = Time.frameCount;
                 using (NativeFsmCheckpoint.BeginRestoreBatch())
                 { ready = true; foreach (var actor in actors.Values) if (!actor.LocalAftermath) Freeze(actor, false); }
+                if (scopeId == 0)
+                {
+                    // Rescan so authored enemies that loaded isDead/inactive before readiness can publish Retired tombstones.
+                    nextScan = 0;
+                    foreach (var actor in actors.Values)
+                        if (!actor.LocalAftermath && !actor.Spawned && actor.Revision == 0 && actor.Object != null &&
+                            actor.Health != null && !actor.Health.hasSpecialDeath && !actor.BossActor && !actor.AuthoredBell && actor.Parked)
+                        {
+                            sampling.Track(actor, dormant: false);
+                            actor.NextSample = 0;
+                        }
+                }
                 break;
             case CombatKind.WorldSnapshot:
                 if (packet.Spawned) spawnSequence = Math.Max(spawnSequence, packet.Entity & 0x3fffffffffffffffUL);
@@ -936,9 +1211,14 @@ internal sealed class WorldCombat
                 if (!referenceLifetimes.Observe(epoch, packet.Entity, packet.Lifecycle, packet.Revision, packet.Life)) return;
                 authoredTombstones.Remove(packet.Entity);
                 // An absent dynamic terminal has already advanced the spawn ID and
-                // reference fences. It needs no binding or snapshot application slot.
+                // reference fences. It needs no binding or snapshot application slot,
+                // unless a native intro spawner (e.g. Shellwood Hive) already created
+                // that local clone on this visitor before baseline arrived.
+                bool adoptableTerminal = packet.Spawned && packet.Life != EnemyLife.Alive &&
+                    current == null && buffered == null &&
+                    FindAdoptableNativeHealth(active ?? this, packet.ObjectPath, packet.Prefab) != null;
                 if (packet.Life != EnemyLife.Alive && WorldFrameRetention.EvidenceOnly(packet,
-                    current != null, buffered != null, presentationWork.ContainsKey(packet.Entity)))
+                    current != null, buffered != null, presentationWork.ContainsKey(packet.Entity), adoptableTerminal))
                 {
                     visualWork.Remove(packet.Entity); poseWork.Remove(packet.Entity); checkpointWork.Remove(packet.Entity);
                     PerformanceTrace.AppliedSync(10, packet.PoseQueuedAt);
@@ -1000,7 +1280,12 @@ internal sealed class WorldCombat
                 KeepLatest(checkpointWork, packet);
                 break;
             case CombatKind.WorldHit:
-                if (deferredHits.Count < MaxDeferredHits) deferredHits.Enqueue((packet, Stopwatch.GetTimestamp()));
+                if (deferredHits.Count < MaxDeferredHits)
+                {
+                    deferredHits.Enqueue((packet, Stopwatch.GetTimestamp()));
+                    if (TestRuntime.IsRoomTest) log($"[world-combat] deferred-hit.receive entity={packet.Entity} lifecycle={packet.Lifecycle} sequence={packet.AttackSequence} queue={deferredHits.Count} owns={owns} ready={ready}");
+                }
+                else if (TestRuntime.IsRoomTest) log($"[world-combat] deferred-hit.drop entity={packet.Entity} lifecycle={packet.Lifecycle} sequence={packet.AttackSequence} reason=queue-full");
                 break;
         }
     }
@@ -1029,8 +1314,10 @@ internal sealed class WorldCombat
                 replaying = true;
                 try
                 {
+                    int hpBefore = target.Health.hp;
                     NativeHitSettlement.ReplayEnemyHit(target.Health, packet, hitSource);
                     hitSettlement.Complete();
+                    if (TestRuntime.IsRoomTest) log($"[world-combat] deferred-hit.replay entity={packet.Entity} lifecycle={packet.Lifecycle} sequence={packet.AttackSequence} hpBefore={hpBefore} hpAfter={target.Health.hp} authority={owns} ready={ready}");
                 }
                 finally { replaying = false; }
             }
@@ -1063,6 +1350,24 @@ internal sealed class WorldCombat
         finally { applyingCurrencyDrop = false; }
     }
 
+    private HealthManager? FindAdoptableNativeHealth(WorldCombat registry, string objectPath, string prefab)
+    {
+        var native = registry.scannedHealth.FirstOrDefault(item => item.SpawnPath == objectPath &&
+            item.Health != null && !registry.Contains(item.Health) && !reserved(item.Health) &&
+            item.Health.GetComponentInParent<BattleWave>(true) == null && PrefabName(item.Health.name) == prefab).Health;
+        if (native != null || string.IsNullOrEmpty(objectPath) || UsesProjectilePool(prefab)) return native;
+        // ScanSceneRoots is frame-sliced; a native intro/hive spawner (e.g. Shellwood Hive)
+        // can already have instantiated the exact actor before the scanner reaches its root.
+        if (CombatSceneObjects.Find(objectPath) is { } target &&
+            target.GetComponent<HealthManager>() is { } found &&
+            target.GetComponent<RemoteCombatObject>() == null &&
+            !registry.Contains(found) && !reserved(found) &&
+            found.GetComponentInParent<BattleWave>(true) == null &&
+            PrefabName(found.name) == prefab)
+            return found;
+        return null;
+    }
+
     private void Apply(CombatPacket packet)
     {
         using var measurement = CombatTiming.Measure("WorldCombat.ApplySnapshot");
@@ -1074,22 +1379,27 @@ internal sealed class WorldCombat
                 // Scene objects can bind after an early baseline. Retain their terminal
                 // state outside the promotion barrier so absent objects never stall it.
                 if (!packet.Spawned) authoredTombstones[packet.Entity] = packet;
-                pending.Remove(packet.Entity);
-                presentationWork.Remove(packet.Entity);
-                return;
+                else if (FindAdoptableNativeHealth(active ?? this, packet.ObjectPath, packet.Prefab) is { } deadNative)
+                    actor = Bind(deadNative.gameObject, packet.Entity, packet.ObjectPath, packet.Prefab, true, deadNative);
+                if (actor == null)
+                {
+                    pending.Remove(packet.Entity);
+                    presentationWork.Remove(packet.Entity);
+                    return;
+                }
             }
-            if (!packet.Spawned) return;
-            // Native intros may have already instantiated the authored actor on
-            // this visitor. Adopt that exact object instead of duplicating it.
-            var registry = active ?? this;
-            var native = registry.scannedHealth.FirstOrDefault(item => item.SpawnPath == packet.ObjectPath &&
-                item.Health != null && !registry.Contains(item.Health) && !reserved(item.Health) &&
-                item.Health.GetComponentInParent<BattleWave>(true) == null && PrefabName(item.Health.name) == packet.Prefab).Health;
-            if (native != null) actor = Bind(native.gameObject, packet.Entity, packet.ObjectPath, packet.Prefab, true);
             if (actor == null)
             {
-                actor = AcquireReplica(packet);
-                if (actor == null) return;
+                if (!packet.Spawned) return;
+                // Native intros may have already instantiated the authored actor on
+                // this visitor. Adopt that exact object instead of duplicating it.
+                var native = FindAdoptableNativeHealth(active ?? this, packet.ObjectPath, packet.Prefab);
+                if (native != null) actor = Bind(native.gameObject, packet.Entity, packet.ObjectPath, packet.Prefab, true, native);
+                if (actor == null)
+                {
+                    actor = AcquireReplica(packet);
+                    if (actor == null) return;
+                }
             }
         }
         else if (actor.Object == null && packet.Life == EnemyLife.Alive)
@@ -1109,6 +1419,9 @@ internal sealed class WorldCombat
         if (newLife && actor.Lifecycle != 0)
             NativeCombatActions.StopActorLoops(epoch, scopeId, actor.Id, actor.Lifecycle);
         actor.SnapshotEpoch = epoch;
+        hasConfirmedActorInEpoch = true;
+        actor.UnconfirmedHidden = false;
+        if (packet.Life == EnemyLife.Alive) actor.InitialAbsent = false;
         if (actor.Lifecycle != packet.Lifecycle) actor.SpineVolley = 0;
         actor.Lifecycle = packet.Lifecycle; actor.Revision = packet.Revision; actor.Hp = packet.Hp; actor.Life = packet.Life;
         if (packet.Life != EnemyLife.Alive)
@@ -1185,6 +1498,8 @@ internal sealed class WorldCombat
                     if (actor.Frozen && (activating || newLife || actor.Pose == 0)) presentation.SuppressContact();
                 }
                 Pose(actor, packet, parsedPresentation: parsedPresentation);
+                if (TestRuntime.IsRoomTest && activating && CorpseRules.IsChild(actor.Prefab))
+                    log($"[combat] corpse.enemy entity={actor.Id} prefab={actor.Prefab} hp={actor.Health?.hp} frozen={actor.Frozen} renderer={actor.Object.GetComponentsInChildren<Renderer>().Any(r => r.enabled)}");
                 if (owns && !ready && actor.Frozen) SuppressContact(actor);
             }
             else
@@ -1232,13 +1547,21 @@ internal sealed class WorldCombat
                         actor.Object.transform.position = new Vector3(packet.X, packet.Y, position.z);
                     }
                 }
-                if (actor.Object != null) actor.Object.SetActive(false);
+                if (actor.Object != null && AbsentAuthoredEnemyRules.ShouldDeactivateOnTerminal(packet.Life, actor.Object.activeInHierarchy))
+                    actor.Object.SetActive(false);
             }
         }
         finally { applying = false; }
     }
     private void RegisterObject(Actor actor)
     {
+        if (objects.TryGetValue(actor.Object, out var existing))
+        {
+            if (ReferenceEquals(existing, actor)) return;
+            if (TestRuntime.IsRoomTest)
+                log($"[world-combat] register-duplicate object={actor.Object.name} instance={actor.Object.GetInstanceID()} existingEntity={existing.Id} incomingEntity={actor.Id} existingPath={existing.Path} incomingPath={actor.Path}");
+            return;
+        }
         objects.Add(actor.Object, actor);
         sampling.Track(actor);
         // A native pool may place the root in DontDestroyOnLoad. Use its encounter binding.
@@ -1321,6 +1644,7 @@ internal sealed class WorldCombat
         NativeFsmCheckpoint.Forget(replica.transform);
         NativeChildOwnership.Forget(replica.transform);
         objects.Remove(replica);
+        if (actor.Health != null) healthActors.Remove(actor.Health.GetInstanceID());
         sampling.Remove(actor);
         InvalidateDispatchCache();
         actor.Object = null!;
@@ -1336,10 +1660,62 @@ internal sealed class WorldCombat
         }
     }
 
+    // A prewarmed enemy can leave the body via SetParent(null) without a pool
+    // checkout or a (Clone) suffix. Admit the actual native instances before the
+    // scene scanner mistakes them for authored roots. Inactive slots stay parked.
+    internal static void ObserveCorpseEnemies(HealthManager parent, GameObject prefab, GameObject corpse)
+    {
+        if (active is not { } root || !root.room.IsConnected || prefab == null) return;
+        var children = corpse.GetComponentsInChildren<HealthManager>(true);
+        if (children.Length == 0) return;
+        var runtime = root.encounters.ForEnemy(parent) is { } battle ? root.Scope(battle.Definition.Id) : root.Owner(parent.transform)?.Owner;
+        runtime?.SynchronizeScope();
+        if (runtime is not { owns: true, ready: true, applying: false }) return;
+        var templates = prefab.GetComponentsInChildren<HealthManager>(true);
+        if (TestRuntime.IsRoomTest) root.log($"[combat] corpse.children prefab={prefab.name} count={children.Length} slots={templates.Length} scope={runtime.scopeId}");
+        if (templates.Length != children.Length) return;
+        for (int i = 0; i < children.Length; i++)
+        {
+            var child = children[i];
+            if (child == null || child.name != templates[i].name || root.Contains(child) || root.reserved(child)) continue;
+            string key = CorpseRules.ChildKey(prefab.name, i);
+            runtime.Bind(child.gameObject, runtime.NextSpawnId(), CombatSceneObjects.PathOf(child.transform), key, true, child);
+        }
+    }
+
+    internal static void IndexCorpseEnemies(GameObject source)
+    {
+        if (active is not { } root || source == null || source.scene.IsValid()) return;
+        var slots = source.GetComponentsInChildren<HealthManager>(true);
+        for (int i = 0; i < slots.Length; i++)
+        {
+            string key = CorpseRules.ChildKey(source.name, i);
+            var template = slots[i].gameObject;
+            if (root.corpsePrefabs.TryGetValue(key, out var prior) && prior != template) template = null;
+            root.corpsePrefabs[key] = template;
+        }
+    }
+
     private GameObject? FindReplicaPrefab(string prefab)
     {
         if (replicaPrefabs.TryGetValue(prefab, out var cached) && cached != null) return cached;
         using var measurement = CombatTiming.MeasureWindow("WorldCombat.FindReplicaPrefab");
+        if (CorpseRules.IsChild(prefab))
+        {
+            // A late join has no live death event. Resolve from installed native
+            // assets only; never require the parent or its corpse to still exist.
+            if (corpsePrefabs.TryGetValue(prefab, out var template) && template != null) return template;
+            if (Time.unscaledTime < nextCorpseScan) return null;
+            nextCorpseScan = Time.unscaledTime + 5f;
+            var sources = new HashSet<GameObject>();
+            foreach (var effects in Resources.FindObjectsOfTypeAll<EnemyDeathEffects>())
+            {
+                var source = effects.CorpsePrefab;
+                if (source == null || source.scene.IsValid() || !sources.Add(source)) continue;
+                if (source.GetComponentInChildren<HealthManager>(true) != null && NativeCorpseParts.IsVisual(source)) IndexCorpseEnemies(source);
+            }
+            return corpsePrefabs.GetValueOrDefault(prefab);
+        }
         if (UsesProjectilePool(prefab) && FindAuthoredProjectilePrefab(prefab) is { } authored)
         {
             replicaPrefabs[prefab] = authored;
@@ -1710,6 +2086,8 @@ internal sealed class WorldCombat
             if (entryHits.Count != 0) DrainEntryHits();
             if (deferredHits.Count != 0) DrainDeferredHits();
         }
+        if (scopeId == 0 && !owns && ready && epoch != 0 && room.IsConnected)
+            HideStaleUnconfirmedReplicas();
         if (!ready || !owns || !room.IsConnected) return;
         if (sampling.ActiveCount == 0 && sampling.ParkedCount == 0 && batchedPoses.Count == 0) return;
         using var measure = CombatTiming.MeasureWindow("WorldCombat.AuthoritySample");
@@ -1729,8 +2107,12 @@ internal sealed class WorldCombat
                 // A destroyed live object still owes the room its final publication.
                 if (actor.Life != EnemyLife.Alive || actor.Revision == 0) { sampling.Remove(actor); continue; }
             }
-            else if (actor.Revision == 0 && !actor.Object.activeInHierarchy)
-            { sampling.Track(actor, dormant: true); continue; }
+            else if (actor.Revision == 0 && (!actor.Object.activeInHierarchy || actor.Health is { isDead: true }))
+            {
+                if (TryHandleInitialAbsent(actor, now, ref samples)) continue;
+                sampling.Track(actor, dormant: true);
+                continue;
+            }
             samples--;
             actor.NextSample = Math.Max(actor.NextSample + SampleInterval, now + .015f);
             // Reuse only the reliable anchor produced by this exact sample. A
@@ -2078,6 +2460,60 @@ internal sealed class WorldCombat
         actor.CapturedNativeState = NativeFsmCheckpoint.CaptureWorld(actor.Object.transform, actor.Id);
         return actor.CapturedNativeState;
     }
+    private bool TryHandleInitialAbsent(Actor actor, float now, ref int samples)
+    {
+        if (actor.Health == null || actor.Object == null) return false;
+        int framesSinceReady = authorityReadyFrame < 0 ? 0 : Time.frameCount - authorityReadyFrame;
+        int framesSinceBound = Time.frameCount - actor.BoundFrame;
+        bool activeInHierarchy = actor.Object.activeInHierarchy;
+        if (AbsentAuthoredEnemyRules.ShouldDeferInitialAbsentCheck(scopeId, owns, ready, actor.Spawned,
+            actor.Health.hasSpecialDeath, actor.BossActor, actor.AuthoredBell, actor.Revision, activeInHierarchy,
+            framesSinceReady, framesSinceBound))
+        {
+            actor.NextSample = now + SampleInterval;
+            return true;
+        }
+        bool hasGate = !actor.Health.isDead && !activeInHierarchy && HasSaveOrWorldStateDeactivation(actor.Health.transform);
+        if (!AbsentAuthoredEnemyRules.CanPublishInitialAbsent(scopeId, owns, ready, actor.Spawned,
+            actor.Health.hasSpecialDeath, actor.BossActor, actor.AuthoredBell, actor.Revision, actor.Health.isDead,
+            activeInHierarchy, hasGate, framesSinceReady, framesSinceBound)) return false;
+        samples--;
+        PublishAbsent(actor);
+        return true;
+    }
+
+    private void PublishAbsent(Actor actor)
+    {
+        actor.InitialAbsent = true;
+        actor.Hp = 0;
+        actor.Life = EnemyLife.Retired;
+        actor.Revision = 1;
+        sampling.Track(actor, dormant: true);
+        room.SendCombat(Packet(actor, CombatKind.WorldPublish));
+        if (TestRuntime.IsRoomTest)
+            log($"[world-combat] publish-absent entity={actor.Id} path={actor.Path} dead={actor.Health?.isDead}");
+    }
+
+    private void HideStaleUnconfirmedReplicas()
+    {
+        float now = Time.unscaledTime;
+        if (now < nextUnconfirmedSweep || epochReadyAt < 0f) return;
+        nextUnconfirmedSweep = now + .25f;
+        float secondsSinceEpochReady = now - epochReadyAt;
+        foreach (var actor in actors.Values)
+        {
+            if (actor.Object == null || actor.LocalAftermath) continue;
+            if (!AbsentAuthoredEnemyRules.ShouldHideUnconfirmedReplica(scopeId, owns, ready, epoch, actor.Spawned,
+                actor.Health != null, actor.Health?.hasSpecialDeath == true, actor.BossActor, actor.AuthoredBell,
+                actor.Frozen, actor.Revision, actor.SnapshotEpoch, pending.ContainsKey(actor.Id),
+                actor.Object.activeInHierarchy, actor.UnconfirmedHidden, secondsSinceEpochReady,
+                now - actor.BoundAt, hasConfirmedActorInEpoch)) continue;
+            actor.UnconfirmedHidden = true;
+            actor.Object.SetActive(false);
+            log($"[world-combat] hide-unconfirmed entity={actor.Id} path={actor.Path} epoch={epoch}");
+        }
+    }
+
     private void WakeParked(float now)
     {
         // Pool checkout wakes immediately in ObserveSpawn. Authored objects can
@@ -2109,8 +2545,11 @@ internal sealed class WorldCombat
         // owns the terminal boundary. Keep one incarnation through refills.
         bool stagedBoss = actor.Health is { hasSpecialDeath: true } && encounters.IsBossScope(scopeId);
         bool specialDeathBoss = actor.Health is { hasSpecialDeath: true } && BossOutcomeSync.IsBossScene(scene);
-        return actor.Health != null && !stagedBoss && (actor.Health.isDead || (!specialDeathBoss && hp == 0)) ? EnemyLife.Dead :
+        var life = actor.Health != null && !stagedBoss && (actor.Health.isDead || (!specialDeathBoss && hp == 0)) ? EnemyLife.Dead :
             actor.Object == null || !actor.Object.activeInHierarchy ? EnemyLife.Retired : EnemyLife.Alive;
+        life = AbsentAuthoredEnemyRules.NormalizeInitialAbsentLife(actor.InitialAbsent, life);
+        if (actor.InitialAbsent && life == EnemyLife.Retired) hp = 0;
+        return life;
     }
     private CombatPacket? Publish(Actor actor, CombatPacket? credit = null, int applied = 0)
     {
@@ -2128,6 +2567,7 @@ internal sealed class WorldCombat
             WorldAuxRuntime.NotifyNativeDropActivity();
         if (life == EnemyLife.Alive && actor.Life != EnemyLife.Alive)
         {
+            actor.InitialAbsent = false;
             actor.Lifecycle = checked(actor.Lifecycle + 1); actor.Revision = 0; actor.Pose = actor.Visual = actor.Audio = 0;
             ForgetNative(actor);
             if (actor.Health != null)
@@ -2362,6 +2802,11 @@ internal sealed class WorldCombat
             ReplicaMotion.Release(actor.Object.transform);
             actor.Object.GetComponent<ReplicaPresentation>()?.Release();
             actor.CompactVisual?.ResetCadence();
+            if (AbsentAuthoredEnemyRules.ShouldRestoreUnconfirmedHidden(actor.UnconfirmedHidden, actor.Revision))
+            {
+                actor.UnconfirmedHidden = false;
+                if (!actor.Object.activeSelf) actor.Object.SetActive(true);
+            }
             if (actor.BoneReplica != null)
             {
                 actor.BoneReplica.Release(actor.StagedBoneRecovery, actor.ResumeVelocity);
@@ -2397,7 +2842,7 @@ internal sealed class WorldCombat
         dispatchRuntime = actor?.Owner ?? (controller == null ? null : root.Scope(controller.Definition.Id));
         if (actor != null || controller != null) dispatchCombatSource = true;
         return actor != null ? !actor.Frozen || actor.Owner.applying :
-            controller == null || controller.AllowsEnemyUpdate(health!);
+            controller == null || controller.AllowsEnemyUpdate(__instance, health!);
     }
     private static bool BeginCoroutineDispatch(object __instance, ref bool __result, out (Actor? Owner, bool Source, WorldCombat? Runtime) __state)
     {
@@ -2414,7 +2859,7 @@ internal sealed class WorldCombat
         if (owner == null || active is not { } root || !root.room.IsConnected) return true;
         var actor = root.Owner(owner.transform);
         bool allowed = actor != null ? !actor.Frozen || actor.Owner.applying :
-            NativeChildOwnership.HealthOf(owner.transform) is not { } health || root.encounters.ForEnemy(health)?.AllowsEnemyUpdate(health) != false;
+            NativeChildOwnership.HealthOf(owner.transform) is not { } health || root.encounters.ForEnemy(health)?.AllowsEnemyUpdate(owner, health) != false;
         if (allowed) return true;
         // A finished CustomYieldInstruction can be polled repeatedly within one
         // Unity frame. Keep its stored value, but yield one frame while frozen.
@@ -2455,6 +2900,8 @@ internal sealed class WorldCombat
             dispatchOwner = cached.Actor;
             dispatchRuntime = cached.Runtime;
             dispatchCombatSource = cached.CombatSource;
+            if (cached.Actor == null && cached.Runtime == null && cached.UnboundWorldCandidate &&
+                runtime.epoch != 0 && !runtime.owns) return false;
             return cached.Actor is not { Frozen: true } || (cached.Runtime ?? runtime).applying && !cached.Actor.Spawned;
         }
         var ownerTransform = __instance.Owner.transform;
@@ -2464,8 +2911,11 @@ internal sealed class WorldCombat
             dispatchRuntime = runtime.Scope(controller.Definition.Id);
         if (dispatchRuntime == null && runtime.encounters.ForBossMachine(__instance) is { } boss)
             dispatchRuntime = runtime.Scope(boss.Id);
+        var ownerHealth = actor == null && dispatchRuntime == null ? NativeChildOwnership.HealthOf(ownerTransform) : null;
         dispatchCombatSource = actor != null || dispatchRuntime != null ||
-            NativeChildOwnership.HealthOf(ownerTransform) is { } health && !LocalTraversalRules.IsLocal(health);
+            ownerHealth != null && !LocalTraversalRules.IsLocal(ownerHealth);
+        bool unboundWorldCandidate = actor == null && dispatchRuntime == null &&
+            ownerHealth != null && runtime.IsWorldCandidate(ownerHealth);
         if (cached == null)
         {
             cached = new DispatchCacheEntry();
@@ -2475,6 +2925,8 @@ internal sealed class WorldCombat
         cached.Actor = actor;
         cached.Runtime = dispatchRuntime;
         cached.CombatSource = dispatchCombatSource;
+        cached.UnboundWorldCandidate = unboundWorldCandidate;
+        if (unboundWorldCandidate && runtime.epoch != 0 && !runtime.owns) return false;
         return actor is not { Frozen: true } || (dispatchRuntime ?? runtime).applying && !actor.Spawned;
     }
     private static void EndDispatch((Actor? Owner, bool Source, WorldCombat? Runtime) __state) => (dispatchOwner, dispatchCombatSource, dispatchRuntime) = __state;
@@ -2649,6 +3101,7 @@ internal sealed class WorldCombat
         if (actor.Health != null) RapidAttackIsolation.Forget(actor.Health);
         NativeChildOwnership.Forget(actor.Object.transform);
         objects.Remove(actor.Object);
+        if (actor.Health != null) healthActors.Remove(actor.Health.GetInstanceID());
         sampling.Remove(actor);
         InvalidateDispatchCache();
         actor.Object = null!; actor.Health = null; actor.Body = null;
@@ -2693,8 +3146,9 @@ internal sealed class WorldCombat
                 }
         nativeObservationRoots.Clear(); nativeObservedRoots = null;
         scanRoots?.Dispose(); scanRoots = null;
-        scannedHealth.Clear(); rootHealth.Clear(); scannedScenes.Clear(); scanCursor = 0;
-        actors.Clear(); objects.Clear(); sampling.Clear(); ClearWork(); referenceLifetimes.Clear(); attacks.Clear();
+        scannedHealth.Clear(); scannedHealthIds.Clear(); rootHealth.Clear(); scannedScenes.Clear(); scanCursor = 0;
+        actors.Clear(); objects.Clear(); healthActors.Clear(); duplicateObjectTraces.Clear(); sampling.Clear(); ClearWork(); referenceLifetimes.Clear(); attacks.Clear();
+        corpsePrefabs.Clear(); nextCorpseScan = 0;
         replicaPrefabs.Clear(); attackPrefabs = null; replicaPrefabIndexBuilt = false; nextReplicaPrefabs = 0;
         projectileReplicas.Clear();
         if (replicaStaging != null) UnityEngine.Object.Destroy(replicaStaging);
@@ -2702,6 +3156,7 @@ internal sealed class WorldCombat
         if (hitSource != null) UnityEngine.Object.Destroy(hitSource); hitSource = null;
         epoch = spawnSequence = 0; visit = 0; scene = ""; owns = ready = false; nextScan = 0; pendingReady = false;
         promotionStartedAt = -1f;
+        authorityReadyFrame = -1; epochReadyAt = -1f; nextUnconfirmedSweep = 0f; hasConfirmedActorInEpoch = false;
         scopeBaseline = false;
     }
     internal static void NotifyAuthorityHealthReset(HealthManager health)

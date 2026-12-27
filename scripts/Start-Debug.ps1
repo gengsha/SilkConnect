@@ -21,13 +21,26 @@ param(
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltPluginSha256,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$PrebuiltHarnessSha256,
     [hashtable]$BenchPackTest,
-    [string]$ExtensionPluginDll
+    [string]$ExtensionPluginDll,
+    [string]$SkinRoots,
+    [ValidateRange(1,4096)][int]$SkinBudgetMiB,
+    [string]$PrebuiltPluginPath
 )
 
 $ErrorActionPreference = 'Stop'
 if (($BossRanking -or $TeammateStatus) -and !$RoomTest) { throw 'The cooperation test switches require -RoomTest.' }
 if ($RoomTestAudio -and !$RoomTest) { throw '-RoomTestAudio requires -RoomTest.' }
 if ($LegacyGuestProgressDisabled -and !$RoomTest) { throw '-LegacyGuestProgressDisabled requires -RoomTest.' }
+if ($PrebuiltPluginPath -and (!$RoomTest -or !$PrebuiltPluginSha256)) { throw '-PrebuiltPluginPath requires -RoomTest and -PrebuiltPluginSha256.' }
+if ($SkinBudgetMiB -and !$RoomTest) { throw '-SkinBudgetMiB requires -RoomTest.' }
+if ($SkinRoots) {
+    if (!$RoomTest) { throw '-SkinRoots requires -RoomTest.' }
+    $SkinRoots = ($SkinRoots.Split(';') | ForEach-Object {
+        $path = (Resolve-Path -LiteralPath $_.Trim()).ProviderPath
+        if ($path -match '[";\r\n]' -or $path.EndsWith('\')) { throw "Invalid skin root: $path" }
+        $path
+    }) -join ';'
+}
 # Global test policy: always launch visible normal windows, default-muted in-process (press F7 while focused to toggle audio).
 $Silent = $true
 if ($RoomTest) { $WithSSMP = $true }
@@ -60,6 +73,7 @@ if (!$PrebuiltPluginSha256 -and !$skipBuildFromEnvironment) {
     & (Join-Path $PSScriptRoot 'Build.ps1') -GamePath $source -Configuration $Configuration -WithSSMP:$WithSSMP -NoHarness:(!$EnableWarp)
 }
 $plugin = Join-Path $repo "src\SilkConnect\bin\$Configuration\netstandard2.1\SilkConnect.dll"
+if ($PrebuiltPluginPath) { $plugin = (Resolve-Path -LiteralPath $PrebuiltPluginPath).Path }
 $pluginSha256 = (Get-FileHash -LiteralPath $plugin).Hash
 if ($PrebuiltPluginSha256 -and $pluginSha256 -ne $PrebuiltPluginSha256) {
     throw "The prebuilt plugin changed: expected $PrebuiltPluginSha256, found $pluginSha256."
@@ -442,6 +456,8 @@ try {
     $launchArguments = "-screen-fullscreen 0 -screen-width $ScreenWidth -screen-height $ScreenHeight -logFile `"$unityLog`" --silkconnect-event-log `"$eventLog`""
     if ($EnableWarp) { $launchArguments += ' --silkconnect-debug-warp' }
     if ($RoomTest) { $launchArguments += ' --silkconnect-room-test' }
+    if ($SkinRoots) { $launchArguments += " --silkconnect-skin-roots `"$SkinRoots`"" }
+    if ($SkinBudgetMiB) { $launchArguments += " --silkconnect-skin-budget-mib $SkinBudgetMiB" }
     if ($BossRanking) { $launchArguments += ' --silkconnect-boss-ranking' }
     if ($TeammateStatus) { $launchArguments += ' --silkconnect-teammate-status' }
     $windowStyle = 'Normal'

@@ -173,6 +173,9 @@ internal sealed class CombatPacket : IPacketData
 
     internal bool IsProjectile => Kind is CombatKind.ProjectileLaunch or CombatKind.ProjectileRetire or CombatKind.ProjectilePose;
     internal bool IsImpact => Kind is CombatKind.Impact or CombatKind.WorldImpact or CombatKind.EncounterImpact;
+    // Death events have no nail receipt. Reuse its bit to distinguish a native
+    // body from particles alone, without changing the existing wire layout.
+    internal bool HasDeathCorpse { get => IsDeathEffect && NailSource; set => NailSource = value; }
     internal bool IsDeathEffect => Kind is CombatKind.DeathEffect or CombatKind.WorldDeathEffect or CombatKind.EncounterDeathEffect;
     internal CombatPacket Copy() => (CombatPacket)MemberwiseClone();
     private bool CarriesPose => IsImpact || IsDeathEffect || Kind == CombatKind.BossPresentation || IsPose || Kind is CombatKind.EncounterPoseBaseline or CombatKind.WorldCheckpoint or CombatKind.EncounterCheckpoint || Kind == CombatKind.ProjectileLaunch || Kind is CombatKind.WorldPublish or CombatKind.WorldSnapshot or CombatKind.WorldVisual or CombatKind.WorldAudio;

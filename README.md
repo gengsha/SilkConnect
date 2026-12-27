@@ -7,7 +7,7 @@
 | 项 | 说明 |
 |---|---|
 | 目标游戏版本 | 以 [scripts/game-target.json](scripts/game-target.json) 为准（当前：`Silksong 1.1.33502` / Steam build `27590378` / Unity `6000.0.61f1`） |
-| 插件版本与协议 | 以 [SilkConnect.csproj](src/SilkConnect/SilkConnect.csproj) 与 [RoomPlugin.cs](src/SilkConnect/Room/RoomPlugin.cs) 为准（当前：`0.2.6` / 房间协议 `v76`，联机双方需保持相同版本） |
+| 插件版本与协议 | 以 [SilkConnect.csproj](src/SilkConnect/SilkConnect.csproj) 与 [RoomPlugin.cs](src/SilkConnect/Room/RoomPlugin.cs) 为准（当前：`0.2.7` / 房间协议 `v77`，联机双方需保持相同版本） |
 | 前置依赖 | BepInEx `5.4.22.0`（Windows x64）+ SSMP `0.3.1`（随一键安装包内置） |
 | 开源协议 | GNU GPL v3.0（见 [LICENSE](LICENSE) 与 [docs/licenses/](docs/licenses/)） |
 
@@ -49,7 +49,7 @@
   ```powershell
   pwsh -NoProfile -File scripts/Test-Comprehensive.ps1 -Tier Preflight -FailFast
   # 将路径替换为上一步通过的 report.json
-  pwsh -NoProfile -File scripts/Package-Release.ps1 -Version 0.2.6 -Channel release -ComprehensiveReport "artifacts/comprehensive/<run>/report.json"
+  pwsh -NoProfile -File scripts/Package-Release.ps1 -Version 0.2.7 -Channel release -ComprehensiveReport "artifacts/comprehensive/<run>/report.json"
   ```
 - **文档索引**：版本更新见 [CHANGELOG.md](CHANGELOG.md)，日常开发见 [开发说明](docs/DEVELOPMENT.md)，核心帧同步设计见 [FRAME-FIRST-SYNC.md](docs/technical/FRAME-FIRST-SYNC.md)。
 

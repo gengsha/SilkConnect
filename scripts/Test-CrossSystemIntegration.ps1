@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,29}$')][string]$HostProfile = 'comp-xsys-a',
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,29}$')][string]$GuestProfile = 'comp-xsys-b',
@@ -255,10 +255,9 @@ try {
             @{ scene = 'SilkConnect'; id = 'RemoteAbility/Clawline' }
         )
     }
-    foreach ($f in @('hasDoubleJump', 'hasHarpoonDash', 'hasParry', 'hasSilkBomb', 'hasSilkBossNeedle')) {
+    foreach ($f in @('hasBrolly', 'hasDoubleJump', 'hasHarpoonDash', 'hasParry', 'hasSilkBomb', 'hasSilkBossNeedle')) {
         Assert-Eq "Phase2.synced.$f" ([bool]$guestSkills.playerData.$f) $true
     }
-    Assert-Eq 'Phase2.cloakRequiresNativeGrant' ([bool]$guestSkills.playerData.hasBrolly) $false
     Assert-Eq 'Phase2.localCrestPreserved' ([string]$guestSkills.playerData.CurrentCrestID) 'Hunter'
     Assert-Eq 'Phase2.faydownRemoteOnlySet' (Get-SceneBoolValue $guestSkills 'SilkConnect' 'RemoteAbility/FaydownCloak') $true
 
@@ -336,7 +335,7 @@ try {
     Assert-True 'Phase4.opacity50Applied' ($v50['remoteFound'] -eq 'True' -and [Math]::Abs([double]$v50['remoteAlpha'] - 0.50) -lt 0.1) ($v50 | ConvertTo-Json -Compress)
     Send-Chat $GuestProfile '/scopacity 100'
 
-    # Save & restart Guest, verify SaveJoinConfirmation shows 2/8 key abilities (Faydown Cloak and Clawline)
+    # Save & restart Guest, verify SaveJoinConfirmation shows 3/8 key abilities (Drifter's Cloak, Faydown Cloak, Clawline)
     $null = Invoke-RoomRpc $guestRun.Data 'legacy' @{ target = '@save'; slot = 2 } 20
     Start-Sleep -Milliseconds 1200
     $firstGuestLog = Join-Path $artifact 'guest-phase1-4-bepinex.log'
@@ -353,7 +352,7 @@ try {
     Start-Sleep -Milliseconds 250
     $probe2 = Invoke-JoinProbe $GuestProfile '@room-join-probe'
     $summary2 = [string]$probe2.summary
-    Assert-True 'Phase4.rejoinSummaryUpdatedTo2Of8' ($summary2 -match '2/8') $summary2
+    Assert-True 'Phase4.rejoinSummaryUpdatedTo3Of8' ($summary2 -match '3/8') $summary2
 
     $null = Invoke-JoinProbe $GuestProfile '@room-join-confirm'
     $null = Invoke-RoomRpc $guestRun2.Data 'wait.until' @{ timeoutMs = 30000; ready = $true; connected = $true; roomReady = $true } 35
@@ -368,7 +367,7 @@ try {
             @{ scene = 'SilkConnect'; id = 'RemoteAbility/Clawline' }
         )
     }
-    Assert-Eq 'Phase4.skillsAndAbilitiesPersisted' (![bool]$persisted.playerData.hasBrolly -and [bool]$persisted.playerData.hasDoubleJump -and [bool]$persisted.playerData.hasHarpoonDash -and [bool]$persisted.playerData.hasParry -and [bool]$persisted.playerData.hasSilkBomb -and [bool]$persisted.playerData.hasSilkBossNeedle) $true
+    Assert-Eq 'Phase4.skillsAndAbilitiesPersisted' ([bool]$persisted.playerData.hasBrolly -and [bool]$persisted.playerData.hasDoubleJump -and [bool]$persisted.playerData.hasHarpoonDash -and [bool]$persisted.playerData.hasParry -and [bool]$persisted.playerData.hasSilkBomb -and [bool]$persisted.playerData.hasSilkBossNeedle) $true
     Assert-Eq 'Phase4.faydownClearedPersisted' (Get-SceneBoolValue $persisted 'SilkConnect' 'RemoteAbility/FaydownCloak') $false
     Assert-Eq 'Phase4.clawlineHasNoRemoteOnlyAfterReload' (Get-SceneBoolValue $persisted 'SilkConnect' 'RemoteAbility/Clawline') $false
     Assert-Eq 'Phase4.zeroDuplicatePopupsAfterRestart' (Count-LogMatches $GuestProfile '\[progress\] popup ') 0

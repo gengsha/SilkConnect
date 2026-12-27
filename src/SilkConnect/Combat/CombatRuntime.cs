@@ -1115,25 +1115,25 @@ internal sealed class CombatRuntime
             PublishCurrent();
     }
 
-    internal static void ObserveImpact(HealthManager target, HitInstance hit) => active?.SendPresentation(target, hit, false);
-    internal static void ObserveDeathEffect(HealthManager target, bool skipKillFreeze) => active?.SendPresentation(target, null, skipKillFreeze);
+    internal static void ObserveImpact(HealthManager target, HitInstance hit) => active?.SendPresentation(target, hit, default);
+    internal static void ObserveDeathEffect(HealthManager target, DeathCue death) => active?.SendPresentation(target, null, death);
 
-    private void SendPresentation(HealthManager target, HitInstance? hit, bool skipKillFreeze)
+    private void SendPresentation(HealthManager target, HitInstance? hit, DeathCue death)
     {
         if (!room.IsConnected || NativeAttackerEffects.IsCosmetic) return;
         if (encounter.ForEnemy(target) is { } battle)
         {
-            battle.SendPresentation(target, hit, skipKillFreeze);
+            battle.SendPresentation(target, hit, death);
             return;
         }
-        if (world.SendPresentation(target, hit, skipKillFreeze)) return;
+        if (world.SendPresentation(target, hit, death)) return;
         // Moss Mother has an existing local Die continuation that emits these native effects.
         if (authority && ReferenceEquals(enemy, target) && Revision != 0 && Life == EnemyLife.Alive && (hit.HasValue || !IsMother))
             settlement.SendPresentation(new CombatPacket
             {
                 Kind = hit.HasValue ? CombatKind.Impact : CombatKind.DeathEffect, Entity = entity,
-                Visit = visit, Epoch = Epoch, FirstHit = skipKillFreeze
-            }, target, hit);
+                Visit = visit, Epoch = Epoch
+            }, target, hit, death);
     }
 
     private static void FinishDamage(NativeDamageCapture? __state) => __state?.Dispose();

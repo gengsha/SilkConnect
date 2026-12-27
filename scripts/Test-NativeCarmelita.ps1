@@ -435,10 +435,24 @@ try {
     if ($phaseRoars.Count -ne 2 -or $guestPhaseRoars.Count -ne 2) {
         throw "Both phase roars were not sampled on both clients. Host=$($phaseRoars.Count) Guest=$($guestPhaseRoars.Count)."
     }
-    $guestLog = Get-Content -LiteralPath $case.Runs[1].Data.liveBepInExLog
-    $waveCorpses = @($guestLog | Select-String '\[carmelita\] guest wave corpse entity=(\d+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
-    Save-Evidence 1 'wave-corpses' $waveCorpses
-    if ($waveCorpses.Count -ne 7) { throw "Guest spawned $($waveCorpses.Count)/7 native wave corpses." }
+    $guestLog = $case.Runs[1].Data.liveBepInExLog
+    foreach ($side in 0, 1) {
+        $logPath = $case.Runs[$side].Data.liveBepInExLog
+        $npcBindings = @(Select-String -LiteralPath $logPath -Pattern '\[world-combat\] bind .*Corpse Hunter Queen\(Clone\)\[\d+\]/NPC\[' |
+            Where-Object LineNumber -GT $case.LogOffsets[$logPath])
+        if ($npcBindings.Count) { throw "Client $side bound the local aftermath NPC as a combat enemy." }
+    }
+    $waveCorpses = @(Select-String -LiteralPath $guestLog -Pattern '\[combat\] corpse\.frame encounter=131 entity=(\d+) body=Corpse Bone Hunter.* renderer=True flying=(\d+)' |
+        Where-Object LineNumber -GT $case.LogOffsets[$guestLog])
+    Save-Evidence 1 'wave-corpses' @($waveCorpses | ForEach-Object Line)
+    if ($waveCorpses.Count -ne 7) { throw "Guest rendered $($waveCorpses.Count)/7 native wave corpses." }
+    foreach ($id in 1..7) {
+        $body = @($waveCorpses | Where-Object { [int]$_.Matches[0].Groups[1].Value -eq $id })
+        # The first five have two authored chunks each; the two chiefs are single bodies.
+        if ($body.Count -ne 1 -or ($id -le 5 -and [int]$body[0].Matches[0].Groups[2].Value -lt 2)) {
+            throw "Guest wave enemy $id did not render its native body and flying chunks once."
+        }
+    }
     if ($VerifyStunFlash -and !$stunFlashVerified) {
         throw "Guest did not replay one matching Carmelita native stun flash with its renderer enabled. Evidence $($case.CaseDirs -join ', ')"
     }

@@ -30,6 +30,21 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             : null;
     private static readonly Type? NestedFadeType = AccessTools.TypeByName("TeamCherry.NestedFadeGroup.NestedFadeGroupBase");
     private static readonly PropertyInfo? NestedFadeAlpha = NestedFadeType?.GetProperty("AlphaSelf");
+    private static readonly Action<BlackThreadState, float>? SetBlackThreadAmount =
+        AccessTools.Method(typeof(BlackThreadState), "SetBlackThreadAmount", new[] { typeof(float) }) is { } setAmount
+            ? AccessTools.MethodDelegate<Action<BlackThreadState, float>>(setAmount) : null;
+    private static readonly Action<BlackThreadState, bool>? SetBlackThreadVisible =
+        AccessTools.PropertySetter(typeof(BlackThreadState), nameof(BlackThreadState.IsVisiblyThreaded)) is { } setVisible
+            ? AccessTools.MethodDelegate<Action<BlackThreadState, bool>>(setVisible) : null;
+    private static readonly Action<BlackThreadState, bool>? UpdateBlackThreadEffects =
+        AccessTools.Method(typeof(BlackThreadState), "UpdateBlackThreadEffects", new[] { typeof(bool) }) is { } updateEffects
+            ? AccessTools.MethodDelegate<Action<BlackThreadState, bool>>(updateEffects) : null;
+    private static readonly AccessTools.FieldRef<BlackThreadState, bool>? BlackThreadAwaken =
+        AccessTools.Field(typeof(BlackThreadState), "hasAwaken") != null
+            ? AccessTools.FieldRefAccess<BlackThreadState, bool>("hasAwaken") : null;
+    private static readonly AccessTools.FieldRef<BlackThreadState, MeshRenderer[]?>? BlackThreadRenderers =
+        AccessTools.Field(typeof(BlackThreadState), "tk2dSpriteRenderers") != null
+            ? AccessTools.FieldRefAccess<BlackThreadState, MeshRenderer[]?>("tk2dSpriteRenderers") : null;
     private static bool applying;
     internal static bool IsApplying => applying;
     private sealed class Playback { internal uint Serial; }
@@ -55,6 +70,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         internal Collider2D[] Colliders = Array.Empty<Collider2D>();
         internal Rigidbody2D? ContactBody;
         internal HealthManager? Health;
+        internal BlackThreadState? BlackThread;
         internal Component? AuthoredFade;
         internal string? BoundPath;
         internal bool Present, Retained, ActivationOnly, LocalWarning;
@@ -66,6 +82,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             Retained = false;
             BoundPath = null;
             AuthoredFade = null;
+            BlackThread = null;
             ContactBody = null;
             ContactColliders = Array.Empty<Collider2D>();
             Renderers = PresentationComponents.Refresh(components, Renderers);
@@ -322,6 +339,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             fields.ActivationOnly = child.name == "Antic Bell Shaker" &&
                 child.gameObject.scene.name == "Bone_05_boss";
             fields.Health = actorHealth != null && actorHealth.transform == child ? actorHealth : null;
+            fields.BlackThread = fields.Health != null ? child.GetComponent<BlackThreadState>() : null;
             if (fields.ContactDamage.Length != 0 || fields.Health != null || child == root && bellCollider != null)
             {
                 fields.ContactColliders = fields.Colliders;
@@ -455,6 +473,8 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             WriteField(writer, "inv", health.IsInvincible);
             WriteField(writer, "invDir", health.InvincibleFromDirection);
         }
+        if (fields.BlackThread is { } blackThread && blackThread != null)
+            WriteField(writer, "blackThread", blackThread.IsVisiblyThreaded);
         if (target != root)
         {
             WriteVector(writer, "position", target.localPosition);
@@ -598,6 +618,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             if (target != transform) { Add(target.localPosition.GetHashCode()); Add(target.localRotation.GetHashCode()); Add(target.localScale.GetHashCode()); Add(target.parent == null ? 0 : target.parent.GetInstanceID()); }
             if (!visualFields.TryGetValue(target, out var fields)) continue;
             if (fields.Health is { } health && health != null) { Add(health.IsInvincible ? 1 : 0); Add(health.InvincibleFromDirection); }
+            if (fields.BlackThread is { } blackThread && blackThread != null) Add(blackThread.IsVisiblyThreaded ? 1 : 0);
             // The projectile batch carries these clocks. Keep full values in
             // snapshots and repair frames without triggering a hierarchy resend for every turn/fade.
             if ((!compactProjectile || fields.AuthoredFade != projectileFade) && ReadAuthoredFade(fields) is float alpha)
@@ -643,6 +664,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         var nodes = parsed ?? Decode(encoded);
         if (nodes == null) return;
         replica = true; applying = true;
+        List<(BlackThreadState State, bool Disabled)>? pendingBlackThreadEffects = null;
         try
         {
             for (JToken? nodeToken = nodes.First; nodeToken != null; nodeToken = nodeToken.Next)
@@ -659,6 +681,21 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                         health.IsInvincible = inv.Value<bool>();
                     if (node["invDir"] is JValue { Type: JTokenType.Integer } invDir && health.InvincibleFromDirection != invDir.Value<int>())
                         health.InvincibleFromDirection = invDir.Value<int>();
+                }
+                if (fields?.BlackThread is { } blackThread && blackThread != null &&
+                    node["blackThread"] is JValue { Type: JTokenType.Boolean } threaded)
+                {
+                    bool wantThreaded = threaded.Value<bool>();
+                    bool awakened = BlackThreadAwaken == null || BlackThreadAwaken(blackThread);
+                    if (blackThread.IsVisiblyThreaded != wantThreaded)
+                    {
+                        SetBlackThreadVisible?.Invoke(blackThread, wantThreaded);
+                        if (SetBlackThreadAmount != null && awakened && BlackThreadRenderers != null &&
+                            BlackThreadRenderers(blackThread) != null)
+                            SetBlackThreadAmount(blackThread, wantThreaded ? 1f : 0f);
+                    }
+                    if (awakened && UpdateBlackThreadEffects != null)
+                        (pendingBlackThreadEffects ??= new List<(BlackThreadState, bool)>()).Add((blackThread, !wantThreaded));
                 }
                 if (target == transform)
                 {
@@ -832,6 +869,9 @@ internal sealed class ReplicaPresentation : MonoBehaviour
             }
         }
         finally { applying = false; }
+        if (pendingBlackThreadEffects != null)
+            for (int i = 0; i < pendingBlackThreadEffects.Count; i++)
+                UpdateBlackThreadEffects?.Invoke(pendingBlackThreadEffects[i].State, pendingBlackThreadEffects[i].Disabled);
     }
     private static int ContactState(Collider2D? collider) => collider == null ? 0 :
         (collider.enabled ? 1 : 0) | (collider.isTrigger ? 2 : 0);

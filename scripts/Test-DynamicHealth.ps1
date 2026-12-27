@@ -693,8 +693,8 @@ try {
     Invoke-OrdinaryHealthCases
     Invoke-BossHealthCase
 
-    # --- Case 7: HC-Style LAN Menu, Hidden Steam Entry + Opt-In Toggle, Server Lock & Hot-Read Boss Ranking ---
-    Write-Host "`n=== Case 7: HC-Style LAN Menu, Hidden Steam Entry, Server Lock & Hot-Read Boss Ranking ==="
+    # --- Case 7: HC-Style LAN Menu, Removed SSMP Steam Toggle, Server Lock & Hot-Read Boss Ranking ---
+    Write-Host "`n=== Case 7: HC-Style LAN Menu, Removed SSMP Steam Toggle, Server Lock & Hot-Read Boss Ranking ==="
     $btnLog = Select-String -LiteralPath $hostRun.Data.liveBepInExLog -Pattern '\[ux\] lan-menu\.button text="([^"]+)"' | Select-Object -Last 1
     $btnText = if ($btnLog) { $btnLog.Matches[0].Groups[1].Value } else { '' }
     Assert-True "Main Menu button localized to HC LAN label (text='$btnText')" ($btnText -eq '局域网联机' -or $btnText -eq 'LAN Multiplayer')
@@ -702,19 +702,11 @@ try {
     Mark-LogOffset $HostProfile
     Send-Chat $HostProfile '/scux lan status'
     $lan0 = Parse-KV (Wait-LogLine $HostProfile '\[ux\] probe\.lan ')
-    Assert-True 'LAN menu installed, Steam entry hidden by default, serverRunning=True, locked=True, rankingActive=False' (
+    Assert-True 'LAN menu installed, serverRunning=True, locked=True, rankingActive=False' (
         $lan0['installed'] -eq 'True' -and
-        $lan0['steamVisible'] -eq 'False' -and
         $lan0['serverRunning'] -eq 'True' -and
         $lan0['locked'] -eq 'True' -and
         $lan0['rankingActive'] -eq 'False'
-    )
-
-    Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux lan steam-open'
-    $steamBlocked = Wait-LogLine $HostProfile '\[ux\] probe\.lanSteam '
-    Assert-True 'Experimental Steam/Lobby entry blocked while bottom Mod Config toggle is OFF' (
-        $steamBlocked -match 'ok=False' -and $steamBlocked -match 'steamVisible=False'
     )
 
     Mark-LogOffset $HostProfile
@@ -723,12 +715,12 @@ try {
     Mark-LogOffset $HostProfile
     Send-Chat $HostProfile '/scux settings set room.bossRanking true'
     $rankLocked = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=room\.bossRanking '
-    Assert-True 'Both ux.ssmpSteamEntry and room.bossRanking are locked while room is open' (
-        $steamLocked -match 'ok=False' -and $steamLocked -match 'err=locked-while-connected' -and
+    Assert-True 'Legacy Steam setting is absent and room.bossRanking is locked while room is open' (
+        $steamLocked -match 'ok=False' -and $steamLocked -match 'err=unknown-setting' -and
         $rankLocked -match 'ok=False' -and $rankLocked -match 'err=locked-while-connected'
     )
 
-    # Open pre-host prompt (unlocked) -> verify Steam toggle opt-in + BossDamageRanking hot-read across re-host
+    # Open pre-host prompt (unlocked) -> verify removed Steam toggle + BossDamageRanking hot-read across re-host
     Mark-LogOffset $HostProfile
     Send-Chat $HostProfile '/scux host-prompt open'
     $null = Wait-LogLine $HostProfile '\[ux\] probe\.hostPrompt open=True'
@@ -736,15 +728,9 @@ try {
     Mark-LogOffset $HostProfile
     Send-Chat $HostProfile '/scux settings set ux.ssmpSteamEntry true'
     $steamOn = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=ux\.ssmpSteamEntry '
-    Mark-LogOffset $HostProfile
-    Send-Chat $HostProfile '/scux lan steam-open'
-    $steamAllowed = Wait-LogLine $HostProfile '\[ux\] probe\.lanSteam '
-    Assert-True 'Enabling bottom experimental toggle exposes and opens native SSMP Steam/Lobby menu' (
-        $steamOn -match 'ok=True' -and $steamAllowed -match 'ok=True' -and $steamAllowed -match 'nativeMenu=True'
+    Assert-True 'Legacy Steam mode cannot be enabled before hosting' (
+        $steamOn -match 'ok=False' -and $steamOn -match 'err=unknown-setting'
     )
-
-    Send-Chat $HostProfile '/scux settings set ux.ssmpSteamEntry false'
-    Start-Sleep -Milliseconds 150
     Mark-LogOffset $HostProfile
     Send-Chat $HostProfile '/scux settings set room.bossRanking true'
     $rankOn = Wait-LogLine $HostProfile '\[ux\] probe\.settingsSet id=room\.bossRanking '
@@ -770,8 +756,7 @@ try {
     Assert-True 'BossDamageRanking took effect immediately on re-host WITHOUT restarting Silksong (rankingActive=True)' (
         $lanAfterRehost['serverRunning'] -eq 'True' -and
         $lanAfterRehost['locked'] -eq 'True' -and
-        $lanAfterRehost['rankingActive'] -eq 'True' -and
-        $lanAfterRehost['steamVisible'] -eq 'False'
+        $lanAfterRehost['rankingActive'] -eq 'True'
     )
     $report.cases.lanMenuSteamToggleAndHotRanking = [ordered]@{
         passed = $true

@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace SilkConnect.Targeting;
 
-[BepInPlugin("org.silkconnect.targeting", "SilkConnect Targeting", "0.1.0")]
+[BepInPlugin("org.silkconnect.targeting", "SilkConnect Targeting", PluginVersion.Current)]
 [BepInDependency("ssmp")]
 public sealed class TargetingPlugin : BaseUnityPlugin
 {

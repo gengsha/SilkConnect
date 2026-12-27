@@ -58,7 +58,7 @@ internal sealed class NativeHitSettlement
         if (preview is { } hit) hit.Owner.previews.Add(hit.Receipt, true);
     }
 
-    internal void SendPresentation(CombatPacket packet, HealthManager target, HitInstance? impact = null)
+    internal void SendPresentation(CombatPacket packet, HealthManager target, HitInstance? impact, DeathCue death)
     {
         if (!room.IsConnected) return;
         var point = target.transform.position;
@@ -87,6 +87,7 @@ internal sealed class NativeHitSettlement
         packet.X = point.x; packet.Y = point.y;
         packet.Revision = checked(++presentationSequence);
         packet.Facing = 1;
+        if (packet.IsDeathEffect) death.Write(packet, target);
         room.SendCombat(packet);
         if (TestRuntime.IsRoomTest)
             log($"[combat] presentation.send kind={packet.Kind} entity={packet.Entity} epoch={packet.Epoch} serial={packet.Revision}");
@@ -121,12 +122,15 @@ internal sealed class NativeHitSettlement
             else
             {
                 var position = new Vector2(packet.X, packet.Y);
-                if (packet.Kind == CombatKind.WorldDeathEffect && NativeDeathPresentation.PlayLocalQuestCorpse(target, position) &&
-                    TestRuntime.IsRoomTest) log($"[combat] quest-corpse.local entity={packet.Entity} life={packet.Lifecycle}");
-                bool playedWaveCorpse = packet.Kind == CombatKind.EncounterDeathEffect && packet.EncounterId == CarmelitaPresentation.Encounter &&
-                    NativeDeathPresentation.PlayCarmelitaWaveDeath(target, position, packet.FirstHit);
-                if (!playedWaveCorpse) NativeDeathPresentation.Play(target, position, packet.FirstHit);
-                else if (TestRuntime.IsRoomTest) log($"[carmelita] guest wave corpse entity={packet.Entity}");
+                bool quest = packet.Kind == CombatKind.WorldDeathEffect && NativeDeathPresentation.PlayLocalQuestCorpse(target, position);
+                if (quest && TestRuntime.IsRoomTest) log($"[combat] quest-corpse.local entity={packet.Entity} life={packet.Lifecycle}");
+                var body = quest ? null : NativeDeathPresentation.PlayBody(target, packet);
+                if (body == null)
+                {
+                    NativeDeathPresentation.Play(target, position, packet.FirstHit);
+                }
+                else if (TestRuntime.IsRoomTest && HeroController.instance != null)
+                    HeroController.instance.StartCoroutine(TraceBody(body, packet.Entity, packet.EncounterId));
             }
             if (TestRuntime.IsRoomTest)
                 log($"[combat] presentation.play kind={packet.Kind} entity={packet.Entity} epoch={packet.Epoch} serial={packet.Revision}");
@@ -134,6 +138,21 @@ internal sealed class NativeHitSettlement
         catch (ArgumentException error) { log($"[combat] presentation skipped entity={packet.Entity} reason={error.Message}"); }
         finally { suppressPresentationVibration = previous; }
     }
+    private System.Collections.IEnumerator TraceBody(GameObject body, ulong entity, ushort encounter)
+    {
+        var pieces = body.GetComponentsInChildren<Rigidbody2D>(true);
+        string name = body.name;
+        yield return null; // FlingChildrenOnStart detaches chunks in Start, after EmitCorpse returns.
+        int flying = 0;
+        foreach (var piece in pieces)
+            if (piece != null && piece.gameObject != body && piece.gameObject.activeInHierarchy &&
+                piece.bodyType == RigidbodyType2D.Dynamic && piece.linearVelocity.sqrMagnitude > .01f &&
+                piece.TryGetComponent<Renderer>(out var renderer) && renderer.enabled) flying++;
+        bool visible = body != null && body.activeInHierarchy && Array.Exists(body.GetComponentsInChildren<Renderer>(),
+            mesh => mesh.enabled && (mesh is MeshRenderer || mesh is SpriteRenderer sprite && sprite.sprite != null));
+        log($"[combat] corpse.frame encounter={encounter} entity={entity} body={name} renderer={visible} flying={flying}");
+    }
+
     private readonly struct PendingHit
     {
         internal readonly HitInstance Hit;

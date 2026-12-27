@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>0.2.6</Version>
+    <Version>0.2.7</Version>
+    <InformationalVersion>0.2.7</InformationalVersion>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -45,9 +46,28 @@
     <Reference Include="TeamCherry.TK2D" HintPath="$(ManagedDirectory)/TeamCherry.TK2D.dll" Private="false" />
     <Reference Include="Unity.Addressables" HintPath="$(ManagedDirectory)/Unity.Addressables.dll" Private="false" />
     <Reference Include="Unity.ResourceManager" HintPath="$(ManagedDirectory)/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="UnityEngine.UnityWebRequestModule" HintPath="$(ManagedDirectory)/UnityEngine.UnityWebRequestModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UnityWebRequestTextureModule" HintPath="$(ManagedDirectory)/UnityEngine.UnityWebRequestTextureModule.dll" Private="false" />
     <Reference Include="com.rlabrecque.steamworks.net" HintPath="$(ManagedDirectory)/com.rlabrecque.steamworks.net.dll" Private="false" />
     <Reference Include="SSMP" HintPath="$(SsmpPath)/SSMP.dll" Private="false" />
   </ItemGroup>
+  <Target Name="GeneratePluginVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_PluginVersionFile>$(IntermediateOutputPath)SilkConnectPluginVersion.g.cs</_PluginVersionFile>
+      <_PluginVersionNumeric>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^\d+\.\d+\.\d+').Value)</_PluginVersionNumeric>
+    </PropertyGroup>
+    <Error Condition="'$(_PluginVersionNumeric)' == ''" Text="SilkConnect Version '$(Version)' must start with major.minor.patch for BepInPlugin." />
+    <ItemGroup>
+      <_PluginVersionLines Include="// &lt;auto-generated /&gt;" />
+      <_PluginVersionLines Include="namespace SilkConnect%3B" />
+      <_PluginVersionLines Include="internal static class PluginVersion { internal const string Current = &quot;$(_PluginVersionNumeric)&quot;%3B }" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_PluginVersionFile)" Lines="@(_PluginVersionLines)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_PluginVersionFile)" />
+      <FileWrites Include="$(_PluginVersionFile)" />
+    </ItemGroup>
+  </Target>
   <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'%(Reference.HintPath)' != '' And !Exists('%(Reference.HintPath)')" Text="Missing game reference '%(Reference.HintPath)'. Set SILKSONG_PATH or pass -p:SilksongPath to a local Steam installation with BepInEx 5." />
   </Target>

@@ -257,7 +257,7 @@ try {
     }
 
     foreach ($entry in @(
-        @{ name = 'Host';   p = $HostProfile;   s = 1; nativeBrolly = $true; eligibility = $false },
+        @{ name = 'Host';   p = $HostProfile;   s = 1; nativeBrolly = $true; eligibility = $true },
         @{ name = 'Guest1'; p = $Guest1Profile; s = 2; nativeBrolly = $true; eligibility = $true },
         @{ name = 'Guest2'; p = $Guest2Profile; s = 3; nativeBrolly = $true; eligibility = $true }
     )) {

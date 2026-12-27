@@ -2,6 +2,7 @@
 param(
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,29}$')][string]$Profile = 'native-ui',
     [switch]$UsePrebuilt,
+    [switch]$HostSelectionOnly,
     [string]$GamePath = $env:SILKSONG_PATH
 )
 
@@ -31,15 +32,16 @@ function Wait-Ui([string]$Screen = '') {
     $deadline = [DateTime]::UtcNow.AddSeconds(15)
     do {
         $state = Invoke-Ui 'status'
-        $visible = @($state.screens | Where-Object { $_.groups[0].alpha -gt 0.01 })
-        $ready = !$state.fading -and @($visible | Where-Object { $_.groups[0].alpha -lt 0.99 }).Count -eq 0
+        $visibleScreens = @($state.screens | Where-Object { $_.groups[0].alpha -gt 0.01 })
+        $ready = !$state.fading -and @($visibleScreens | Where-Object { $_.groups[0].alpha -lt 0.99 }).Count -eq 0
         if ($Screen -eq 'Title') {
-            $ready = $ready -and $state.menuState -eq 'MAIN_MENU' -and $state.mainMenuAlpha -ge 0.99 -and $visible.Count -eq 0
+            $ready = $ready -and $state.menuState -eq 'MAIN_MENU' -and $state.mainMenuAlpha -ge 0.99 -and $visibleScreens.Count -eq 0 -and
+                'SilkConnectSteamButton' -in $state.titleButtons.name -and $state.selected -in $state.titleButtons.name
         } elseif ($Screen) {
-            $target = @($visible | Where-Object name -EQ $Screen)
+            $target = @($visibleScreens | Where-Object name -EQ $Screen)
             $ready = $ready -and $target.Count -eq 1 -and @($target[0].selectables | Where-Object name -EQ $state.selected).Count -gt 0
         }
-        if ($ready) { return $state }
+        if ($ready -and (!$HostSelectionOnly -or $state.mouseReady)) { return $state }
         Start-Sleep -Milliseconds 100
     } while ([DateTime]::UtcNow -lt $deadline)
     $state | ConvertTo-Json -Depth 40 | Set-Content -LiteralPath (Join-Path $outDir "settle-failed.json") -Encoding UTF8
@@ -69,11 +71,85 @@ function Capture-Ui([string]$Name, [string]$Screen = '') {
     return $state
 }
 
+function Wait-Profiles {
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $state = Invoke-Ui 'save-status'
+        if ($state.menu -eq 'SAVE_PROFILES' -and !$state.fading -and $state.mouseReady -and $state.selected -and
+            $state.slots[3].enabled -and $state.slots[0].enabled -and $state.slots[0].state -eq 'LoadedStats') { return $state }
+        Start-Sleep -Milliseconds 75
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Profile selection unavailable: $($state | ConvertTo-Json -Compress -Depth 4)"
+}
+function Open-HostSelection {
+    $null = Wait-Ui 'Title'
+    $null = Invoke-Ui 'click:SilkConnectSteamButton'
+    $null = Wait-Ui 'SilkConnectSteamRoom'
+    $null = Invoke-Ui 'steam-preview'
+    $null = Wait-Ui 'SilkConnectSteamRoom'
+    $null = Invoke-Ui 'click:SteamHost'
+    $null = Wait-Ui 'SilkConnectSteamRoom'
+    $null = Invoke-Ui 'host-select'
+    $state = Wait-Profiles
+    Assert-Ui ($state.armed -and $state.ssmpSelection -and !$state.connected -and $state.slots[3].state -eq 'Empty') 'Host picker opens with an empty fourth slot'
+    $null = Invoke-Ui 'click:SlotFour'
+    return $state
+}
+function Test-HostSelection {
+    # Use an initialized disposable host profile with an existing user1 and an empty user4.
+    $save = Join-Path $runData.storage 'default/user1.dat'
+    Assert-Ui ($runData.runtimeSlot -eq 'Host' -and (Test-Path -LiteralPath $save -PathType Leaf) -and
+        !(Test-Path -LiteralPath (Join-Path $runData.storage 'default/user4.dat'))) 'Isolated host save layout'
+    Copy-Item -LiteralPath $save -Destination (Join-Path (Split-Path -Parent $runData.eventLog) 'before-test.dat')
+    $null = Invoke-RoomRpc $runData 'legacy' @{ target='@room-join-calibrated-display' } 5
+    $picker = Open-HostSelection
+    Assert-Ui ($picker.slots[0].state -eq 'LoadedStats') 'Existing solo slot is readable'
+    if (!(Invoke-Ui 'save-status').prompt) {
+        $null = Wait-Ui 'PlaymodeMenuScreen'
+        $null = Invoke-Ui 'click:NormalButton'
+    }
+    $null = Wait-Ui 'SilkConnectSettingsMenuScreen'
+    $null = Invoke-Ui 'click:HostCancelButton'
+    $state = Wait-Profiles
+    Assert-Ui ($state.armed -and !$state.prompt) 'Cancel config returns to host picker'
+    $null = Invoke-Ui 'select:SlotFour'
+    $null = Invoke-Ui 'cancel'
+    $null = Wait-Ui 'Title'
+    $state = Invoke-Ui 'save-status'
+    Assert-Ui (!$state.armed -and !$state.ssmpSelection) 'Slot cancel clears both host selectors'
+    $null = Invoke-Ui 'click:StartGameButton'
+    $state = Wait-Profiles
+    Assert-Ui (!$state.armed -and !$state.ssmpSelection) 'Native single player is not armed'
+    $null = Invoke-Ui 'click:SlotOne'
+    $solo = Invoke-RoomRpc $runData 'wait.until' @{ timeoutMs=25000; ready=$true; slot=1; hosting=$false; connected=$false; roomReady=$false } 30
+    $hud = (Invoke-RoomRpc $runData 'legacy' @{ target='@room-hud' } 5).data
+    Assert-Ui ($solo.data.matched -and $hud.suppressed -eq 'session' -and $hud.renderedStatusCount -eq 0) 'Solo loaded with no connection or room HUD'
+    $null = Invoke-RoomRpc $runData 'session.reset' @{} 15
+    $null = Invoke-RoomRpc $runData 'wait.until' @{ timeoutMs=20000; menuReady=$true; scene='Menu_Title' } 25
+    $null = Invoke-RoomRpc $runData 'legacy' @{ target='@room-join-calibrated-display' } 5
+    $null = Invoke-RoomRpc $runData 'legacy' @{ target='@room-join-mode-enable' } 5
+    $null = Open-HostSelection
+    $null = Wait-Ui 'PlaymodeMenuScreen'
+    $null = Invoke-Ui 'click:NormalButton'
+    $null = Wait-Ui 'SilkConnectSettingsMenuScreen'
+    $state = Invoke-Ui 'save-status'
+    Assert-Ui ($state.prompt -and $state.profile -eq 4) 'Normal mode prompts on the intended empty slot'
+    $null = Invoke-Ui 'click:HostConfirmButton'
+    $new = Invoke-RoomRpc $runData 'wait.until' @{ timeoutMs=25000; sceneNot='Menu_Title'; slot=4; hosting=$true; roomReady=$true; connected=$true } 30
+    $report.newGame = $new.data.snapshot
+    Assert-Ui ($new.data.matched -and $report.newGame.scene -in @('Opening_Sequence','Tut_01')) 'New game entered the opening as a connected host'
+}
+
 try {
-    $launch = & (Join-Path $PSScriptRoot 'Start-Debug.ps1') -Profile $Profile -GamePath $GamePath -Configuration Release -RoomTest -PrebuiltPluginSha256 $identity.pluginSha256 -PrebuiltHarnessSha256 $identity.testHarnessSha256
+    $launch = & (Join-Path $PSScriptRoot 'Start-Debug.ps1') -Profile $Profile -GamePath $GamePath -Configuration Release -RoomTest -DebugMod:$HostSelectionOnly -PrebuiltPluginSha256 $identity.pluginSha256 -PrebuiltHarnessSha256 $identity.testHarnessSha256
     $owned.Add($Profile)
     $runData = (Get-RoomTestRun $Profile $identity.pluginSha256 $identity.testHarnessSha256).Data
     $report.run = $runData
+    if ($HostSelectionOnly) {
+        Test-HostSelection
+        $report.status = 'passed'
+        return
+    }
     Start-Sleep -Seconds 3
     $state = Capture-Ui '01-main-menu'
     $lanRows = @($state.titleButtons | Where-Object name -EQ 'StartMultiplayerButton')

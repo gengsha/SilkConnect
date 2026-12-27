@@ -4,7 +4,7 @@ using System.Text;
 
 namespace SilkConnect.Progress;
 
-internal enum WishStep { None, Prompt, Begin, Result, Waiting, InputReady }
+internal enum WishStep { None, Prompt, Begin, Result, Waiting, InputReady, Donate }
 
 // Track only the current native interaction. Waiting is a snapshot, not an error:
 // the player may simply be reading the prompt.

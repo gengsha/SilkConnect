@@ -112,7 +112,7 @@ internal sealed class EncounterSnapshot
         {
             var enemy = definition.Enemy(i);
             int hp = Hp[i];
-            if (enemy.Wave > ActiveWave ? hp != -1 : hp < 0 || hp > enemy.Hp) return false;
+            if (enemy.Wave > ActiveWave ? hp != -1 : hp < 0 || hp > definition.MaxEnemyHp(i)) return false;
             if (hp > 0) survivorsByWave[enemy.Wave]++;
         }
 
@@ -204,7 +204,7 @@ internal sealed class EncounterLedger
         bool authorityChanged = Authority is { } authority && authority.Equals(member);
         entered.Remove(member);
         hitSequences.Remove(member);
-        if (visitors.Count == 0 && Snapshot is { Phase: < EncounterPhase.Settling })
+        if (visitors.Count == 0 && Snapshot != null && (Snapshot.Phase < EncounterPhase.Settling || Definition.ResetWhenEmpty))
         {
             Snapshot = null;
             Ranking.Clear();

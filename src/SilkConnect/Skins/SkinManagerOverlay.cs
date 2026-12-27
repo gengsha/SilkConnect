@@ -37,6 +37,13 @@ internal sealed class SkinManagerOverlay : IDisposable
     private MenuOptionHorizontal? showTeammatesOption;
     private Text? showTeammatesLabel;
     private Text? teammateHelpText;
+    private MenuOptionHorizontal? shareMySkinOption;
+    private Text? shareMySkinLabel;
+    private Text? shareMySkinHelpText;
+    private MenuOptionHorizontal? peerOption;
+    private Text? peerLabel;
+    private ushort[] peerIds = Array.Empty<ushort>();
+    private ushort? focusedPeer;
     private MenuOptionHorizontal? fullThemeOption;
     private Text? fullThemeLabel;
     private Text? fullThemeHelpText;
@@ -46,6 +53,7 @@ internal sealed class SkinManagerOverlay : IDisposable
     private MenuButton? backButton;
 
     private string[] choiceIds = { "" };
+    private IReadOnlyList<SkinPackMetadata>? choiceCatalog;
     private string choiceLang = "";
     private string transientNotice = "";
     private float transientNoticeUntil;
@@ -121,7 +129,7 @@ internal sealed class SkinManagerOverlay : IDisposable
             T("本机皮肤"),
             new[] { T("原版外观") },
             0,
-            new Vector2(0f, 265f),
+            new Vector2(0f, 292f),
             font,
             OnLocalSkinOptionChanged,
             HandleBack,
@@ -133,7 +141,7 @@ internal sealed class SkinManagerOverlay : IDisposable
             content,
             "LocalSkinDetail",
             "",
-            new Vector2(0f, 198f),
+            new Vector2(0f, 238f),
             new Vector2(1300f, 52f),
             font,
             fontSize: 26,
@@ -148,7 +156,7 @@ internal sealed class SkinManagerOverlay : IDisposable
             T("显示队友皮肤"),
             new[] { T("关闭"), T("开启") },
             plugin.ShowTeammateSkins ? 1 : 0,
-            new Vector2(0f, 115f),
+            new Vector2(0f, 188f),
             font,
             OnShowTeammatesChanged,
             HandleBack,
@@ -160,7 +168,7 @@ internal sealed class SkinManagerOverlay : IDisposable
             content,
             "TeammateSkinsHelp",
             T("本机装有队友正在用的皮肤包时，才能看到这套皮肤。缺少皮肤包时显示原版。"),
-            new Vector2(0f, 52f),
+            new Vector2(0f, 138f),
             new Vector2(1300f, 52f),
             font,
             fontSize: 26,
@@ -168,14 +176,41 @@ internal sealed class SkinManagerOverlay : IDisposable
             color: new Color(0.84f, 0.81f, 0.76f, 0.74f),
             minBestFit: 20);
 
-        // Row 3: Local Full Theme toggle (default OFF)
+        // Row 3: Share my skin toggle (default ON)
+        shareMySkinOption = NativeMenuHost.CreateHorizontalOption(
+            content,
+            "ShareMySkin",
+            T("向队友展示我的皮肤"),
+            new[] { T("关闭"), T("开启") },
+            plugin.ShareMySkin ? 1 : 0,
+            new Vector2(0f, 90f),
+            font,
+            OnShareMySkinChanged,
+            HandleBack,
+            out shareMySkinLabel,
+            width: 1260f,
+            height: 64f);
+
+        shareMySkinHelpText = NativeMenuHost.CreateText(
+            content,
+            "ShareMySkinHelp",
+            T("关闭后队友只会看到原版外观，不影响你自己正在穿的皮肤。"),
+            new Vector2(0f, 40f),
+            new Vector2(1300f, 52f),
+            font,
+            fontSize: 26,
+            alignment: TextAnchor.MiddleCenter,
+            color: new Color(0.84f, 0.81f, 0.76f, 0.74f),
+            minBestFit: 20);
+
+        // Row 4: Local Full Theme toggle (default OFF)
         fullThemeOption = NativeMenuHost.CreateHorizontalOption(
             content,
             "LocalFullTheme",
             T("本机完整主题（HUD / 贴图 / Boss）"),
             new[] { T("关闭"), T("开启") },
             plugin.FullThemeEnabled ? 1 : 0,
-            new Vector2(0f, -26f),
+            new Vector2(0f, -8f),
             font,
             OnFullThemeChanged,
             HandleBack,
@@ -186,8 +221,8 @@ internal sealed class SkinManagerOverlay : IDisposable
         fullThemeHelpText = NativeMenuHost.CreateText(
             content,
             "LocalFullThemeHelp",
-            T("默认仅替换角色本体与纹章武器；开启后按需额外替换本机 HUD、贴图与 Boss（不影响队友）。"),
-            new Vector2(0f, -88f),
+            T("角色、武器和动作特效可联机显示；HUD、世界和 Boss 主题仅本机生效。"),
+            new Vector2(0f, -58f),
             new Vector2(1300f, 52f),
             font,
             fontSize: 26,
@@ -195,12 +230,19 @@ internal sealed class SkinManagerOverlay : IDisposable
             color: new Color(0.84f, 0.81f, 0.76f, 0.74f),
             minBestFit: 20);
 
-        // Row 4 & 5: Open Skin Folder + Rescan Skins (exact HC SkinLibraryMenu order)
+        peerOption = NativeMenuHost.CreateHorizontalOption(content, "PeerSkinChoice", T("查看队友"),
+            new[] { T("暂无队友") }, 0, new Vector2(0f, -108f), font, index =>
+            {
+                if (suppressingOptionCallbacks || (uint)index >= peerIds.Length) return;
+                focusedPeer = peerIds[index];
+                RefreshStatusOnly();
+            }, HandleBack, out peerLabel, width: 1260f, height: 64f);
+
         openFolderButton = NativeMenuHost.CreateMenuButton(
             content,
             "OpenSkinFolder",
             T("打开皮肤目录"),
-            new Vector2(0f, -166f),
+            new Vector2(0f, -172f),
             font,
             OnOpenSkinFolder,
             HandleBack,
@@ -213,7 +255,7 @@ internal sealed class SkinManagerOverlay : IDisposable
             content,
             "RescanSkins",
             T("重新扫描"),
-            new Vector2(0f, -242f),
+            new Vector2(0f, -236f),
             font,
             OnRescanSkins,
             HandleBack,
@@ -226,8 +268,8 @@ internal sealed class SkinManagerOverlay : IDisposable
             content,
             "SkinNotice",
             "",
-            new Vector2(0f, -334f),
-            new Vector2(1420f, 100f),
+            new Vector2(0f, 238f),
+            new Vector2(1420f, 46f),
             font,
             fontSize: 28,
             alignment: TextAnchor.MiddleCenter,
@@ -258,6 +300,9 @@ internal sealed class SkinManagerOverlay : IDisposable
         }
         if (localSkinLabel != null) { localSkinLabel.text = T("本机皮肤"); NativeMenuHost.ApplyFont(localSkinLabel, font); }
         if (showTeammatesLabel != null) { showTeammatesLabel.text = T("显示队友皮肤"); NativeMenuHost.ApplyFont(showTeammatesLabel, font); }
+        if (shareMySkinLabel != null) { shareMySkinLabel.text = T("向队友展示我的皮肤"); NativeMenuHost.ApplyFont(shareMySkinLabel, font); }
+        if (peerLabel != null) { peerLabel.text = T("查看队友"); NativeMenuHost.ApplyFont(peerLabel, font); }
+        if (peerOption != null) NativeMenuHost.ApplyFont(peerOption.optionText, font);
         if (fullThemeLabel != null) { fullThemeLabel.text = T("本机完整主题（HUD / 贴图 / Boss）"); NativeMenuHost.ApplyFont(fullThemeLabel, font); }
         if (teammateHelpText != null)
         {
@@ -266,8 +311,13 @@ internal sealed class SkinManagerOverlay : IDisposable
         }
         if (fullThemeHelpText != null)
         {
-            fullThemeHelpText.text = T("默认仅替换角色本体与纹章武器；开启后按需额外替换本机 HUD、贴图与 Boss（不影响队友）。");
+            fullThemeHelpText.text = T("角色、武器和动作特效可联机显示；HUD、世界和 Boss 主题仅本机生效。");
             NativeMenuHost.ApplyFont(fullThemeHelpText, font);
+        }
+        if (shareMySkinHelpText != null)
+        {
+            shareMySkinHelpText.text = T("关闭后队友只会看到原版外观，不影响你自己正在穿的皮肤。");
+            NativeMenuHost.ApplyFont(shareMySkinHelpText, font);
         }
 
         NativeMenuHost.SetButtonLabel(openFolderButton, T("打开皮肤目录"), font);
@@ -291,6 +341,12 @@ internal sealed class SkinManagerOverlay : IDisposable
                 fullThemeOption.SetOptionList(new[] { T("关闭"), T("开启") });
                 fullThemeOption.SetOptionTo(plugin.FullThemeEnabled ? 1 : 0);
             }
+            if (shareMySkinOption != null)
+            {
+                NativeMenuHost.ApplyFont(shareMySkinOption.optionText, font);
+                shareMySkinOption.SetOptionList(new[] { T("关闭"), T("开启") });
+                shareMySkinOption.SetOptionTo(plugin.ShareMySkin ? 1 : 0);
+            }
         }
         finally { suppressingOptionCallbacks = false; }
 
@@ -299,7 +355,9 @@ internal sealed class SkinManagerOverlay : IDisposable
         var navRows = new List<Selectable>();
         if (localSkinOption != null) navRows.Add(localSkinOption);
         if (showTeammatesOption != null) navRows.Add(showTeammatesOption);
+        if (shareMySkinOption != null) navRows.Add(shareMySkinOption);
         if (fullThemeOption != null) navRows.Add(fullThemeOption);
+        if (peerOption != null) navRows.Add(peerOption);
         if (openFolderButton != null) navRows.Add(openFolderButton);
         if (rescanButton != null) navRows.Add(rescanButton);
         if (backButton != null) navRows.Add(backButton);
@@ -311,15 +369,21 @@ internal sealed class SkinManagerOverlay : IDisposable
         var catalog = getCatalog();
         var ids = new List<string>(catalog.Count + 1) { "" };
         var labels = new List<string>(catalog.Count + 1) { UxLocalization.Get("原版外观", lang) };
+        var duplicateNames = new HashSet<string>(catalog.GroupBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1).Select(group => group.Key), StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < catalog.Count; i++)
         {
             var pack = catalog[i];
             ids.Add(pack.Id);
-            labels.Add($"{ShortName(pack.DisplayName, 24)} ({i + 1}/{catalog.Count})");
+            string label = duplicateNames.Contains(pack.DisplayName)
+                ? $"{ShortName(pack.DisplayName, 16)} #{pack.AppearanceFingerprint.Substring(0, 6)}"
+                : ShortName(pack.DisplayName, 24);
+            labels.Add($"{label} ({i + 1}/{catalog.Count})");
         }
 
         choiceIds = ids.ToArray();
+        choiceCatalog = catalog;
         choiceLang = lang;
 
         if (localSkinOption != null)
@@ -343,7 +407,7 @@ internal sealed class SkinManagerOverlay : IDisposable
         var font = ResolveFont();
 
         var catalog = getCatalog();
-        if (!string.Equals(choiceLang, lang, StringComparison.Ordinal) || choiceIds.Length != catalog.Count + 1)
+        if (!string.Equals(choiceLang, lang, StringComparison.Ordinal) || !ReferenceEquals(choiceCatalog, catalog))
         {
             RebuildChoiceList(lang, font);
         }
@@ -366,9 +430,13 @@ internal sealed class SkinManagerOverlay : IDisposable
             {
                 string srcTag = active.SourceKind == SkinSourceKind.ZipArchive ? "[ZIP]" : "[DIR]";
                 string detail = $"{srcTag} · {FormatPackTags(active, lang)}";
-                if (engine.IsLoading) detail += " · " + engine.LoadingStatus;
+                if (plugin.Selection.Pending) detail += " · " + T("本机预览");
+                if (active.CoreCollectionCount == 0) detail += " · " + T("仅本机可见");
+                string progress = engine.LoadingStatus(lang);
+                if (progress.Length > 0) detail += " · " + progress;
                 packDetailText.text = detail;
             }
+            else if (plugin.Selection.Pending) packDetailText.text = T("本机预览");
             else if (catalog.Count > 0)
             {
                 packDetailText.text = Tf("已发现 {0} 套皮肤 · 左右键或点击可切换", catalog.Count);
@@ -379,46 +447,68 @@ internal sealed class SkinManagerOverlay : IDisposable
             }
         }
 
+        RefreshPeerStatus(lang);
         if (noticeText != null)
         {
             NativeMenuHost.ApplyFont(noticeText, font);
-            var lines = new List<string>(2);
-            if (Time.unscaledTime < transientNoticeUntil && transientNotice.Length > 0)
-                lines.Add(transientNotice);
-            else if (engine.IsLoading)
-                lines.Add(Tf("正在加载皮肤：{0}", engine.LoadingStatus));
-            else if (!string.IsNullOrEmpty(plugin.SavedSkinId) && active == null)
-                lines.Add(Tf("已保存的皮肤不可用：{0}", ShortName(plugin.SavedSkinId, 30)));
-
-            if (!plugin.ShowTeammateSkins)
-            {
-                lines.Add(T("已关闭显示队友皮肤（联机队友均显示原版外观）。"));
-            }
-            else
-            {
-                var peers = getPeers();
-                if (peers.Count == 0)
-                {
-                    lines.Add(T("当前房间暂无其他队友；联机时将按核心指纹自动匹配队友皮肤。"));
-                }
-                else
-                {
-                    var peerParts = new List<string>();
-                    for (int i = 0; i < peers.Count && i < 3; i++)
-                    {
-                        var peer = peers[i];
-                        string pState = !peer.WantsCustomSkin
-                            ? T("原版外观")
-                            : peer.MatchedPack != null
-                                ? ShortName(peer.MatchedPack.DisplayName, 18)
-                                : Tf("缺少「{0}」", ShortName(peer.AdvertisedName, 14));
-                        peerParts.Add($"{peer.PlayerName}: {pState}");
-                    }
-                    lines.Add(string.Join("   ·   ", peerParts));
-                }
-            }
-            noticeText.text = string.Join("\n", lines);
+            noticeText.text = plugin.SelectionFailed ? T("加载失败，已恢复上次选择。请检查皮肤包并重新扫描。") :
+                Time.unscaledTime < transientNoticeUntil && transientNotice.Length > 0 ? transientNotice :
+                !string.IsNullOrEmpty(plugin.LastScanNotice) ? T(plugin.LastScanNotice) :
+                !plugin.Selection.Pending && !string.IsNullOrEmpty(plugin.SavedSkinId) && active == null
+                    ? Tf("已保存的皮肤不可用：{0}", ShortName(plugin.SavedSkinId, 30)) : "";
+            if (packDetailText != null) packDetailText.enabled = noticeText.text.Length == 0;
         }
+    }
+
+    private void RefreshPeerStatus(string lang)
+    {
+        string T(string key) => UxLocalization.Get(key, lang);
+        string Tf(string key, params object[] args) => UxLocalization.Format(key, lang, args);
+        var peers = getPeers();
+        var peer = peers.FirstOrDefault(p => p.PlayerId == focusedPeer) ?? peers.FirstOrDefault();
+        focusedPeer = peer?.PlayerId;
+        peerIds = peers.Select(p => p.PlayerId).ToArray();
+        if (peerOption != null)
+        {
+            var labels = peer == null ? new[] { T("暂无队友") } : peers.Select((p, i) =>
+                $"{ShortName(p.PlayerName, 20)} ({i + 1}/{peers.Count})").ToArray();
+            if (!labels.SequenceEqual(peerOption.optionList))
+            {
+                suppressingOptionCallbacks = true;
+                try
+                {
+                    peerOption.SetOptionList(labels);
+                    peerOption.SetOptionTo(peer == null ? 0 : Array.IndexOf(peerIds, peer.PlayerId));
+                }
+                finally { suppressingOptionCallbacks = false; }
+            }
+        }
+
+        string Describe(SkinDisplayStatus state, string name) => state switch
+        {
+            SkinDisplayStatus.Default => T("原版外观"),
+            SkinDisplayStatus.Waiting => T("等待同场确认"),
+            SkinDisplayStatus.Loading => T("已匹配，等待加载"),
+            SkinDisplayStatus.Matched => Tf("已显示「{0}」", ShortName(name, 24)),
+            SkinDisplayStatus.Missing => Tf("缺少「{0}」· 安装后重新扫描", ShortName(name, 24)),
+            SkinDisplayStatus.Conflict => T("版本不一致 · 请核对皮肤包版本"),
+            SkinDisplayStatus.Variant => T("缺少对应变体 · 请核对武器和特效"),
+            SkinDisplayStatus.Ambiguous => T("无法确认变体 · 暂用原版"),
+            SkinDisplayStatus.BodyOnly => T("仅确认本体 · 武器和特效使用原版"),
+            SkinDisplayStatus.NameOnly => T("仅按名称匹配 · 无法确认版本"),
+            SkinDisplayStatus.Disabled => T("已关闭队友皮肤"),
+            SkinDisplayStatus.Partial => T("部分加载 · 部分动作使用原版"),
+            SkinDisplayStatus.Failed => T("加载失败 · 请检查皮肤包"),
+            _ => T("未确认")
+        };
+        if (teammateHelpText != null) teammateHelpText.text = peer == null
+            ? T("本机装有队友正在用的皮肤包时，才能看到这套皮肤。缺少皮肤包时显示原版。")
+            : Tf("我看到的队友 · {0}：{1}", ShortName(peer.PlayerName, 16),
+                Describe(peer.MyView, peer.MatchedPack?.DisplayName ?? peer.AdvertisedName));
+        if (shareMySkinHelpText != null) shareMySkinHelpText.text = peer == null
+            ? T("关闭后队友只会看到原版外观，不影响你自己正在穿的皮肤。")
+            : Tf("队友看到的我 · {0}：{1}", ShortName(peer.PlayerName, 16),
+                Describe(peer.MySkinOnPeer, plugin.Selection.Committed?.DisplayName ?? ""));
     }
 
     private void OnLocalSkinOptionChanged(int targetIndex)
@@ -435,19 +525,11 @@ internal sealed class SkinManagerOverlay : IDisposable
         while (probe != current)
         {
             string id = choiceIds[probe];
-            if (id.Length == 0)
+            if (plugin.PreviewLocalSkin(id))
             {
-                plugin.SelectLocalSkin("");
-                SetNotice(UxLocalization.Get("已恢复原版大黄蜂外观", lang));
-                RefreshStatusOnly();
-                return;
-            }
-            if (plugin.SelectLocalSkin(id))
-            {
-                var active = engine.ActiveLocalPack;
                 SetNotice(skipped != null
                     ? UxLocalization.Format("无法读取皮肤「{0}」，已跳过。", lang, ShortName(skipped, 24))
-                    : UxLocalization.Format("正在应用皮肤：{0}", lang, ShortName(active?.DisplayName ?? id, 28)));
+                    : "");
                 RefreshStatusOnly();
                 return;
             }
@@ -484,6 +566,18 @@ internal sealed class SkinManagerOverlay : IDisposable
         RefreshStatusOnly();
     }
 
+    private void OnShareMySkinChanged(int index)
+    {
+        if (suppressingOptionCallbacks) return;
+        bool enabled = index == 1;
+        plugin.SetShareMySkin(enabled);
+        string lang = ResolveLanguage();
+        SetNotice(UxLocalization.Get(
+            enabled ? "已开启向队友展示我的皮肤" : "已关闭向队友展示我的皮肤（队友显示原版）",
+            lang));
+        RefreshStatusOnly();
+    }
+
     private void OnOpenSkinFolder()
     {
         string lang = ResolveLanguage();
@@ -499,7 +593,7 @@ internal sealed class SkinManagerOverlay : IDisposable
         string lang = ResolveLanguage();
         plugin.RescanSkins();
         RebuildChoiceList(lang, ResolveFont());
-        SetNotice(UxLocalization.Format("已扫描到 {0} 套皮肤", lang, getCatalog().Count));
+        SetNotice(plugin.LastScanNotice.Length == 0 ? UxLocalization.Format("已扫描到 {0} 套皮肤", lang, getCatalog().Count) : "");
         RefreshStatusOnly();
     }
 
@@ -529,7 +623,7 @@ internal sealed class SkinManagerOverlay : IDisposable
         if (pack.HudCollectionCount > 0) tags.Add("HUD");
         if (pack.Texture2Ds.Count > 0) tags.Add(UxLocalization.Format("贴图×{0}", lang, pack.Texture2Ds.Count));
         if (pack.WorldCollectionCount > 0) tags.Add(UxLocalization.Format("世界/Boss×{0}", lang, pack.WorldCollectionCount));
-        tags.Add($"#{pack.Fingerprint.Substring(0, Math.Min(6, pack.Fingerprint.Length))}");
+        tags.Add($"#{pack.AppearanceFingerprint.Substring(0, 6)}");
         return string.Join(" · ", tags);
     }
 

@@ -9,7 +9,15 @@
 3. 进房：点可加入的房间；带密码的房间会先弹出密码框，输错可以重试。验证通过后继续原有的访客选档和进度确认流程。
 4. 邀请：房主进入游戏后按 `F10` 打开大厅，再点 **邀请 Steam 好友**；也可以用 Steam 好友列表邀请。访客接受邀请或在 Steam 好友列表选择 **加入游戏** 后，在标题菜单的 Steam 大厅点 **加入受邀房间**。游戏未启动时，启动参数里的邀请会等到标题菜单就绪；已经在另一局时，邀请会暂存，不会强制切换。房主重新开房后，请使用新邀请。
 
-Steam 联机不需要填写公网 IP 或手动做端口映射。原来的地址和端口表单仍可用于 IP 直连。请保持 `Experimental.ShowSsmpSteamLobbyEntry=false`（默认）；设为 `true` 会在「局域网联机」页内额外显示 SSMP 的旧实验入口，但会禁用 SilkConnect 的 Steam 连接功能；标题菜单里的入口仍会显示。
+Steam 联机统一使用 SilkConnect 大厅，无需填写公网 IP 或手动映射端口。旧配置 `Experimental.ShowSsmpSteamLobbyEntry` 已失效，无需手动修改。局域网联机和 IP 直连仍可使用。
+
+## 卡顿排查
+
+双方保留同一局的 `BepInEx/LogOutput.log`，注明卡顿场景和大致时间。搜索 `[steam-net]`：每条连接每 250 ms 采样，约每 5 秒汇总一次，断开时输出最后一个窗口。`peer` 是本机临时编号，可对应桥接连接日志，不是跨机标识。
+
+- `pingMinMs/MaxMs` 是 Steam RTT 采样范围，`qualityLocalMin/RemoteMin` 是两端报告的最低连接质量，不是精确丢包率。`-1` 表示不可用。`queueMaxUs` 和 `pendingMaxBytes` 是本端发送队列的采样峰值，可能漏掉短尖峰。
+- `tx/rx` 是本窗口成功提交到 Steam、从 Steam 读到的有效数据报数。`steamSendFailed` 和 `udpSendFailed` 分别记录 Steam 提交失败和本机 UDP 转发失败。两端窗口边界不同，不能直接相减计算丢包率。
+- `pumpGapMaxMs` 是桥接线程轮询最大间隔，`rxGapMaxMs` 是实际收包最大间隔（含对端静默）。`gameTickGapMs` 单独记录游戏更新间隔达到 100 ms 的事件，每秒至多一条，切图时也可能触发。
 
 ## 实现与来源
 

@@ -103,6 +103,15 @@ var toolsSubs = ChatCompletionEngine.GetCompletions("/sctools ", connected: true
 Check(toolsSubs.Count == 3 && toolsSubs.Contains("/sctools toggle"), "sctools subcommand completion");
 var skinSubs = ChatCompletionEngine.GetCompletions("/scskin ", connected: true, new[] { "/scskin" }, null, null);
 Check(skinSubs.Contains("/scskin teammates on") && skinSubs.Contains("/scskin teammates off"), "scskin teammates completion");
+Check(skinSubs.Contains("/scskin share on") && skinSubs.Contains("/scskin share off"), "scskin sharing completion");
+CheckEq(UxLocalization.Get("向队友展示我的皮肤", "EN"), "Show My Skin to Teammates", "outbound sharing label");
+CheckEq(UxLocalization.Format("队友看到的我 · {0}：{1}", "JA", "A", "WP"), "A から見た自分：WP", "outbound view JA");
+CheckEq(UxLocalization.Format("我看到的队友 · {0}：{1}", "EN", "B", "WP"), "My view of B: WP", "inbound view EN");
+foreach (var key in new[] { "本机预览", "查看队友", "暂无队友", "未确认", "等待同场确认", "已匹配，等待加载", "已显示「{0}」",
+    "扫描未完成，请检查皮肤包后重试。", "正在验证皮肤，请稍候。", "当前皮肤已移除，已恢复原版外观。", "无法确认原皮肤，请重新选择。", "已验证并更新当前皮肤。",
+    "缺少对应变体 · 请核对武器和特效", "无法确认变体 · 暂用原版", "仅确认本体 · 武器和特效使用原版", "仅按名称匹配 · 无法确认版本",
+    "缺少「{0}」· 安装后重新扫描", "版本不一致 · 请核对皮肤包版本", "已关闭队友皮肤", "部分加载 · 部分动作使用原版", "加载失败 · 请检查皮肤包" })
+    Check(UxLocalization.Get(key, "EN") != key && UxLocalization.Get(key, "JA") != key, "translated skin status: " + key);
 CheckEq(UxLocalization.Get("显示队友皮肤", "EN"), "Show Teammate Skins", "skin teammate toggle EN");
 CheckEq(UxLocalization.Get("打开皮肤目录", "JA"), "スキンフォルダを開く", "skin folder button JA");
 Check(settingIds.Contains("targeting.flexible"), "contains targeting.flexible");
@@ -140,13 +149,11 @@ Check(!encounterSyncDesc.RequiresRestartToApply, "room.syncEncounterDefeats appl
 CheckEq(UxLocalization.Get(encounterSyncDesc.LabelKey, "EN"), "Boss & Arena Defeat Sync (Host)", "syncEncounterDefeats label EN");
 CheckEq(UxLocalization.Get(encounterSyncDesc.LabelKey, "JA"), "ボス・連戦撃破状態の同期（ホスト）", "syncEncounterDefeats label JA");
 
-// Experimental Steam/Lobby entry must sit at the very bottom of SettingsCatalog.All
-var lastSetting = SettingsCatalog.All[^1];
-CheckEq(lastSetting.Id, "ux.ssmpSteamEntry", "ux.ssmpSteamEntry is bottom-most setting");
-CheckEq(lastSetting.Category, SettingCategory.Experimental, "ux.ssmpSteamEntry is Experimental");
-Check(!lastSetting.IsLocked(false) && lastSetting.IsLocked(true), "ux.ssmpSteamEntry unlocked offline and locked while connected");
 CheckEq(UxLocalization.Get("局域网联机", "EN"), "LAN Multiplayer", "LAN menu title EN");
 CheckEq(UxLocalization.Get("局域网联机", "JA"), "LANマルチプレイ", "LAN menu title JA");
+
+Check(!SettingsCatalog.All.Any(s => s.Id == "ux.ssmpSteamEntry" || s.Key == "ShowSsmpSteamLobbyEntry"),
+    "Legacy SSMP Steam mode cannot be selected");
 
 // 2b. LAN menu validation, masking & failure mapping
 Check(LanMenuRules.ValidateUsername("  大黄蜂_01  ", out var uOk, out _) && uOk == "大黄蜂_01", "valid CJK username");

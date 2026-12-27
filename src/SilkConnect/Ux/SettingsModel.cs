@@ -185,12 +185,7 @@ public static class SettingsCatalog
         new("rescue.entryInvul", RescuePluginGuid, "Rescue", "PostEntryInvulnerability",
             SettingCategory.HostRoomRule, SettingKind.Toggle,
             "入场 1.5 秒免伤（房主）",
-            "默认关闭。开启后，从场景激活开始最多免疫 1.5 秒敌人伤害。"),
-
-        new("ux.ssmpSteamEntry", UxPluginGuid, "Experimental", "ShowSsmpSteamLobbyEntry",
-            SettingCategory.Experimental, SettingKind.Toggle,
-            "显示 Steam / 大厅联机入口（风险自担）",
-            "默认隐藏 SSMP 原生 Steam 与大厅联机入口，仅保留局域网/直连。开启后可在「局域网联机」界面切换至 SSMP 原生 Steam/大厅页面；可能出现连接异常、同步不稳或版本兼容问题，相关风险由玩家自行承担。")
+            "默认关闭。开启后，从场景激活开始最多免疫 1.5 秒敌人伤害。")
     };
 
     public static int RescueLimitToIndex(int limit)
