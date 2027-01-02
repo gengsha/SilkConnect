@@ -188,7 +188,12 @@ internal sealed partial class RoomServer
         var identity = (entry.Session, entry.ProgressSlot);
         foreach (var fact in auxiliary.Replay(entry.Visit.Scene, identity))
         {
-            if (fact.Kind != WorldAuxKind.Grant && AuxiliaryWorld(entry, fact) is { } ledger) fact.Epoch = ledger.Epoch;
+            if (fact.Kind != WorldAuxKind.Grant)
+            {
+                var ledger = AuxiliaryWorld(entry, fact);
+                if (!fact.IsDrop && (ledger == null || fact.Epoch != ledger.Epoch)) continue;
+                if (ledger != null) fact.Epoch = ledger.Epoch;
+            }
             SendAuxiliary(id, entry, fact);
         }
         foreach (var fact in outcomes.Values)

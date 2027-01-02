@@ -30,6 +30,7 @@ internal static class BossStageSync
     internal const byte StageParticleChildrenEmission = 10;
     internal const byte StageFadeGroup = 11;
 
+    private const string BeastflyPlatforms = BossOutcomeRules.BeastflyRoot + "Lava Plats[0]/";
     private const string SongGolemLavaPlatforms = "Boss Scene[0]/Lava Plats[0]/";
     private const string SongGolemFloorBreak = "Break";
     private const string SongGolemFloorReformAntic = "Reform Antic";
@@ -193,7 +194,8 @@ internal static class BossStageSync
         var target = __instance.Fsm?.GetOwnerDefaultTarget(__instance.gameObject);
         if (target != null && target.GetComponent<Collider2D>() is { } col)
             ObserveState(__instance.Owner, target, StageCollider, col.enabled, includePose: false,
-                brokenFloor: !col.enabled && target == __instance.Owner && target.scene.name == SongGolemRocks.Scene &&
+                brokenFloor: !col.enabled && target == __instance.Owner &&
+                    target.scene.name is SongGolemRocks.Scene or BossOutcomeRules.BeastflyAdditive &&
                     __instance.State.Name == SongGolemFloorBreak && __instance.Fsm?.Owner is PlayMakerFSM floor &&
                     floor.FsmName == "Control" ? floor : null);
     }
@@ -482,7 +484,8 @@ internal static class BossStageSync
 
     private static bool IsSongGolemFloor(string scene, ushort scope, string path)
     {
-        const string floorPrefix = SongGolemLavaPlatforms + "Song Golem Floor";
+        string floorPrefix = path.StartsWith(BeastflyPlatforms, StringComparison.Ordinal)
+            ? BeastflyPlatforms + "Song Golem Floor" : SongGolemLavaPlatforms + "Song Golem Floor";
         return scene == SongGolemRocks.Scene && scope == 0 && path.StartsWith(floorPrefix, StringComparison.Ordinal) &&
             path.AsSpan(floorPrefix.Length).IndexOf('/') < 0;
     }
@@ -548,10 +551,19 @@ internal static class BossStageSync
     private static bool IsLocalPresentation(string scene, string path) =>
         SilkMotherIntro.OwnsPresentation(scene, path) || SilkMotherWeb.OwnsPresentation(scene, path) ||
         SilkMotherPresentation.OwnsRubble(scene, path) || CarmelitaPresentation.OwnsChallenge(scene, path) ||
+        // Inspection waits for its own Bind Thread animation to finish.
+        (scene == "Slab_10b" && path.StartsWith("Shrine First Weaver[0]/", StringComparison.Ordinal)) ||
+        // Only the local quest branch may enable the upgrade pickup.
+        (scene == NativeStageSync.TrobbioScene && path.StartsWith("Grand Stage Scene[0]/Boss Scene TormentedTrobbio[0]/Item Spawn[0]", StringComparison.Ordinal)) ||
         // The clash doubles and skill sequence belong to the local player.
         (scene == BossOutcomeRules.PhantomScene && path.StartsWith("Boss Scene[0]/DC Parent[0]", StringComparison.Ordinal)) ||
+        // A peer may still be waiting for its own additive platforms. Never remove its floor remotely.
+        (scene == SongGolemRocks.Scene && path == "Boss Scene[0]/Lava Plats[0]" && PlayerData.instance?.defeatedSongGolem == true) ||
         // The safety platform follows this player's lava death and recovery.
         (scene == SongGolemRocks.Scene && path == SongGolemLavaPlatforms + "Hazard Saver[0]") ||
+        (scene is SongGolemRocks.Scene or BossOutcomeRules.BeastflyAdditive &&
+            (path == BeastflyPlatforms + "Hazard Saver[0]" ||
+             path.StartsWith(BossOutcomeRules.BeastflyRoot + "Beastfly States[0]/Defeated[0]", StringComparison.Ordinal))) ||
         // Bind hides this actor before the same-scene reload. Replaying that state strands the return animation.
         (scene == EncounterCatalog.FortHulkScene && path == "Crest Get Shrine[0]/Crest Get Hornet[0]") ||
         // Bell Eater plays the authored wall, camera, and rescue sequences on each client.

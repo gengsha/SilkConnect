@@ -27,6 +27,7 @@ internal sealed partial class RoomServer
         if (ledger.Attempt != attempt)
             foreach (var key in new List<(string Scene, ushort Scope, ulong Entity)>(worldFrames.Keys))
                 if (key.Scene == encounter.Definition.Scene && key.Scope == scope) { worldFrames.Remove(key); worldCheckpoints.Remove(key); worldVisuals.Remove(key); worldCurrencyDrops.RemoveWhere(drop => drop.Scene == key.Scene && drop.Scope == key.Scope && drop.Entity == key.Entity); }
+        if (encounter.Epoch > ledger.Epoch) auxiliary.ExpireVisuals(encounter.Definition.Scene, scope, encounter.Epoch);
         ledger.FollowEncounter(encounter.Authority, encounter.Epoch, attempt, encounter.Ready);
         return ledger;
     }
@@ -84,6 +85,7 @@ internal sealed partial class RoomServer
 
     private void BroadcastWorldBaseline(string scene, WorldCombatLedger ledger)
     {
+        auxiliary.ExpireVisuals(scene, ledger.ScopeId, ledger.Epoch);
         foreach (var recipient in entries)
             if (recipient.Value.Visit.Scene == scene) SendWorldBaseline(recipient.Key, recipient.Value, ledger);
     }
@@ -321,7 +323,8 @@ internal sealed partial class RoomServer
     {
         if (!ledger.Ready || !ValidWorldPose(pose) || !pose.ValidPayloads || pose.HasNativeState ||
             !ledger.TryGet(pose.Entity, out var state) ||
-            pose.ProjectileVisual.HasValue && (!state.Spawned || !CombatCatalog.IsBlueAngelHeatseeker(scene, state.Prefab)) ||
+            pose.ProjectileVisual is { } visual && !ProjectileVisualRules.Allowed(state.Spawned,
+                CombatCatalog.IsBlueAngelHeatseeker(scene, state.Prefab), ledger.ScopeId, visual.Angle, visual.Alpha) ||
             !ledger.AcceptPose(member, pose.Epoch, pose.Entity, pose.Lifecycle, pose.Revision)) return false;
         RetainWorldFrame(scene, pose, state);
         return true;

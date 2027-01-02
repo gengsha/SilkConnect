@@ -150,6 +150,10 @@ internal static class DebugSceneQuery
                 ["canAttack"] = hero.CanAttack(), ["attacking"] = hero.cState.attacking,
                 ["dashing"] = hero.cState.dashing, ["hazardDeath"] = hero.cState.hazardDeath,
                 ["hazardRespawning"] = hero.cState.hazardRespawning,
+                ["sliding"] = SlideSurface.IsHeroSliding,
+                ["inWater"] = hero.GetComponent<HeroWaterController>()?.IsInWater == true,
+                ["frosted"] = hero.cState.isFrosted,
+                ["bodyEnabled"] = hero.GetComponent<BoxCollider2D>()?.enabled == true,
                 ["attackCooldown"] = SafeToken(AccessTools.Field(typeof(HeroController), "attack_cooldown").GetValue(hero)),
                 ["animation"] = HeroAnimation(hero)
             };

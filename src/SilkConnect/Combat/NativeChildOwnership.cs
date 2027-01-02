@@ -31,6 +31,55 @@ internal static class NativeChildOwnership
     private static readonly ConditionalWeakTable<Transform, Graph> graphs = new();
     private static readonly ConditionalWeakTable<Transform, Link> links = new();
     private static readonly ConditionalWeakTable<Transform, string> detachedStagePaths = new();
+    // These checkouts have their own WorldAux lifetime. They can be reparented
+    // under a boss after Spawn; an Appear FSM is not part of the boss's layout.
+    private sealed class EffectTemplate
+    {
+        internal readonly bool Disposable;
+        internal EffectTemplate(GameObject source)
+        {
+            if (source.GetComponent<tk2dSpriteAnimator>() == null ||
+                source.GetComponentInChildren<Collider2D>(true) != null ||
+                source.GetComponentInChildren<Rigidbody2D>(true) != null) return;
+            bool recycles = false;
+            foreach (var script in source.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (script == null) return;
+                if (script is PlayMakerFSM fsm)
+                {
+                    // Serialized prefab actions may not be initialized. Match the inspected
+                    // lifecycle without running PlayMaker initialization on an asset.
+                    if (fsm.FsmName != "Appear" || fsm.FsmStates is not { Length: 4 } states ||
+                        !states.Select(state => state.Name).SequenceEqual(new[] { "Init", "Detect Y", "Play", "End" })) return;
+                    continue;
+                }
+                string name = script.GetType().Name;
+                if (name == "RecycleAfter2dtkAnimation") recycles = true;
+                else if (name is not ("tk2dSprite" or "tk2dSpriteAnimator" or "BasicSpriteAnimator" or
+                    "AutoRecycleSelf" or "EventRegister")) return;
+            }
+            Disposable = recycles;
+        }
+    }
+    private static readonly ConditionalWeakTable<GameObject, EffectTemplate> templates = new();
+    private static readonly ConditionalWeakTable<Transform, Transform> effects = new();
+    internal static void ObserveCheckout(GameObject source, GameObject instance)
+    {
+        if (source == null || source.scene.IsValid() || !templates.GetValue(source, item => new EffectTemplate(item)).Disposable) return;
+        var root = instance.transform;
+        if (effects.TryGetValue(root, out _)) return;
+        foreach (var node in root.GetComponentsInChildren<Transform>(true))
+        {
+            Unlink(node);
+            effects.Remove(node);
+            effects.Add(node, root);
+        }
+        WorldCombat.InvalidateDispatchCache();
+    }
+    internal static bool IsEffect(Transform child, Transform? owner = null) =>
+        effects.TryGetValue(child, out var effect) && effect != null && effect != owner &&
+        (effect == child || child.IsChildOf(effect));
+
     private static bool IsIndependentBoundary(Transform current) =>
         WorldCombat.IsBoundRoot(current) || current.GetComponent<HealthManager>() != null;
     internal static Transform? DetachedOwner(Transform child)
@@ -114,7 +163,7 @@ internal static class NativeChildOwnership
         var corpses = NativeCorpseParts.Branches(root);
         foreach (var item in child.GetComponentsInChildren<Transform>(true))
         {
-            if (corpses?.Contains(item) == true) continue;
+            if (corpses?.Contains(item) == true || IsEffect(item, root)) continue;
             // Independent nested enemies/projectiles keep their own stream.
             bool nested = false;
             for (var current = item; current != root && current != null; current = current.parent)
@@ -138,16 +187,16 @@ internal static class NativeChildOwnership
         bool floater = SpineFloaterVolley.IsFloater(root.name);
         var corpses = NativeCorpseParts.Branches(root);
         foreach (var item in root.GetComponentsInChildren<Transform>(true))
-            if (corpses?.Contains(item) != true && (!floater || !IsLocalSpinePart(item, root)) && seen.Add(item)) yield return item;
+            if (corpses?.Contains(item) != true && !IsEffect(item, root) && (!floater || !IsLocalSpinePart(item, root)) && seen.Add(item)) yield return item;
         if (!graphs.TryGetValue(root, out var graph)) yield break;
         foreach (var item in graph.Paths.Keys.ToArray())
         {
             if (item == null) { graph.Paths.Remove(item!); continue; }
-            if (!seen.Add(item)) continue;
+            if (corpses?.Contains(item) == true || IsEffect(item, root) || !seen.Add(item)) continue;
             yield return item;
             foreach (var child in item.GetComponentsInChildren<Transform>(true))
             {
-                if (child == item || !seen.Add(child)) continue;
+                if (child == item || corpses?.Contains(child) == true || IsEffect(child, root) || !seen.Add(child)) continue;
                 bool nested = false;
                 for (var current = child; current != item && current != null; current = current.parent)
                     if ((current.GetComponent<HealthManager>() is { } health && !WorldCombat.IsActorHealthForRoot(root, health)) ||
@@ -173,7 +222,9 @@ internal static class NativeChildOwnership
         {
             if ((current.GetComponent<HealthManager>() is { } health && !WorldCombat.IsActorHealthForRoot(root, health)) ||
                     WorldCombat.IsBoundRoot(current)) return false;
-            if (current.GetComponent<DamageHero>() != null) return true;
+            // The persistent launcher's checkpoint owns the current damage window;
+            // releasing it must not deactivate all of its authored slots.
+            if (current.GetComponent<DamageHero>() != null) return !WorldCombat.IsAttackGroup(root);
         }
         return false;
     }
@@ -200,6 +251,12 @@ internal static class NativeChildOwnership
     internal static void AddAliases(Transform root, Dictionary<string, GameObject> objects)
     {
         foreach (var child in Nodes(root)) objects[PathOf(child)] = child.gameObject;
+    }
+    internal static void Unlink(Transform child)
+    {
+        if (!links.TryGetValue(child, out var link)) return;
+        link.Graph.Paths.Remove(child);
+        links.Remove(child);
     }
     internal static void Forget(Transform root)
     {

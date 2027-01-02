@@ -41,5 +41,18 @@ internal static class RescuePlacementRules
         return dx * dx + dy * dy <= radiusSquared;
     }
 
+    // A clear vertical cast into a pit is not proof that another player can reach it.
+    internal const float ArenaBand = 3.5f;
+    // A current can be far below the last walked deck. Only allow the larger
+    // upward window for a traced footprint, never for an arbitrary floor below.
+    internal static bool ArenaTrail(bool rushingWater, float rise, float distance) =>
+        Finite(rise) && Finite(distance) && distance >= 0f &&
+        (distance <= 12f && Math.Abs(rise) <= ArenaBand || rushingWater && rise > 0f && distance <= 24f);
+
+    internal static bool ArenaApproach(float originY, float standY, float peerY) =>
+        Finite(originY) && Finite(standY) && Finite(peerY) &&
+        System.Math.Abs(standY - peerY) <= ArenaBand &&
+        (System.Math.Abs(standY - originY) <= ArenaBand || System.Math.Abs(standY - peerY) <= 1f);
+
     private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 }

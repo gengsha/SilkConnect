@@ -116,7 +116,12 @@ internal sealed class ReplicaPresentation : MonoBehaviour
     internal (ushort Angle, byte Alpha)? CaptureProjectileVisual()
     {
         if (Time.unscaledTime >= nextRebuild) Build();
-        if (projectileFade == null || NestedFadeAlpha?.GetValue(projectileFade) is not float alpha) return null;
+        float alpha = 1f;
+        if (projectileFadeChild != null)
+        {
+            if (projectileFade == null || NestedFadeAlpha?.GetValue(projectileFade) is not float opacity) return null;
+            alpha = opacity;
+        }
         return ((ushort)(Mathf.RoundToInt(transform.eulerAngles.z * 10f) % 3600),
             (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha) * 255f));
     }
@@ -387,7 +392,7 @@ internal sealed class ReplicaPresentation : MonoBehaviour
         if (Time.unscaledTime >= nextRebuild) Build();
         Overflowed = false;
         Captures++;
-        ulong signature = force ? 0UL : Fingerprint(compactProjectile && projectileFade != null);
+        ulong signature = force ? 0UL : Fingerprint(compactProjectile && (projectileFadeChild == null || projectileFade != null));
         if (!force && hasSignature && signature == lastSignature && Time.unscaledTime < repair) return "";
         Serializations++;
         // Stream the existing wire fields without building a temporary DOM for each update.
@@ -764,7 +769,13 @@ internal sealed class ReplicaPresentation : MonoBehaviour
                     var item = renderers[index++];
                     if (item == null) continue;
                     bool rendererEnabled = renderer.Value<bool>("enabled") && (item != bellRenderer || visibleBell);
-                    if (item.enabled != rendererEnabled) item.enabled = rendererEnabled;
+                    if (item.enabled != rendererEnabled)
+                    {
+                        // Do not interpolate the invisible part of a teleport through the player.
+                        if (rendererEnabled && item is MeshRenderer && target == transform && fields.Health != null)
+                            target.GetComponent<ReplicaMotion>()?.Flush();
+                        item.enabled = rendererEnabled;
+                    }
                     if (renderer["materialAsset"]?.Type == JTokenType.String)
                     {
                         string materialKey = renderer.Value<string>("materialAsset")!;

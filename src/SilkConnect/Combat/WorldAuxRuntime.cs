@@ -98,6 +98,7 @@ internal sealed class WorldAuxRuntime
     {
         if (__0 != null)
         {
+            if (__0.Name is "Dialogue Pause" or "Spawn Item") BossOutcomeSync.CheckTormentedOutro(__instance, __0);
             // The call, its landing test and the destination all belong to the local hero.
             // Log the native branch, never replay it or infer a grant from the room ledger.
             if (__0.Name is "Fast Travel Check" or "Needolin FT In" or "Can Fast Travel?" or "Fast Travel Fail" or
@@ -338,6 +339,19 @@ internal sealed class WorldAuxRuntime
         {
             if (entity.Collected) continue;
             var p = entity.Packet;
+            if (WorldCombat.SupersededVisual(p))
+            {
+                // A stripped visual clone cannot run the original recycle callback.
+                // Do not destroy the outgoing simulator's native pooled GameObject.
+                order.MarkTerminal(p.Id);
+                if (entity.Object is { } stale)
+                {
+                    objects.Remove(stale);
+                    if (entity.Replica && stale != null) Object.Destroy(stale);
+                }
+                entities.Remove(p.Id);
+                continue;
+            }
             if (entity.Replica)
             {
                 // A successor continues the retained drop; it never replays the
@@ -366,7 +380,7 @@ internal sealed class WorldAuxRuntime
                 repair |= changed || moved || oldZ != p.Z || oldAngle != p.Angle;
             }
             // Reliable repairs carry the latest pose and complete visual start/stop state.
-            if (repair || moved)
+            if (repair || moved || changed && IsTransientVisual(p))
             {
                 p.Kind = repair ? WorldAuxKind.Spawn : WorldAuxKind.Frame;
                 p.Sequence++;
@@ -757,6 +771,7 @@ private void PublishOutcomes()
         {
             string receipt = "WorldDrop/" + fact.Id;
             if (data.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, receipt)) { committed.Add(fact); continue; }
+            if (fact.Item == "Beastfly Remains" && !BeastflyHunt.HasWish(PlayerData.instance)) continue;
             var item = CollectableItemManager.GetItemByName(fact.Item);
             if (!Classified(item)) continue;
             // TryGet invokes only the save owner's classified native item API,

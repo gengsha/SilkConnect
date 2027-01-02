@@ -46,7 +46,7 @@ internal sealed class BattleEncounter
     private readonly EncounterRuntime runtime;
     private readonly NativeHitSettlement settlement;
     private readonly Action<string> log;
-    internal EncounterDefinition Definition { get; }
+    internal EncounterDefinition Definition { get; private set; }
     private readonly CombatPacket?[] poses, visuals;
     private readonly Dictionary<(ulong, int), AttackSequenceWindow> hits = new();
     private readonly Dictionary<Fsm, int> enemyMachines = new();
@@ -158,6 +158,21 @@ internal sealed class BattleEncounter
             prefix == null ? null : new HarmonyMethod(typeof(BattleEncounter), prefix),
             postfix == null ? null : new HarmonyMethod(typeof(BattleEncounter), postfix));
 
+    // DeactivateIfPlayerdataFalse checks Cling Grip on Start, but cannot wake its own
+    // disabled object when a room grant arrives later. Leave entry and the waves native.
+    internal static void OnSharedClingGrip(PlayerData player, SceneData data)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (scene.name != "Bone_18" || player.blackThreadWorld || !player.hasWalljump ||
+            data.PersistentBools.GetValueOrDefault("Bone_18", "Battle Scene")) return;
+        var definition = EncounterCatalog.ForVisit(scene.name).FirstOrDefault(d => d.Id == 111);
+        if (definition == null || TransformPath.FindInScene(scene, definition.ControllerPath) is not { } root ||
+            root.gameObject.activeSelf || root.parent?.gameObject.activeInHierarchy != true ||
+            root.GetComponent<DeactivateIfPlayerdataFalse>() == null || root.GetComponent<BattleScene>() is not { } controller ||
+            (bool)Started.GetValue(controller) || (bool)Completed.GetValue(controller)) return;
+        root.gameObject.SetActive(true);
+    }
+
     internal void Sample(int currentVisit, IReadOnlyList<BattleScene> controllers)
     {
         if (BindingChecked) return;
@@ -205,6 +220,67 @@ internal sealed class BattleEncounter
             log($"[encounter] bind.rejected scene={Definition.Scene} visit={visit} id={Definition.Id} reason={reason}");
         lastBindFailure = reason;
         return false;
+    }
+
+    // Only borrow a live wave set after our own native trigger. The local BattleScene
+    // keeps its gates, NPCs, camera, end events and PersistentBoolItem. In particular
+    // never enable the other world's Shakra or its quest logic in Ant_04_mid.
+    internal bool TryJoinWorldFight(BattleEncounter local)
+    {
+        if (!local.entryRequested || local.admitted || local.dead || local.nativeStarted || local.state != null ||
+            !local.hasBaseline || local.visit != visit || GameManager.instance.IsInSceneTransition ||
+            !hasBaseline || state?.Phase is not (EncounterPhase.Opening or EncounterPhase.Fighting) ||
+            battle != null || awaitingActivation == null || awaitingActivation.gameObject.activeInHierarchy ||
+            local.battle == null || !local.battle.isActiveAndEnabled || local.waves == null ||
+            (bool)Started.GetValue(local.battle) || (bool)Completed.GetValue(local.battle) ||
+            !IsLocalHeroReady() || Waves.GetValue(awaitingActivation) is not List<BattleWave> incoming ||
+            incoming.Count != Definition.WaveCount || Definition.WavesUnder(local.Definition) is not { } joined) return false;
+
+        var source = awaitingActivation;
+        var target = local.battle;
+        var outgoing = local.waves;
+        if (outgoing.Any(w => w == null || w.transform.parent != target.transform) ||
+            incoming.Any(w => w == null || w.transform.parent != source.transform || !w.gameObject.activeSelf)) return false;
+
+        // The dormant wave objects are authored in the same scene, at the same world coordinates.
+        // Move only the direct BattleWave children. Keep indexed paths unique while binding.
+        var original = Definition;
+        try
+        {
+            foreach (var wave in outgoing) wave.transform.SetParent(source.transform, true);
+            foreach (var wave in incoming) wave.transform.SetParent(target.transform, true);
+            Waves.SetValue(target, incoming);
+            Definition = joined;
+            if (!Bind(target)) return false;
+            // The forum invitation belongs to the local world, not the borrowed enemies.
+            // Keep it in the normal world at wave two so native BATTLE START runs its own visit
+            // checks and finds the local Shakra via the wave's parent. Never force her in.
+            if (Definition.Scene == "Ant_04_mid" && outgoing.Count > 1 && incoming.Count > 1)
+            {
+                var normal = local.Definition.Id == 102 ? outgoing : incoming;
+                var other = local.Definition.Id == 102 ? incoming : outgoing;
+                var invitation = normal[1].transform.Find("Call Ally");
+                if (invitation != null) invitation.SetParent(other[1].transform, true);
+            }
+            foreach (var wave in incoming) wave.Init(target);
+            runtime.ForgetWorldBranch(local.enemyIds.Keys, local.enemyMachines.Keys);
+            awaitingActivation = null;
+            entryRequested = true;
+            nextRequest = 0;
+            log($"[encounter] branch.join scene={Definition.Scene} visit={visit} local={local.Definition.Id} encounter={Definition.Id}");
+            return true;
+        }
+        finally
+        {
+            if (!BindingChecked)
+            {
+                Definition = original;
+                Waves.SetValue(target, outgoing);
+                foreach (var wave in incoming) wave.transform.SetParent(source.transform, true);
+                foreach (var wave in outgoing) wave.transform.SetParent(target.transform, true);
+                Array.Clear(enemies, 0, enemies.Length);
+            }
+        }
     }
 
     private bool Bind(BattleScene controller)
@@ -786,7 +862,7 @@ internal sealed class BattleEncounter
             case CombatKind.EncounterImpact or CombatKind.EncounterDeathEffect when !authority && state is { } visibleState &&
                 EncounterViewRules.CanObserve(hasBaseline, visibleState.Attempt, visibleState.Phase) &&
                 visibleState.IsLive(packet.Entity) && settlement.AcceptPresentation(packet):
-                if (enemies[(int)packet.Entity - 1].Health is { } presentationTarget)
+                if (enemies[(int)packet.Entity - 1]?.Health is { } presentationTarget)
                     settlement.PlayPresentation(packet, presentationTarget);
                 break;
             case CombatKind.EncounterSnapshot when packet.Encounter is { } next && next.CanFollow(Definition, state):
@@ -810,7 +886,7 @@ internal sealed class BattleEncounter
             case CombatKind.EncounterCheckpoint:
                 if (authority || !state.IsLive(packet.Entity)) break;
                 var checkpointActor = enemies[(int)packet.Entity - 1];
-                if (packet.Revision <= checkpointActor.Checkpoint) break;
+                if (checkpointActor == null || packet.Revision <= checkpointActor.Checkpoint) break;
                 checkpointActor.Checkpoint = packet.Revision;
                 if (packet.HasNativeState) checkpointActor.NativeState = packet.NativeState;
                 break;

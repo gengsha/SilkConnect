@@ -40,7 +40,7 @@ internal static class BossCueSync
     private static readonly Dictionary<string, WorldAuxPacket> publishedRoars = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (GameObject Emitter, WorldAuxPacket Start, float Until)> remoteRoars = new(StringComparer.Ordinal);
 
-    private static (WorldAuxPacket? Start, HeroController? Hero, int Version) blueAngelRoar;
+    private static (WorldAuxPacket? Start, HeroController? Hero, int Version) introRoar;
 
     private const string ExtraRoarWave = "Roar Wave Emitter Extra", ExtraRoarEnd = "ROAR WAVE END";
     private static readonly Dictionary<GameObject, WorldAuxPacket> publishedExtraRoars = new();
@@ -931,7 +931,7 @@ internal static class BossCueSync
             CarmelitaPresentation.ReplayOpeningRoar(log);
         var emitter = GameCameras.instance?.transform.Find(name);
         if (emitter == null) return;
-        if (packet.Scene == CombatCatalog.BlueAngelScene) BeginBlueAngelRoar(packet);
+        if (packet.Scene is CombatCatalog.BlueAngelScene or "Slab_10b") BeginIntroRoar(packet);
         emitter.position = new Vector3(packet.X, packet.Y, 0f);
         remoteRoars[name] = (emitter.gameObject, packet, Time.time + (packet.Prefab == BossOutcomeRules.BellBeastPath ? 2.5f : 8f));
         FSMUtility.SendEventToGameObject(emitter.gameObject, RoarEvent(packet), false);
@@ -949,32 +949,58 @@ internal static class BossCueSync
     internal static void EnterBlueAngelLocalIntro(PlayMakerFSM intro)
     {
         if (remoteRoars.TryGetValue(RoarWave, out var roar) && roar.Start.Scene == CombatCatalog.BlueAngelScene &&
-            Time.time < roar.Until) BeginBlueAngelRoar(roar.Start, intro);
+            Time.time < roar.Until) BeginIntroRoar(roar.Start, intro);
     }
 
-    private static void BeginBlueAngelRoar(WorldAuxPacket packet, PlayMakerFSM? entering = null)
+    private static void BeginIntroRoar(WorldAuxPacket packet, PlayMakerFSM? entering = null)
     {
-        if (packet.Item != "Roar" || blueAngelRoar.Start?.Id == packet.Id || !WorldCombat.IsRemoteSceneCueContext(packet) ||
+        if (packet.Item != "Roar" || introRoar.Start?.Id == packet.Id || !WorldCombat.IsRemoteSceneCueContext(packet) ||
             WorldCombat.ResolveCueActor(packet) is not { } actor || actor == null ||
-            CombatSceneObjects.PathOf(actor.transform) != CombatCatalog.BlueAngelPath ||
+            HeroController.UnsafeInstance is not { } hero || hero.cState.dead) return;
+        if (packet.Scene == "Slab_10b")
+        {
+            // The local shrine leaves the hero in the collect pose. Only the
+            // simulator runs the boss's StartRoarEmitter that takes it over.
+            if (CombatSceneObjects.PathOf(actor.transform) != "Boss Scene[0]/First Weaver[0]" || !hero.controlReqlinquished ||
+                CombatSceneObjects.Find("Shrine First Weaver[0]")?.GetComponent<PlayMakerFSM>() is not { FsmName: "Inspection" } shrine) return;
+            var pose = hero.GetComponent<tk2dSpriteAnimator>()?.CurrentClip?.name;
+            if (TestRuntime.IsRoomTest) log?.Invoke($"[first-weaver] shrine={shrine.ActiveStateName} pose={pose}");
+            // The opening roar confirms the bind and landing. A remote pose
+            // may skip the Y threshold; keep the shrine's own cleanup actions.
+            if (shrine.ActiveStateName == "Bind" && pose == "Weaver Pray") shrine.SendEvent("FINISHED");
+            else if (pose != "Collect Normal 1 Q") return;
+            if (shrine.ActiveStateName == "Break Out") shrine.SendEvent("FINISHED");
+            if (shrine.ActiveStateName == "Shoot Down") shrine.SendEvent("LAND");
+            if (shrine.ActiveStateName is not ("Intro Land" or "Set Respawn")) return;
+        }
+        else if (CombatSceneObjects.PathOf(actor.transform) != CombatCatalog.BlueAngelPath ||
             PlayerData.instance?.GetBool(CombatCatalog.BlueAngelDefeated) == true ||
             Array.Find(actor.transform.parent.GetComponents<PlayMakerFSM>(), fsm => fsm.FsmName == "Intro Sequence")
-                is not { } intro || (intro != entering && intro.ActiveStateName != "Boss Entry") ||
-            HeroController.UnsafeInstance is not { } hero || hero.cState.dead) return;
+                is not { } intro || (intro != entering && intro.ActiveStateName != "Boss Entry")) return;
         FSMUtility.SendEventToGameObject(hero.gameObject, "ROAR ENTER", false);
-        blueAngelRoar = (packet, hero, HeroController.ControlVersion);
-        if (TestRuntime.IsRoomTest) log?.Invoke("[blue-angel] hero event=ROAR ENTER");
+        introRoar = (packet, hero, HeroController.ControlVersion);
+        if (TestRuntime.IsRoomTest) log?.Invoke(packet.Scene == "Slab_10b" ? "[first-weaver] hero event=ROAR ENTER" : "[blue-angel] hero event=ROAR ENTER");
     }
 
-    private static void EndBlueAngelRoar(WorldAuxPacket start)
+    private static void EndIntroRoar(WorldAuxPacket start)
     {
-        if (blueAngelRoar.Start?.Id != start.Id) return;
-        var (_, hero, version) = blueAngelRoar;
-        blueAngelRoar = default;
-        if (SceneManager.GetActiveScene().name != CombatCatalog.BlueAngelScene || hero == null ||
-            HeroController.UnsafeInstance != hero || hero.cState.dead || HeroController.ControlVersion != version) return;
+        if (introRoar.Start?.Id != start.Id) return;
+        var (_, hero, version) = introRoar;
+        introRoar = default;
+        if (SceneManager.GetActiveScene().name != start.Scene || hero == null ||
+            HeroController.UnsafeInstance != hero || hero.cState.dead) return;
+        // The shrine hands off control to the hero's Roar Lock after ROAR ENTER.
+        // Only that handoff can finish this roar across a control version change.
+        if (HeroController.ControlVersion != version)
+        {
+            if (start.Scene != "Slab_10b" || !hero.controlReqlinquished ||
+                hero.GetComponent<tk2dSpriteAnimator>()?.CurrentClip?.name != "Roar Lock" ||
+                CombatSceneObjects.Find("Shrine First Weaver[0]")?.GetComponent<PlayMakerFSM>()
+                    is not { FsmName: "Inspection", ActiveStateName: "Set Respawn" }) return;
+            if (TestRuntime.IsRoomTest) log?.Invoke($"[first-weaver] Roar Lock control={version}->{HeroController.ControlVersion}");
+        }
         FSMUtility.SendEventToGameObject(hero.gameObject, "ROAR EXIT", false);
-        if (TestRuntime.IsRoomTest) log?.Invoke("[blue-angel] hero event=ROAR EXIT");
+        if (TestRuntime.IsRoomTest) log?.Invoke(start.Scene == "Slab_10b" ? "[first-weaver] hero event=ROAR EXIT" : "[blue-angel] hero event=ROAR EXIT");
     }
 
     private static void TraceRoar(WorldAuxPacket packet, GameObject emitter)
@@ -1047,7 +1073,7 @@ internal static class BossCueSync
     private static bool StopRoarWave(string name)
     {
         if (!remoteRoars.Remove(name, out var roar)) return false;
-        EndBlueAngelRoar(roar.Start);
+        EndIntroRoar(roar.Start);
         if (roar.Emitter == null) return false;
         FSMUtility.SendEventToGameObject(roar.Emitter, "END", false);
         return true;

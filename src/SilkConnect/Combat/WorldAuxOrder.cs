@@ -33,7 +33,8 @@ internal sealed class WorldAuxOrder
 
     // Committed grants can be replayed after a change of authority. Their
     // original epoch must not keep an already collected checkout alive.
-    internal void CommitGrant(string id)
+    internal void CommitGrant(string id) => MarkTerminal(id);
+    internal void MarkTerminal(string id)
     {
         if (Guid.TryParseExact(id, "N", out var key) && (active.Remove(key) || !Full)) stopped.Add(key);
     }

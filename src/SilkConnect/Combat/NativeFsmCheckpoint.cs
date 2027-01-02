@@ -211,6 +211,8 @@ internal static class NativeFsmCheckpoint
             var go = unity is GameObject item ? item : (unity as Component)?.gameObject;
             // Assets are immutable authored inputs, resolved by the local graph.
             if (go == null || !go.scene.IsValid() || NativeChildOwnership.IsLocalSpinePart(go.transform)) return null;
+            // Never resolve an expired checkout to a different instance with the same pool path.
+            if (NativeChildOwnership.IsEffect(go.transform)) return JValue.CreateNull();
             string? entityPath = WorldCombat.CheckpointPath(go.transform);
             if (go.scene.name == "DontDestroyOnLoad" && entityPath == null) return null;
             var reference = new JObject { ["object"] = entityPath ?? NativeChildOwnership.PathOf(go.transform),

@@ -98,12 +98,31 @@ internal sealed class WorldAuxLedger
     {
         foreach (var grant in grants.Values)
             if (grant.Pending.Contains(identity)) yield return grant.Fact;
-        foreach (var current in live.Values)
+        // Resolving a scoped replay can advance its ledger and retire the old
+        // epoch. Never keep a live Dictionary enumerator across that callback.
+        foreach (var key in new List<Guid>(live.Keys))
         {
-            if (current.Scene != scene) continue;
+            if (!live.TryGetValue(key, out var current) || current.Scene != scene) continue;
             // A late visitor needs a full Spawn even if the last update was a Frame.
             var replay = current.Copy(); replay.Kind = WorldAuxKind.Spawn;
             yield return replay;
+        }
+    }
+
+    internal void ExpireVisuals(string scene, ushort scope, ulong epoch)
+    {
+        if (LiveVisuals == 0) return;
+        var expired = new List<Guid>();
+        foreach (var pair in live)
+        {
+            var p = pair.Value;
+            if (!p.IsDrop && p.Scene == scene && p.Scope == scope && p.Epoch < epoch) expired.Add(pair.Key);
+        }
+        foreach (var key in expired)
+        {
+            LiveVisualBytes -= live[key].VisualBytes;
+            live.Remove(key);
+            retired.Add(key, (scene, false));
         }
     }
 

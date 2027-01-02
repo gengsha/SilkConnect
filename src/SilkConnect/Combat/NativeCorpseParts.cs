@@ -34,7 +34,12 @@ internal static class NativeCorpseParts
         if (!IsVisual(source)) return;
         if (children.Length != 0 && source == prefab) WorldCombat.IndexCorpseEnemies(source);
         var parts = branches.GetOrCreateValue(owner.transform);
-        foreach (var node in __0.GetComponentsInChildren<Transform>(true)) parts.Add(node);
+        foreach (var node in __0.GetComponentsInChildren<Transform>(true))
+        {
+            parts.Add(node);
+            NativeChildOwnership.Unlink(node);
+        }
+        WorldCombat.InvalidateDispatchCache();
     }
 
     private sealed class Template

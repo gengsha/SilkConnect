@@ -4,6 +4,7 @@ param(
     [string]$GuestProfile = 'native-bell-b',
     [int]$Port = 28568,
     [switch]$VerifyCannonAudio,
+    [switch]$ProjectileSilence,
     [switch]$UsePrebuilt
 )
 $ErrorActionPreference = 'Stop'
@@ -89,6 +90,67 @@ function Save-MovementFrame([string]$phase, $track) {
         Save-Side $side "movement-$phase" $track.boss[$side]
     }
     $movementFrames[$phase] = $track.boss
+}
+
+function Get-ArmedJellies($Frame) {
+    # The HealthManager hurtbox is off in flight. The native contact hitbox is
+    # a separate DamageHero child and has no renderer of its own.
+    foreach ($root in $Frame.objects) {
+        if ($root.name -cnotlike "$jellyName*" -or !(Test-Rendered $root)) { continue }
+        $contact = $Frame.objects | Where-Object { $_.path -ceq "$($root.path)/Collider Attack[0]" }
+        if ($contact.active -and @($contact.colliders | Where-Object active).Count) { $root }
+    }
+}
+
+function Confirm-ProjectileSilence {
+    # Hold both reliable and pose traffic only on the replica. The native host keeps playing.
+    $query = @{rootNames=@($jellyName, "$jellyName(Clone)"); nameRegex='^(Bay Jelly Tiny Recycle Variant.*|Collider Attack|Collider Burst)$';
+        includeInactive=$false; includePersistent=$true; includeRenderers=$true; limit=32}
+    # Tiny Attack also plays during Antic Spawn, before the native collider arms.
+    # Select a real contact window before withholding any packets.
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $flight = Call-Side 1 'scene.query' $query
+        $armed = @(Get-ArmedJellies $flight)
+        if ($armed.Count) { break }
+    } while ([DateTime]::UtcNow -lt $deadline)
+    Save-Side 1 'flight-armed' $flight
+    if (!$armed.Count) { throw 'No active attack collider after Antic Spawn.' }
+    try {
+        foreach ($channel in 'recv:Combat','recv:CombatPose') {
+            $null = Call-Side 1 'fault.inject' @{target='network';channel=$channel;mode='delayMs';ms=7000}
+        }
+        $before = Call-Side 1 'scene.query' $query
+        Save-Side 1 'flight-before-silence' $before
+        $live = @(Get-ArmedJellies $before | Where-Object { $_.path -cin $armed.path })
+        if (!$live.Count) { throw 'No live replica attack with enabled collider at the start of the interruption.' }
+        $deadline = [DateTime]::UtcNow.AddSeconds(5)
+        do {
+            $after = Call-Side 1 'scene.query' $query
+            $held = @($after.objects | Where-Object { $_.path -cin $live.path -and $_.active })
+            $unsafe = @($held | Where-Object {
+                $rootPath = $_.path
+                $contact = @($after.objects | Where-Object { $_.path -ceq "$rootPath/Collider Attack[0]" })
+                $contact.Count -ne 1 -or @($contact.colliders | Where-Object enabled).Count -or
+                    @($_.colliders | Where-Object active).Count -or !$_.renderers.Count -or
+                    @($_.renderers | Where-Object { !$_.forceRenderingOff }).Count
+            })
+            if ($held.Count -eq $live.Count -and !$unsafe.Count) { break }
+            Start-Sleep -Milliseconds 100
+        } while ([DateTime]::UtcNow -lt $deadline)
+        Save-Side 1 'flight-after-silence' $after
+        $fault = Call-Side 1 'fault.status' @{}
+        Save-Side 1 'flight-interruption' $fault
+        if ($held.Count -ne $live.Count -or $unsafe.Count -or !$fault.network.delayedCount) {
+            throw 'Guest retained contact/rendering, lost the original replica, or had no delayed frames.'
+        }
+        $hostState = Read-Arena 0
+        Save-Side 0 'flight-authority' $hostState
+        if (!(Gate-Blocks $hostState) -or $hostState.playerData.defeatedKelpPirateCrew) { throw 'Host left the encounter.' }
+        Write-Host "PASS: matched native barrage, $($live.Count) silent guest attacks hidden and colliders disabled; host remains in battle."
+    } finally {
+        $null = Call-Side 1 'fault.clear' @{target='network'}
+    }
 }
 
 function Observe-Presentation([hashtable]$observed, [bool]$captureMovement = $false) {
@@ -427,7 +489,8 @@ try {
 
     Confirm-InspectCleared 0 $hostArena 'native opening'
     Confirm-InspectCleared 1 $guestArena 'same-room opening'
-    if ($guestStarted) {
+    if ($ProjectileSilence -and (!$guestStarted -or $failures.Count)) { throw 'Both clients must enter the native fight.' }
+    if ($guestStarted -and !$ProjectileSilence) {
         $null = Place-InRoom 1 'outside'
         Move-Natively 1 $scene $previousScene 'right1' 'mid-battle-exit' @(@{ ms = 2500; keys = @('Left') })
         Move-Natively 1 $previousScene $scene 'left1' 'mid-battle-reentry' @(
@@ -453,9 +516,20 @@ try {
         $arena = $end[$attacker]
         $target = Read-Targets $arena | Sort-Object path | Select-Object -First 1
         $finalWave = $target -and $target.name -ceq $bossName
-        if ($finalWave -and !$observeUntil) { $observeUntil = [DateTime]::UtcNow.AddSeconds(17) }
-        if ($observeUntil) { Observe-Presentation $observed ($finalWave -and [DateTime]::UtcNow -lt $observeUntil) }
-        if ($arena.hero.canAttack -and $target -and (!$finalWave -or [DateTime]::UtcNow -ge $observeUntil) -and
+        if ($ProjectileSilence) {
+            # At full health the native boss never summoned. Match the reported
+            # low-health phase using actual guest attacks, not an FSM or HP edit.
+            if ($finalWave -and $target.health.hp -le 500) { $observed['lowHealth'] = $true }
+            if ($observed['lowHealth']) {
+                Observe-Presentation $observed
+                if ($observed['barrage']) { Confirm-ProjectileSilence; return }
+                continue
+            }
+        } else {
+            if ($finalWave -and !$observeUntil) { $observeUntil = [DateTime]::UtcNow.AddSeconds(17) }
+            if ($observeUntil) { Observe-Presentation $observed ($finalWave -and [DateTime]::UtcNow -lt $observeUntil) }
+        }
+        if ($arena.hero.canAttack -and $target -and ($ProjectileSilence -or !$finalWave -or [DateTime]::UtcNow -ge $observeUntil) -and
             (!$VerifyCannonAudio -or (Can-StrikeCannon $target))) {
             try {
                 $attack = Call-Side $attacker 'legacy' @{ target = '@combat-attack'; argument = $target.path; slot = $attacker + 1 }
@@ -468,6 +542,7 @@ try {
         Start-Sleep -Milliseconds 150
     } while ([DateTime]::UtcNow -lt $deadline)
 
+    if ($ProjectileSilence) { throw 'No matched live barrage in the fight.' }
     if ($end[0].playerData.defeatedKelpPirateCrew -and !(Gate-Blocks $end[0]) -and $attacker -eq 1) {
         $deadline = [DateTime]::UtcNow.AddSeconds(12)
         while ((!$end[1].playerData.defeatedKelpPirateCrew -or (Gate-Blocks $end[1])) -and [DateTime]::UtcNow -lt $deadline) {

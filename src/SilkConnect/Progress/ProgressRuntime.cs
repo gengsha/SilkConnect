@@ -404,6 +404,7 @@ internal sealed class ProgressRuntime
     {
         // A stuck native interaction may never pass the gameplay/input gates below.
         questProgress.SampleWish(visit, slot, ready);
+        if (MemberVisit.SupportsQuestStage(scene)) questProgress.CheckStageVisit(visit, slot, scene);
         if (!ready || scene.Length == 0 || !room.IsConnected) return;
         var manager = GameManager.instance;
         var player = PlayerData.instance;
@@ -672,6 +673,17 @@ internal sealed class ProgressRuntime
         if (!shared.Contains(id) &&
             !(isMelody && data.PersistentBools.GetValueOrDefault(ProgressCatalog.ReceiptScene, melody.LegacyReceipt))) return true;
 
+        // The room ledger outlives the stage visit. Do not grant a helper's
+        // kill or upgrade via the progress retry path before they take the wish.
+        if (id is ProgressId.BossTormentedTrobbio or ProgressId.ToolDazzleBindUpgraded &&
+            !QuestProgress.HasTormentedWish(player) ||
+            id is ProgressId.BossSavageBeastflyRematch or ProgressId.MaskQuestBeastflyHunt &&
+            !Combat.BeastflyHunt.HasWish(player))
+        {
+            retryDelay = LongTermEncounterRetrySeconds;
+            return false;
+        }
+
         if (id is ProgressId.GreatGourmandCompleted or ProgressId.GreatGourmandPaleOil)
         {
             if (!StoryGateGuard.CanApplyRemote(manager, player, scene)) return false;
@@ -860,7 +872,8 @@ internal sealed class ProgressRuntime
         {
             if (id == ProgressId.ToolDeepPearl && scene == DeepPearlScene && Combat.BossOutcomeSync.BlueAngelLocalRewardPending)
                 return false;
-            if (tool.ReplacedBy != ProgressId.None && shared.Contains(tool.ReplacedBy)) return false;
+            if (tool.ReplacedBy != ProgressId.None && shared.Contains(tool.ReplacedBy) &&
+                (tool.ReplacedBy != ProgressId.ToolDazzleBindUpgraded || QuestProgress.HasTormentedWish(player))) return false;
             if (!SharedItemProgress.TryGrantTool(tool, manager, player, out var popup)) return false;
             if (id == ProgressId.ToolDeepPearl)
             {
@@ -889,6 +902,7 @@ internal sealed class ProgressRuntime
         if (MovementById.TryGetValue(id, out var movement))
         {
             if (!MovementProgress.TryGrant(movement, manager, player, data, scene, out var popup)) return false;
+            if (id == ProgressId.ClingGrip && scene == "Bone_18") Combat.BattleEncounter.OnSharedClingGrip(player, data);
             save.PendingPopups[id] = popup;
             return true;
         }

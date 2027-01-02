@@ -118,6 +118,37 @@ internal sealed class EncounterDefinition
     }
 
     internal int RemainingToAdvance(int wave) => survivorLimits[wave - 1];
+
+    // These are alternative wave sets for one physical arena, not interchangeable clears.
+    internal ushort OtherWorldId => (Scene, Id) switch
+    {
+        ("Greymoor_04", 126) => 127, ("Greymoor_04", 127) => 126,
+        ("Ant_04_mid", 101) => 102, ("Ant_04_mid", 102) => 101,
+        _ => 0
+    };
+
+    internal EncounterDefinition? WavesUnder(EncounterDefinition local)
+    {
+        if (OtherWorldId == 0 || OtherWorldId != local.Id || local.OtherWorldId != Id || Scene != local.Scene ||
+            !ScannedLayout || !local.ScannedLayout || enemyPaths == null ||
+            enemyPaths.Any(path => !path.StartsWith(ControllerPath + "/Wave ", StringComparison.Ordinal))) return null;
+        return new EncounterDefinition(Id, Scene, local.ControllerPath, local.CompletionFlag, local.WakeObject, local.GateCount,
+            survivorLimits, enemies, enemyPaths: enemyPaths.Select(path => local.ControllerPath + path.Substring(ControllerPath.Length)).ToArray(),
+            scannedLayout: true);
+    }
+
+    // Only the two Bone_18 layouts share a native clear, trigger and ordered wave slots.
+    // Never infer equivalence from similar enemy names in unrelated encounters.
+    internal EncounterDefinition? PilgrimThreadVariant(EncounterDefinition threaded)
+    {
+        if (Scene != "Bone_18" || threaded.Scene != Scene || Id != 111 || threaded.Id != 110 ||
+            !ScannedLayout || !threaded.ScannedLayout || CompletionFlag != "" || threaded.CompletionFlag != "" ||
+            WakeObject != threaded.WakeObject || GateCount != threaded.GateCount ||
+            !enemies.SequenceEqual(threaded.enemies) || !survivorLimits.SequenceEqual(threaded.survivorLimits))
+            return null;
+        return new EncounterDefinition(Id, Scene, threaded.ControllerPath, CompletionFlag, WakeObject, GateCount,
+            survivorLimits, enemies, enemyPaths: threaded.enemyPaths, scannedLayout: true);
+    }
 }
 
 internal static partial class EncounterCatalog
@@ -185,6 +216,22 @@ internal static partial class EncounterCatalog
     private static readonly System.Collections.Generic.Dictionary<string, EncounterDefinition[]> scenes = Definitions
         .GroupBy(definition => definition.Scene, StringComparer.Ordinal)
         .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
+
+    // Keep the scanned catalogue intact for native path lookups. The server and both worlds
+    // use 111 on the wire, but only bind actors under the local world's authored root.
+    private static readonly (EncounterDefinition[] Normal, EncounterDefinition[] Thread) Pilgrims = PilgrimLayouts();
+
+    private static (EncounterDefinition[], EncounterDefinition[]) PilgrimLayouts()
+    {
+        var native = ForScene("Bone_18");
+        if (native.Length == 2 && native.FirstOrDefault(d => d.Id == 111) is { } normal &&
+            native.FirstOrDefault(d => d.Id == 110) is { } threaded && normal.PilgrimThreadVariant(threaded) is { } variant)
+            return (new[] { normal }, new[] { variant });
+        return (native, native);
+    }
+
+    internal static EncounterDefinition[] ForVisit(string scene, bool blackThreadWorld = false) =>
+        scene == "Bone_18" ? (blackThreadWorld ? Pilgrims.Thread : Pilgrims.Normal) : ForScene(scene);
 
     internal static EncounterDefinition[] ForScene(string scene) =>
         scenes.TryGetValue(scene, out var result) ? result : Array.Empty<EncounterDefinition>();

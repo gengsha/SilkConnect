@@ -417,7 +417,11 @@ internal sealed class RescueServer : ServerAddon
             case RescueKind.CocoonHit:
                 if (!activeSettings.RescueEnabled || !sameNativeScene || m.Scene != member.Scene ||
                     api.ServerManager.GetPlayer(m.Target) is not { CurrentScene: { Length: > 0 } targetScene } ||
-                    GameManager.GetBaseSceneName(targetScene) != m.Scene) break;
+                    GameManager.GetBaseSceneName(targetScene) != m.Scene)
+                {
+                    log($"[rescue] server.cocoonRejected rescuer={id} target={m.Target} serial={m.Serial} reason=disabled-or-scene");
+                    break;
+                }
                 int hits = party.HitCocoon(id, m.Target, m.Round, m.Serial, m.Visit, m.Aux, Now);
                 if (hits == 1)
                 {
@@ -451,6 +455,11 @@ internal sealed class RescueServer : ServerAddon
                         Y = revived.Y
                     });
                     SendRescueStatus(revived);
+                }
+                else
+                {
+                    party.Members.TryGetValue(m.Target, out var downed);
+                    log($"[rescue] server.cocoonRejected rescuer={id} target={m.Target} serial={m.Serial}/{downed?.DownSerial} life={member.Life}/{downed?.Life} visit={m.Visit}/{member.Visit} seq={m.Aux}/{member.LastCocoonHitSequence} from=({member.X:F2},{member.Y:F2}) to=({downed?.X:F2},{downed?.Y:F2})");
                 }
                 break;
 

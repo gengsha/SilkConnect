@@ -163,7 +163,7 @@ public sealed class RoomPlugin : BaseUnityPlugin
 internal sealed class RoomPacket : IPacketData
 {
     internal const string AddonId = "SilkConnect";
-    internal const string Protocol = "77";
+    internal const string Protocol = "81";
     internal string Session = "";
     internal ushort Player;
     internal ulong Connection;
@@ -174,6 +174,7 @@ internal sealed class RoomPacket : IPacketData
     internal bool Connected;
     internal bool IsSelf;
     internal bool CombatCapable;
+    internal bool QuestStage;
     internal bool SyncEncounterDefeats;
     internal string Name = "";
 
@@ -192,6 +193,7 @@ internal sealed class RoomPacket : IPacketData
         packet.Write(Connected);
         packet.Write(IsSelf);
         packet.Write(CombatCapable);
+        if (MemberVisit.SupportsQuestStage(Scene)) packet.Write(QuestStage);
         packet.Write(SyncEncounterDefeats);
         packet.Write(Name);
     }
@@ -208,6 +210,7 @@ internal sealed class RoomPacket : IPacketData
         Connected = packet.ReadBool();
         IsSelf = packet.ReadBool();
         CombatCapable = packet.ReadBool();
+        QuestStage = MemberVisit.SupportsQuestStage(Scene) && packet.ReadBool();
         SyncEncounterDefeats = packet.ReadBool();
         Name = packet.ReadString();
     }
@@ -241,6 +244,15 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             status.Presence != null &&
             Time.unscaledTime - status.Received < PresenceCadence.FreshnessSeconds;
         return PresenceCadence.IsPeerOnline(inNativeClient, inLocalServer, hasFreshPresence);
+    }
+
+    internal bool HasQuestStagePeer()
+    {
+        if (localParticipant is not { } self || !MemberVisit.SupportsQuestStage(localScene)) return false;
+        foreach (var pair in members)
+            if (pair.Key != self.Player && pair.Value.QuestStage && pair.Value.IsInScene(localScene) &&
+                IsRemotePlayerOnline(pair.Key)) return true;
+        return false;
     }
 
     private void RefreshSceneAudience()
@@ -689,7 +701,8 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             nextPresence = 0;
             var visitPacket = new RoomPacket
             {
-                Session = session, Revision = ++revision, Visit = visit, Scene = scene, Slot = slot, Connected = true, CombatCapable = combat != null
+                Session = session, Revision = ++revision, Visit = visit, Scene = scene, Slot = slot, Connected = true, CombatCapable = combat != null,
+                QuestStage = QuestProgress.CanHostQuestStage(scene)
             };
             DispatchSend("send:Visit", visitPacket, () => sender.SendCollectionData(RoomMessage.Visit, visitPacket));
         }
@@ -903,7 +916,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
     {
         if (session.Length == 0 || packet.Session != session) return;
         if (!members.TryGetValue(packet.Player, out var member)) members[packet.Player] = member = new MemberVisit();
-        if (!member.Apply(new VisitStamp(packet.Connection, packet.Revision), packet.Visit, packet.Scene, packet.Slot, packet.Connected)) return;
+        if (!member.Apply(new VisitStamp(packet.Connection, packet.Revision), packet.Visit, packet.Scene, packet.Slot, packet.Connected, packet.QuestStage)) return;
         if (packet.IsSelf && packet.Connected)
         {
             localParticipant = (packet.Player, packet.Connection);
@@ -933,7 +946,7 @@ internal sealed class RoomClient : ClientAddon, IClientCommand
             }
         }
         RefreshSceneAudience();
-        log($"[room] member localConnection={localConnection} player={packet.Player} generation={packet.Connection} rev={packet.Revision} visit={packet.Visit} slot={packet.Slot} scene={packet.Scene} present={packet.Connected}");
+        log($"[room] member localConnection={localConnection} player={packet.Player} generation={packet.Connection} rev={packet.Revision} visit={packet.Visit} slot={packet.Slot} scene={packet.Scene} present={packet.Connected} questStage={member.QuestStage}");
     }
 
     private void Native(string action, IClientPlayer player) =>
@@ -1214,7 +1227,7 @@ internal sealed partial class RoomServer : ServerAddon
     {
         var previousScene = entry.Visit.Scene;
         var previousVisit = entry.Visit.Visit;
-        if (!entry.Visit.Apply(new VisitStamp(entry.Generation, packet.Revision), packet.Visit, packet.Scene, packet.Slot, true)) return;
+        if (!entry.Visit.Apply(new VisitStamp(entry.Generation, packet.Revision), packet.Visit, packet.Scene, packet.Slot, true, packet.QuestStage)) return;
         bool first = entry.Session.Length == 0;
         entry.Session = packet.Session;
         // Positions from the previous visit cannot authorize a teleport into the new scene.
@@ -1232,7 +1245,7 @@ internal sealed partial class RoomServer : ServerAddon
             entry.CombatPresentations = new AttackSequenceWindow();
             entry.Clashes = new AttackSequenceWindow();
             entry.PoseRevision = 0;
-            foreach (var definition in EncounterCatalog.ForScene(entry.Visit.Scene))
+            foreach (var definition in EncounterCatalog.ForVisit(entry.Visit.Scene))
             {
                 if (!encounters.TryGetValue(definition.Id, out var encounter))
                     encounters.Add(definition.Id, encounter = new EncounterLedger(definition));
@@ -1537,7 +1550,7 @@ internal sealed partial class RoomServer : ServerAddon
 
     private void LeaveEncounters(string scene, SceneParticipant member, ushort? except = null)
     {
-        foreach (var definition in EncounterCatalog.ForScene(scene))
+        foreach (var definition in EncounterCatalog.ForVisit(scene))
             if (encounters.TryGetValue(definition.Id, out var encounter) && encounter.Leave(member))
                 BroadcastEncounter(encounter, CombatKind.EncounterBaseline, except);
     }
@@ -1609,6 +1622,11 @@ internal sealed partial class RoomServer : ServerAddon
         switch (packet.Kind)
         {
             case CombatKind.EncounterEnter:
+                if (encounter.ActiveAlternative(encounters) is { } activeArena)
+                {
+                    SendEncounter(id, entry, activeArena, CombatKind.EncounterBaseline);
+                    break;
+                }
                 var admission = encounter.Admit(member, packet.Epoch, packet.Attempt);
                 if (admission == EncounterAdmission.NewAuthority)
                 {
@@ -2082,7 +2100,7 @@ internal sealed partial class RoomServer : ServerAddon
         {
             Session = recipient.Session, Player = from, Connection = entry.Generation, Revision = visit.Stamp.Revision,
             Visit = visit.Visit, Scene = visit.Scene, Slot = visit.Slot, Connected = visit.Connected, IsSelf = to == from,
-            SyncEncounterDefeats = syncEncounterDefeats, Name = entry.Name
+            SyncEncounterDefeats = syncEncounterDefeats, Name = entry.Name, QuestStage = visit.QuestStage
         }, to);
     }
 }

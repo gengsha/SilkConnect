@@ -4,6 +4,8 @@ param(
     [string]$GuestProfile = 'p22-song04-b',
     [ValidateRange(1024,65535)][int]$Port = 28338,
     [switch]$UsePrebuilt,
+    [switch]$BeastflyHunt,
+    [switch]$HelperFirst,
     [switch]$CapturePerformance,
     [switch]$LateGuestRecovery,
     [switch]$LateGuestBrokenFloor,
@@ -19,6 +21,16 @@ $fixture = @{
     playerFlags = @{ encounteredSongGolem = $true; defeatedSongGolem = $false }
     stats = @{ needleUpgrades = 2 }
     cheats = @{ invincible = $true }
+}
+
+if ($HelperFirst -and !$BeastflyHunt) { throw "HelperFirst requires BeastflyHunt." }
+if ($BeastflyHunt) {
+    $fixture.stats.needleUpgrades = 4
+    if ($CapturePerformance -or $LateGuestRecovery -or $LateGuestBrokenFloor -or $FullLateGuest) { throw 'BeastflyHunt is a separate native-entry check.' }
+    $fixture.playerFlags.defeatedSongGolem = $true
+    $fixture.playerFlags.defeatedBoneFlyerGiant = $true
+    $fixture.playerFlags.defeatedBoneFlyerGiantGolemScene = $false
+    $fixture.quests = @{'Beastfly Hunt'='unseen'}
 }
 
 function Call-Side([int]$side, [string]$method, [hashtable]$parameters, [int]$timeout = 15) {
@@ -51,7 +63,7 @@ function Blocking-Walls($arena) {
     }).Count
 }
 
-function Enter-Fight([int]$side, [scriptblock]$beforeGate, [switch]$gateOnly) {
+function Enter-NativeGate([int]$side, [scriptblock]$beforeGate) {
     $staging = Call-Side $side 'legacy' @{ target = 'Bone_East_09'; argument = 'left2'; slot = $side + 1 } 40
     Save-Evidence $side 'staging' $staging
     if ($beforeGate) { & $beforeGate }
@@ -63,6 +75,109 @@ function Enter-Fight([int]$side, [scriptblock]$beforeGate, [switch]$gateOnly) {
     if ($entry.phase -ne 'entered' -or $entry.scene -ne 'Bone_East_08' -or $entry.gate -ne 'right1') {
         throw "$($profiles[$side]) did not cross Bone_East_09/left2 into Bone_East_08/right1."
     }
+}
+
+function Test-BeastflyStage($view) {
+    $actors = @($view.objects | Where-Object { $_.name -ceq 'Bone Flyer Giant' -and $_.health })
+    $main = $view.objects | Where-Object path -CEQ 'Boss Scene[0]/Lava Plats[0]'
+    $arena = $view.objects | Where-Object path -CEQ 'Boss Scene Beastfly[0]/Lava Plats[0]'
+    $summon = $view.objects | Where-Object path -CEQ 'Boss Scene Beastfly[0]/Summon Enemies[0]'
+    return $actors.Count -eq 1 -and $actors[0].active -and $actors[0].health.hp -gt 0 -and
+        $null -ne $main -and !$main.active -and $arena.active -and $summon.active
+}
+
+function Test-BeastflyHuntEntry {
+    $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"quests":{"Beastfly Hunt":"accepted"}}'))
+    $holder = [int]$HelperFirst.IsPresent
+    $helper = 1 - $holder
+    $null = Call-Side $holder 'legacy' @{target='@state';slot=$holder+1;payload=$payload}
+    Enter-NativeGate 0
+    Enter-NativeGate 1
+    $query = @{
+        nameRegex='^(Boss Beastfly Loader|Boss Scene|Bone Flyer Giant|Lava Plats|Battle Gate.*|Start Range.*|Summon Enemies|Song Golem Floor 5|Wake Range)$'
+        includeInactive=$true; includeAdditive=$true; includeRenderers=$true; wishName='Beastfly Hunt'
+        playerDataFields=@('defeatedSongGolem','defeatedBoneFlyerGiant','defeatedBoneFlyerGiantGolemScene'); limit=80
+    }
+    $deadline = [DateTime]::UtcNow.AddSeconds(8)
+    do {
+        $views = @(foreach ($side in 0,1) { Call-Side $side 'scene.query' $query })
+        $loaded = @(foreach ($view in $views) { Test-BeastflyStage $view })
+        if ($loaded -notcontains $false) { break }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $deadline)
+    foreach ($side in 0,1) {
+        $view = $views[$side]
+        Save-Evidence $side 'beastfly-stage' $view
+        if ($view.scene -cne 'Bone_East_08' -or !$view.ready -or !$view.playerData.defeatedSongGolem -or
+            !$view.playerData.defeatedBoneFlyerGiant -or $view.playerData.defeatedBoneFlyerGiantGolemScene -or
+            $view.wish.accepted -ne ($side -eq $holder) -or $view.wish.completed -or !(Arena-Object $view 'Boss Beastfly Loader')) {
+            throw "Invalid quest or loader fixture on side $side."
+        }
+        Write-Host "Side $side accepted=$($view.wish.accepted) rematch stage=$($loaded[$side])"
+    }
+    if ($loaded -contains $false) { throw "Beastfly actor, summons or platforms missing: $($loaded -join '/')." }
+    $initial = (Arena-Object $views[0] 'Bone Flyer Giant').health.hp
+    foreach ($side in 1,0) {
+        $placement = Call-Side $side 'legacy' @{target='@combat-approach-fourth-chorus';argument='beastfly';slot=$side+1}
+        Save-Evidence $side 'beastfly-placement' $placement
+        $null = Call-Side $side 'wait.until' @{scene='Bone_East_08';timeoutMs=5000;heroOnGround=$true;heroCanInput=$true;
+            heroXMin=$placement.x-0.5;heroXMax=$placement.x+0.5;heroYMin=$placement.floorY} 8
+    }
+    foreach ($side in 0,1) {
+        $approach = Call-Side $side 'input.route' @{scene='Bone_East_08';steps=@(
+            @{ms=1100;keys=@('Left');stopWhen=@{xLte=81.8}}
+        )} 8
+        Save-Evidence $side 'beastfly-approach' $approach
+    }
+    $deadline = [DateTime]::UtcNow.AddSeconds(90)
+    $matched = $false
+    $attacks = 0
+    do {
+        $views = @(foreach ($side in 0,1) { Call-Side $side 'scene.query' $query })
+        $bosses = @(foreach ($view in $views) { Arena-Object $view 'Bone Flyer Giant' })
+        if ($views[$holder].playerData.defeatedBoneFlyerGiantGolemScene) { break }
+        if ($bosses.Count -eq 2) {
+            $target = $bosses[$helper]
+            if (!$matched -and $attacks -gt 0 -and $target.health.hp -gt 0 -and $target.health.hp -lt $initial -and
+                $target.health.hp -eq $bosses[$holder].health.hp) {
+                foreach ($side in 0,1) { Save-Evidence $side 'beastfly-hit' $views[$side] }
+                $matched = $true
+                Write-Host "Helper hit: both clients $initial -> $($target.health.hp)."
+            }
+            if ($views[$helper].hero.canAttack -and $target.active -and $target.health.hp -gt 0 -and
+                !$bosses[0].health.invincible -and @($target.colliders | Where-Object active).Count) {
+                $null = Call-Side $helper 'legacy' @{target='@combat-attack';argument=$target.path;slot=$helper+1}
+                $attacks++
+            }
+        }
+        Start-Sleep -Milliseconds 180
+    } while ([DateTime]::UtcNow -lt $deadline)
+    foreach ($side in 0,1) { Save-Evidence $side 'beastfly-combat' $views[$side] }
+    if (!$matched -or !$views[$holder].playerData.defeatedBoneFlyerGiantGolemScene) {
+        throw "Rematch hit/kill not confirmed: matched=$matched attacks=$attacks."
+    }
+    Start-Sleep -Seconds 7
+    $query.includePersistent = $true
+    $query.nameRegex = '^(Bone Flyer Giant|Corpse Giant Bone Flyer Quest.*|Collectable Item Pickup|Item Chunk|Lava Plats)$'
+    $views = @(foreach ($side in 0,1) { Call-Side $side 'scene.query' $query })
+    foreach ($side in 0,1) { Save-Evidence $side 'beastfly-end' $views[$side] }
+    foreach ($side in 0,1) {
+        $view = $views[$side]
+        $items = @($view.objects | Where-Object { $_.pickup.item -ceq 'Beastfly Remains' })
+        $drops = @($items | Where-Object { $_.active -and $_.pickup.enabled -and !$_.pickup.consumed })
+        $alive = @($view.objects | Where-Object { $_.name -ceq 'Bone Flyer Giant' -and $_.active -and $_.health.hp -gt 0 })
+        Write-Host "Side $side defeated=$($view.playerData.defeatedBoneFlyerGiantGolemScene) drops=$($drops.Count) alive=$($alive.Count)"
+        if ($view.scene -cne 'Bone_East_08' -or !$view.ready -or !$view.hero.canInput -or $alive.Count -or
+            $view.wish.accepted -ne ($side -eq $holder) -or $view.wish.completed -or
+            $view.playerData.defeatedBoneFlyerGiantGolemScene -ne ($side -eq $holder) -or
+            $drops.Count -ne [int]($side -eq $holder) -or !$items.Count -or
+            @($items | Where-Object { $_.pickup.amount -ne 0 }).Count) { throw "Incorrect rematch aftermath on side $side." }
+    }
+    Write-Host "PASS: helper $helper killed the rematch, only holder $holder received the defeat and one pickup."
+}
+
+function Enter-Fight([int]$side, [scriptblock]$beforeGate, [switch]$gateOnly) {
+    Enter-NativeGate $side $beforeGate
     $arrival = Read-Arena $side
     Save-Evidence $side 'before-approach' $arrival
     if (!$arrival.playerData.hasBrolly -or $arrival.playerData.defeatedSongGolem) {
@@ -348,6 +463,7 @@ function Confirm-NativeExit([int]$side) {
 $captures = [Collections.Generic.List[object]]::new()
 try {
     $roomCase = Initialize-RoomTestCase $profiles $fixtures $Port 'native-fourth-chorus' $fixture $false $started -SequentialJoin $true -SkipBuild $UsePrebuilt.IsPresent
+    if ($BeastflyHunt) { Test-BeastflyHuntEntry; return }
     Enter-Fight 0
     if ($LateGuestBrokenFloor -or $FullLateGuest) {
         Confirm-LateGuestBrokenFloor

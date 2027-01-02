@@ -42,7 +42,7 @@ internal sealed class EncounterRuntime
             visit = currentVisit;
             scene = currentScene;
             nextBossScan = nextBattleScan = 0;
-            var definitions = EncounterCatalog.ForScene(scene);
+            var definitions = EncounterCatalog.ForVisit(scene, PlayerData.instance?.blackThreadWorld == true);
             controllers = definitions.Where(definition => definition.NativeBoss == null).Select(definition => new BattleEncounter(definition, room, log, settlement, this)).ToArray();
             bosses = definitions.Where(definition => definition.NativeBoss != null).Select(definition => new NativeBossEncounter(definition.NativeBoss!, room, log)).ToArray();
         }
@@ -108,6 +108,13 @@ internal sealed class EncounterRuntime
             machineOwners.Remove(fsm);
         }
         machineOwners.Add(fsm, owner);
+        WorldCombat.InvalidateDispatchCache();
+    }
+
+    internal void ForgetWorldBranch(IEnumerable<HealthManager> enemies, IEnumerable<Fsm> machines)
+    {
+        foreach (var enemy in enemies) enemyOwners.Remove(enemy);
+        foreach (var machine in machines) machineOwners.Remove(machine);
         WorldCombat.InvalidateDispatchCache();
     }
 
@@ -294,6 +301,16 @@ internal sealed class EncounterRuntime
 
     internal void Tick()
     {
+        if (controllers.Length == 2 && controllers[0].Definition.OtherWorldId != 0)
+        {
+            var local = controllers[0].BindingChecked ? controllers[0] : controllers[1];
+            var shared = local == controllers[0] ? controllers[1] : controllers[0];
+            if (shared.TryJoinWorldFight(local))
+            {
+                local.Reset();
+                controllers = new[] { shared };
+            }
+        }
         foreach (var controller in controllers) controller.Tick();
         foreach (var boss in bosses) boss.Tick();
     }

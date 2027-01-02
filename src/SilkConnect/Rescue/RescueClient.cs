@@ -10,6 +10,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using System.Text;
 using GlobalEnums;
 using HarmonyLib;
@@ -275,6 +277,16 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         {
             log("[rescue] warning: HeroController.TakeDamage was not found");
         }
+
+        // SwimBegin tests cState.dead *after* DoSpecialDamage returns. A rescued hero
+        // is down, not natively dead. Take the same early exit before the tumble
+        // changes excludeLayers, suppresses hazard triggers and schedules a respawn.
+        var swim = AccessTools.Method(typeof(HeroWaterController), "SwimBegin")?
+            .GetCustomAttribute<IteratorStateMachineAttribute>()?.StateMachineType;
+        if (swim != null)
+            harmony.Patch(AccessTools.Method(swim, "MoveNext"),
+                transpiler: new HarmonyMethod(typeof(RescueClient), nameof(GuardRushingWater)));
+        else log("[rescue] warning: SwimBegin iterator not found");
 
         var die = PersonalDeathContext.DieMethod;
         if (die != null)
@@ -854,6 +866,17 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         return HasOtherLivingBossInScene(null);
     }
 
+    internal bool ContinuesAfterPersonalDeath(string scene)
+    {
+        if (!Connected || !Returning || scene != DeathScene || LocalScene != scene) return false;
+        double now = Now;
+        foreach (var peer in Peers.Values)
+            if (peer.Id != LocalId && PersonalDeathRules.KeepCombat(Returning, Resetting, encounterEnded,
+                localVisit == downVisit, peer.Scene == scene, peer.Life, now - peer.Seen,
+                Spectate.SpectateRuntime.IsPeerObserving(peer.Id))) return true;
+        return false;
+    }
+
     internal bool HasSameSceneLivingTeammate()
     {
         if (!Connected) return false;
@@ -1372,6 +1395,9 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
                     cam.PositionToHero(false);
             }
 
+            // Intercepting Die skips the native frost reset. A full meter can
+            // otherwise kill a 1 HP revive on the next 1.75 s tick, even on land.
+            if (personalDeath?.WasFrostDeath == true) hero.SetFrostAmount(0f);
             personalDeath = null;
             SetReviveHealth(hero);
             HeroStartInvulnerableMethod?.Invoke(hero, new object[] { hero.INVUL_TIME });
@@ -1508,16 +1534,26 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
 
     private void HandleInterceptedDeath(HeroController hero, bool nonLethal, bool frostDeath)
     {
-        bool isTerrainHazard = takingDamage && RescueHazardRules.IsTerrainHazard(damageHazard);
+        // Rushing water bypasses TakeDamage. Leave the native swimming state before
+        // Lock captures control and physics; ordinary swimming is not a hazard.
+        var water = hero.GetComponent<HeroWaterController>();
+        bool rushingWater = water != null && water.IsInWater && FlowHazard(water);
+        // A rescuer entering the same ice water or slide loses the ability to
+        // strike again. Reuse safe trail placement, not a global input reset.
+        bool frostTraversal = RescueHazardRules.IsFrostTraversal(frostDeath,
+            water != null && water.IsInWater, SlideSurface.IsHeroSliding);
+        bool isTerrainHazard = rushingWater || frostTraversal || takingDamage && RescueHazardRules.IsTerrainHazard(damageHazard);
         var preDeathPos = hero.transform.position;
         bool preDeathReady = Playable && !ChangingScene && !Down && !Resetting && !Returning &&
             hero.acceptingInput && !hero.controlReqlinquished && !hero.cState.dead &&
             !hero.cState.hazardDeath && !hero.cState.hazardRespawning && !hero.cState.transitioning;
         personalDeath = new PersonalDeathContext(hero, nonLethal, frostDeath, v => bypassDieHook = v);
         DeathScene = LocalScene;
-        placement.BeginDown(hero, isTerrainHazard);
+        bool inBoss = InBossEncounter();
+        placement.BeginDown(hero, isTerrainHazard, inBoss, rushingWater, frostTraversal);
         var landing = placement.FindInitialRescuePosition(hero);
         DeathPosition = landing ?? preDeathPos;
+        if (rushingWater) water!.ExitWaterRegionIfInside();
 
         hero.SetHeroParent(null);
         hero.transform.position = DeathPosition;
@@ -1542,7 +1578,6 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         }
 
         Down = true;
-        bool inBoss = InBossEncounter();
         bool sameRoomPeer = HasSameSceneLivingTeammate();
         Spectating = !RescueAvailable && SpectateAfterExhaustion && (inBoss || sameRoomPeer);
         downSerial++;
@@ -1581,7 +1616,7 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
             Flag = inBoss
         });
 
-        log($"[rescue] client.down serial={downSerial} scene={DeathScene} pos=({DeathPosition.x:F2},{DeathPosition.y:F2}) landing={landing.HasValue} spectating={Spectating} inBoss={inBoss} sameRoomPeer={sameRoomPeer} terrainHazard={isTerrainHazard} inPlace={placement.InPlaceAnchor}");
+        log($"[rescue] client.down serial={downSerial} scene={DeathScene} pos=({DeathPosition.x:F2},{DeathPosition.y:F2}) origin=({preDeathPos.x:F2},{preDeathPos.y:F2}) source={placement.Source} landing={landing.HasValue} spectating={Spectating} inBoss={inBoss} sameRoomPeer={sameRoomPeer} terrainHazard={isTerrainHazard} inPlace={placement.InPlaceAnchor} rushingWater={rushingWater} frostTraversal={frostTraversal}");
 
         if (Spectating || (landing.HasValue && RescueAvailable))
         {
@@ -2228,6 +2263,25 @@ internal sealed class RescueClient : ClientAddon, IClientCommand
         current?.log("[rescue] skipped currency death callback with missing physics components");
         return false;
     }
+
+    private static readonly AccessTools.FieldRef<HeroWaterController, bool> FlowHazard =
+        AccessTools.FieldRefAccess<HeroWaterController, bool>("isFlowHazard");
+
+    private static IEnumerable<CodeInstruction> GuardRushingWater(IEnumerable<CodeInstruction> source)
+    {
+        var code = source.ToList();
+        var rushingDamage = AccessTools.Method(typeof(HeroController), "TakeRushingWaterDamage");
+        int damage = code.FindIndex(i => i.Calls(rushingDamage));
+        var dead = AccessTools.Field(typeof(HeroControllerStates), nameof(HeroControllerStates.dead));
+        int check = code.FindIndex(damage + 1, i => i.LoadsField(dead));
+        if (damage < 0 || check < 0 || check - damage > 14)
+            throw new InvalidOperationException("Unexpected SwimBegin rushing water death check");
+        code.Insert(check + 1, new CodeInstruction(OpCodes.Call,
+            AccessTools.Method(typeof(RescueClient), nameof(DeadOrRescued))));
+        return code;
+    }
+
+    private static bool DeadOrRescued(bool dead) => dead || current is { Connected: true, Down: true };
 
     private static bool BeforeTakeDamage(HeroController __instance, HazardType hazardType, int damageAmount)
     {

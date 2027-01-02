@@ -158,8 +158,49 @@ internal static class NativeDeathPresentation
             if (corpse != null && NativeCorpseParts.Branches(health.transform)?.Contains(corpse.transform) == true)
                 WorldCombat.ObserveCorpseEnemies(health, effects.CorpsePrefab, corpse);
             BossOutcomeSync.ObserveAuthoritativeDeathEffects(effects, health, corpse);
+            ObserveLanding(health, effects, corpse);
         }
         Emit(effects, corpse);
+    }
+
+    private static readonly System.Reflection.FieldInfo? Explodes = AccessTools.Field(typeof(CorpseRegular), "explodeOnLand");
+    private static void ObserveLanding(HealthManager health, EnemyDeathEffects effects, GameObject? corpse)
+    {
+        if (corpse == null || !corpse.activeInHierarchy || health.hasSpecialDeath || Room.RoomPlugin.Client?.IsConnected != true ||
+            !corpse.TryGetComponent<CorpseRegular>(out var regular) || Explodes?.GetValue(regular) is not true ||
+            effects.CorpsePrefab is not { } source || source == null || corpse.name != source.name + "(Clone)" ||
+            !NativeCorpseParts.IsVisual(source) || corpse.GetComponentInChildren<HealthManager>(true) != null ||
+            corpse.GetComponentInChildren<CorpseItems>(true) != null || corpse.GetComponentInChildren<CollectableItemPickup>(true) != null ||
+            !corpse.TryGetComponent<tk2dSpriteAnimator>(out var animator) || !corpse.TryGetComponent<MeshRenderer>(out var mesh)) return;
+        // Running on the corpse cancels the watch on pool return (SetActive(false)).
+        regular.StartCoroutine(WatchLanding(animator, mesh));
+    }
+
+    private static System.Collections.IEnumerator WatchLanding(tk2dSpriteAnimator animator, MeshRenderer mesh)
+    {
+        int scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
+        float until = Time.time + 5f;
+        while (animator != null && mesh != null && Time.time < until && animator.CurrentClip?.name != "Death Land") yield return null;
+        if (animator == null || animator.CurrentClip is not { name: "Death Land", wrapMode: tk2dSpriteAnimationClip.WrapMode.Once } clip ||
+            clip.frames == null || clip.frames.Length == 0) yield break;
+        uint play = ReplicaPresentation.PlaybackSerial(animator);
+        float elapsed = 0f;
+        while (animator != null && mesh != null && mesh.enabled && animator.CurrentClip == clip &&
+            ReplicaPresentation.PlaybackSerial(animator) == play && Room.RoomPlugin.Client?.IsConnected == true &&
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle == scene && Time.time < until + 5f)
+        {
+            if (!animator.Paused && !tk2dSpriteAnimator.g_Paused) elapsed += Time.deltaTime;
+            float fps = animator.ClipFps > 0f ? animator.ClipFps : clip.fps;
+            if (CorpseRules.StalledLanding(elapsed, clip.frames.Length, fps))
+            {
+                // Match only the renderer step in DoLandEffects. Do not rerun the
+                // explosion, touch physics, recycle the object or roll rewards.
+                mesh.enabled = false;
+                Debug.LogWarning($"[world-combat] corpse.landing-stalled body={mesh.name} instance={mesh.GetInstanceID()} play={play} elapsed={elapsed:F2}");
+                yield break;
+            }
+            yield return null;
+        }
     }
 
     internal static bool PlayLocalQuestCorpse(HealthManager target, Vector2 position)
@@ -210,6 +251,7 @@ internal static class NativeDeathPresentation
             if (corpse.TryGetComponent<Rigidbody2D>(out var body) && body.bodyType == RigidbodyType2D.Dynamic)
                 body.linearVelocity = new Vector2(packet.VelocityX, packet.VelocityY);
             Play(effects, point, packet.FirstHit, corpse);
+            ObserveLanding(target, effects, corpse);
             return corpse;
         }
         finally

@@ -3,6 +3,7 @@ param(
     [string]$HostProfile = 'native-bell-a',
     [string]$GuestProfile = 'native-bell-b',
     [int]$Port = 28568,
+    [switch]$WaterRescue,
     [switch]$UsePrebuilt
 )
 $ErrorActionPreference = 'Stop'
@@ -106,6 +107,73 @@ function Open-Submarines([string]$Controller) {
     }
 }
 
+function Wait-ArmadaEvent([int]$Side, [string]$Pattern, [int]$Offset) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(8)
+    do {
+        $line = Get-CaseLog $Side $Pattern $Offset | Select-Object -Last 1
+        if ($line) { Write-Host $line.Line; return }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Side $Side missing $Pattern"
+}
+
+function Test-WaterRescue {
+    $null = Call-Side 0 'legacy' @{target='@room-chat'; argument='/screscue probe config enabled=1 limit=0 spectate=0 entry=0'}
+    Open-Submarines 'B'
+    $offsets = foreach ($side in 0,1) {
+        $p = Call-Side $side 'legacy' @{target='@combat-approach-armada';argument='B-edge';slot=$side+1}
+        Save-Side $side 'edge' $p
+        $ready = Call-Side $side 'wait.until' @{scene=$scene;connected=$true;roomReady=$true;heroCanInput=$true;heroOnGround=$true;
+            heroXMin=$p.edgeX+3;heroXMax=$p.edgeX+5;heroYMin=$p.floorY;heroYMax=$p.floorY+3;timeoutMs=5000}
+        Save-Side $side 'edge-grounded' $ready
+        if (!$ready.matched -or $null -eq $p.edgeX) { throw "Side $side did not settle on the west deck." }
+        @(Get-Content -LiteralPath $roomCase.Runs[$side].Data.liveBepInExLog).Count
+    }
+    $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"cheats":{"invincible":false},"stats":{"health":1}}'))
+    $null = Call-Side 1 'legacy' @{target='@state';slot=2;payload=$payload}
+    $fall = Call-Side 1 'input.route' @{scene=$scene;steps=@(@{ms=1400;keys=@('Left');stopWhen=@{xLte=$p.edgeX-2}})}
+    Save-Side 1 'fall' $fall
+    Wait-ArmadaEvent 1 'client\.down .*scene=Bay_Armada .*landing=True .*terrainHazard=True inPlace=False rushingWater=True' $offsets[1]
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    do {
+        $q = Call-Side 0 'scene.query' @{nameRegex='^SilkConnectRescueCocoon_';includePersistent=$true;includeInactive=$false;limit=2}
+        if (@($q.objects).Count) { break }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    Save-Side 0 'cocoon' $q
+    $marker = @($q.objects)[0]
+    if (@($q.objects).Count -ne 1 -or !$marker.active -or [Math]::Abs($marker.y-$q.hero.y) -gt .5 -or $marker.x -lt $p.edgeX-.5) {
+        throw 'Expected one cocoon back on deck, not in the water.'
+    }
+    if ($q.hero.x -lt $marker.x+1.6) {
+        $space = Call-Side 0 'input.route' @{scene=$scene;steps=@(@{ms=600;keys=@('Right');stopWhen=@{xGte=$marker.x+2.5}})}
+        Save-Side 0 'strike-space' $space
+    }
+    $approach = Call-Side 0 'input.route' @{scene=$scene;steps=@(@{ms=650;keys=@('Left');stopWhen=@{xLte=$marker.x+1.25}},@{ms=150;keys=@()})}
+    Save-Side 0 'rescue-approach' $approach
+    foreach ($hit in 1,2) {
+        $strike = Call-Side 0 'input.route' @{scene=$scene;steps=@(@{ms=160;keys=@('Attack')},@{ms=350;keys=@()})}
+        Save-Side 0 "needle-$hit" $strike
+        if ($hit -eq 1) { Wait-ArmadaEvent 0 'server\.cocoonStruck .*serial=1' $offsets[0] }
+    }
+    Wait-ArmadaEvent 0 'server\.revived .*serial=1 ' $offsets[0]
+    Wait-ArmadaEvent 1 'client\.revived kind=needle serial=1 .*hp=1 ' $offsets[1]
+    $ready = Call-Side 1 'wait.until' @{scene=$scene;roomReady=$true;heroCanInput=$true;heroOnGround=$true;timeoutMs=5000}
+    Save-Side 1 'revived' $ready
+    if (!$ready.matched) { throw 'Guest control not restored.' }
+    $walk = Call-Side 1 'input.route' @{scene=$scene;steps=@(@{ms=900;keys=@('Right')},@{ms=120;keys=@()})}
+    Save-Side 1 'walk' $walk
+    $moved = Get-Armada 1
+    Save-Side 1 'moved' $moved
+    if ($moved.hero.x -lt $marker.x+3 -or !$moved.hero.canInput) { throw 'Guest did not move away after rescue.' }
+    $null = Call-Side 1 'legacy' @{target='@room-chat';argument='/tp "SilkHost"'}
+    Wait-ArmadaEvent 1 '\[tp\] arrived mode=same-scene scene=Bay_Armada\b' $offsets[1]
+    $back = Get-Armada 1
+    Save-Side 1 'teleported' $back
+    if ([Math]::Abs($back.hero.x-$marker.x) -gt 3) { throw 'Guest did not return to the host.' }
+    Write-Host 'PASS: lethal current, deck cocoon, two native strikes, guest movement and same-scene teleport.'
+}
+
 function Clear-Controller([string]$Controller, [int]$Id) {
     Open-Submarines $Controller
     $position = Call-Side 0 'legacy' @{ target = '@combat-approach-armada'; argument = $Controller; slot = 1 }
@@ -190,6 +258,7 @@ try {
         Write-Host "$($profiles[$side]) game=$($run.gameVersion) steam=$($run.steamBuild) plugin=$($run.pluginSha256) harness=$($run.testHarnessSha256)"
         Enter-Armada $side
     }
+    if ($WaterRescue) { Test-WaterRescue; return }
     Save-Side 0 'combat-before' (Call-Side 0 'legacy' @{ target = '@combat'; slot = 1 })
     Clear-Controller 'B' 162
     foreach ($side in 0, 1) { Assert-PostBattle $side 'A' $false }

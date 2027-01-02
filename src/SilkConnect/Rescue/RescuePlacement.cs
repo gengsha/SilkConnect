@@ -35,7 +35,9 @@ internal sealed class RescuePlacement
     private float anchorDeadline;
     private float gateIsolationSince = -1f;
     private bool anchorPending;
-    private bool hazardDeath;
+    private bool hazardDeath, arena, waterDeath, frostTraversal;
+    private float deathY, unreachableSince;
+    internal string Source { get; private set; } = "none";
     private int anchorFailures;
     private Vector2 bodySize;
     private Vector2 bodyOffset;
@@ -63,7 +65,7 @@ internal sealed class RescuePlacement
         gateIsolationSince = -1f;
     }
 
-    internal void BeginDown(HeroController hero, bool isTerrainHazardDeath)
+    internal void BeginDown(HeroController hero, bool isTerrainHazardDeath, bool inBoss, bool rushingWater, bool frostTraversal)
     {
         var scene = UnitySceneManager.GetActiveScene();
         if (trailScene != scene.handle || trailRound != client.Round)
@@ -73,6 +75,12 @@ internal sealed class RescuePlacement
 
         CaptureBody(hero, out bodySize, out bodyOffset);
         hazardDeath = isTerrainHazardDeath;
+        waterDeath = rushingWater;
+        this.frostTraversal = frostTraversal;
+        arena = inBoss;
+        deathY = hero.transform.position.y;
+        unreachableSince = -1f;
+        Source = "none";
         support = null;
         AirAnchor = false;
         InPlaceAnchor = false;
@@ -90,7 +98,7 @@ internal sealed class RescuePlacement
         Physics2D.SyncTransforms();
         // A marker elsewhere in the scene is not an authored placement for this death.
         // Keep ordinary deaths in place when the current area has no nearby native anchor.
-        if (!hazardDeath && !HasNearbyNativeMarker(origin) && TryKeepAnchorInPlace(hero, origin))
+        if (!arena && !hazardDeath && !HasNearbyNativeMarker(origin) && TryKeepAnchorInPlace(hero, origin))
             return origin;
 
         var landing = FindRescuePosition(hero);
@@ -115,6 +123,15 @@ internal sealed class RescuePlacement
 
     internal Vector3? FindNeedleRevivePosition(HeroController hero)
     {
+        // A confirmed strike is stronger evidence than a rescuer's next (possibly
+        // airborne) heartbeat. Only physical safety still needs revalidation.
+        if (arena && !InPlaceAnchor)
+        {
+            Physics2D.SyncTransforms();
+            if (AirAnchor && HasAirSpace(hero, client.DeathPosition)) return client.DeathPosition;
+            if (TryLanding(hero, client.DeathPosition, .25f, false, out var same, out _) &&
+                Vector2.Distance(same, client.DeathPosition) < .3f) return client.DeathPosition;
+        }
         if (InPlaceAnchor)
         {
             Physics2D.SyncTransforms();
@@ -125,7 +142,8 @@ internal sealed class RescuePlacement
 
     private bool TryKeepAnchorInPlace(HeroController hero, Vector2 point)
     {
-        if (hazardDeath || !CanReviveAt(hero, point)) return false;
+        if (hazardDeath || !CanReviveAt(hero, point) || arena && !HasStrikeSpace(hero, point) && !HasAirStrikeSpace(hero, point)) return false;
+        Source = "in-place";
         InPlaceAnchor = true;
         AirAnchor = false;
         support = null;
@@ -154,6 +172,7 @@ internal sealed class RescuePlacement
 
         if (!client.Down)
         {
+            frostTraversal = false;
             if (Time.unscaledTime < nextSample || !hero.acceptingInput || hero.controlReqlinquished ||
                 hero.cState.dead || hero.cState.transitioning || hero.cState.hazardDeath || hero.cState.hazardRespawning)
                 return;
@@ -198,7 +217,21 @@ internal sealed class RescuePlacement
         }
         gateIsolationSince = -1f;
 
-        if (InPlaceAnchor) return;
+        if (InPlaceAnchor && !arena) return;
+        // An airborne rescuer or one stale presence sample must not move a valid cocoon.
+        if (arena && CanReviveAt(hero, client.DeathPosition))
+        {
+            if (HasStrikeSpace(hero, client.DeathPosition) || HasAirStrikeSpace(hero, client.DeathPosition))
+            {
+                unreachableSince = -1f;
+                if (InPlaceAnchor) return;
+            }
+            else
+            {
+                if (unreachableSince < 0f) unreachableSince = Time.unscaledTime;
+                if (Time.unscaledTime - unreachableSince < 2f) return;
+            }
+        }
 
         if (TryLanding(hero, client.DeathPosition, 0.25f, true, out var same, out _) &&
             Vector2.Distance(same, client.DeathPosition) < 0.3f)
@@ -206,12 +239,16 @@ internal sealed class RescuePlacement
             AirAnchor = false;
             return;
         }
-        if (AirAnchor && HasAirSpace(hero, client.DeathPosition))
+        if (AirAnchor && HasAirSpace(hero, client.DeathPosition) && (!arena || unreachableSince < 0f))
             return;
 
         var replacement = FindRescuePosition(hero);
         if (!replacement.HasValue)
         {
+            // Lack of a witnessed route alone is not grounds for a forced return.
+            if (arena && CanReviveAt(hero, client.DeathPosition) && (InPlaceAnchor || AirAnchor && HasAirSpace(hero, client.DeathPosition) ||
+                TryLanding(hero, client.DeathPosition, .25f, false, out var floor, out _) &&
+                Vector2.Distance(floor, client.DeathPosition) < .3f)) return;
             if (TryKeepAnchorInPlace(hero, client.DeathPosition))
             {
                 client.Log("[rescue] placement.anchorUnavailable -> keeping current cocoon position");
@@ -230,6 +267,7 @@ internal sealed class RescuePlacement
 
         anchorPending = true;
         anchorDeadline = Time.unscaledTime + 3.0f;
+        client.Log($"[rescue] placement.relocate serial={client.DeathSerial} source={Source} to=({replacement.Value.x:F2},{replacement.Value.y:F2})");
         client.SendAnchorProposal(++anchorRequest, replacement.Value.x, replacement.Value.y);
     }
 
@@ -238,18 +276,26 @@ internal sealed class RescuePlacement
         Physics2D.SyncTransforms();
         var origin = client.Down ? (Vector2)client.DeathPosition : (Vector2)hero.transform.position;
 
-        if (client.Down && AirAnchor && HasAirSpace(hero, origin))
+        if (client.Down && AirAnchor && HasAirSpace(hero, origin) && (!arena || HasAirStrikeSpace(hero, origin)))
             return new Vector3(origin.x, origin.y, hero.transform.position.z);
 
-        bool Accept(Vector2 candidate, float drop, out Vector3 result, Collider2D? carriedBy = null)
+        bool Accept(Vector2 candidate, float drop, string source, out Vector3 result, Collider2D? carriedBy = null)
         {
             result = default;
-            if (!TryLanding(hero, candidate, drop, true, out var supported, out var sup) || sup == null ||
-                !HasRoute(hero, origin, supported, carriedBy))
-                return false;
+            if (!TryLanding(hero, candidate, drop, true, out var supported, out var sup) || sup == null) return false;
+            if (!HasRoute(hero, origin, supported, carriedBy))
+            {
+                // The straight line from the current to a witnessed deck cuts through
+                // its underside. Check both legs around the lip, including gates.
+                if (!(waterDeath || frostTraversal) || source != "teammate" || supported.y <= origin.y ||
+                    Vector2.Distance(origin, supported) > 24f) return false;
+                var above = new Vector2(origin.x, supported.y + .5f);
+                if (!HasRoute(hero, origin, above) || !HasAirRoute(hero, above, supported)) return false;
+            }
             AirAnchor = false;
             support = sup;
             supportLocal = sup.transform.InverseTransformPoint(supported);
+            Source = source;
             result = new Vector3(supported.x, supported.y, hero.transform.position.z);
             return true;
         }
@@ -270,6 +316,9 @@ internal sealed class RescuePlacement
                     !TryLanding(hero, candidate, 0.6f, true, out var supported, out var sup) || sup == null ||
                     !HasRoute(hero, fp.Position, supported))
                     continue;
+                if (arena && !RescuePlacementRules.ArenaTrail(waterDeath, supported.y - origin.y,
+                    Vector2.Distance(origin, supported))) continue;
+                Source = "trail";
                 AirAnchor = false;
                 support = sup;
                 supportLocal = sup.transform.InverseTransformPoint(supported);
@@ -286,7 +335,7 @@ internal sealed class RescuePlacement
         }
 
         // 2. Nearby safe ground support.
-        if (Accept(origin, 20f, out var nearby)) return nearby;
+        if (Accept(origin, arena ? RescuePlacementRules.ArenaBand : 20f, "nearby", out var nearby)) return nearby;
 
         // 3. Safe trail fallback for ordinary deaths.
         if (!hazardDeath)
@@ -296,13 +345,9 @@ internal sealed class RescuePlacement
         }
 
         // 4. Nearby living teammate observed ground.
-        foreach (var peer in client.Peers.Values
-            .Where(p => p.Life == RescueLife.Alive && p.Scene == client.DeathScene &&
-                RescueClient.Now - p.Seen < RescueParty.FreshnessSeconds)
-            .OrderBy(p => (new Vector2(p.X, p.Y) - origin).sqrMagnitude))
+        foreach (var point in Witnesses().OrderBy(p => (p - origin).sqrMagnitude))
         {
-            var point = new Vector2(peer.X, peer.Y);
-            if (Vector2.Distance(point, origin) <= 24f && Accept(point, 4f, out var teammate))
+            if (Vector2.Distance(point, origin) <= 24f && Accept(point, arena ? 1f : 4f, "teammate", out var teammate))
                 return teammate;
         }
 
@@ -312,15 +357,17 @@ internal sealed class RescuePlacement
             var carrier = support;
             var carried = (Vector2)carrier.transform.TransformPoint(supportLocal);
             if (Vector2.Distance(carried, origin) <= 24f &&
-                client.Peers.Values.Any(p => p.Life == RescueLife.Alive && p.Scene == client.DeathScene &&
+                client.Peers.Values.Any(p => p.Id != client.LocalId && p.Life == RescueLife.Alive && p.Scene == client.DeathScene &&
                     RescueClient.Now - p.Seen < RescueParty.FreshnessSeconds &&
                     TryLanding(hero, new Vector2(p.X, p.Y), 1f, false, out _, out var peerSupport) &&
                     peerSupport == carrier) &&
-                Accept(carried, 1f, out var moving, carrier))
+                Accept(carried, 1f, "carrier", out var moving, carrier))
             {
                 return moving;
             }
         }
+
+        if (arena && Witnesses().Any() && Accept(origin, 20f, "deep-witnessed", out var deep)) return deep;
 
         // 6. Validated aerial rescue anchor with floor or wall-jump recovery exit.
         return FindAirRescuePosition(hero, origin);
@@ -384,6 +431,8 @@ internal sealed class RescuePlacement
                 return;
 
             anchorAccepted = (uint)m.Value;
+            InPlaceAnchor = false;
+            unreachableSince = -1f;
             anchorPending = false;
             anchorFailures = 0;
             client.ApplyConfirmedAnchor(m.X, m.Y);
@@ -400,12 +449,8 @@ internal sealed class RescuePlacement
 
     private Vector3? FindAirRescuePosition(HeroController hero, Vector2 origin)
     {
-        foreach (var peer in client.Peers.Values
-            .Where(p => p.Life == RescueLife.Alive && p.Scene == client.DeathScene &&
-                RescueClient.Now - p.Seen < RescueParty.FreshnessSeconds)
-            .OrderBy(p => (new Vector2(p.X, p.Y) - origin).sqrMagnitude))
+        foreach (var witness in Witnesses().OrderBy(p => (p - origin).sqrMagnitude))
         {
-            var witness = new Vector2(peer.X, peer.Y);
             if (Vector2.Distance(origin, witness) > 24f || !HasRoute(hero, origin, witness)) continue;
             foreach (var seed in new[] { origin, witness })
             {
@@ -416,9 +461,10 @@ internal sealed class RescuePlacement
                         var point = seed + new Vector2(dx, dy);
                         if (Vector2.Distance(point, origin) > 24f || Vector2.Distance(point, witness) > 12f ||
                             !HasRoute(hero, origin, point) || !HasAirRoute(hero, witness, point) ||
-                            !HasAirSpace(hero, point))
+                            !HasAirSpace(hero, point) || arena && !HasAirStrikeSpace(hero, point))
                             continue;
                         support = null;
+                        Source = "air";
                         AirAnchor = true;
                         return new Vector3(point.x, point.y, hero.transform.position.z);
                     }
@@ -502,6 +548,26 @@ internal sealed class RescuePlacement
         return false;
     }
 
+    private IEnumerable<Vector2> Witnesses() => client.Peers.Values
+        .Where(p => p.Id != client.LocalId && p.Life == RescueLife.Alive && p.Scene == client.DeathScene &&
+            RescueClient.Now - p.Seen < RescueParty.FreshnessSeconds && !Spectate.SpectateRuntime.IsPeerObserving(p.Id))
+        .Select(p => new Vector2(p.X, p.Y));
+
+    private bool ReachableStand(HeroController hero, Vector2 stand)
+    {
+        bool observed = false;
+        foreach (var peer in Witnesses())
+        {
+            observed = true;
+            if (!RescuePlacementRules.ArenaApproach(deathY, stand.y, peer.y) || Vector2.Distance(peer, stand) > 24f) continue;
+            if (HasAirRoute(hero, peer, stand)) return true;
+            // Allow a short jump over a lip, but never cast through a closed gate.
+            var apex = new Vector2((peer.x + stand.x) * .5f, Math.Max(peer.y, stand.y) + 2f);
+            if (Vector2.Distance(peer, stand) <= 8f && HasAirRoute(hero, peer, apex) && HasAirRoute(hero, apex, stand)) return true;
+        }
+        return !observed && Math.Abs(deathY - stand.y) <= RescuePlacementRules.ArenaBand;
+    }
+
     private bool HasStrikeSpace(HeroController hero, Vector2 anchor)
     {
         foreach (float dx in new[] { -0.7f, 0.7f, -1.4f, 1.4f })
@@ -509,7 +575,8 @@ internal sealed class RescuePlacement
             var target = anchor + Vector2.right * dx;
             if (TryLanding(hero, target, 0.6f, false, out var stand, out _) &&
                 Math.Abs(stand.x - anchor.x) >= 0.45f && Math.Abs(stand.y - anchor.y) < 0.6f &&
-                HasRoute(hero, anchor, stand))
+                HasRoute(hero, anchor, stand) && (!arena || Math.Abs(stand.x - anchor.x) <= 1.5f &&
+                    HasAirRoute(hero, anchor, stand) && ReachableStand(hero, stand)))
                 return true;
         }
         return false;
@@ -521,10 +588,8 @@ internal sealed class RescuePlacement
         {
             var approach = anchor + Vector2.right * dx;
             if (!HasAirRoute(hero, anchor, approach)) continue;
-            if (client.Peers.Values.Any(p => p.Life == RescueLife.Alive && p.Scene == client.DeathScene &&
-                RescueClient.Now - p.Seen < RescueParty.FreshnessSeconds &&
-                Vector2.Distance(new Vector2(p.X, p.Y), approach) <= 12f &&
-                HasAirRoute(hero, new Vector2(p.X, p.Y), approach)))
+            if (Witnesses().Any(p => Vector2.Distance(p, approach) <= 12f &&
+                (!arena || RescuePlacementRules.ArenaApproach(deathY, approach.y, p.y)) && HasAirRoute(hero, p, approach)))
                 return true;
         }
         return false;
@@ -550,7 +615,7 @@ internal sealed class RescuePlacement
 
     private bool IsIsolatedByBattleGate(HeroController hero)
     {
-        var survivors = client.Peers.Values.Where(p => p.Life == RescueLife.Alive).ToArray();
+        var survivors = client.Peers.Values.Where(p => p.Id != client.LocalId && p.Life == RescueLife.Alive).ToArray();
         if (survivors.Length == 0) return false;
 
         GetBody(hero, out var size, out var offset);
@@ -593,8 +658,15 @@ internal sealed class RescuePlacement
         return candidate == current;
     }
 
-    private static bool IsHazardDamage(Collider2D collider)
+    private bool IsHazardDamage(Collider2D collider)
     {
+        // Flow regions displace the hero through SwimBegin, without a DamageHero.
+        if (collider.isTrigger)
+        {
+            if (collider.GetComponentInParent<SurfaceWaterRegion>() is { isActiveAndEnabled: true } region &&
+                (region.IsFlowHazard || frostTraversal)) return true;
+            if (frostTraversal && collider.GetComponentInParent<SlideSurface>() is { isActiveAndEnabled: true }) return true;
+        }
         var damage = collider.GetComponentInParent<DamageHero>();
         if (damage == null || !damage.enabled || damage.damageDealt <= 0) return false;
         if (collider.GetComponentInParent<HealthManager>() != null) return false;

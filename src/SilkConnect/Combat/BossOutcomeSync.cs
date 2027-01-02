@@ -77,6 +77,8 @@ internal static class BossOutcomeSync
 
     private static void MarkLocalAftermath(GameObject corpse)
     {
+        if (BeastflyHunt.Assisting && corpse.name == "Corpse Giant Bone Flyer Quest(Clone)")
+            corpse.transform.Find("Item Chunk/Collectable Item Pickup")?.gameObject.SetActive(false);
         if (!localAftermath.TryGetValue(corpse, out _)) localAftermath.Add(corpse, LocalMarker);
         if (TestRuntime.IsRoomTest) log?.Invoke($"[boss-outcome] local aftermath owns effects corpse={corpse.name}");
     }
@@ -89,6 +91,42 @@ internal static class BossOutcomeSync
     private static readonly HashSet<string> appliedInVisit = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (WorldAuxPacket Packet, float Deadline)> pendingCorpses = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (GameObject Prefab, Vector3 SpawnPoint, bool Recyclable)> localCorpseTemplates = new(StringComparer.Ordinal);
+
+    private static PlayMakerFSM? assistingStage;
+
+    internal static void CheckTormentedOutro(Fsm fsm, FsmState state)
+    {
+        // SwitchState sets ActiveState before EnterState. Route the clone's NEXT
+        // transition, not just the actions, so the native release timer can finish.
+        if (fsm.Name != "Control" || fsm.GameObject == null || fsm.GameObject.name != "Corpse Tormented Trobbio(Clone)") return;
+        if (state.Name == "Dialogue Pause" && fsm.GetState(assistingStage != null ? "Spawn Pause" : "Complete Quest") is { } next)
+        {
+            foreach (var edge in state.Transitions)
+                if (edge.EventName == "NEXT") { edge.ToState = next.Name; edge.ToFsmState = next; }
+        }
+        else if (state.Name == "Spawn Item" && assistingStage != null && assistingStage.ActiveStateName == "Preparing Stage")
+            assistingStage.SetState("End Battle");
+    }
+
+    // Mirror only the two combat roots. Leave Control in Preparing Stage: its
+    // Trobbio Ready 2 transition would write a local kill and spawn a reward.
+    internal static bool TryAssistTormentedStage()
+    {
+        var stage = FindSceneFsm("Grand Stage Scene[0]", "Control");
+        if (stage == null || stage.ActiveStateName != "Preparing Stage" ||
+            stage.transform.Find("Second_Stage") is not { } prep ||
+            stage.transform.Find("Third_Stage_refight") is not { } set ||
+            stage.transform.Find("Boss Scene TormentedTrobbio") is not { } fight) return false;
+        assistingStage = stage;
+        prep.gameObject.SetActive(false);
+        set.gameObject.SetActive(true);
+        fight.gameObject.SetActive(true);
+        return true;
+    }
+
+    private static bool BeforePlayerDataSetBool(string boolName, bool value) =>
+        !value || (boolName != "encounteredTormentedTrobbio" || assistingStage == null) &&
+        (boolName != BossOutcomeRules.BeastflyFlag || !BeastflyHunt.Assisting);
 
     internal static bool IsBossScene(string scene) => !string.IsNullOrEmpty(scene) && BossScenes.Contains(scene);
 
@@ -105,7 +143,8 @@ internal static class BossOutcomeSync
         PatchTypeOnEnter(harmony, "CompleteJournalRecordV2", nameof(AfterCompleteJournalRecord));
 
         if (AccessTools.Method(typeof(PlayerData), nameof(PlayerData.SetBool), new[] { typeof(string), typeof(bool) }) is { } setBool)
-            harmony.Patch(setBool, postfix: new HarmonyMethod(typeof(BossOutcomeSync), nameof(AfterPlayerDataSetBool)));
+            harmony.Patch(setBool, prefix: new HarmonyMethod(typeof(BossOutcomeSync), nameof(BeforePlayerDataSetBool)),
+                postfix: new HarmonyMethod(typeof(BossOutcomeSync), nameof(AfterPlayerDataSetBool)));
 
         ObservedAftermathByHash.Clear();
         foreach (string name in BossOutcomeRules.GeneralAftermathEvents)
@@ -209,6 +248,8 @@ internal static class BossOutcomeSync
                 machine.FsmName, action.State.Name, record.name)) return;
         // Each Phantom control runs its own Death Explode / RecordJournalKill.
         if (packet.Scene == BossOutcomeRules.PhantomScene && record.name == "Phantom") return;
+        if (packet.Scene == NativeStageSync.TrobbioScene && action.State.Name == "Complete Quest" &&
+            action.Fsm?.GameObject?.name == "Corpse Tormented Trobbio(Clone)") return;
         bool popup = !hasPopupOption || AccessTools.Field(action.GetType(), "ShowPopup")?.GetValue(action) is not FsmBool fb || fb.Value;
         Publish(packet, AwardJournalKill, record.name, popup);
     }
@@ -242,8 +283,7 @@ internal static class BossOutcomeSync
             EnsureCoralKingExitMemory();
             return;
         }
-        if (replaying) return;
-        if (!ObservedAftermathByHash.TryGetValue(__0, out string? eventName)) return;
+        if (replaying || !ObservedAftermathByHash.TryGetValue(__0, out string? eventName)) return;
         if (eventName == BossOutcomeRules.MoorwingEndEvent && localMoorwingCorpse != null)
         {
             localMoorwingCorpse = null;
@@ -253,6 +293,8 @@ internal static class BossOutcomeSync
         if (!IsBossScene(packet.Scene)) return;
         // Corpse Blue Angel broadcasts this locally on each participating peer.
         if (packet.Scene == CombatCatalog.BlueAngelScene && eventName == "BOSS DEFEATED") return;
+        if (packet.Scene == BossOutcomeRules.BeastflyScene && eventName is "GOLEM DEATH" or "BOSS DEFEATED" &&
+            SceneManager.GetSceneByName(BossOutcomeRules.BeastflyAdditive).isLoaded) return;
         if (!BossOutcomeRules.ShouldRelayAftermathEvent(packet.Scene, eventName)) return;
         Publish(packet, AwardAftermathEvent, eventName, false);
     }
@@ -307,6 +349,7 @@ internal static class BossOutcomeSync
                 case AwardDefeatFlag:
                     if (!BossOutcomeRules.IsSyncableDefeatFlag(packet.Prefab) || PlayerData.instance == null ||
                         (packet.Prefab == CombatCatalog.BlueAngelDefeated && packet.Scene != CombatCatalog.BlueAngelScene)) return;
+                    if (packet.Prefab == BossOutcomeRules.BeastflyFlag && !BeastflyHunt.HasWish(PlayerData.instance)) break;
                     if (packet.Prefab == CombatCatalog.BlueAngelDefeated && BlueAngelLocalRewardPending) break;
                     if (!PlayerData.instance.GetBool(packet.Prefab))
                     {
@@ -427,6 +470,8 @@ internal static class BossOutcomeSync
     private static bool SpawnLocalAftermathCorpse(WorldAuxPacket packet)
     {
         if (BossOutcomeRules.GetCorpsePresentation(packet.Scene, packet.Prefab) is not { } presentation) return true;
+        if (packet.Prefab == BossOutcomeRules.TormentedPath && assistingStage == null &&
+            FindSceneFsm("Grand Stage Scene[0]", "Control")?.ActiveStateName != "Trobbio Ready 2") return true;
         bool blueAngel = packet.Scene == CombatCatalog.BlueAngelScene && packet.Prefab == CombatCatalog.BlueAngelPath;
         if (blueAngel && (BlueAngelLocalRewardPending || PlayerData.instance?.GetBool(CombatCatalog.BlueAngelDefeated) == true ||
             FindSceneFsm(CombatCatalog.BlueAngelRoot, "Intro Sequence")?.ActiveStateName != "Boss Entry")) return true;

@@ -6,6 +6,9 @@ namespace SilkConnect.Combat;
 // Unknown scripted endings must stay with their dedicated outcome adapter.
 internal static class CorpseRules
 {
+    internal static bool StalledLanding(float elapsed, int frames, float fps) =>
+        frames > 0 && fps > 0 && !float.IsInfinity(fps) && elapsed >= frames / fps + 1f;
+
     internal static bool VisualMachine(string name) => name is
         "Shove From Wall" or "coal_burn" or "Crust Away" or "corpse_chunk_flinger" or "Rotation" or "Rotater";
 

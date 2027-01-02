@@ -33,7 +33,7 @@ internal sealed class PersonalDeathContext
     private readonly PlayerData? player;
     private readonly int slot;
     private readonly bool nonLethal;
-    private readonly bool frostDeath;
+    internal bool WasFrostDeath { get; }
     private readonly Action<bool> setBypass;
     private readonly string benchScene;
     private readonly string benchMarker;
@@ -55,7 +55,7 @@ internal sealed class PersonalDeathContext
     {
         this.hero = hero;
         this.nonLethal = nonLethal;
-        this.frostDeath = frostDeath;
+        WasFrostDeath = frostDeath;
         this.setBypass = setBypass;
 
         var pd = player = PlayerData.instance;
@@ -127,7 +127,7 @@ internal sealed class PersonalDeathContext
         setBypass(true);
         try
         {
-            if (DieMethod.Invoke(hero, new object?[] { nonLethal, frostDeath ? FrostDeath : NormalDeath }) is IEnumerator routine)
+            if (DieMethod.Invoke(hero, new object?[] { nonLethal, WasFrostDeath ? FrostDeath : NormalDeath }) is IEnumerator routine)
                 hero.StartCoroutine(routine);
         }
         finally

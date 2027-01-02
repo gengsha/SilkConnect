@@ -534,7 +534,7 @@ internal sealed partial class DebugCombatProbe : IDisposable
         var scene = SceneManager.GetActiveScene();
         if (!TestRuntime.IsRoomTest || scene.name != "Bay_Armada" ||
             hero.sceneEntryGate == null || hero.sceneEntryGate.name != "bot2" ||
-            step is not ("A" or "B" or "A-emerge" or "B-emerge" or "A-status" or "B-status"))
+            step is not ("A" or "B" or "B-edge" or "A-emerge" or "B-emerge" or "A-status" or "B-status"))
             throw new InvalidOperationException("Armada placement requires an isolated Bay_Armada visit from bot2.");
 
         bool sectionA = step[0] == 'A';
@@ -586,6 +586,13 @@ internal sealed partial class DebugCombatProbe : IDisposable
         else
         {
             if (!deckReady) throw new InvalidOperationException($"The Armada {group} submarine has not surfaced: {result}.");
+            if (step == "B-edge")
+            {
+                deck = ship.transform.Find("anim parent/art/colliders/terrain collider").GetComponent<BoxCollider2D>();
+                deckBounds = deck.bounds;
+                x = deckBounds.min.x + 4f;
+                result["edgeX"] = deckBounds.min.x;
+            }
             var floor = Physics2D.RaycastAll(new Vector2(x, deckBounds.max.y + 1f), Vector2.down, 2f, 1 << 8)
                 .FirstOrDefault(hit => hit.collider == deck);
             if (floor.collider == null)
@@ -609,6 +616,35 @@ internal sealed partial class DebugCombatProbe : IDisposable
         result["x"] = x;
         result["y"] = y;
         return result;
+    }
+
+    internal static JObject ApproachBone18(HeroController hero)
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!TestRuntime.IsRoomTest || scene.name != "Bone_18" || hero.sceneEntryGate?.name != "left1" ||
+            !hero.CanInput() || !PlayerData.instance.hasWalljump ||
+            SceneData.instance.PersistentBools.GetValueOrDefault("Bone_18", "Battle Scene"))
+            throw new InvalidOperationException("Expected a fresh Bone_18 visit from left1 with Cling Grip.");
+        var battle = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BattleScene>())
+            .Single(candidate => candidate.isActiveAndEnabled);
+        var range = battle.transform.Find("Pilgrim Stomper Fight NPC/Wake Range").GetComponent<BoxCollider2D>();
+        if (!range.isActiveAndEnabled || !range.isTrigger || range.bounds.min.x is < 32f or > 34f)
+            throw new InvalidOperationException("Expected an active Pilgrim wake range.");
+        float x = range.bounds.min.x - 4f;
+        var floor = Physics2D.Raycast(new Vector2(x, 23f), Vector2.down, 5f, 1 << 8);
+        if (floor.collider == null || floor.collider.isTrigger || Mathf.Abs(floor.point.y - 20f) > 0.6f)
+            throw new InvalidOperationException($"No upper arena floor at {x}, y={floor.point.y}.");
+        var from = hero.transform.position;
+        var position = new Vector3(x, floor.point.y + 1.6f, from.z);
+        var body = hero.GetComponent<Rigidbody2D>();
+        hero.SetHeroParent(null);
+        hero.transform.position = position;
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        GameCameras.instance?.cameraController?.SnapTo(position.x, position.y);
+        return new JObject { ["fromX"] = from.x, ["fromY"] = from.y, ["x"] = x, ["floorY"] = floor.point.y,
+            ["wakeX"] = range.bounds.min.x, ["arena"] = PathOf(battle.transform), ["floor"] = PathOf(floor.transform) };
     }
 
     internal static JObject ApproachSlabCloakedBattle(HeroController hero)
@@ -729,7 +765,7 @@ internal sealed partial class DebugCombatProbe : IDisposable
         var scene = SceneManager.GetActiveScene();
         if (!TestRuntime.IsRoomTest || scene.name != "Bone_East_08" ||
             hero.sceneEntryGate == null || hero.sceneEntryGate.name != "right1" || !hero.CanInput() ||
-            stage is not ("music" or "fight" or "exit") || PlayerData.instance.defeatedSongGolem != (stage == "exit"))
+            stage is not ("music" or "fight" or "exit" or "beastfly") || PlayerData.instance.defeatedSongGolem != (stage is "exit" or "beastfly"))
             throw new InvalidOperationException("Fourth Chorus placement requires an isolated Bone_East_08 visit from right1 with the matching defeat state.");
 
         if (stage == "exit") return StageFourthChorusExit(hero);
@@ -746,6 +782,18 @@ internal sealed partial class DebugCombatProbe : IDisposable
         if (!range.isTrigger || from.x <= x)
             throw new InvalidOperationException("Fourth Chorus placement requires the native fight trigger and an approach from the east.");
 
+        if (stage == "beastfly")
+        {
+            var arena = SceneManager.GetSceneByName("Bone_East_08_boss_beastfly");
+            if (!arena.isLoaded) throw new InvalidOperationException("Missing rematch arena.");
+            var rematch = arena.GetRootGameObjects().Single(root => root.name == "Boss Scene Beastfly").transform;
+            range = rematch.Find("Beastfly States/Active/Bone Flyer Giant/Wake Range").GetComponent<BoxCollider2D>();
+            rangeEastX = range.transform.TransformPoint(range.offset + Vector2.right * (range.size.x * 0.5f)).x;
+            platform = rematch.Find("Lava Plats/Song Golem Floor 5").GetComponent<BoxCollider2D>();
+            x = platform.bounds.center.x;
+            rayY = platform.bounds.max.y + 3f;
+            if (!range.isTrigger || x <= rangeEastX || x >= from.x) throw new InvalidOperationException("Expected a platform east of the wake range.");
+        }
         if (stage == "music")
         {
             // Enter the eastern Music Region on solid terrain before crossing the lava gap.
@@ -757,7 +805,11 @@ internal sealed partial class DebugCombatProbe : IDisposable
                 throw new InvalidOperationException("Fourth Chorus music placement requires the hero outside the eastern Music Region.");
         }
 
-        var floor = Physics2D.Raycast(new Vector2(x, rayY), Vector2.down, 4.5f, 1 << 8);
+        // The rematch has overlapping terrain. Require an actual hit on the live platform,
+        // not whichever collider Unity happens to return first.
+        var floor = stage == "beastfly"
+            ? Physics2D.RaycastAll(new Vector2(x, rayY), Vector2.down, 4.5f, 1 << 8).FirstOrDefault(hit => hit.collider == platform)
+            : Physics2D.Raycast(new Vector2(x, rayY), Vector2.down, 4.5f, 1 << 8);
         if (floor.collider == null || floor.collider.isTrigger || (stage == "fight" && floor.collider != platform))
             throw new InvalidOperationException($"Fourth Chorus {stage} placement could not find the expected floor.");
 

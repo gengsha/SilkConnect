@@ -28,7 +28,7 @@ internal static class BossOutcomeRules
         "skullKingKilled",
         "skullKingDefeated",
         "skullKingDefeatedBlackThreaded",
-        "defeatedBoneFlyerGiantGolemScene",
+        BeastflyFlag,
         "defeatedCogworkDancers",
         "defeatedVampireGnatBoss",
         CombatCatalog.BlueAngelDefeated,
@@ -42,7 +42,6 @@ internal static class BossOutcomeRules
         "defeatedLastJudge",
         "defeatedDockForemen",
         "defeatedTrobbio",
-        "defeatedTormentedTrobbio",
         "DefeatedSwampShaman",
         "defeatedSplinterQueen",
         "defeatedSeth",
@@ -64,6 +63,13 @@ internal static class BossOutcomeRules
     internal const string PhantomPath = "Boss Scene[0]/Phantom[0]";
     // Private aftermath cue, never broadcast as a global PlayMaker event.
     internal const string PhantomFinale = "PHANTOM FINAL BLOCK";
+    internal const string BeastflyScene = "Bone_East_08";
+    internal const string BeastflyAdditive = "Bone_East_08_boss_beastfly";
+    internal const string BeastflyRoot = "$scene:" + BeastflyAdditive + "/Boss Scene Beastfly[0]/";
+    internal const string BeastflyPath = BeastflyRoot + "Beastfly States[0]/Active[0]/Bone Flyer Giant[0]";
+    internal const string BeastflyFlag = "defeatedBoneFlyerGiantGolemScene";
+    internal const string TormentedPath = "Grand Stage Scene[0]/Boss Scene TormentedTrobbio[0]/Tormented Trobbio[0]";
+    internal const string TormentedEndEvent = "TORMENTED BATTLE END";
     internal const string MoorwingEndEvent = "VAMPIRE GNAT END";
     internal const string BellBeastPath = "$scene:Bone_05_boss/Boss Scene[0]/Bone Beast[0]";
     internal const string SplinterQueenPath = "Boss Scene Parent[0]/Boss Scene[0]/Splinter Queen[0]";
@@ -139,6 +145,9 @@ internal static class BossOutcomeRules
 
     private static readonly Dictionary<(string Scene, string Path), CorpsePresentation> LocalCorpseBosses = new()
     {
+        // The corpse owns the dialogue, wish turn-in, reward and gate release.
+        [("Library_13", TormentedPath)] = new(useNativePose: true, releaseGates: false, playOpeningEffects: true),
+        [(BeastflyScene, BeastflyPath)] = new(useNativePose: true, releaseGates: false, playOpeningEffects: true),
         [("Bone_05", BellBeastPath)] = new(releaseGates: false, playOpeningEffects: true),
         [("Greymoor_08", MoorwingPath)] = new(releaseGates: false),
         [(CombatCatalog.BlueAngelScene, CombatCatalog.BlueAngelPath)] = new(CombatCatalog.BlueAngelBubblePath,

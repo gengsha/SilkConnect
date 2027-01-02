@@ -18,6 +18,16 @@ public enum RescueLife : byte
     Spectating = 5
 }
 
+internal static class PersonalDeathRules
+{
+    // A returning player still runs HeroController.Die. Only a wipe/ended encounter
+    // is permission for a shared enemy to treat the whole party as dead.
+    internal static bool KeepCombat(bool returning, bool resetting, bool ended, bool sameVisit,
+        bool sameScene, RescueLife peer, double age, bool observing) =>
+        returning && !resetting && !ended && sameVisit && sameScene && !observing &&
+        peer is RescueLife.Alive or RescueLife.Loading && age >= 0 && age < RescueParty.FreshnessSeconds;
+}
+
 public sealed class RescueMember
 {
     public ushort Id;
@@ -143,6 +153,9 @@ public sealed class EntryProtectionWindow
 public static class RescueHazardRules
 {
     public const int HazardEnemy = 1;
+
+    internal static bool IsFrostTraversal(bool frostDeath, bool swimming, bool sliding) =>
+        frostDeath && (swimming || sliding);
 
     /// <summary>
     /// True for terrain hazards (SPIKES=2, ACID=3, LAVA=4, PIT=5, COAL=6, ZAP=7,

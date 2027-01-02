@@ -10,6 +10,22 @@ void Check(string name, bool condition)
     passed++;
 }
 
+Check("Personal departure preserves a live peer's encounter",
+    PersonalDeathRules.KeepCombat(true, false, false, true, true, RescueLife.Alive, .1, false));
+Check("An in-scene participant briefly without input is still a survivor",
+    PersonalDeathRules.KeepCombat(true, false, false, true, true, RescueLife.Loading, .1, false));
+foreach (var life in new[] { RescueLife.Down, RescueLife.Spectating, RescueLife.Returning, RescueLife.Resetting })
+    Check("Not a survivor: " + life, !PersonalDeathRules.KeepCombat(true, false, false, true, true, life, .1, false));
+Check("Preserve native death for wipes, ended fights and non-return deaths",
+    !PersonalDeathRules.KeepCombat(true, true, false, true, true, RescueLife.Alive, .1, false) &&
+    !PersonalDeathRules.KeepCombat(true, false, true, true, true, RescueLife.Alive, .1, false) &&
+    !PersonalDeathRules.KeepCombat(false, false, false, true, true, RescueLife.Alive, .1, false));
+Check("Stale, out-of-visit, out-of-scene or observing peers cannot keep a fight open",
+    !PersonalDeathRules.KeepCombat(true, false, false, true, true, RescueLife.Alive, RescueParty.FreshnessSeconds, false) &&
+    !PersonalDeathRules.KeepCombat(true, false, false, false, true, RescueLife.Alive, .1, false) &&
+    !PersonalDeathRules.KeepCombat(true, false, false, true, false, RescueLife.Alive, .1, false) &&
+    !PersonalDeathRules.KeepCombat(true, false, false, true, true, RescueLife.Alive, .1, true));
+
 // 1. Default settings and packing
 var defaults = RescueSettings.Default;
 Check("Default RescueEnabled = true", defaults.RescueEnabled);
@@ -53,6 +69,12 @@ Check("Enemy damage blocked by entry protection; spikes/acid/pit are not",
     !RescueHazardRules.BlockedByEntryProtection(2) &&
     !RescueHazardRules.BlockedByEntryProtection(3) &&
     !RescueHazardRules.BlockedByEntryProtection(5));
+Check("Frost while swimming or sliding backtracks, ordinary traversal and dry frost do not",
+    RescueHazardRules.IsFrostTraversal(true, true, false) &&
+    RescueHazardRules.IsFrostTraversal(true, false, true) &&
+    !RescueHazardRules.IsFrostTraversal(true, false, false) &&
+    !RescueHazardRules.IsFrostTraversal(false, true, false) &&
+    !RescueHazardRules.IsFrostTraversal(false, false, true));
 Check("Terrain hazards classified correctly (2..12 except 8)",
     !RescueHazardRules.IsTerrainHazard(0) &&
     !RescueHazardRules.IsTerrainHazard(1) &&

@@ -22,6 +22,9 @@ internal sealed class MemberVisit
     internal string Scene { get; private set; } = "";
     internal int Slot { get; private set; }
     internal bool Connected { get; private set; }
+    internal bool QuestStage { get; private set; }
+
+    internal static bool SupportsQuestStage(string scene) => scene is "Library_13" or "Bone_East_08";
 
     internal bool IsInScene(string localScene) => Connected && localScene.Length != 0 && Scene == localScene;
 
@@ -31,7 +34,7 @@ internal sealed class MemberVisit
         visit >= 0 && slot is >= 0 and <= 4 && scene.Length <= 160 && !ContainsControl(scene) &&
         (scene.Length == 0 || connected && visit > 0 && slot > 0);
 
-    internal bool Apply(VisitStamp stamp, int visit, string scene, int slot, bool connected)
+    internal bool Apply(VisitStamp stamp, int visit, string scene, int slot, bool connected, bool questStage = false)
     {
         if (!CanApply(stamp, visit, scene, slot, connected)) return false;
         Stamp = stamp;
@@ -39,6 +42,7 @@ internal sealed class MemberVisit
         Scene = scene;
         Slot = slot;
         Connected = connected;
+        QuestStage = connected && SupportsQuestStage(scene) && questStage;
         return true;
     }
 
@@ -48,6 +52,7 @@ internal sealed class MemberVisit
         Scene = "";
         Slot = 0;
         Connected = false;
+        QuestStage = false;
         return true;
     }
 

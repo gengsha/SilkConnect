@@ -34,6 +34,12 @@ internal enum QuestSettlementDecision
 
 internal static class QuestSyncRules
 {
+    internal static bool CanHostQuestStage(bool prerequisite, bool defeated, QuestSaveState local, bool canComplete = false) =>
+        prerequisite && !defeated && !canComplete && local.IsAccepted && !local.IsCompleted;
+
+    internal static bool CanAssistQuestStage(bool prerequisite, bool defeated, QuestSaveState local, bool sameSceneHost) =>
+        sameSceneHost && prerequisite && !defeated && !local.IsAccepted && !local.IsCompleted;
+
     internal static bool CanOfferCompletion(QuestSource quest, QuestSaveState local) =>
         quest.Id != ProgressId.None &&
         quest.Policy is QuestSyncPolicy.AcceptGatedSettle or QuestSyncPolicy.Dedicated or QuestSyncPolicy.LocalStoryGate &&

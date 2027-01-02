@@ -35,6 +35,9 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
 {
     ("DeathPresentation", Expect =>
     {
+        Expect(!CorpseRules.StalledLanding(1.49f, 6, 12f) && CorpseRules.StalledLanding(1.5f, 6, 12f) &&
+               !CorpseRules.StalledLanding(30f, 0, 12f) && !CorpseRules.StalledLanding(30f, 6, 0f),
+            "one-shot landing requires a known clip length and a full second of grace");
         Expect(CorpseRules.VisualScript("ActiveCorpse") && CorpseRules.VisualScript("CorpseRegular") &&
             CorpseRules.VisualScript("FlingChildrenOnStart") && CorpseRules.VisualMachine("corpse_chunk_flinger") &&
             CorpseRules.VisualMachine("Shove From Wall"), "ordinary bodies, chunk flingers and wall shove are cosmetic");
@@ -79,6 +82,19 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
     }),
     ("RescuePlacement", Expect =>
     {
+        Expect(RescuePlacementRules.ArenaTrail(true, 12.59f, 13f) &&
+               !RescuePlacementRules.ArenaTrail(false, 12.59f, 13f) &&
+               !RescuePlacementRules.ArenaTrail(true, -12.59f, 13f) &&
+               !RescuePlacementRules.ArenaTrail(true, 12.59f, 25f) &&
+               RescuePlacementRules.ArenaTrail(false, -2f, 6f),
+            "rushing water can backtrack up to the Armada deck but never to a distant or deep platform");
+        Expect(!RescuePlacementRules.ArenaApproach(100.62f, 91.62f, 100.62f) &&
+               !RescuePlacementRules.ArenaApproach(91.62f, 91.62f, 100.62f) &&
+               !RescuePlacementRules.ArenaApproach(100f, 90f, float.NaN),
+            "a lower platform cannot borrow a rescuer from the upper arena");
+        Expect(RescuePlacementRules.ArenaApproach(100.62f, 91.62f, 92f) &&
+               RescuePlacementRules.ArenaApproach(100.62f, 100.62f, 103f),
+            "a witnessed deep platform and nearby jump remain eligible");
         var nearby = new[] { new RescueMarkerPoint(13f, 5f), new RescueMarkerPoint(float.NaN, 0f) };
         Expect(RescuePlacementRules.HasNearbyNativeMarker(0f, 0f,
                 new[] { new RescueMarkerPoint(11f, 0f) }),
@@ -683,6 +699,53 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
             "already-completed native controller without active EndBattle reports complete");
     }),
 #if WITH_SSMP
+    ("WorldVisualHandoff", Expect =>
+    {
+        var ledger = new WorldAuxLedger();
+        WorldAuxPacket Spawn(int id, ushort scope, ulong epoch, string item = "") => new()
+        {
+            Id = id.ToString("x32"), Kind = WorldAuxKind.Spawn, Source = 7, Scene = "arena", Scope = scope,
+            Epoch = epoch, Sequence = 1, Prefab = "dust", Visual = "frame", Item = item
+        };
+        var old = Spawn(1, 0, 40);
+        foreach (var packet in new[] { old, Spawn(2, 0, 40, "drop"), Spawn(3, 1, 40), Spawn(4, 0, 41) })
+            Expect(ledger.TryPublish(packet, "arena", "boss", out _), "admit checkout");
+        ledger.ExpireVisuals("arena", 0, 41);
+        ledger.ExpireVisuals("arena", 0, 41);
+        old.Epoch = 41;
+        Expect(ledger.LiveVisuals == 2 && ledger.LiveDrops == 1 && ledger.LiveVisualBytes == 3 * old.VisualBytes &&
+            ledger.RetiredCount == 1 && !ledger.TryPublish(old, "arena", "boss", out _) &&
+            !ledger.Replay("arena", ("late", 3)).Any(p => p.Id == old.Id),
+            "only prior-epoch transient effects expire; drops, other scopes and current frames survive");
+        var duringReplay = new WorldAuxLedger();
+        foreach (var packet in new[] { Spawn(5, 1, 40), Spawn(6, 1, 40) })
+            Expect(duringReplay.TryPublish(packet, "arena", "boss", out _), "stage scoped visual");
+        using var stream = duringReplay.Replay("arena", ("late", 3)).GetEnumerator();
+        Expect(stream.MoveNext(), "replay resolves the first encounter");
+        duringReplay.ExpireVisuals("arena", 1, 41);
+        Expect(!stream.MoveNext(), "a promotion during replay cannot resend a retired sibling");
+        Expect(ProjectileVisualRules.IsSilentReplica(false, true, false, true, 2f, attackGroup: true) &&
+            !ProjectileVisualRules.IsSilentReplica(false, true, true, true, 2f, attackGroup: true) &&
+            !ProjectileVisualRules.IsSilentReplica(false, true, false, true, .9f, attackGroup: true) &&
+            !ProjectileVisualRules.RefreshesAttack(false, true, false) && ProjectileVisualRules.RefreshesAttack(false, true, true) &&
+            ProjectileVisualRules.RefreshesAttack(true, false, false),
+            "First Weaver slots require a hierarchy refresh; root-only poses cannot keep expired hitboxes live");
+        Expect(ProjectileVisualRules.IsSilentReplica(true, true, false, true, 2f) &&
+            !ProjectileVisualRules.IsSilentReplica(true, true, false, true, 1.1f),
+            "silent replica attack expires, but not between solo repairs");
+        Expect(!ProjectileVisualRules.IsSilentReplica(false, true, false, true, 3f) &&
+            !ProjectileVisualRules.IsSilentReplica(true, false, false, true, 3f) &&
+            !ProjectileVisualRules.IsSilentReplica(true, true, true, true, 3f) &&
+            !ProjectileVisualRules.IsSilentReplica(true, true, false, false, 3f),
+            "silence cannot retire authored, unfrozen, authoritative or terminal actors");
+        Expect(ProjectileVisualRules.Allowed(true, false, 0, 2700, 255) && ProjectileVisualRules.Allowed(true, true, 1, 0, 0) &&
+            !ProjectileVisualRules.Allowed(false, false, 0, 0, 255) && !ProjectileVisualRules.Allowed(true, false, 0, 0, 12) &&
+            !ProjectileVisualRules.Allowed(true, false, 1, 0, 255) && !ProjectileVisualRules.Allowed(true, false, 0, 3600, 255),
+            "ordinary attacks can rotate, not fade or override authored actors");
+        Expect(!ProjectileVisualRules.Changed((3598, 255), (2, 255)) &&
+            ProjectileVisualRules.Changed((3598, 255), (2700, 255)) && ProjectileVisualRules.Changed(null, (0, 255)),
+            "launch and sudden turn send angles but wraparound jitter does not");
+    }),
     ("WorldAuxCapacity", Expect =>
     {
         var server = new WorldAuxLedger();
@@ -1757,6 +1820,25 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
     }),
     ("RoomVisitOrdering", Expect =>
     {
+        var stage = new MemberVisit();
+        Expect(stage.Apply(new VisitStamp(1, 1), 1, "Library_13", 2, true, true) && stage.QuestStage &&
+            stage.Apply(new VisitStamp(1, 2), 2, "Library_11", 2, true, true) && !stage.QuestStage &&
+            !stage.Apply(new VisitStamp(1, 1), 1, "Library_13", 2, true, true) && !stage.QuestStage,
+            "stage eligibility cannot leak to another scene or be restored by a delayed member update");
+        Expect(stage.Apply(new VisitStamp(1, 3), 3, "Library_13", 2, true, true) &&
+            stage.MarkDisconnectedLocally() && !stage.QuestStage, "disconnect clears stage eligibility");
+        Expect(stage.Apply(new VisitStamp(2, 1), 1, "Bone_East_08", 2, true, true) && stage.QuestStage &&
+            !stage.IsInScene("Library_13") && stage.Apply(new VisitStamp(2, 2), 2, "Bone_East_08", 2, true) &&
+            !stage.Apply(new VisitStamp(2, 1), 1, "Bone_East_08", 2, true, true) && !stage.QuestStage,
+            "rematch requires an eligible current visit in the same arena");
+        Expect(BossOutcomeRules.GetCorpsePresentation("Bone_East_08", BossOutcomeRules.BeastflyPath) is { ReleaseGates: false, PlayOpeningEffects: true } &&
+            BossOutcomeRules.GetCorpsePresentation("Bone_East_08", "Bone Flyer Giant[0]") == null,
+            "only the additive Beastfly hunt owns a local corpse");
+        Expect(!BossOutcomeRules.ShouldRelayAftermathEvent("Library_13", BossOutcomeRules.TormentedEndEvent) &&
+            !BossOutcomeRules.IsSyncableDefeatFlag("defeatedTormentedTrobbio") &&
+            BossOutcomeRules.GetCorpsePresentation("Library_13", BossOutcomeRules.TormentedPath) is { ReleaseGates: false, PlayOpeningEffects: true } &&
+            BossOutcomeRules.GetCorpsePresentation("Slab_10b", BossOutcomeRules.TormentedPath) == null,
+            "Tormented finale and quest settlement run locally, not via global defeat or gate messages");
         var member = new MemberVisit();
         Expect(member.Apply(new VisitStamp(1, 1), 5, "Tut_01", 2, true), "initial join");
         Expect(member.IsInScene("Tut_01"), "initial visibility");
@@ -2348,6 +2430,44 @@ var groups = new List<(string Name, Action<Action<bool, string>> Body)>
     }),
     ("GenericEncounterLedger", Expect =>
     {
+        var normal = EncounterCatalog.ForVisit("Bone_18").Single();
+        var threaded = EncounterCatalog.ForVisit("Bone_18", true).Single();
+        Expect(normal.Id == 111 && threaded.Id == normal.Id && normal.WaveCount == 3 && normal.EnemyCount == 5 &&
+            normal.ControllerPath.StartsWith("Quest Scene[0]/", StringComparison.Ordinal) &&
+            threaded.ControllerPath.StartsWith("Black Thread States[0]/", StringComparison.Ordinal),
+            "Bone_18 shares one ledger but preserves local native controllers");
+        Expect(Enumerable.Range(0, normal.EnemyCount).All(i => normal.Enemy(i) == threaded.Enemy(i) &&
+            normal.EnemyPath(i)!.StartsWith(normal.ControllerPath + "/", StringComparison.Ordinal) &&
+            threaded.EnemyPath(i) == threaded.ControllerPath + normal.EnemyPath(i)!.Substring(normal.ControllerPath.Length)),
+            "each Pilgrim slot follows its own wave and local actor path");
+        Expect(EncounterCatalog.ForScene("Bone_18").Single(d => d.Id == 110).ControllerPath == threaded.ControllerPath &&
+            EncounterCatalog.Definitions.Where(d => d.Scene != "Bone_18").All(d =>
+                ReferenceEquals(EncounterCatalog.ForVisit(d.Scene, true), EncounterCatalog.ForScene(d.Scene))),
+            "native catalogue and unrelated chapter battles stay separate");
+        foreach (var scene in new[] { "Greymoor_04", "Ant_04_mid" })
+        foreach (var leader in EncounterCatalog.ForScene(scene))
+        {
+            var visitor = EncounterCatalog.ForScene(scene).Single(d => d.Id != leader.Id);
+            var joined = leader.WavesUnder(visitor)!;
+            Expect(joined.Id == leader.Id && joined.ControllerPath == visitor.ControllerPath &&
+                joined.CompletionFlag == visitor.CompletionFlag && joined.WaveCount == leader.WaveCount &&
+                joined.EnemyCount == leader.EnemyCount && Enumerable.Range(0, leader.EnemyCount).All(i =>
+                    joined.Enemy(i) == leader.Enemy(i) && joined.EnemyPath(i) == visitor.ControllerPath +
+                    leader.EnemyPath(i)!.Substring(leader.ControllerPath.Length)), $"{scene}/{leader.Id}: share waves but keep local clear");
+            var winner = new EncounterLedger(leader);
+            var other = new EncounterLedger(visitor);
+            var ledgers = new Dictionary<ushort, EncounterLedger> { [leader.Id] = winner, [visitor.Id] = other };
+            var first = new SceneParticipant(1, 21, 3);
+            var second = new SceneParticipant(2, 22, 4);
+            Expect(other.ActiveAlternative(ledgers) == null && winner.Enter(first) && winner.Enter(second) &&
+                winner.Admit(first, 0, 0) == EncounterAdmission.NewAuthority && other.ActiveAlternative(ledgers) == winner &&
+                winner.Admit(second, winner.Epoch, winner.Snapshot!.Attempt) == EncounterAdmission.Joined &&
+                winner.Authority?.Equals(first) == true && other.Snapshot == null, $"{scene}/{leader.Id}: simultaneous entry follows first trigger");
+            Expect(winner.Leave(first) && winner.Leave(second) && other.ActiveAlternative(ledgers) == null,
+                $"{scene}/{leader.Id}: abandoned encounter does not block a new native start");
+        }
+        Expect(EncounterCatalog.Definitions.Count(d => d.OtherWorldId != 0) == 4 && normal.WavesUnder(threaded) == null,
+            "no automatic borrowing across other encounters");
         var corridor = new SceneParticipant(10, 33, 6);
         var entrant = new SceneParticipant(11, 34, 8);
         var smallDefinition = new EncounterDefinition(101, "Test_Encounter", "Battle A[0]", "", null, 1,

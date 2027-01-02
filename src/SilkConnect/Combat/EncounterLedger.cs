@@ -181,6 +181,13 @@ internal sealed class EncounterLedger
         return true;
     }
 
+    // The first native trigger wins, including simultaneous entries before the peer saw the baseline.
+    // Never redirect into an old completion or a different room in a multi-arena scene.
+    internal EncounterLedger? ActiveAlternative(IReadOnlyDictionary<ushort, EncounterLedger> ledgers) =>
+        Snapshot == null && Definition.OtherWorldId != 0 && ledgers.TryGetValue(Definition.OtherWorldId, out var other) &&
+        other.Definition.OtherWorldId == Definition.Id && other.Authority != null &&
+        other.Snapshot?.Phase is EncounterPhase.Opening or EncounterPhase.Fighting ? other : null;
+
     internal EncounterAdmission Admit(SceneParticipant member, ulong epoch, ulong attempt)
     {
         if (!visitors.Contains(member) || epoch != Epoch || attempt != (Snapshot?.Attempt ?? 0) || entered.Contains(member))

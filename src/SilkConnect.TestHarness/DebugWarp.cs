@@ -860,7 +860,7 @@ internal sealed class DebugWarp
             }
             return;
         }
-        if (target is "@combat" or "@combat-clash" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blue-whale" or "@combat-approach-blueblood" or "@combat-approach-phantom" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-approach-slab-battle" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
+        if (target is "@combat" or "@combat-clash" or "@combat-attack" or "@combat-approach-cocoon" or "@combat-approach-mother" or "@combat-approach-library" or "@combat-approach-moorwing" or "@combat-approach-blue-angel" or "@combat-approach-blue-whale" or "@combat-approach-blueblood" or "@combat-approach-phantom" or "@combat-approach-giant-gull" or "@combat-approach-armada" or "@combat-approach-fort-hulk" or "@combat-approach-bone18" or "@combat-approach-slab-battle" or "@combat-place-kelp-pirate-crew" or "@combat-approach-fourth-chorus" or "@combat-approach-carmelita" or "@combat-approach-silk-mother" or "@combat-challenge-silk-mother" or "@combat-spike-offline-fly" or "@combat-spine")
         {
             if (!ready || hero == null || slot != requiredSlot || pending != null)
             {
@@ -919,6 +919,8 @@ internal sealed class DebugWarp
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachGiantGull(hero));
                 else if (target == "@combat-approach-armada" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBayArmada(hero, gate));
+                else if (target == "@combat-approach-bone18" && silent)
+                    WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachBone18(hero));
                 else if (target == "@combat-approach-slab-battle" && silent)
                     WriteStateResult(id, "combatApproach", DebugCombatProbe.ApproachSlabCloakedBattle(hero));
                 else if (target == "@combat-approach-fort-hulk" && silent)

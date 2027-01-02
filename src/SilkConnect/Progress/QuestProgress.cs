@@ -174,8 +174,52 @@ internal sealed partial class QuestProgress
         YesNoInstance?.GetValue(null) is QuestYesNoBox yesNo && yesNo != null &&
         (YesNoPendingYes?.GetValue(yesNo) != null || YesNoPendingNo?.GetValue(yesNo) != null);
 
+    internal static QuestSaveState TormentedWish(PlayerData player)
+    {
+        var data = player.QuestCompletionData.GetData("Tormented Trobbio");
+        return new QuestSaveState(data.IsAccepted, data.IsCompleted);
+    }
+
+    internal static bool CanHostQuestStage(string scene)
+    {
+        if (PlayerData.instance is not { } player) return false;
+        return scene switch
+        {
+            Combat.NativeStageSync.TrobbioScene => QuestSyncRules.CanHostQuestStage(player.blackThreadWorld,
+                player.defeatedTormentedTrobbio, TormentedWish(player)),
+            Combat.BossOutcomeRules.BeastflyScene => QuestManager.GetQuest(Combat.BeastflyHunt.Wish) is { } quest &&
+                QuestSyncRules.CanHostQuestStage(player.defeatedSongGolem, player.GetBool(Combat.BossOutcomeRules.BeastflyFlag),
+                    new QuestSaveState(quest.IsAccepted, quest.IsCompleted), quest.CanComplete),
+            _ => false
+        };
+    }
+
+    internal static bool HasTormentedWish(PlayerData player) =>
+        TormentedWish(player) is { IsAccepted: true } or { IsCompleted: true };
+
+    private int stageVisit = -1;
+
+    internal void CheckStageVisit(int visit, int slot, string scene)
+    {
+        if (stageVisit == visit || !room.HasSceneAudience || !room.IsConnected ||
+            GameManager._instance is not { GameState: GlobalEnums.GameState.PLAYING } manager || manager.profileID != slot ||
+            manager.IsInSceneTransition || PlayerData.instance is not { } player ||
+            SceneManager.GetActiveScene().name != scene || !room.HasQuestStagePeer()) return;
+        if (scene == Combat.BossOutcomeRules.BeastflyScene)
+        {
+            if (!QuestSyncRules.CanAssistQuestStage(player.defeatedSongGolem, player.GetBool(Combat.BossOutcomeRules.BeastflyFlag),
+                    Combat.BeastflyHunt.LocalWish(player), true) || !Combat.BeastflyHunt.TryAssist()) return;
+        }
+        else if (scene != Combat.NativeStageSync.TrobbioScene ||
+            !QuestSyncRules.CanAssistQuestStage(player.blackThreadWorld, player.defeatedTormentedTrobbio, TormentedWish(player), true) ||
+            !Combat.BossOutcomeSync.TryAssistTormentedStage()) return;
+        stageVisit = visit;
+        log($"[progress] stage.assist visit={visit} slot={slot} scene={scene}");
+    }
+
     internal void Clear()
     {
+        stageVisit = -1;
         donationBoard = null;
         wishWatch.Clear();
         queue.Clear();

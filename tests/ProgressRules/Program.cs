@@ -263,6 +263,22 @@ Check("ExcludedRepeatable Courier Delivery cannot be offered or settled",
     QuestSyncRules.Evaluate(courierQuest, true, new QuestSaveState(true, false), EmptyState) == QuestSettlementDecision.None);
 
 // Trigger Order 1 & 2: not accepted -> WaitForAcceptance; accepted -> ReadyToSettle; already natively completed -> None
+var acceptedStage = new QuestSaveState(true, false);
+Check("Quest stage requires its prerequisite and an active unfinished wish",
+    QuestSyncRules.CanHostQuestStage(true, false, acceptedStage) &&
+    !QuestSyncRules.CanHostQuestStage(true, false, default) &&
+    !QuestSyncRules.CanHostQuestStage(false, false, acceptedStage) &&
+    !QuestSyncRules.CanHostQuestStage(true, true, acceptedStage) &&
+    !QuestSyncRules.CanHostQuestStage(true, false, new QuestSaveState(true, true)));
+Check("Beastfly Hunt ready for turn-in cannot advertise another rematch",
+    !QuestSyncRules.CanHostQuestStage(true, false, acceptedStage, canComplete: true));
+Check("Quest stage assistance only for an unaccepted local wish and eligible peer",
+    QuestSyncRules.CanAssistQuestStage(true, false, default, true) &&
+    !QuestSyncRules.CanAssistQuestStage(true, false, default, false) &&
+    !QuestSyncRules.CanAssistQuestStage(true, false, acceptedStage, true) &&
+    !QuestSyncRules.CanAssistQuestStage(false, false, default, true) &&
+    !QuestSyncRules.CanAssistQuestStage(true, true, default, true) &&
+    !QuestSyncRules.CanAssistQuestStage(true, false, new QuestSaveState(false, true), true));
 Check("Unaccepted room-completed wish waits for acceptance",
     QuestSyncRules.Evaluate(antTrapper, true, new QuestSaveState(false, false), EmptyState) == QuestSettlementDecision.WaitForAcceptance);
 Check("Accepted room-completed wish is ReadyToSettle",

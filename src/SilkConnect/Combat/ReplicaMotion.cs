@@ -47,10 +47,10 @@ internal sealed class ReplicaMotion : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
     }
 
-    internal void ApplyPoseFacing(float facing)
+    internal void ApplyPoseFacing(float facing, bool independentFlip = false)
     {
-        // For an opted-in actor, only its angle frame may update the flip.
-        if (visualFacing) return;
+        // Registered special attacks couple their flip to the full angle frame.
+        if (visualFacing && !independentFlip) return;
         var scale = transform.localScale;
         scale.x = Mathf.Abs(scale.x) * facing;
         transform.localScale = scale;

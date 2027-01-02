@@ -152,10 +152,14 @@ function Wait-RoomTestStatus([string]$Profile, [scriptblock]$Accept, [string]$De
 
 function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]$Port, [string]$Case,
     $FixtureState, [bool]$Reuse, [Collections.Generic.List[string]]$Started, [bool]$AllowAudio = $false,
-    [int[]]$JoinPorts = @($Port, $Port), [bool]$BossRanking = $false, [bool]$SkipBuild = $false, [bool]$SequentialJoin = $false,
+    [int[]]$JoinPorts = (@($Port) * $Profiles.Count), [bool]$BossRanking = $false, [bool]$SkipBuild = $false, [bool]$SequentialJoin = $false,
     [bool]$HostLegacyGuestProgressDisabled = $false, [hashtable]$BenchPackTest = $null) {
-    if ($Profiles.Count -ne 2 -or $Fixtures.Count -ne 2) { throw 'Room tests require exactly two profiles and two fixture saves.' }
-    if ($JoinPorts.Count -ne 2 -or @($JoinPorts | Where-Object { $_ -lt 1 -or $_ -gt 65535 }).Count) {
+    if ($Profiles.Count -notin 2,3 -or $Fixtures.Count -ne $Profiles.Count -or
+        @($Profiles | Sort-Object -Unique).Count -ne $Profiles.Count) {
+        throw 'Expected two or three distinct room profiles with one fixture each.'
+    }
+    $sides = 0..($Profiles.Count - 1)
+    if ($JoinPorts.Count -ne $Profiles.Count -or @($JoinPorts | Where-Object { $_ -lt 1 -or $_ -gt 65535 }).Count) {
         throw 'Expected one valid loopback UDP join port for each participant.'
     }
     $debug = Join-Path $PSScriptRoot 'Invoke-DebugWarp.ps1'
@@ -164,7 +168,7 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
     $harnessHash = Get-RoomTestHarnessHash
     $runs = @(for ($profileIndex = 0; $profileIndex -lt $Profiles.Count; $profileIndex++) {
         $profile = $Profiles[$profileIndex]
-        $runtimeSlot = @('Host', 'Guest')[$profileIndex]
+        $runtimeSlot = @('Host', 'Guest', 'ThirdClient')[$profileIndex]
         if (!$Reuse) {
             & (Join-Path $PSScriptRoot 'Start-Debug.ps1') -Profile $profile -RuntimeSlot $runtimeSlot -RoomTest -DebugMod -Configuration Release `
                 -BenchPackTest $BenchPackTest -RoomTestAudio:$AllowAudio -BossRanking:$BossRanking -PrebuiltPluginSha256 $hash -PrebuiltHarnessSha256 $harnessHash `
@@ -177,12 +181,12 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
         }
         $run
     })
-    if ($runs[0].Data.storage -eq $runs[1].Data.storage -or $runs[0].Data.pid -eq $runs[1].Data.pid) {
+    if (@($runs.Data.storage | Sort-Object -Unique).Count -ne $runs.Count -or
+        @($runs.Data.pid | Sort-Object -Unique).Count -ne $runs.Count) {
         throw 'The room test requires separate processes and save directories.'
     }
-
-    $useParallelRpc = ($runs[0].Data.PSObject.Properties['rpcPort'] -and $runs[0].Data.rpcPort -and
-                       $runs[1].Data.PSObject.Properties['rpcPort'] -and $runs[1].Data.rpcPort)
+    $useParallelRpc = !@($runs | Where-Object { !$_.Data.rpcPort }).Count
+    if (!$useParallelRpc -and $runs.Count -gt 2) { throw 'Three-client cases require RPC on all clients.' }
 
     $stateFiles = @()
     $caseDirs = @()
@@ -190,16 +194,17 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
     $startedUtc = [DateTime]::UtcNow.ToString('o')
 
     if ($useParallelRpc) {
-        # Disconnect guest cleanly before stopping host server so SSMP does not log a mid-disconnect stop error.
-        $null = Invoke-RoomRpc $runs[1].Data 'session.reset' @{} 20
-        $null = Invoke-RoomRpc $runs[1].Data 'wait.until' @{ timeoutMs = 10000; connected = $false; roomReady = $false } 15
+        # Disconnect guests before stopping the host server.
+        for ($side = $runs.Count - 1; $side -gt 0; $side--) {
+            $null = Invoke-RoomRpc $runs[$side].Data 'session.reset' @{} 20
+            $null = Invoke-RoomRpc $runs[$side].Data 'wait.until' @{ timeoutMs = 10000; connected = $false; roomReady = $false } 15
+        }
         $null = Invoke-RoomRpc $runs[0].Data 'session.reset' @{} 20
-        $atTitles = Invoke-RoomRpcParallel @(
-            @{ RunData = $runs[0].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; menuReady = $true; scene = 'Menu_Title'; connected = $false; roomReady = $false; hosting = $false }; TimeoutSeconds = 25 },
-            @{ RunData = $runs[1].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; menuReady = $true; scene = 'Menu_Title'; connected = $false; roomReady = $false; hosting = $false }; TimeoutSeconds = 25 }
-        )
+        $atTitles = Invoke-RoomRpcParallel @(foreach ($side in $sides) {
+            @{ RunData = $runs[$side].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; menuReady = $true; scene = 'Menu_Title'; connected = $false; roomReady = $false; hosting = $false }; TimeoutSeconds = 25 }
+        })
         $statePayloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($FixtureState | ConvertTo-Json -Depth 12)))
-        for ($side = 0; $side -lt 2; $side++) {
+        foreach ($side in $sides) {
             $slot = $side + 1
             $runDir = Split-Path -Parent $runs[$side].File
             $caseId = '{0}-{1}-{2}' -f $Case, $Port, [guid]::NewGuid().ToString('N').Substring(0, 8)
@@ -235,30 +240,29 @@ function Initialize-RoomTestCase([string[]]$Profiles, [string[]]$Fixtures, [int]
             Write-Host "Case $Case PID $($runs[$side].Data.pid) started at title visit $visitVal. Log after line $($logOffsets[$log]). Evidence $caseDir"
         }
 
-        # Load both saves in parallel, then apply state in parallel.
-        $null = Invoke-RoomRpcParallel @(
-            @{ RunData = $runs[0].Data; Method = 'legacy'; Params = @{ target = '@load'; slot = 1 }; TimeoutSeconds = 35 },
-            @{ RunData = $runs[1].Data; Method = 'legacy'; Params = @{ target = '@load'; slot = 2 }; TimeoutSeconds = 35 }
-        )
-        $null = Invoke-RoomRpcParallel @(
-            @{ RunData = $runs[0].Data; Method = 'legacy'; Params = @{ target = '@state'; slot = 1; payload = $statePayloadBase64 }; TimeoutSeconds = 30 },
-            @{ RunData = $runs[1].Data; Method = 'legacy'; Params = @{ target = '@state'; slot = 2; payload = $statePayloadBase64 }; TimeoutSeconds = 30 }
-        )
+        # Load saves in parallel, then apply state in parallel.
+        $null = Invoke-RoomRpcParallel @(foreach ($side in $sides) {
+            @{ RunData = $runs[$side].Data; Method = 'legacy'; Params = @{ target = '@load'; slot = $side + 1 }; TimeoutSeconds = 35 }
+        })
+        $null = Invoke-RoomRpcParallel @(foreach ($side in $sides) {
+            @{ RunData = $runs[$side].Data; Method = 'legacy'; Params = @{ target = '@state'; slot = $side + 1; payload = $statePayloadBase64 }; TimeoutSeconds = 30 }
+        })
         $null = Invoke-RoomRpc $runs[0].Data 'legacy' @{ target = '@room-host'; argument = [string]$Port } 20
+        # The native RoomTest default is SilkGuest for both guest slots.
+        $joinTargets = [string[]]$JoinPorts
+        if ($runs.Count -eq 3) { $joinTargets[2] += ':SilkGuest2' }
         if ($SequentialJoin) {
-            for ($side = 0; $side -lt 2; $side++) {
-                $null = Invoke-RoomRpc $runs[$side].Data 'legacy' @{ target = '@room-join'; argument = [string]$JoinPorts[$side] } 20
+            foreach ($side in $sides) {
+                $null = Invoke-RoomRpc $runs[$side].Data 'legacy' @{ target = '@room-join'; argument = $joinTargets[$side] } 20
                 $null = Invoke-RoomRpc $runs[$side].Data 'wait.until' @{ timeoutMs = 20000; connected = $true; roomReady = $true } 25
             }
         } else {
-            $null = Invoke-RoomRpcParallel @(
-                @{ RunData = $runs[0].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$JoinPorts[0] }; TimeoutSeconds = 20 },
-                @{ RunData = $runs[1].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = [string]$JoinPorts[1] }; TimeoutSeconds = 20 }
-            )
-            $null = Invoke-RoomRpcParallel @(
-                @{ RunData = $runs[0].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 },
-                @{ RunData = $runs[1].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 }
-            )
+            $null = Invoke-RoomRpcParallel @(foreach ($side in $sides) {
+                @{ RunData = $runs[$side].Data; Method = 'legacy'; Params = @{ target = '@room-join'; argument = $joinTargets[$side] }; TimeoutSeconds = 20 }
+            })
+            $null = Invoke-RoomRpcParallel @(foreach ($side in $sides) {
+                @{ RunData = $runs[$side].Data; Method = 'wait.until'; Params = @{ timeoutMs = 20000; connected = $true; roomReady = $true }; TimeoutSeconds = 25 }
+            })
         }
     } else {
         # Fallback sequential path if RPC is unavailable.
